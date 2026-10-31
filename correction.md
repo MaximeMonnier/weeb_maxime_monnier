@@ -366,6 +366,8 @@ plus le mot de passe.
   attribut de vue et celle de simplejwt étant importée. Quatre tests.
 - [x] **Fichiers** : `backend/config/settings/base.py`, `backend/accounts/views.py`,
   `backend/contact/views.py`, `backend/config/settings/test.py`, `.env.example`
+- [x] **Rendue effective en production par #38 (PR #368)** : les quotas n'y tenaient pas, voir
+  21.1.
 - **Constat** : aucun `DEFAULT_THROTTLE_CLASSES` dans `base.py:231`. `/api/auth/login/` accepte
   une infinité de tentatives → bruteforce du mot de passe. `/api/contact/` est public et sans
   quota → spam illimité, table qui grossit sans borne. `/api/auth/password-reset/` devient un
@@ -3112,6 +3114,19 @@ contrôle que les 39 points sont fermés ou consignés.
     ouverte.
 - **Attendu** : une seule version de Python partout, le statut de `correction.md` tranché,
   #38 fermée ou rattachée à un lot.
+- [x] **#38 livrée par la PR #368** (2026-10-31) : `docs/rapport-technique.md`, commentaires
+  réduits au minimum (backend 389 → 189 lignes, frontend ≈ 620 → ≈ 160, Docker/CI 357 → 133),
+  README du front 418 → 127 lignes. Sa revue a trouvé trois défauts des quotas en production,
+  corrigés dans la même PR, chacun mesuré avant/après sur Gunicorn à 3 workers :
+
+  | Défaut | Correction | Avant → après (12 connexions) |
+  |---|---|---|
+  | Compteurs en mémoire, un jeu par worker | `DatabaseCache` (`cache_quotas`), table créée par l'entrypoint | 12 acceptées → 5 |
+  | `NUM_PROXIES` absent : tout `X-Forwarded-For` faisait l'identité, réécrit par le client | `NUM_PROXIES` suit `DJANGO_BEHIND_PROXY` (1 ou 0) | 12 acceptées → 5 |
+  | 300 entrées au plus, un tiers effacé au-delà | `MAX_ENTRIES` à 100 000 | — |
+
+  Reste à vérifier à la main avant la remontée dans `main` : `conf.d/weeb.conf` du VPS doit
+  poser `X-Forwarded-For`, sans quoi tous les visiteurs partagent un compteur (avec #360).
 
 ```
 1. Aligne le prérequis du README sur 3.13 ; dis-moi la commande pour recréer mon venv, sans
