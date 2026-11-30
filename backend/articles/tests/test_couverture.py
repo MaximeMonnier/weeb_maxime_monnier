@@ -300,6 +300,49 @@ class ArticleAdminCouvertureTests(TestCase):
         self.assertEqual(fichiers_de_couverture(), avant)
 
 
+class ArticleAdminModificationTests(TestCase):
+    """Une modification sans nouvelle image ne passe pas par le contrôle des couvertures."""
+
+    def setUp(self):
+        self.superutilisateur = CustomUser.objects.create_superuser(
+            email="admin@example.com", password=MOT_DE_PASSE, first_name="A", last_name="Dmin",
+        )
+        self.client.force_login(self.superutilisateur)
+        self.article = Article.objects.create(
+            title="Illustré",
+            content="Contenu d'essai.",
+            author=self.superutilisateur,
+            cover=photo(),
+        )
+        self.couverture = self.article.cover.name
+
+    def modifier(self, **champs):
+        return self.client.post(
+            reverse("admin:articles_article_change", args=[self.article.pk]),
+            {
+                "title": "Retitré",
+                "content": "Contenu d'essai.",
+                "author": self.superutilisateur.pk,
+                **champs,
+            },
+        )
+
+    def test_une_modification_sans_nouvelle_image_garde_la_couverture(self):
+        response = self.modifier()
+
+        self.assertEqual(response.status_code, 302)
+        self.article.refresh_from_db()
+        self.assertEqual(self.article.title, "Retitré")
+        self.assertEqual(self.article.cover.name, self.couverture)
+
+    def test_la_case_effacer_retire_la_couverture(self):
+        response = self.modifier(**{"cover-clear": "on"})
+
+        self.assertEqual(response.status_code, 302)
+        self.article.refresh_from_db()
+        self.assertFalse(self.article.cover)
+
+
 class ArticleImageOrphelineTests(TestCase):
     """Une image qu'aucun article ne désigne plus quitte le disque, une fois l'écriture validée."""
 
