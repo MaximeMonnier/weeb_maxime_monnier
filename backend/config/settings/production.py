@@ -34,7 +34,8 @@ CACHES = {
     'default': {
         'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
         'LOCATION': 'cache_quotas',
-        # Au-delà de 1000 entrées, Django en efface un tiers : des compteurs remis à zéro, sans enjeu ici.
+        # Au-delà de 1000, Django purge les expirés puis un tiers : il faut 1000 adresses pour y arriver.
+        # Plus haut, le COUNT(*) de chaque écriture grossit.
         'OPTIONS': {'MAX_ENTRIES': 1000},
     }
 }

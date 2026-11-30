@@ -236,7 +236,7 @@ DEFAULT_EXCEPTION_REPORTER_FILTER = 'config.rapport_erreurs.FiltreSansDonneesPer
 
 def _hors_console_de_django(record):
     """Écarte une ligne que le handler console de Django affiche déjà, DEBUG actif."""
-    # Lu à l'écriture et non ici : development.py redéfinit DEBUG après ce fichier.
+    # Lu à l'écriture : DEBUG n'existe pas ici, chaque environnement le pose.
     from django.conf import settings
 
     return not (settings.DEBUG and (record.name == 'django' or record.name.startswith('django.')))
