@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { apiFetch } from "../lib/api";
 import { clearTokens } from "../lib/tokens";
 import { MOT_DE_PASSE_REQUIS } from "../lib/validationRules";
@@ -9,6 +9,7 @@ import { Input } from "../components/ui/Input";
 import Button from "../components/ui/Button/Button";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import ErrorAlert from "../components/ui/Alert/ErrorAlert";
+import ReserveAuxMembres from "../components/common/Compte/ReserveAuxMembres";
 
 type FormData = { password: string };
 
@@ -51,16 +52,7 @@ const DeleteAccount = () => {
 
         <div className="w-full max-w-md my-8 border border-line p-6 rounded-lg">
           {!isAuthenticated ? (
-            <p className="text-center">
-              Cette page est réservée aux membres.{" "}
-              <Link
-                to="/login"
-                className="text-accent hover:underline focus-ring-primary rounded"
-              >
-                Connectez-vous
-              </Link>{" "}
-              pour supprimer votre compte.
-            </p>
+            <ReserveAuxMembres action="pour supprimer votre compte" />
           ) : (
             <form onSubmit={handleSubmit}>
               <p className="mb-6">
