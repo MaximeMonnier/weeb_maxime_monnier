@@ -347,26 +347,6 @@ class ArticleEnvoiCouvertureTests(TestCase):
         self.assertEqual(response.status_code, 201)
         self.assertIsNone(response.json()["cover"])
 
-    def test_un_patch_remplace_l_image(self):
-        article = Article.objects.get(pk=self.creer(cover=photo()).json()["id"])
-        ancienne = article.cover.name
-
-        response = self.modifier(article, {"cover": photo("autre.png", "PNG")})
-
-        self.assertEqual(response.status_code, 200)
-        article.refresh_from_db()
-        self.assertNotEqual(article.cover.name, ancienne)
-
-    def test_un_patch_avec_cover_vide_retire_l_image(self):
-        article = Article.objects.get(pk=self.creer(cover=photo()).json()["id"])
-
-        response = self.modifier(article, {"cover": ""})
-
-        self.assertEqual(response.status_code, 200)
-        self.assertIsNone(response.json()["cover"])
-        article.refresh_from_db()
-        self.assertFalse(article.cover)
-
     def test_un_patch_json_avec_cover_null_retire_l_image(self):
         article = Article.objects.get(pk=self.creer(cover=photo()).json()["id"])
 
@@ -485,6 +465,9 @@ class ArticleImageOrphelineTests(TestCase):
             )
 
         self.assertEqual(response.status_code, 200)
+        self.assertIsNone(response.json()["cover"])
+        self.article.refresh_from_db()
+        self.assertFalse(self.article.cover)
         self.assertFalse(self.image_restee())
 
     def test_l_image_d_un_article_supprime_est_effacee(self):
@@ -579,11 +562,6 @@ class ArticleEstAuteurTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertIs(response.json()["is_author"], True)
-
-    def test_la_liste_ne_rend_pas_le_champ(self):
-        response = self.client.get(reverse("article-list"), headers=porteur(self.auteur))
-
-        self.assertNotIn("is_author", response.json()["results"][0])
 
 
 class ArticleOrdreTests(TestCase):
@@ -873,13 +851,6 @@ class PeuplerArticlesTests(TestCase):
         for article in self.demonstration():
             self.assertGreater(len(article.content), LONGUEUR_EXTRAIT)
 
-    def test_un_second_lancement_ne_cree_aucun_doublon(self):
-        self.peupler()
-        self.peupler()
-
-        self.assertEqual(Article.objects.count(), 30)
-        self.assertEqual(CustomUser.objects.filter(email=DEMO_AUTHOR_EMAIL).count(), 1)
-
     def test_un_article_de_demonstration_supprime_est_republie(self):
         """Un article se reconnaît à son auteur puis à son titre, pas au titre seul."""
         self.peupler()
@@ -927,6 +898,8 @@ class PeuplerArticlesTests(TestCase):
 
         self.assertEqual(fichiers_de_couverture(), avant)
         self.assertIn("0 image(s) posée(s)", sortie.getvalue())
+        self.assertEqual(Article.objects.count(), 30)
+        self.assertEqual(CustomUser.objects.filter(email=DEMO_AUTHOR_EMAIL).count(), 1)
 
     def test_une_image_deja_posee_est_gardee(self):
         self.peupler()

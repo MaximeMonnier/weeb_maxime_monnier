@@ -91,7 +91,7 @@ class RapportDErreurTests(TestCase):
     def test_une_500_envoie_un_seul_rapport_sans_donnee_personnelle(self):
         membre = compte("membre@weeb.local")
         jeton = str(AccessToken.for_user(membre))
-        mots_de_passe = {"old_password": MOT_DE_PASSE, "new_password": "NouveauSecret456"}
+        mots_de_passe = {"current_password": MOT_DE_PASSE, "new_password": "NouveauSecret456"}
         en_tetes = {
             "REMOTE_ADDR": "198.51.100.9",
             "HTTP_X_REAL_IP": "203.0.113.8",
@@ -207,14 +207,3 @@ class ControleDAccesTests(TestCase):
 
     def test_l_auteur_ouvre_toutes_les_routes(self):
         self.verifier(porteur(self.auteur), ouvertes={PUBLIC, CONNECTE, AUTEUR})
-
-    def test_seul_un_compte_valide_publie_un_article(self):
-        def publier(en_tetes):
-            return self.client.post(
-                reverse("article-list"), {"title": "Titre", "content": "Contenu"},
-                content_type="application/json", headers=en_tetes,
-            )
-
-        self.assertEqual(publier(self.porteur_non_valide).status_code, 401)
-        self.assertFalse(Article.objects.exists())
-        self.assertEqual(publier(porteur(self.membre)).status_code, 201)

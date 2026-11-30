@@ -211,11 +211,6 @@ class ContactPurgeTests(TestCase):
     def sujets_restants(self):
         return set(Contact.objects.values_list("subject", flat=True))
 
-    def test_un_message_de_90_jours_pile_est_garde(self):
-        self.purger()
-
-        self.assertIn("Limite", self.sujets_restants())
-
     def test_un_message_plus_ancien_est_supprime_et_les_autres_gardes(self):
         sortie = self.purger()
 

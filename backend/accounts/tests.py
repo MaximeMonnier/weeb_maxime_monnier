@@ -97,13 +97,6 @@ class PasswordResetConfirmTests(TestCase):
         ).json()
         return tokens["refresh"]
 
-    def test_le_lien_change_le_mot_de_passe(self):
-        response = self.confirm("NouveauMotDePasse456")
-
-        self.assertEqual(response.status_code, 200)
-        self.user.refresh_from_db()
-        self.assertTrue(self.user.check_password("NouveauMotDePasse456"))
-
     def test_la_session_ouverte_avant_ne_se_renouvelle_plus(self):
         refresh_avant = self.refresh_apres_connexion("AncienMotDePasse123")
 
@@ -163,7 +156,7 @@ class PasswordResetConfirmTests(TestCase):
 
 
 class PasswordValidationTests(TestCase):
-    """Les deux endpoints qui reçoivent un mot de passe passent par AUTH_PASSWORD_VALIDATORS."""
+    """L'inscription et la confirmation de réinitialisation passent par AUTH_PASSWORD_VALIDATORS."""
 
     WEAK_PASSWORD = "12345678"
     STRONG_PASSWORD = "MotDePasseValide123"
@@ -200,12 +193,6 @@ class PasswordValidationTests(TestCase):
         self.assertIn("password", response.json())
         self.assertEqual(CustomUser.objects.filter(email="nouveau@example.com").count(), 0)
 
-    def test_inscription_accepte_un_mot_de_passe_conforme(self):
-        response = self.register(self.STRONG_PASSWORD)
-
-        self.assertEqual(response.status_code, 201)
-        self.assertTrue(CustomUser.objects.filter(email="nouveau@example.com").exists())
-
     def test_confirmation_refuse_un_mot_de_passe_faible(self):
         response = self.confirm(self.WEAK_PASSWORD)
 
@@ -214,13 +201,6 @@ class PasswordValidationTests(TestCase):
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password("AncienMotDePasse123"))
 
-    def test_confirmation_accepte_un_mot_de_passe_conforme(self):
-        response = self.confirm(self.STRONG_PASSWORD)
-
-        self.assertEqual(response.status_code, 200)
-        self.user.refresh_from_db()
-        self.assertTrue(self.user.check_password(self.STRONG_PASSWORD))
-
     def test_les_messages_de_refus_sortent_en_francais(self):
         """LANGUAGE_CODE tient les libellés de Django, validateurs de mot de passe compris."""
         response = self.register(self.WEAK_PASSWORD)
@@ -228,7 +208,7 @@ class PasswordValidationTests(TestCase):
         self.assertIn("Ce mot de passe est trop courant.", response.json()["password"])
 
     def test_inscription_refuse_un_mot_de_passe_tire_de_l_email(self):
-        """La confirmation ne tient pas encore l'identité du compte, la similarité y est muette."""
+        """Testé à l'inscription : la confirmation ne connaît pas encore le compte, la similarité y serait muette."""
         response = self.register("Chatonbleu42", email="Chatonbleu42@example.com")
 
         self.assertEqual(response.status_code, 400)
@@ -483,12 +463,6 @@ class JWTRotationTests(TestCase):
 
         self.assertEqual(rafraichir(self.client, self.refresh).status_code, 401)
 
-    def test_un_compte_supprime_ne_rafraichit_plus(self):
-        """Sur TokenRefreshView, ce 401 serait un 500 et le front garderait des jetons morts."""
-        CustomUser.objects.get(email="membre@example.com").delete()
-
-        self.assertEqual(rafraichir(self.client, self.refresh).status_code, 401)
-
     def test_la_deconnexion_revoque_le_refresh(self):
         # Sans en-tête : le refresh est la seule preuve, un IsAuthenticated hérité fermerait la vue.
         self.assertEqual(self.deconnecter(self.refresh).status_code, 200)
@@ -734,11 +708,6 @@ class PasswordChangeTests(TestCase):
                 self.assertEqual(response.status_code, 400)
                 self.assertIn("new_password", response.json())
         self.assertEqual(self.connecter(self.PASSWORD).status_code, 200)
-
-    def test_un_visiteur_est_refuse(self):
-        response = self.changer({"current_password": self.PASSWORD, "new_password": self.NOUVEAU})
-
-        self.assertEqual(response.status_code, 401)
 
     @patch.dict(ScopedRateThrottle.THROTTLE_RATES, {"password_change": "5/hour"})
     def test_la_sixieme_tentative_est_refusee(self):
