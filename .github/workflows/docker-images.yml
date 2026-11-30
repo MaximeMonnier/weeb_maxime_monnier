@@ -55,7 +55,40 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: docker/build-push-action@v7
+      # Chargée dans le démon pour être contrôlée : rien ne part sur GHCR avant les deux pas suivants.
+      - name: Construction locale
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.contexte }}
+          target: ${{ matrix.cible }}
+          build-args: ${{ matrix.arguments }}
+          load: true
+          push: false
+          tags: weeb-${{ matrix.image }}:ci
+          cache-from: type=gha,scope=${{ matrix.image }}
+
+      - name: Configuration de nginx
+        if: matrix.image == 'frontend'
+        run: docker run --rm weeb-frontend:ci nginx -t
+
+      # Valeurs factices : `check --deploy` ne joint ni la base ni le relais SMTP.
+      - name: Réglages de production
+        if: matrix.image == 'backend'
+        run: >-
+          docker run --rm
+          -e DJANGO_SETTINGS_MODULE=config.settings.production
+          -e DJANGO_SECRET_KEY=cle-factice-de-ci-assez-longue-pour-le-controle-de-django-0123456789
+          -e DJANGO_ALLOWED_HOSTS=weeb.example
+          -e DJANGO_ADMINS=admin@weeb.example
+          -e EMAIL_HOST=smtp.weeb.example
+          -e FRONTEND_URL=https://weeb.example
+          -e POSTGRES_DB=weeb
+          -e POSTGRES_USER=weeb
+          -e POSTGRES_PASSWORD=factice
+          weeb-backend:ci python manage.py check --deploy
+
+      - name: Publication sur main
+        uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.contexte }}
           target: ${{ matrix.cible }}
