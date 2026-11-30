@@ -10,7 +10,7 @@ RETENTION = timedelta(days=90)
 
 
 class Command(BaseCommand):
-    help = "Supprime les messages de contact reçus il y a plus de 90 jours."
+    help = f"Supprime les messages de contact reçus il y a plus de {RETENTION.days} jours."
 
     def add_arguments(self, parser):
         parser.add_argument(

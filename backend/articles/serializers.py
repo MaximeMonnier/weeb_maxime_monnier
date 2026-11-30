@@ -104,9 +104,7 @@ class ArticleSerializer(serializers.ModelSerializer):
     def get_is_author(self, article):
         """Vrai seulement si le lecteur connecté a écrit l'article."""
         request = self.context.get("request")
-        return bool(
-            request and request.user.is_authenticated and article.author_id == request.user.pk
-        )
+        return bool(request and article.est_ecrit_par(request.user))
 
 
 class ArticleListSerializer(serializers.ModelSerializer):

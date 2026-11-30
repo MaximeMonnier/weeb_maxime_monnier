@@ -28,3 +28,7 @@ class Article(models.Model):
 
     def __str__(self):
         return self.title
+
+    def est_ecrit_par(self, user):
+        """Vrai si `user` est connecté et auteur de l'article."""
+        return user.is_authenticated and self.author_id == user.pk
