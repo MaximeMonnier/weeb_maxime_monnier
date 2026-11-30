@@ -62,12 +62,13 @@ export function useForm<
   ) {
     e.preventDefault();
     const found = rules(formData);
-    // Le champ doit porter son erreur avant le focus, sinon rien n'en est annoncé.
-    flushSync(() => setErrors(found));
     if (Object.keys(found).length > 0) {
+      // Le champ doit porter son erreur avant le focus, sinon rien n'en est annoncé.
+      flushSync(() => setErrors(found));
       focaliserLePremierRefus(e.currentTarget, found);
       return;
     }
+    setErrors(found);
 
     setFormError(null);
     setIsSubmitting(true);
