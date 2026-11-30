@@ -1,14 +1,17 @@
 """Tests transversaux : santé, journaux, rapport des 500, droits de chaque profil et quotas de l'API."""
 
+import importlib
 import logging
 import os
 import runpy
+import sys
 from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import urlencode
 
 from django.conf import settings
 from django.core import mail
+from django.core.exceptions import ImproperlyConfigured
 from django.db import DatabaseError, IntegrityError
 from django.test import Client, SimpleTestCase, TestCase, override_settings
 from django.urls import URLResolver, get_resolver, resolve, reverse
@@ -84,6 +87,52 @@ class JournauxTests(SimpleTestCase):
             self.assertTrue(console.filter(du_projet))
         with override_settings(DEBUG=False):
             self.assertTrue(console.filter(de_django))
+
+
+ENVIRONNEMENT_DE_PRODUCTION = {
+    "DJANGO_SECRET_KEY": "cle-factice",
+    "DJANGO_ALLOWED_HOSTS": "weeb.example",
+    "DJANGO_ADMINS": "equipe@weeb.example",
+    "DJANGO_BEHIND_PROXY": "0",
+    "EMAIL_HOST": "smtp.weeb.example",
+    "FRONTEND_URL": "https://weeb.example",
+    "POSTGRES_DB": "weeb",
+    "POSTGRES_USER": "weeb",
+    "POSTGRES_PASSWORD": "factice",
+}
+
+
+def reglages_de_production(**variables):
+    """production.py rechargé sous un environnement factice, sans toucher aux réglages actifs."""
+    with patch.dict(os.environ, {**ENVIRONNEMENT_DE_PRODUCTION, **variables}):
+        sys.modules.pop("config.settings.production", None)
+        return importlib.import_module("config.settings.production")
+
+
+class ReglagesDeProductionTests(SimpleTestCase):
+    """Le correctif des quotas et les refus de démarrage tombent avec leur réglage."""
+
+    def test_num_proxies_suit_la_presence_du_proxy(self):
+        self.assertEqual(reglages_de_production(DJANGO_BEHIND_PROXY="1").REST_FRAMEWORK["NUM_PROXIES"], 1)
+        self.assertEqual(reglages_de_production(DJANGO_BEHIND_PROXY="0").REST_FRAMEWORK["NUM_PROXIES"], 0)
+
+    def test_l_en_tete_https_n_est_cru_que_derriere_le_proxy(self):
+        self.assertEqual(
+            reglages_de_production(DJANGO_BEHIND_PROXY="1").SECURE_PROXY_SSL_HEADER,
+            ("HTTP_X_FORWARDED_PROTO", "https"),
+        )
+        self.assertFalse(hasattr(reglages_de_production(), "SECURE_PROXY_SSL_HEADER"))
+
+    def test_debug_reste_faux_meme_demande(self):
+        self.assertFalse(reglages_de_production(DJANGO_DEBUG="1").DEBUG)
+
+    def test_sans_hote_le_demarrage_est_refuse(self):
+        with self.assertRaisesMessage(ImproperlyConfigured, "DJANGO_ALLOWED_HOSTS"):
+            reglages_de_production(DJANGO_ALLOWED_HOSTS="")
+
+    def test_sans_destinataire_des_500_le_demarrage_est_refuse(self):
+        with self.assertRaisesMessage(ImproperlyConfigured, "DJANGO_ADMINS"):
+            reglages_de_production(DJANGO_ADMINS="")
 
 
 @override_settings(ADMINS=["equipe@weeb.local"])
