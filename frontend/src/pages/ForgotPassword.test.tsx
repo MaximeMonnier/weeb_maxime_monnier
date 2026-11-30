@@ -58,6 +58,15 @@ describe("ForgotPassword", () => {
     expect(boutonEnvoi()).not.toBeInTheDocument();
   });
 
+  it("refuse un email vide sans appeler l'API", async () => {
+    render(<ForgotPassword />);
+
+    await userEvent.click(boutonEnvoi()!);
+
+    expect(champEmail()).toHaveAccessibleDescription("L'email est requis");
+    expect(appelReseau).not.toHaveBeenCalled();
+  });
+
   it("range sous l'email le refus que l'API lui adresse", async () => {
     const refus = "Saisissez une adresse e-mail valide.";
     appelReseau.mockResolvedValue(reponse(400, { email: [refus] }));

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { apiFetch } from "../lib/api";
+import { erreursDe, regleEmail } from "../lib/validationRules";
 import { useForm } from "../hooks/useForm";
 import { Input } from "../components/ui/Input";
 import Button from "../components/ui/Button/Button";
@@ -18,6 +19,7 @@ const ForgotPassword = () => {
 
   const handleSubmit = (e: React.FormEvent) =>
     submit(e, {
+      rules: (values) => erreursDe({ email: regleEmail(values.email) }),
       fields: ["email"],
       send: async (values) => {
         const data = await apiFetch<{ detail: string }>("/auth/password-reset/", {
