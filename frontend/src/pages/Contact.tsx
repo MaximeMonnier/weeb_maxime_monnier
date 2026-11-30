@@ -1,4 +1,5 @@
 import Form from "../components/common/Contact/FormContact";
+import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 
 const Contact = () => {
@@ -14,7 +15,9 @@ const Contact = () => {
           améliorer. Vos suggestions nous aident à faire de ce blog une
           ressource toujours plus utile et enrichissante.
         </div>
-        <Form />
+        <Cadre largeur="2xl">
+          <Form />
+        </Cadre>
       </div>
     </div>
   );

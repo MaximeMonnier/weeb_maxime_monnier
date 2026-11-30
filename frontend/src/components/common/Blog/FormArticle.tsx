@@ -165,10 +165,7 @@ const FormArticle = ({ article, onCreated, onUpdated }: FormArticleProps) => {
     });
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="w-full max-w-2xl my-8 border border-line p-6 rounded-lg"
-    >
+    <form onSubmit={handleSubmit} className="w-full">
       <ErrorAlert message={formError} />
 
       <div className="space-y-6">

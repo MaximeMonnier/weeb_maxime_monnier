@@ -7,6 +7,7 @@ import type { FormErrors } from "../hooks/useForm";
 import { useIsAuthenticated } from "../hooks/useIsAuthenticated";
 import { Input } from "../components/ui/Input";
 import Button from "../components/ui/Button/Button";
+import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import ErrorAlert from "../components/ui/Alert/ErrorAlert";
 import ReserveAuxMembres from "../components/common/Compte/ReserveAuxMembres";
@@ -50,7 +51,7 @@ const DeleteAccount = () => {
           line2="Une suppression définitive, sans retour possible"
         />
 
-        <div className="w-full max-w-md my-8 border border-line p-6 rounded-lg">
+        <Cadre>
           {!isAuthenticated ? (
             <ReserveAuxMembres action="pour supprimer votre compte" />
           ) : (
@@ -91,7 +92,7 @@ const DeleteAccount = () => {
               </div>
             </form>
           )}
-        </div>
+        </Cadre>
       </div>
     </div>
   );

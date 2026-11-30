@@ -1,4 +1,5 @@
 import FormLogin from "../components/common/Login/FormLogin";
+import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 
 const Login = () => {
@@ -16,7 +17,9 @@ const Login = () => {
           />
         </div>
 
-        <FormLogin />
+        <Cadre>
+          <FormLogin />
+        </Cadre>
       </div>
     </div>
   );

@@ -62,10 +62,7 @@ const FormLogin = () => {
     });
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="w-full max-w-md my-8 border border-line p-6 rounded-lg"
-    >
+    <form onSubmit={handleSubmit}>
       <ErrorAlert message={formError} />
 
       <div className="space-y-6">
