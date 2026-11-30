@@ -116,13 +116,14 @@ class ContactDateImposeeTests(TestCase):
         # À une minute près : la suite ne date rien de 2000.
         self.assertGreater(Contact.objects.get().created_at, timezone.now() - timedelta(minutes=1))
 
-    def test_la_reponse_de_creation_porte_la_date(self):
-        """Le seul endroit d'où elle sort : contact n'expose aucune route de lecture."""
+    def test_la_reponse_de_creation_porte_la_date_sans_id(self):
+        """La date n'a que cette sortie (aucune route de lecture) ; l'id séquentiel resterait lisible."""
         response = envoyer(self.client, MESSAGE)
 
         self.assertEqual(
             parse_datetime(response.json()["created_at"]), Contact.objects.get().created_at,
         )
+        self.assertNotIn("id", response.json())
 
 
 class ContactLectureTests(TestCase):

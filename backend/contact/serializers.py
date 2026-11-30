@@ -9,7 +9,7 @@ class ContactSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Contact
-        fields = ("id", "first_name", "last_name", "email", "subject", "message", "created_at")
+        fields = ("first_name", "last_name", "email", "subject", "message", "created_at")
         read_only_fields = ("created_at",)
         # Ici et non au modèle : un TextField n'a pas de longueur en base, rien à migrer.
         extra_kwargs = {"message": {"max_length": LONGUEUR_MESSAGE_MAX}}
