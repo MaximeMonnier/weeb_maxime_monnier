@@ -1,0 +1,142 @@
+from unittest.mock import patch
+
+from django.core import mail
+from django.core.cache import cache
+from django.test import TestCase
+from django.urls import reverse
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_encode
+from rest_framework.throttling import ScopedRateThrottle
+
+from config.outils_de_test import compte, lien_de_reinitialisation, rafraichir
+
+from ..views import INVALID_LINK_RESPONSE, NEUTRAL_RESPONSE
+
+
+class PasswordResetRequestTests(TestCase):
+    """La demande répond la même chose dans tous les cas et n'écrit le lien que par email."""
+
+    def setUp(self):
+        self.url = reverse("password-reset")
+        self.active_user = compte("actif@example.com", first_name="A", last_name="Actif")
+        self.inactive_user = compte(
+            "inactif@example.com", first_name="I", last_name="Inactif", is_active=False,
+        )
+
+    def request_reset(self, email):
+        return self.client.post(self.url, {"email": email}, content_type="application/json")
+
+    def test_compte_actif_recoit_le_lien_sans_rien_renvoyer(self):
+        response = self.request_reset("actif@example.com")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), NEUTRAL_RESPONSE)
+        # Le client ne doit tenir ni l'uid ni le token.
+        self.assertNotIn("uid", response.json())
+        self.assertNotIn("token", response.json())
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["actif@example.com"])
+        self.assertIn("/reset-password?uid=", mail.outbox[0].body)
+
+    def test_email_inconnu_repond_exactement_pareil(self):
+        known = self.request_reset("actif@example.com")
+        mail.outbox.clear()
+        unknown = self.request_reset("jamais-inscrit@example.com")
+
+        self.assertEqual(unknown.status_code, known.status_code)
+        self.assertEqual(unknown.json(), known.json())
+        self.assertEqual(mail.outbox, [])
+
+    def test_compte_inactif_repond_pareil_mais_ne_recoit_rien(self):
+        response = self.request_reset("inactif@example.com")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), NEUTRAL_RESPONSE)
+        self.assertEqual(mail.outbox, [])
+
+
+class PasswordResetConfirmTests(TestCase):
+    """Le lien reçu par email change bien le mot de passe, et ne sert qu'une fois."""
+
+    def setUp(self):
+        self.url = reverse("password-reset-confirm")
+        self.user = compte(
+            "actif@example.com", "AncienMotDePasse123", first_name="A", last_name="Actif",
+        )
+        self.client.post(reverse("password-reset"), {"email": self.user.email},
+                         content_type="application/json")
+        self.uid, self.token = lien_de_reinitialisation()
+
+    def post(self, uid, token, new_password="NouveauMotDePasse456"):
+        return self.client.post(
+            self.url,
+            {"uid": uid, "token": token, "new_password": new_password},
+            content_type="application/json",
+        )
+
+    def confirm(self, new_password):
+        return self.post(self.uid, self.token, new_password)
+
+    def refresh_apres_connexion(self, password):
+        tokens = self.client.post(
+            reverse("login"), {"email": self.user.email, "password": password},
+            content_type="application/json",
+        ).json()
+        return tokens["refresh"]
+
+    def test_la_session_ouverte_avant_ne_se_renouvelle_plus(self):
+        refresh_avant = self.refresh_apres_connexion("AncienMotDePasse123")
+
+        response = self.confirm("NouveauMotDePasse456")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"detail": "Mot de passe réinitialisé avec succès."})
+        self.assertEqual(rafraichir(self.client, refresh_avant).status_code, 401)
+
+    def test_la_session_ouverte_apres_se_renouvelle(self):
+        self.confirm("NouveauMotDePasse456")
+
+        refresh_apres = self.refresh_apres_connexion("NouveauMotDePasse456")
+
+        self.assertEqual(rafraichir(self.client, refresh_apres).status_code, 200)
+
+    def test_le_lien_ne_sert_quune_fois(self):
+        self.assertEqual(self.confirm("NouveauMotDePasse456").status_code, 200)
+
+        self.assertEqual(self.confirm("EncoreUnAutre789").status_code, 400)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("NouveauMotDePasse456"))
+
+    def test_les_deux_echecs_sont_indistinguables(self):
+        unknown_uid = self.post(
+            urlsafe_base64_encode(force_bytes(self.user.pk + 10_000)), self.token
+        )
+        wrong_token = self.post(self.uid, "mauvais-token")
+
+        self.assertEqual(unknown_uid.status_code, 400)
+        self.assertEqual(unknown_uid.status_code, wrong_token.status_code)
+        self.assertEqual(unknown_uid.json(), wrong_token.json())
+
+    def test_un_compte_desactive_entre_temps_ne_peut_plus_confirmer(self):
+        self.user.is_active = False
+        self.user.save()
+
+        response = self.confirm("NouveauMotDePasse456")
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json(), INVALID_LINK_RESPONSE)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("AncienMotDePasse123"))
+
+    @patch.dict(ScopedRateThrottle.THROTTLE_RATES, {"password_reset_confirm": "5/hour"})
+    def test_la_sixieme_confirmation_est_refusee_meme_avec_le_bon_lien(self):
+        cache.clear()
+        for _ in range(5):
+            self.assertEqual(self.post(self.uid, "mauvais-token").status_code, 400)
+
+        response = self.confirm("NouveauMotDePasse456")
+
+        self.assertEqual(response.status_code, 429)
+        self.assertIn("Retry-After", response.headers)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("AncienMotDePasse123"))

@@ -65,7 +65,7 @@ lui, la réinitialisation répond quand même `200` : l'échec ne paraît que da
 ```bash
 # backend, depuis backend/, venv activé et base démarrée (crée et détruit test_<POSTGRES_DB>)
 DJANGO_SETTINGS_MODULE=config.settings.test python manage.py test
-DJANGO_SETTINGS_MODULE=config.settings.test python manage.py test articles.tests.NomDuTest.test_cas
+DJANGO_SETTINGS_MODULE=config.settings.test python manage.py test articles.tests.test_liste.NomDuTest.test_cas
 
 # frontend, depuis frontend/, sans base ni API ; un test vit à côté de sa source (<source>.test.ts(x))
 npm run lint && npm test && npm run build
