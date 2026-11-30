@@ -62,6 +62,7 @@ src/
 │   ├── apiErrors.ts       # toFormErrors : refus de l'API -> messages du formulaire
 │   ├── cx.ts              # assemblage de classes conditionnelles
 │   ├── navigation.ts      # liens de l'en-tête et du pied de page
+│   ├── session.ts         # logout : révoque le refresh, puis efface les jetons
 │   ├── tokens.ts          # seul accès aux jetons JWT
 │   └── validationRules.ts # règles partagées entre formulaires
 ├── types/           # types partagés
