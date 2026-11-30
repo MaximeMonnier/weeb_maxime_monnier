@@ -1,6 +1,7 @@
 """Réglages de production : aucun repli, tout vient de l'environnement."""
 
 from django.core.exceptions import ImproperlyConfigured
+from django.utils.csp import CSP
 
 from .base import *  # noqa: F403
 from .base import env_bool, env_int, env_list, env_required, env_str, postgres_database
@@ -68,6 +69,21 @@ SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = 'DENY'
+
+# Pages de l'admin : ses gabarits n'ont ni script ni style en ligne. La CSP du site est dans frontend/nginx.conf.
+# Liste reconstruite, pas `+=` : un test qui recharge ce module doublerait celle de base.py.
+MIDDLEWARE = [*MIDDLEWARE, 'django.middleware.csp.ContentSecurityPolicyMiddleware']  # noqa: F405
+SECURE_CSP = {
+    'default-src': [CSP.SELF],
+    'img-src': [CSP.SELF, 'data:'],
+    'object-src': [CSP.NONE],
+    'base-uri': [CSP.NONE],
+    'frame-ancestors': [CSP.NONE],
+    'form-action': [CSP.SELF],
+}
+
+# L'API navigable de DRF a des `style=` que la CSP bloquerait, et personne ne la lit en production.
+REST_FRAMEWORK['DEFAULT_RENDERER_CLASSES'] = ('rest_framework.renderers.JSONRenderer',)  # noqa: F405
 
 # HSTS ne se révoque pas facilement : défaut court, à monter par paliers (86400, puis 31536000).
 SECURE_HSTS_SECONDS = env_int('DJANGO_HSTS_SECONDS', 3600)
