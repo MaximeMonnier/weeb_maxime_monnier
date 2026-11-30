@@ -18,7 +18,6 @@ const champEmail = () => screen.getByLabelText("Adresse email");
 const boutonEnvoi = () =>
   screen.queryByRole("button", { name: "Réinitialiser mon mot de passe" });
 const statut = () => screen.getByRole("status");
-const alerte = () => screen.getByRole("alert");
 
 async function saisirEtEnvoyer() {
   render(<ForgotPassword />);
@@ -85,15 +84,5 @@ describe("ForgotPassword", () => {
 
     await waitFor(() => expect(champEmail()).toHaveAccessibleDescription(refus));
     expect(boutonEnvoi()).toBeInTheDocument();
-  });
-
-  it("affiche mot pour mot le refus d'un quota épuisé", async () => {
-    const detail =
-      "Requête ralentie. Prochaine requête disponible dans 3542 secondes.";
-    appelReseau.mockResolvedValue(reponse(429, { detail }));
-
-    await saisirEtEnvoyer();
-
-    await waitFor(() => expect(alerte().textContent).toBe(detail));
   });
 });

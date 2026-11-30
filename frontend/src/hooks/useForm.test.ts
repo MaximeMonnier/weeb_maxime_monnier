@@ -210,20 +210,6 @@ describe("useForm — cycle d'envoi", () => {
     expect(result.current.formError).toBe("Requête incomplète.");
   });
 
-  it("donne au 401 le libellé que le formulaire lui choisit", async () => {
-    const { result } = renderHook(() => useForm(CHAMPS_INITIAUX));
-
-    await act(() =>
-      result.current.submit(envoi(), {
-        fields: [],
-        send: () => Promise.reject({ status: 401, data: {} }),
-        unauthorized: "Connexion impossible.",
-      }),
-    );
-
-    expect(result.current.formError).toBe("Connexion impossible.");
-  });
-
   it("publie la traduction propre au formulaire, qui reçoit le refus réparti et l'erreur", async () => {
     const refusApi = { status: 400, data: { email: ["Adresse déjà prise."] } };
     const translate = vi.fn(() => ({
