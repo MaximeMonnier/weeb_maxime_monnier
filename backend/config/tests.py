@@ -16,7 +16,7 @@ from rest_framework_simplejwt.tokens import AccessToken
 from accounts.views import PasswordChangeView
 from articles.models import Article
 
-from .outils_de_test import compte, porteur
+from .outils_de_test import MOT_DE_PASSE, compte, porteur
 
 
 class HealthTests(TestCase):
@@ -91,7 +91,7 @@ class RapportDErreurTests(TestCase):
     def test_une_500_envoie_un_seul_rapport_sans_donnee_personnelle(self):
         membre = compte("membre@weeb.local")
         jeton = str(AccessToken.for_user(membre))
-        mots_de_passe = {"old_password": "MotDePasseValide123", "new_password": "NouveauSecret456"}
+        mots_de_passe = {"old_password": MOT_DE_PASSE, "new_password": "NouveauSecret456"}
         en_tetes = {
             "REMOTE_ADDR": "198.51.100.9",
             "HTTP_X_REAL_IP": "203.0.113.8",
