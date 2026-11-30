@@ -22,3 +22,65 @@ export function isLongEnoughPassword(value: string): boolean {
 export function isConfirmedPassword(password: string, confirmation: string): boolean {
   return password === confirmation;
 }
+
+export const TEXTE_LONGUEUR_MIN = 10;
+
+// Bornes de MAX_PASSWORD_LENGTH (accounts/serializers.py) : au-delà, l'API refuse.
+export const PASSWORD_MAX_LENGTH = 128;
+
+export function isShortEnoughPassword(value: string): boolean {
+  return value.length <= PASSWORD_MAX_LENGTH;
+}
+
+export const EMAIL_REQUIS = "L'email est requis";
+export const EMAIL_INVALIDE = "L'email n'est pas valide";
+export const PRENOM_REQUIS = "Le prénom est requis";
+export const NOM_REQUIS = "Le nom est requis";
+export const MOT_DE_PASSE_REQUIS = "Le mot de passe est requis";
+export const MOT_DE_PASSE_TROP_COURT = `Le mot de passe doit contenir au moins ${PASSWORD_MIN_LENGTH} caractères`;
+export const MOT_DE_PASSE_TROP_LONG = `Le mot de passe doit contenir au plus ${PASSWORD_MAX_LENGTH} caractères`;
+export const MOT_DE_PASSE_SIMPLE =
+  "Le mot de passe doit contenir au moins une majuscule, une minuscule et un chiffre";
+export const CONFIRMATION_REQUISE = "La confirmation du mot de passe est requise";
+export const CONFIRMATION_DIFFERENTE = "Les mots de passe ne correspondent pas";
+export const AIDE_MOT_DE_PASSE = `Au moins ${PASSWORD_MIN_LENGTH} caractères avec majuscule, minuscule et chiffre`;
+
+type Regle = string | undefined;
+
+// useForm tient toute clé présente pour un refus : les règles muettes ne doivent pas en laisser.
+export function erreursDe<K extends string>(
+  regles: Partial<Record<NoInfer<K>, Regle>>,
+): Partial<Record<K, string>> {
+  return Object.fromEntries(
+    Object.entries(regles).filter(([, message]) => message !== undefined),
+  ) as Partial<Record<K, string>>;
+}
+
+export function regleRequise(value: string, message: string): Regle {
+  return value.trim() ? undefined : message;
+}
+
+export function regleEmail(value: string): Regle {
+  if (!value.trim()) return EMAIL_REQUIS;
+  return isValidEmail(value) ? undefined : EMAIL_INVALIDE;
+}
+
+// `sujet` ouvre la phrase : « Le message », « Le contenu ».
+export function regleTexteMinimal(value: string, sujet: string): Regle {
+  if (!value.trim()) return `${sujet} est requis`;
+  return value.trim().length < TEXTE_LONGUEUR_MIN
+    ? `${sujet} doit contenir au moins ${TEXTE_LONGUEUR_MIN} caractères`
+    : undefined;
+}
+
+export function regleNouveauMotDePasse(value: string): Regle {
+  if (!value.trim()) return MOT_DE_PASSE_REQUIS;
+  if (!isLongEnoughPassword(value)) return MOT_DE_PASSE_TROP_COURT;
+  if (!isShortEnoughPassword(value)) return MOT_DE_PASSE_TROP_LONG;
+  return isComplexPassword(value) ? undefined : MOT_DE_PASSE_SIMPLE;
+}
+
+export function regleConfirmation(password: string, confirmation: string): Regle {
+  if (!confirmation.trim()) return CONFIRMATION_REQUISE;
+  return isConfirmedPassword(password, confirmation) ? undefined : CONFIRMATION_DIFFERENTE;
+}

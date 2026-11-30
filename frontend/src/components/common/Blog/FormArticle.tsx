@@ -3,6 +3,11 @@ import { Input, Textarea } from "../../ui/Input";
 import Button from "../../ui/Button/Button";
 import { apiFetch, type ApiError } from "../../../lib/api";
 import type { FormApiErrors } from "../../../lib/apiErrors";
+import {
+  erreursDe,
+  regleRequise,
+  regleTexteMinimal,
+} from "../../../lib/validationRules";
 import { useForm } from "../../../hooks/useForm";
 import type { FormErrors } from "../../../hooks/useForm";
 import ErrorAlert from "../../ui/Alert/ErrorAlert";
@@ -40,26 +45,12 @@ function regleImage(image: Image): string | undefined {
 const reglesDeSaisie = (
   formData: Saisie,
   image: Image,
-): FormErrors<Saisie, "cover"> => {
-  const newErrors: FormErrors<Saisie, "cover"> = {};
-
-  if (!formData.title.trim()) {
-    newErrors.title = "Le titre est requis";
-  }
-
-  if (!formData.content.trim()) {
-    newErrors.content = "Le contenu est requis";
-  } else if (formData.content.trim().length < 10) {
-    newErrors.content = "Le contenu doit contenir au moins 10 caractères";
-  }
-
-  const erreurImage = regleImage(image);
-  if (erreurImage) {
-    newErrors.cover = erreurImage;
-  }
-
-  return newErrors;
-};
+): FormErrors<Saisie, "cover"> =>
+  erreursDe({
+    title: regleRequise(formData.title, "Le titre est requis"),
+    content: regleTexteMinimal(formData.content, "Le contenu"),
+    cover: regleImage(image),
+  });
 
 // Multipart seulement quand l'image change : le JSON ne la touche pas.
 function corpsDeLEnvoi(values: Saisie, image: Image): BodyInit {

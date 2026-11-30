@@ -4,11 +4,15 @@ import { Input } from "../../ui/Input";
 import Button from "../../ui/Button/Button";
 import { apiFetch } from "../../../lib/api";
 import {
+  NOM_REQUIS,
   PASSWORD_MIN_LENGTH,
+  PRENOM_REQUIS,
+  erreursDe,
   isComplexPassword,
   isConfirmedPassword,
   isLongEnoughPassword,
-  isValidEmail,
+  regleEmail,
+  regleRequise,
 } from "../../../lib/validationRules";
 import { useForm } from "../../../hooks/useForm";
 import type { FormErrors } from "../../../hooks/useForm";
@@ -35,19 +39,14 @@ const VALEURS_INITIALES: FormData = {
 const reglesDeSaisie = (formData: FormData): FormErrors<FormData> => {
   const newErrors: FormErrors<FormData> = {};
 
-  if (!formData.first_name.trim()) {
-    newErrors.first_name = "Le prénom est requis";
-  }
-
-  if (!formData.last_name.trim()) {
-    newErrors.last_name = "Le nom est requis";
-  }
-
-  if (!formData.email.trim()) {
-    newErrors.email = "L'email est requis";
-  } else if (!isValidEmail(formData.email)) {
-    newErrors.email = "L'email n'est pas valide";
-  }
+  Object.assign(
+    newErrors,
+    erreursDe({
+      first_name: regleRequise(formData.first_name, PRENOM_REQUIS),
+      last_name: regleRequise(formData.last_name, NOM_REQUIS),
+      email: regleEmail(formData.email),
+    }),
+  );
 
   if (!formData.password.trim()) {
     newErrors.password = "Le mot de passe est requis";

@@ -3,7 +3,14 @@ import { Link } from "react-router-dom";
 import { Input, Textarea } from "../../ui/Input";
 import Button from "../../ui/Button/Button";
 import { apiFetch } from "../../../lib/api";
-import { isValidEmail } from "../../../lib/validationRules";
+import {
+  NOM_REQUIS,
+  PRENOM_REQUIS,
+  erreursDe,
+  regleEmail,
+  regleRequise,
+  regleTexteMinimal,
+} from "../../../lib/validationRules";
 import { useForm } from "../../../hooks/useForm";
 import type { FormErrors } from "../../../hooks/useForm";
 import ErrorAlert from "../../ui/Alert/ErrorAlert";
@@ -32,35 +39,14 @@ const VALEURS_INITIALES: FormData = {
   message: "",
 };
 
-const reglesDeSaisie = (formData: FormData): FormErrors<FormData> => {
-  const newErrors: FormErrors<FormData> = {};
-
-  if (!formData.first_name.trim()) {
-    newErrors.first_name = "Le prénom est requis";
-  }
-
-  if (!formData.last_name.trim()) {
-    newErrors.last_name = "Le nom est requis";
-  }
-
-  if (!formData.email.trim()) {
-    newErrors.email = "L'email est requis";
-  } else if (!isValidEmail(formData.email)) {
-    newErrors.email = "L'email n'est pas valide";
-  }
-
-  if (!formData.subject.trim()) {
-    newErrors.subject = "Le sujet est requis";
-  }
-
-  if (!formData.message.trim()) {
-    newErrors.message = "Le message est requis";
-  } else if (formData.message.trim().length < 10) {
-    newErrors.message = "Le message doit contenir au moins 10 caractères";
-  }
-
-  return newErrors;
-};
+const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
+  erreursDe({
+    first_name: regleRequise(formData.first_name, PRENOM_REQUIS),
+    last_name: regleRequise(formData.last_name, NOM_REQUIS),
+    email: regleEmail(formData.email),
+    subject: regleRequise(formData.subject, "Le sujet est requis"),
+    message: regleTexteMinimal(formData.message, "Le message"),
+  });
 
 const FormContact = () => {
   const [confirmation, setConfirmation] = useState<string | null>(null);
