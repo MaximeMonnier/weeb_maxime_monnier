@@ -1,4 +1,4 @@
-"""Tests transversaux : santé, journaux, rapport des 500 et droits de chaque profil sur l'API."""
+"""Tests transversaux : santé, journaux, rapport des 500, droits de chaque profil et quotas de l'API."""
 
 import logging
 import os
@@ -7,10 +7,11 @@ from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import urlencode
 
+from django.conf import settings
 from django.core import mail
 from django.db import DatabaseError
 from django.test import Client, SimpleTestCase, TestCase, override_settings
-from django.urls import URLResolver, get_resolver, reverse
+from django.urls import URLResolver, get_resolver, resolve, reverse
 from rest_framework_simplejwt.tokens import AccessToken
 
 from accounts.views import PasswordChangeView
@@ -207,3 +208,25 @@ class ControleDAccesTests(TestCase):
 
     def test_l_auteur_ouvre_toutes_les_routes(self):
         self.verifier(porteur(self.auteur), ouvertes={PUBLIC, CONNECTE, AUTEUR})
+
+
+class ThrottleScopeTests(SimpleTestCase):
+    """Chaque endpoint sous quota porte son scope, et chaque scope a son taux."""
+
+    def test_chaque_endpoint_sous_quota_porte_son_scope(self):
+        taux = settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]
+        for nom_de_route, scope in {
+            "login": "login",
+            "register": "register",
+            "password-reset": "password_reset",
+            "password-reset-confirm": "password_reset_confirm",
+            "password-change": "password_change",
+            "account-delete": "account_delete",
+            "contact": "contact",
+            "article-list": "article_write",
+        }.items():
+            with self.subTest(route=nom_de_route):
+                vue = resolve(reverse(nom_de_route)).func
+                self.assertEqual(getattr(vue.cls, "throttle_scope", None), scope)
+                # Un scope sans taux fait répondre 500 : une clé renommée dans base.py se voit ici.
+                self.assertIn(scope, taux)

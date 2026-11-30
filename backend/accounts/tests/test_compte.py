@@ -1,0 +1,200 @@
+import re
+from unittest.mock import patch
+
+from django.core.cache import cache
+from django.db import connection
+from django.test import Client, TestCase
+from django.test.utils import CaptureQueriesContext
+from django.urls import reverse
+from rest_framework.throttling import ScopedRateThrottle
+
+from articles.models import Article
+from config.outils_de_test import MOT_DE_PASSE, compte
+
+from ..models import CustomUser
+
+
+class RegisterTests(TestCase):
+    """L'inscription crée un compte inactif dès l'écriture, et tait le mot de passe."""
+
+    PASSWORD = "MotDePasseValide123"
+
+    def setUp(self):
+        self.url = reverse("register")
+
+    def inscrire(self):
+        return self.client.post(
+            self.url,
+            {
+                "email": "nouveau@example.com", "first_name": "N", "last_name": "Nouveau",
+                "password": self.PASSWORD,
+            },
+            content_type="application/json",
+        )
+
+    def test_le_compte_cree_attend_sa_validation(self):
+        """Le modèle pose is_active à True : seul l'argument donné à create_user l'en écarte."""
+        response = self.inscrire()
+
+        self.assertEqual(response.status_code, 201)
+        self.assertFalse(CustomUser.objects.get(email="nouveau@example.com").is_active)
+
+    def test_l_inscription_n_ecrit_la_ligne_qu_une_fois(self):
+        """Écrit inactif d'un coup : sinon une connexion concurrente trouverait le compte actif."""
+        # \b écarte les tables dérivées (accounts_customuser_groups…), que l'écriture ne touche pas.
+        table = re.compile(rf"\b{CustomUser._meta.db_table}\b")
+
+        with CaptureQueriesContext(connection) as requetes:
+            response = self.inscrire()
+
+        self.assertEqual(response.status_code, 201)
+        # Seul le verbe compte : le SELECT d'unicité de l'email n'ouvre aucune fenêtre.
+        verbes = [
+            requete["sql"].split(maxsplit=1)[0] for requete in requetes
+            if table.search(requete["sql"])
+        ]
+        self.assertEqual(verbes.count("INSERT"), 1, verbes)
+        self.assertEqual(verbes.count("UPDATE"), 0, verbes)
+
+    def test_la_reponse_ne_renvoie_pas_le_mot_de_passe(self):
+        """write_only retiré, le ModelSerializer rendrait le champ du modèle : le hash."""
+        response = self.inscrire()
+
+        self.assertEqual(response.status_code, 201)
+        self.assertNotIn("password", response.json())
+
+
+class AccountDeleteTests(TestCase):
+    """La suppression exige le mot de passe, emporte les articles et coupe les sessions."""
+
+    PASSWORD = MOT_DE_PASSE
+
+    def setUp(self):
+        self.url = reverse("account-delete")
+        self.membre = compte(first_name="Martin")
+        Article.objects.create(title="T", content="C", author=self.membre)
+        self.session = self.client.post(
+            reverse("login"),
+            {"email": self.membre.email, "password": self.PASSWORD},
+            content_type="application/json",
+        ).json()
+        cache.clear()
+
+    def supprimer(self, corps, access=None):
+        en_tetes = {"HTTP_AUTHORIZATION": f"Bearer {access}"} if access else {}
+        return self.client.delete(self.url, corps, content_type="application/json", **en_tetes)
+
+    def test_le_membre_supprime_son_compte_et_ses_articles(self):
+        response = self.supprimer({"password": self.PASSWORD}, self.session["access"])
+
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(CustomUser.objects.filter(pk=self.membre.pk).exists())
+        self.assertFalse(Article.objects.exists())
+
+    def test_le_refresh_emis_avant_ne_se_renouvelle_plus(self):
+        self.supprimer({"password": self.PASSWORD}, self.session["access"])
+
+        response = self.client.post(
+            reverse("login-refresh"), {"refresh": self.session["refresh"]},
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 401)
+
+    def test_le_jeton_seul_ne_suffit_pas(self):
+        for corps in ({}, {"password": "MauvaisSecret789"}):
+            with self.subTest(corps=corps):
+                response = self.supprimer(corps, self.session["access"])
+
+                # 400 et jamais 401 : le front renouvellerait un jeton qui n'y est pour rien.
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("password", response.json())
+        self.assertTrue(CustomUser.objects.filter(pk=self.membre.pk).exists())
+        self.assertTrue(Article.objects.exists())
+
+    def test_un_visiteur_est_refuse(self):
+        response = self.supprimer({"password": self.PASSWORD})
+
+        self.assertEqual(response.status_code, 401)
+        self.assertTrue(CustomUser.objects.filter(pk=self.membre.pk).exists())
+
+    @patch.dict(ScopedRateThrottle.THROTTLE_RATES, {"account_delete": "5/hour"})
+    def test_la_sixieme_tentative_est_refusee(self):
+        corps = {"password": "MauvaisSecret789"}
+        for _ in range(5):
+            self.assertEqual(self.supprimer(corps, self.session["access"]).status_code, 400)
+
+        response = self.supprimer(corps, self.session["access"])
+
+        self.assertEqual(response.status_code, 429)
+        self.assertIn("Retry-After", response.headers)
+
+
+class CustomUserAdminTests(TestCase):
+    """L'admin des utilisateurs hashe le mot de passe saisi et ne montre jamais le hash."""
+
+    PASSWORD = "MotDePasseValide123"
+
+    def setUp(self):
+        self.admin = CustomUser.objects.create_superuser(
+            email="admin@example.com", first_name="Ad", last_name="Min",
+            password=self.PASSWORD,
+        )
+        self.client.force_login(self.admin)
+
+    def test_un_compte_cree_depuis_l_admin_peut_se_connecter(self):
+        """La saisie de l'admin est hachée : un ModelAdmin nu l'enregistrerait en clair."""
+        response = self.client.post(
+            reverse("admin:accounts_customuser_add"),
+            {
+                "email": "nouveau@example.com",
+                "first_name": "N",
+                "last_name": "Nouveau",
+                "usable_password": "true",
+                "password1": self.PASSWORD,
+                "password2": self.PASSWORD,
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        cree = CustomUser.objects.get(email="nouveau@example.com")
+        self.assertNotEqual(cree.password, self.PASSWORD)
+        login = Client().post(
+            reverse("login"),
+            {"email": "nouveau@example.com", "password": self.PASSWORD},
+            content_type="application/json",
+        )
+        self.assertEqual(login.status_code, 200)
+
+    def test_le_formulaire_d_edition_masque_le_hash(self):
+        response = self.client.get(
+            reverse("admin:accounts_customuser_change", args=[self.admin.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, self.admin.password)
+        self.assertContains(response, "../password/")
+
+    def test_is_active_reste_modifiable_depuis_la_liste(self):
+        """La seule façon d'activer un compte, l'inscription le créant inactif."""
+        membre = compte(is_active=False)
+
+        # La liste affiche les deux comptes, donc le navigateur poste les deux sous-formulaires.
+        response = self.client.post(
+            reverse("admin:accounts_customuser_changelist"),
+            {
+                "form-TOTAL_FORMS": "2",
+                "form-INITIAL_FORMS": "2",
+                "form-MIN_NUM_FORMS": "0",
+                "form-MAX_NUM_FORMS": "1000",
+                "form-0-id": str(self.admin.pk),
+                "form-0-is_active": "on",
+                "form-1-id": str(membre.pk),
+                "form-1-is_active": "on",
+                "_save": "",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        membre.refresh_from_db()
+        self.assertTrue(membre.is_active)

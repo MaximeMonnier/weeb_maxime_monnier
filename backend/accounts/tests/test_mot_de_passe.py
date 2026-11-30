@@ -1,0 +1,257 @@
+from unittest.mock import patch
+
+from django.core.cache import cache
+from django.test import TestCase
+from django.urls import reverse
+from rest_framework.throttling import ScopedRateThrottle
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
+
+from config.outils_de_test import MOT_DE_PASSE, compte, lien_de_reinitialisation, rafraichir
+
+from ..models import CustomUser
+from ..validators import PasswordComplexityValidator
+
+
+class PasswordValidationTests(TestCase):
+    """L'inscription et la confirmation de réinitialisation passent par AUTH_PASSWORD_VALIDATORS."""
+
+    WEAK_PASSWORD = "12345678"
+    STRONG_PASSWORD = "MotDePasseValide123"
+
+    def setUp(self):
+        self.register_url = reverse("register")
+        self.confirm_url = reverse("password-reset-confirm")
+        self.user = compte(
+            "actif@example.com", "AncienMotDePasse123", first_name="A", last_name="Actif",
+        )
+        self.client.post(reverse("password-reset"), {"email": self.user.email},
+                         content_type="application/json")
+        self.uid, self.token = lien_de_reinitialisation()
+
+    def register(self, password, email="nouveau@example.com"):
+        return self.client.post(
+            self.register_url,
+            {"email": email, "first_name": "N", "last_name": "Nouveau", "password": password},
+            content_type="application/json",
+        )
+
+    def confirm(self, new_password):
+        return self.client.post(
+            self.confirm_url,
+            {"uid": self.uid, "token": self.token, "new_password": new_password},
+            content_type="application/json",
+        )
+
+    def test_inscription_refuse_un_mot_de_passe_faible(self):
+        response = self.register(self.WEAK_PASSWORD)
+
+        self.assertEqual(response.status_code, 400)
+        # Sous la clé du champ, et non à la racine : c'est là que le formulaire l'affiche.
+        self.assertIn("password", response.json())
+        self.assertEqual(CustomUser.objects.filter(email="nouveau@example.com").count(), 0)
+
+    def test_confirmation_refuse_un_mot_de_passe_faible(self):
+        response = self.confirm(self.WEAK_PASSWORD)
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("new_password", response.json())
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("AncienMotDePasse123"))
+
+    def test_les_messages_de_refus_sortent_en_francais(self):
+        """LANGUAGE_CODE tient les libellés de Django, validateurs de mot de passe compris."""
+        response = self.register(self.WEAK_PASSWORD)
+
+        self.assertIn("Ce mot de passe est trop courant.", response.json()["password"])
+
+    def test_inscription_refuse_un_mot_de_passe_tire_de_l_email(self):
+        """Testé à l'inscription : la confirmation ne connaît pas encore le compte, la similarité y serait muette."""
+        response = self.register("Chatonbleu42", email="Chatonbleu42@example.com")
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("password", response.json())
+
+    def test_les_quatre_validateurs_de_django_ne_suffisent_pas(self):
+        """Assez longs, ni courants ni numériques : seul le cinquième validateur les rejette."""
+        # Message vérifié : sinon une règle réduite au seul chiffre refuserait encore le premier cas.
+        for password in ("motdepassesansrien", "motdepasse123", "MOTDEPASSE123"):
+            with self.subTest(password=password):
+                response = self.register(password)
+
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(
+                    response.json()["password"], [PasswordComplexityValidator.MESSAGE]
+                )
+
+
+class PasswordLengthTests(TestCase):
+    """128 caractères passent, 129 non : la borne vit aux serializers."""
+
+    # Une majuscule, une minuscule, un chiffre : seule la longueur peut faire tomber le cas.
+    LIMITE = "Aa1" + "x" * 125
+    AUTRE_LIMITE = "Bb2" + "y" * 125
+    TROP_LONG = LIMITE + "x"
+
+    def setUp(self):
+        self.user = compte("actif@example.com", self.LIMITE, first_name="A", last_name="Actif")
+
+    def post(self, nom_de_route, corps, **en_tetes):
+        return self.client.post(
+            reverse(nom_de_route), corps, content_type="application/json", **en_tetes
+        )
+
+    def assertRefuseSous(self, response, champ):
+        """Un seul message, une chaîne et non un dict : l'erreur n'est pas imbriquée deux fois."""
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(len(response.json()[champ]), 1)
+        self.assertIn("128", response.json()[champ][0])
+
+    def changer(self, corps):
+        jetons = self.post("login", {"email": self.user.email, "password": self.LIMITE}).json()
+        return self.post(
+            "password-change", corps, HTTP_AUTHORIZATION=f"Bearer {jetons['access']}"
+        )
+
+    def test_inscription(self):
+        corps = {"email": "nouveau@example.com", "first_name": "N", "last_name": "Nouveau"}
+
+        self.assertRefuseSous(
+            self.post("register", {**corps, "password": self.TROP_LONG}), "password"
+        )
+        self.assertEqual(
+            self.post("register", {**corps, "password": self.LIMITE}).status_code, 201
+        )
+
+    def test_confirmation_de_reinitialisation(self):
+        self.post("password-reset", {"email": self.user.email})
+        uid, token = lien_de_reinitialisation()
+        corps = {"uid": uid, "token": token}
+
+        self.assertRefuseSous(
+            self.post("password-reset-confirm", {**corps, "new_password": self.TROP_LONG}),
+            "new_password",
+        )
+        self.assertEqual(
+            self.post(
+                "password-reset-confirm", {**corps, "new_password": self.AUTRE_LIMITE}
+            ).status_code,
+            200,
+        )
+
+    def test_nouveau_mot_de_passe_au_changement(self):
+        corps = {"current_password": self.LIMITE}
+
+        self.assertRefuseSous(
+            self.changer({**corps, "new_password": self.TROP_LONG}), "new_password"
+        )
+        self.assertEqual(
+            self.changer({**corps, "new_password": self.AUTRE_LIMITE}).status_code, 200
+        )
+
+    def test_mot_de_passe_actuel_au_changement(self):
+        """Refusé pour sa longueur avant d'être comparé : le message dit la borne, pas l'erreur."""
+        corps = {"new_password": "NouveauSecret456"}
+
+        self.assertRefuseSous(self.changer({**corps, "current_password": self.TROP_LONG}),
+                              "current_password")
+        self.assertEqual(self.changer({**corps, "current_password": self.LIMITE}).status_code, 200)
+
+
+class PasswordChangeTests(TestCase):
+    """Le changement exige le mot de passe actuel et ferme les sessions ouvertes avec l'ancien."""
+
+    PASSWORD = MOT_DE_PASSE
+    NOUVEAU = "NouveauSecret456"
+
+    def setUp(self):
+        self.url = reverse("password-change")
+        self.membre = compte(first_name="Martin")
+        self.session = self.connecter(self.PASSWORD).json()
+        cache.clear()
+
+    def connecter(self, mot_de_passe):
+        return self.client.post(
+            reverse("login"),
+            {"email": self.membre.email, "password": mot_de_passe},
+            content_type="application/json",
+        )
+
+    def changer(self, corps, access=None):
+        en_tetes = {"HTTP_AUTHORIZATION": f"Bearer {access}"} if access else {}
+        return self.client.post(self.url, corps, content_type="application/json", **en_tetes)
+
+    def test_le_membre_change_son_mot_de_passe_et_garde_sa_session(self):
+        response = self.changer(
+            {"current_password": self.PASSWORD, "new_password": self.NOUVEAU},
+            self.session["access"],
+        )
+
+        self.assertEqual(response.status_code, 200)
+        # Les jetons neufs sont ce qui évite de se reconnecter : le refresh d'avant est mort.
+        self.assertEqual(rafraichir(self.client, response.json()["refresh"]).status_code, 200)
+        self.assertEqual(self.connecter(self.NOUVEAU).status_code, 200)
+        self.assertEqual(self.connecter(self.PASSWORD).status_code, 401)
+
+    def test_les_autres_sessions_ne_se_renouvellent_plus(self):
+        autre_appareil = self.connecter(self.PASSWORD).json()
+
+        self.changer(
+            {"current_password": self.PASSWORD, "new_password": self.NOUVEAU},
+            self.session["access"],
+        )
+
+        self.assertEqual(rafraichir(self.client, autre_appareil["refresh"]).status_code, 401)
+        self.assertEqual(rafraichir(self.client, self.session["refresh"]).status_code, 401)
+
+    def test_une_deconnexion_concurrente_n_annule_pas_le_changement(self):
+        inscrire = BlacklistedToken.objects.bulk_create
+
+        def deconnexion_entre_lecture_et_ecriture(jetons, **options):
+            BlacklistedToken.objects.create(token=jetons[0].token)
+            return inscrire(jetons, **options)
+
+        with patch.object(
+            BlacklistedToken.objects, "bulk_create", side_effect=deconnexion_entre_lecture_et_ecriture
+        ) as enveloppe:
+            response = self.changer(
+                {"current_password": self.PASSWORD, "new_password": self.NOUVEAU},
+                self.session["access"],
+            )
+
+        enveloppe.assert_called_once()
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.connecter(self.NOUVEAU).status_code, 200)
+
+    def test_le_jeton_seul_ne_suffit_pas(self):
+        for corps in (
+            {"new_password": self.NOUVEAU},
+            {"current_password": "MauvaisSecret789", "new_password": self.NOUVEAU},
+        ):
+            with self.subTest(corps=corps):
+                response = self.changer(corps, self.session["access"])
+
+                # 400 et jamais 401 : le front renouvellerait un jeton qui n'y est pour rien.
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("current_password", response.json())
+        self.assertEqual(self.connecter(self.PASSWORD).status_code, 200)
+
+    def test_un_mot_de_passe_faible_est_refuse_comme_a_l_inscription(self):
+        # Le dernier ne tombe que par la similarité, muette à la réinitialisation faute de titulaire.
+        for faible in ("12345678", "motdepasse1", "Membre@example.com1"):
+            with self.subTest(mot_de_passe=faible):
+                response = self.changer(
+                    {"current_password": self.PASSWORD, "new_password": faible},
+                    self.session["access"],
+                )
+
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("new_password", response.json())
+        self.assertEqual(self.connecter(self.PASSWORD).status_code, 200)
+
+    @patch.dict(ScopedRateThrottle.THROTTLE_RATES, {"password_change": "5/hour"})
+    def test_la_sixieme_tentative_est_refusee(self):
+        corps = {"current_password": "MauvaisSecret789", "new_password": self.NOUVEAU}
+        for _ in range(5):
+            self.assertEqual(self.changer(corps, self.session["access"]).status_code, 400)
+
+        self.assertEqual(self.changer(corps, self.session["access"]).status_code, 429)
