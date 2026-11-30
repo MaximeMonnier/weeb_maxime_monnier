@@ -19,7 +19,7 @@ from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from articles.models import Article
-from config.outils_de_test import compte, lien_de_reinitialisation, rafraichir
+from config.outils_de_test import MOT_DE_PASSE, compte, lien_de_reinitialisation, rafraichir
 
 from .models import CustomUser
 from .validators import PasswordComplexityValidator
@@ -415,7 +415,7 @@ class ThrottleScopeTests(SimpleTestCase):
 class LoginThrottleTests(TestCase):
     """Le quota de connexion, seul réarmé : la suite tourne sinon avec des taux éteints."""
 
-    PASSWORD = "MotDePasseValide123"
+    PASSWORD = MOT_DE_PASSE
 
     def setUp(self):
         self.url = reverse("login")
@@ -454,7 +454,7 @@ class LoginThrottleTests(TestCase):
 class JWTRotationTests(TestCase):
     """Ce que valent les jetons après usage : la rotation seule ne révoque rien."""
 
-    PASSWORD = "MotDePasseValide123"
+    PASSWORD = MOT_DE_PASSE
 
     def setUp(self):
         self.logout_url = reverse("logout")
@@ -600,7 +600,7 @@ class RegisterTests(TestCase):
 class LoginTests(TestCase):
     """La porte d'entrée ne s'ouvre qu'aux comptes validés."""
 
-    PASSWORD = "MotDePasseValide123"
+    PASSWORD = MOT_DE_PASSE
 
     def setUp(self):
         self.url = reverse("login")
@@ -647,7 +647,7 @@ class LoginTests(TestCase):
 class PasswordChangeTests(TestCase):
     """Le changement exige le mot de passe actuel et ferme les sessions ouvertes avec l'ancien."""
 
-    PASSWORD = "MotDePasseValide123"
+    PASSWORD = MOT_DE_PASSE
     NOUVEAU = "NouveauSecret456"
 
     def setUp(self):
@@ -752,7 +752,7 @@ class PasswordChangeTests(TestCase):
 class AccountDeleteTests(TestCase):
     """La suppression exige le mot de passe, emporte les articles et coupe les sessions."""
 
-    PASSWORD = "MotDePasseValide123"
+    PASSWORD = MOT_DE_PASSE
 
     def setUp(self):
         self.url = reverse("account-delete")
@@ -832,7 +832,7 @@ def attendre_verrou_ou_fin(fil):
 class RotationConcurrenteTests(TransactionTestCase):
     """Une rotation concurrente d'une révocation n'émet pas de refresh qui lui survive."""
 
-    PASSWORD = "MotDePasseValide123"
+    PASSWORD = MOT_DE_PASSE
     NOUVEAU = "NouveauSecret456"
 
     def setUp(self):

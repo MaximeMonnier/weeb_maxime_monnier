@@ -20,7 +20,7 @@ from PIL import ExifTags, Image, ImageCms
 from rest_framework.throttling import ScopedRateThrottle
 
 from accounts.models import CustomUser
-from config.outils_de_test import compte, porteur
+from config.outils_de_test import MOT_DE_PASSE, compte, porteur
 
 from .management.commands.peupler_articles import DEMO_AUTHOR_EMAIL
 from .models import Article
@@ -504,7 +504,7 @@ class ArticleImageOrphelineTests(TestCase):
         with self.captureOnCommitCallbacks(execute=True):
             response = self.client.delete(
                 reverse("account-delete"),
-                {"password": "MotDePasseValide123"},
+                {"password": MOT_DE_PASSE},
                 content_type="application/json",
                 headers=porteur(self.auteur),
             )
