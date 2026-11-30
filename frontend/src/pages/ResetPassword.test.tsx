@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
@@ -113,8 +113,10 @@ describe("ResetPassword", () => {
 
     await remplirEtEnvoyer("NouveauSecret456");
 
-    expect(await screen.findByLabelText("Nouveau mot de passe")).toHaveAccessibleDescription(
-      "Ce mot de passe est trop courant.",
+    await waitFor(() =>
+      expect(screen.getByLabelText("Nouveau mot de passe")).toHaveAccessibleDescription(
+        "Ce mot de passe est trop courant.",
+      ),
     );
     expect(screen.getByRole("alert")).toBeEmptyDOMElement();
   });
