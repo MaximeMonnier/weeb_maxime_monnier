@@ -34,8 +34,8 @@ CACHES = {
     'default': {
         'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
         'LOCATION': 'cache_quotas',
-        # Au-delà de 300 entrées, le défaut, Django en efface un tiers : autant de compteurs remis à zéro.
-        'OPTIONS': {'MAX_ENTRIES': 100_000},
+        # Au-delà de 1000 entrées, Django en efface un tiers : des compteurs remis à zéro, sans enjeu ici.
+        'OPTIONS': {'MAX_ENTRIES': 1000},
     }
 }
 
