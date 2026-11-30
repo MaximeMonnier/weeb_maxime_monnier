@@ -112,7 +112,7 @@ def set_password_and_revoke(user, password):
         # Verrou partagé avec RefreshSerializer : une rotation concurrente attend la fin du bloc.
         CustomUser.objects.select_for_update().get(pk=user.pk)
         user.set_password(password)
-        user.save()
+        user.save(update_fields=["password"])
         BlacklistedToken.objects.bulk_create(
             [BlacklistedToken(token=token) for token in
              OutstandingToken.objects.filter(user=user, blacklistedtoken__isnull=True)],

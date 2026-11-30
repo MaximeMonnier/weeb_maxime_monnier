@@ -10,6 +10,7 @@ from config.outils_de_test import MOT_DE_PASSE, compte, lien_de_reinitialisation
 
 from ..models import CustomUser
 from ..validators import PasswordComplexityValidator
+from ..views import set_password_and_revoke
 
 
 class PasswordValidationTests(TestCase):
@@ -220,6 +221,16 @@ class PasswordChangeTests(TestCase):
         enveloppe.assert_called_once()
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.connecter(self.NOUVEAU).status_code, 200)
+
+    def test_un_compte_desactive_pendant_le_changement_le_reste(self):
+        lu_avant_le_verrou = CustomUser.objects.get(pk=self.membre.pk)
+        CustomUser.objects.filter(pk=self.membre.pk).update(is_active=False)
+
+        set_password_and_revoke(lu_avant_le_verrou, self.NOUVEAU)
+
+        relu = CustomUser.objects.get(pk=self.membre.pk)
+        self.assertFalse(relu.is_active)
+        self.assertTrue(relu.check_password(self.NOUVEAU))
 
     def test_le_jeton_seul_ne_suffit_pas(self):
         for corps in (
