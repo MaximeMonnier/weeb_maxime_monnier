@@ -20,6 +20,17 @@ type SubmitOptions<T, E extends string, F extends (keyof T | E) & string> = {
 
 const SANS_REGLE = () => ({});
 
+// Sans focus déplacé, un lecteur d'écran n'entend rien du refus.
+function focaliserLePremierRefus(formulaire: EventTarget | null, refus: object) {
+  if (!(formulaire instanceof HTMLFormElement)) return;
+  const champ = Array.from(formulaire.elements).find(
+    (element): element is HTMLInputElement | HTMLTextAreaElement =>
+      (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) &&
+      element.name in refus,
+  );
+  champ?.focus();
+}
+
 export function useForm<
   T extends Record<string, string>,
   E extends string = never,
@@ -52,6 +63,7 @@ export function useForm<
     const found = rules(formData);
     setErrors(found);
     if (Object.keys(found).length > 0) {
+      focaliserLePremierRefus(e.currentTarget, found);
       return;
     }
 
