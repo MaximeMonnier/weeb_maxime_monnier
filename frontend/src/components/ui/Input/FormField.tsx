@@ -17,6 +17,7 @@ type FieldAttributes = {
   id: string;
   className: string;
   "aria-invalid": boolean;
+  "aria-required": true | undefined;
   "aria-describedby": string | undefined;
 };
 
@@ -62,6 +63,7 @@ export default function FormField({
           className
         ),
         "aria-invalid": hasError,
+        "aria-required": required || undefined,
         "aria-describedby": error
           ? `${fieldId}-error`
           : helperText
