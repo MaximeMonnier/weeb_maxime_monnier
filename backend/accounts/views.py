@@ -198,18 +198,21 @@ class PasswordResetConfirmView(APIView):
         data = serializer.validated_data
 
         # Message unique : l'uid valant base64(pk), deux messages diraient quels comptes sont actifs.
-        try:
-            user_id = force_str(urlsafe_base64_decode(data["uid"]))
-            # Un compte désactivé entre-temps ne consomme pas le lien reçu.
-            user = CustomUser.objects.get(pk=user_id, is_active=True)
-        except (CustomUser.DoesNotExist, ValueError, TypeError):
-            return Response(dict(INVALID_LINK_RESPONSE), status=status.HTTP_400_BAD_REQUEST)
+        with transaction.atomic():
+            try:
+                user_id = force_str(urlsafe_base64_decode(data["uid"]))
+                # Un compte désactivé entre-temps ne consomme pas le lien reçu.
+                user = CustomUser.objects.select_for_update().get(pk=user_id, is_active=True)
+            except (CustomUser.DoesNotExist, ValueError, TypeError):
+                return Response(dict(INVALID_LINK_RESPONSE), status=status.HTTP_400_BAD_REQUEST)
 
-        if not default_token_generator.check_token(user, data["token"]):
-            return Response(dict(INVALID_LINK_RESPONSE), status=status.HTTP_400_BAD_REQUEST)
+            # Jeton vérifié sous verrou : une seconde confirmation du même lien voit le mot de passe changé.
+            if not default_token_generator.check_token(user, data["token"]):
+                return Response(dict(INVALID_LINK_RESPONSE), status=status.HTTP_400_BAD_REQUEST)
 
-        # On réinitialise quand on croit sa session volée : celle de l'attaquant tombe avec.
-        set_password_and_revoke(user, data["new_password"])
+            # On réinitialise quand on croit sa session volée : celle de l'attaquant tombe avec.
+            set_password_and_revoke(user, data["new_password"])
+
         return Response({"detail": "Mot de passe réinitialisé avec succès."},
                         status=status.HTTP_200_OK)
 
