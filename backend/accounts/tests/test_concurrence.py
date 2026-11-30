@@ -129,7 +129,8 @@ class RotationConcurrenteTests(TransactionTestCase):
         def se_connecter():
             return Client().post(
                 reverse("login"),
-                {"email": self.membre.email, "password": self.PASSWORD},
+                # En majuscules : le verrou doit trouver la même ligne que get_by_natural_key.
+                {"email": self.membre.email.upper(), "password": self.PASSWORD},
                 content_type="application/json",
             )
 
