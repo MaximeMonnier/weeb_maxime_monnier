@@ -14,6 +14,7 @@ import {
 import { useForm } from "../../../hooks/useForm";
 import type { FormErrors } from "../../../hooks/useForm";
 import ErrorAlert from "../../ui/Alert/ErrorAlert";
+import SuccessAlert from "../../ui/Alert/SuccessAlert";
 
 type FormData = {
   first_name: string;
@@ -68,7 +69,6 @@ const FormContact = () => {
       rules: reglesDeSaisie,
       fields: CHAMPS,
       send: async (values) => {
-        setConfirmation(null);
         await apiFetch("/contact/", {
           method: "POST",
           body: JSON.stringify({
@@ -90,10 +90,7 @@ const FormContact = () => {
       className="w-full max-w-2xl my-8 border border-line p-6 rounded-lg"
     >
       <ErrorAlert message={formError} />
-      {/* Toujours monté : une région live apparue avec son texte n'est pas annoncée. */}
-      <p role="status" className="form-alert-success">
-        {confirmation}
-      </p>
+      <SuccessAlert message={confirmation} />
 
       <div className="space-y-6">
         <div className="flex gap-4">

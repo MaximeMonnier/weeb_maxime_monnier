@@ -7,6 +7,7 @@ import { Input } from "../components/ui/Input";
 import Button from "../components/ui/Button/Button";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import ErrorAlert from "../components/ui/Alert/ErrorAlert";
+import SuccessAlert from "../components/ui/Alert/SuccessAlert";
 
 type FormData = { email: string };
 
@@ -43,10 +44,7 @@ const ForgotPassword = () => {
         />
 
         <div className="w-full max-w-md my-8 border border-line p-6 rounded-lg">
-          {/* Toujours monté : une région live apparue avec son texte n'est pas annoncée. */}
-          <p role="status" className="text-center">
-            {confirmation}
-          </p>
+          <SuccessAlert message={confirmation} />
           {confirmation ? null : (
             <form onSubmit={handleSubmit}>
               <ErrorAlert message={formError} />
