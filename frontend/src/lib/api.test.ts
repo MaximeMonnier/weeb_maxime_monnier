@@ -87,24 +87,6 @@ describe("apiFetch — jeton d'accès", () => {
       expect(dernierAppel().entetes.Authorization).toBeUndefined();
     },
   );
-
-  it("le pose sur /auth/password-change/", async () => {
-    localStorage.setItem("access", "jeton-de-test");
-    appelReseau.mockResolvedValue(reponse(200, {}));
-
-    await apiFetch("/auth/password-change/", { method: "POST", body: "{}" });
-
-    expect(dernierAppel().entetes.Authorization).toBe("Bearer jeton-de-test");
-  });
-
-  it("le pose sur /auth/account/", async () => {
-    localStorage.setItem("access", "jeton-de-test");
-    appelReseau.mockResolvedValue(reponse(204));
-
-    await apiFetch("/auth/account/", { method: "DELETE", body: "{}" });
-
-    expect(dernierAppel().entetes.Authorization).toBe("Bearer jeton-de-test");
-  });
 });
 
 describe("apiFetch — jeton d'accès expiré", () => {

@@ -14,6 +14,7 @@ import { Input } from "../components/ui/Input";
 import Button from "../components/ui/Button/Button";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import ErrorAlert from "../components/ui/Alert/ErrorAlert";
+import SuccessAlert from "../components/ui/Alert/SuccessAlert";
 import ChampsNouveauMotDePasse from "../components/common/Compte/ChampsNouveauMotDePasse";
 
 type FormData = {
@@ -60,7 +61,6 @@ const ChangePassword = () => {
       rules: reglesDeSaisie,
       fields: CHAMPS,
       send: async (values) => {
-        setConfirmation(null);
         const reponse = await apiFetch<{ access: string; refresh: string }>(
           "/auth/password-change/",
           {
@@ -103,10 +103,7 @@ const ChangePassword = () => {
           ) : (
             <form onSubmit={handleSubmit}>
               <ErrorAlert message={formError} />
-              {/* Toujours monté : une région live née avec son texte n'est pas lue. */}
-              <p role="status" className="form-alert-success">
-                {confirmation}
-              </p>
+              <SuccessAlert message={confirmation} />
 
               <div className="space-y-6">
                 <Input

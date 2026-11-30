@@ -1,4 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
+import { flushSync } from "react-dom";
 import { toFormErrors, type FormApiErrors } from "../lib/apiErrors";
 
 // `E` : champs hors de l'état du formulaire, un fichier par exemple.
@@ -19,6 +20,17 @@ type SubmitOptions<T, E extends string, F extends (keyof T | E) & string> = {
 };
 
 const SANS_REGLE = () => ({});
+
+// Sans focus déplacé, un lecteur d'écran n'entend rien du refus.
+function focaliserLePremierRefus(formulaire: EventTarget | null, refus: object) {
+  if (!(formulaire instanceof HTMLFormElement)) return;
+  const champ = Array.from(formulaire.elements).find(
+    (element): element is HTMLInputElement | HTMLTextAreaElement =>
+      (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) &&
+      element.name in refus,
+  );
+  champ?.focus();
+}
 
 export function useForm<
   T extends Record<string, string>,
@@ -50,10 +62,13 @@ export function useForm<
   ) {
     e.preventDefault();
     const found = rules(formData);
-    setErrors(found);
     if (Object.keys(found).length > 0) {
+      // Le champ doit porter son erreur avant le focus, sinon rien n'en est annoncé.
+      flushSync(() => setErrors(found));
+      focaliserLePremierRefus(e.currentTarget, found);
       return;
     }
+    setErrors(found);
 
     setFormError(null);
     setIsSubmitting(true);
