@@ -97,6 +97,14 @@ class LoginSerializer(TokenObtainPairSerializer):
         super().__init__(*args, **kwargs)
         self.fields["password"] = PasswordField(max_length=MAX_PASSWORD_LENGTH)
 
+    def validate(self, attrs):
+        with transaction.atomic():
+            # Verrou partagé avec set_password_and_revoke : une connexion pendant un changement lit le nouveau hachage.
+            CustomUser.objects.select_for_update().filter(
+                email=CustomUser.objects.normalize_email(attrs.get(self.username_field, ""))
+            ).first()
+            return super().validate(attrs)
+
 
 class RefreshSerializer(TokenRefreshSerializer):
     """Renouvelle les jetons, et refuse en 401 un compte supprimé comme un compte désactivé."""

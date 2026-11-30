@@ -114,3 +114,19 @@ class RotationConcurrenteTests(TransactionTestCase):
 
         self.assertEqual(revocation.status_code, 200)
         self.assertEqual(rotation.status_code, 401)
+
+    def test_une_connexion_pendant_le_changement_est_refusee(self):
+        # Tombe si login/ ne prend pas le verrou : elle lirait l'ancien hachage et son refresh survivrait.
+        def se_connecter():
+            return Client().post(
+                reverse("login"),
+                {"email": self.membre.email, "password": self.PASSWORD},
+                content_type="application/json",
+            )
+
+        changement, connexion = self.course(
+            self.changer, se_connecter, BlacklistedToken.objects, "bulk_create",
+        )
+
+        self.assertEqual(changement.status_code, 200)
+        self.assertEqual(connexion.status_code, 401)
