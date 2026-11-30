@@ -52,7 +52,7 @@ class ArticleCouvertureTests(TestCase):
 
 
 class ArticleEnvoiCouvertureTests(TestCase):
-    """L'auteur joint, remplace ou retire l'image ; chaque contrôle porte sur le contenu."""
+    """L'auteur joint ou retire l'image ; chaque contrôle porte sur le contenu."""
 
     def setUp(self):
         self.auteur = compte("auteur@example.com")
