@@ -13,9 +13,10 @@ from django.test import Client, SimpleTestCase, TestCase, override_settings
 from django.urls import URLResolver, get_resolver, reverse
 from rest_framework_simplejwt.tokens import AccessToken
 
-from accounts.models import CustomUser
 from accounts.views import PasswordChangeView
 from articles.models import Article
+
+from .outils_de_test import compte
 
 
 class HealthTests(TestCase):
@@ -152,12 +153,6 @@ def noms_des_routes_de_l_api(motifs=None, prefixe=""):
             yield from noms_des_routes_de_l_api(motif.url_patterns, chemin)
         elif chemin.startswith("api/"):
             yield motif.name
-
-
-def compte(email):
-    return CustomUser.objects.create_user(
-        email=email, first_name="M", last_name="Embre", password="MotDePasseValide123",
-    )
 
 
 class ControleDAccesTests(TestCase):

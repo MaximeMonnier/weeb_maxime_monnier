@@ -9,9 +9,8 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from rest_framework.throttling import ScopedRateThrottle
-from rest_framework_simplejwt.tokens import AccessToken
 
-from accounts.models import CustomUser
+from config.outils_de_test import compte, porteur
 
 from .models import Contact
 
@@ -127,14 +126,7 @@ class ContactLectureTests(TestCase):
         self.assertNotIn(MESSAGE["email"], response.content.decode())
 
     def test_la_liste_n_existe_pas_davantage_pour_un_membre(self):
-        membre = CustomUser.objects.create_user(
-            email="membre@example.com", first_name="M", last_name="Embre",
-            password="MotDePasseValide123",
-        )
-
-        response = self.client.get(
-            reverse("contact"), headers={"authorization": f"Bearer {AccessToken.for_user(membre)}"},
-        )
+        response = self.client.get(reverse("contact"), headers=porteur(compte()))
 
         self.assertEqual(response.status_code, 405)
         self.assertNotIn(MESSAGE["email"], response.content.decode())
