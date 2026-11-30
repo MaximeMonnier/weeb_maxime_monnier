@@ -66,12 +66,6 @@ def env_list(name, default=None):
 
 # SECRET_KEY absente exprès : chaque environnement fournit la sienne.
 
-# Faux par défaut : seul development.py l'allume, jamais l'oubli d'une variable.
-DEBUG = env_bool('DJANGO_DEBUG', False)
-
-ALLOWED_HOSTS = env_list('DJANGO_ALLOWED_HOSTS')
-
-
 INSTALLED_APPS = [
     'django.contrib.admin',
     'django.contrib.auth',
@@ -220,9 +214,6 @@ SIMPLE_JWT = {
     'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': True,
 }
-
-CORS_ALLOWED_ORIGINS = env_list('CORS_ALLOWED_ORIGINS')
-
 
 # EMAIL_BACKEND absent exprès : hérité, il ferait ouvrir du SMTP à la suite de tests.
 
