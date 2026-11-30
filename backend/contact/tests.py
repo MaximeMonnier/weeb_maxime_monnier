@@ -12,7 +12,8 @@ from rest_framework.throttling import ScopedRateThrottle
 
 from config.outils_de_test import compte, porteur
 
-from .models import Contact
+from .models import LONGUEUR_MESSAGE_MIN, Contact
+from .serializers import LONGUEUR_MESSAGE_MAX
 
 MESSAGE = {
     "first_name": "Jean",
@@ -81,16 +82,28 @@ class ContactValidationTests(TestCase):
         response = envoyer(self.client, {**MESSAGE, "subject": "S" * 151})
 
         self.assertEqual(response.status_code, 400)
+        self.assertIn("subject", response.json())
         self.assertEqual(Contact.objects.count(), 0)
+        self.assertEqual(envoyer(self.client, {**MESSAGE, "subject": "S" * 150}).status_code, 201)
 
     def test_un_message_plus_long_que_la_borne_est_refuse(self):
         """message n'a pas de longueur en base : la borne ne vit que dans ContactSerializer."""
-        response = envoyer(self.client, {**MESSAGE, "message": "M" * 5001})
+        response = envoyer(self.client, {**MESSAGE, "message": "M" * (LONGUEUR_MESSAGE_MAX + 1)})
 
         self.assertEqual(response.status_code, 400)
         self.assertIn("message", response.json())
         self.assertEqual(Contact.objects.count(), 0)
-        self.assertEqual(envoyer(self.client, {**MESSAGE, "message": "M" * 5000}).status_code, 201)
+        court_assez = {**MESSAGE, "message": "M" * LONGUEUR_MESSAGE_MAX}
+        self.assertEqual(envoyer(self.client, court_assez).status_code, 201)
+
+    def test_un_message_de_moins_de_10_caracteres_est_refuse(self):
+        response = envoyer(self.client, {**MESSAGE, "message": "M" * (LONGUEUR_MESSAGE_MIN - 1)})
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("message", response.json())
+        self.assertEqual(Contact.objects.count(), 0)
+        assez_long = {**MESSAGE, "message": "M" * LONGUEUR_MESSAGE_MIN}
+        self.assertEqual(envoyer(self.client, assez_long).status_code, 201)
 
 
 class ContactDateImposeeTests(TestCase):
