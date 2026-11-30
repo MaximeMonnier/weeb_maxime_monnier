@@ -16,7 +16,6 @@ class PasswordValidationTests(TestCase):
     """L'inscription et la confirmation de réinitialisation passent par AUTH_PASSWORD_VALIDATORS."""
 
     WEAK_PASSWORD = "12345678"
-    STRONG_PASSWORD = "MotDePasseValide123"
 
     def setUp(self):
         self.register_url = reverse("register")
