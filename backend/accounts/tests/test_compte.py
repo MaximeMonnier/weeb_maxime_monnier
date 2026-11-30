@@ -93,13 +93,19 @@ class RegisterTests(TestCase):
         mail.outbox.clear()
 
         # La lecture ne voit pas encore le compte : seule l'écriture le découvre.
-        with patch.object(CustomUser.objects, "filter", return_value=Mock(first=lambda: None)):
+        with patch.object(
+            CustomUser.objects, "filter", return_value=Mock(spec=["first"], first=lambda: None),
+        ) as lecture:
             response = self.inscrire()
 
+        # Sans cet appel, une vue qui lirait autrement ferait passer le test sans l'IntegrityError.
+        lecture.assert_called_once_with(email="nouveau@example.com")
         self.assertEqual(response.status_code, neuve.status_code)
         self.assertEqual(response.json(), neuve.json())
         self.assertEqual(CustomUser.objects.count(), 1)
         self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].subject, "Tentative d'inscription — Weeb")
+        self.assertEqual(mail.outbox[0].to, ["nouveau@example.com"])
 
     def test_un_echec_d_envoi_ne_change_pas_la_reponse(self):
         """Un 500 ne partirait que pour une adresse prise : il dirait quelles adresses ont un compte."""
