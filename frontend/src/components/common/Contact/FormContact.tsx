@@ -150,7 +150,6 @@ const FormContact = () => {
           value={formData.message}
           onChange={handleChange}
           error={errors.message}
-          minRows={5}
           required
           fullWidth
         />

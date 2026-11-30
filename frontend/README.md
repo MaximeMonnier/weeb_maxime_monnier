@@ -62,6 +62,7 @@ src/
 │   ├── apiErrors.ts       # toFormErrors : refus de l'API -> messages du formulaire
 │   ├── cx.ts              # assemblage de classes conditionnelles
 │   ├── navigation.ts      # liens de l'en-tête et du pied de page
+│   ├── session.ts         # logout : révoque le refresh, puis efface les jetons
 │   ├── tokens.ts          # seul accès aux jetons JWT
 │   └── validationRules.ts # règles partagées entre formulaires
 ├── types/           # types partagés
@@ -95,7 +96,7 @@ Un test Vitest (`*.test.ts(x)`) vit à côté de sa source.
 
 ### Classes maison
 
-Dans `index.css` : `.form-label`, `.form-label-required`, `.form-input` (`.error`, `.success`),
+Dans `index.css` : `.form-label`, `.form-label-required`, `.form-input` (`.error`),
 `.form-textarea`, `.form-error-message`, `.form-helper-text`, `.form-alert-error`,
 `.form-alert-success`, `.nav-link` (`.active`), `.footer`, `.footer-link`, `.touch-target`,
 `.focus-ring-primary`, `.container-custom`, `.embla__viewport`, `.embla__container`,
@@ -119,7 +120,7 @@ valeur claire sans rien signaler. On lit les utilitaires (`bg-surface-alt`, `tex
 --color-accent --color-accent-hover --color-success --color-error
 --text-body --text-body-sm
 --radius-button --radius-input
---shadow-glow-primary --shadow-focus-primary --shadow-focus-error --shadow-focus-success
+--shadow-glow-primary --shadow-focus-primary --shadow-focus-error
 ```
 
 **Tailwind balaie aussi ce README** : toute classe ou variable citée ici sort dans le CSS, même

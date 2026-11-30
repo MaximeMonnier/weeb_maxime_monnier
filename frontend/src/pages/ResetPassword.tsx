@@ -1,5 +1,6 @@
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { apiFetch } from "../lib/api";
+import { statutDe } from "../lib/apiErrors";
 import {
   erreursDe,
   regleConfirmation,
@@ -52,7 +53,7 @@ const ResetPassword = () => {
       // Seul le 400 hors mot de passe signifie un lien mort : une panne garde son message.
       translate: (refus, err) =>
         !refus.fieldErrors.new_password &&
-        (err as { status?: number }).status === 400
+        statutDe(err) === 400
           ? {
               ...refus,
               formError: "Ce lien est invalide ou a déjà servi. Demandez-en un nouveau.",

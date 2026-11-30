@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { apiFetch, type ApiError } from "../../lib/api";
-import { toFormErrors } from "../../lib/apiErrors";
+import { apiFetch } from "../../lib/api";
+import { statutDe, toFormErrors } from "../../lib/apiErrors";
 import { useIsAuthenticated } from "../../hooks/useIsAuthenticated";
 import type { ArticleListItem } from "../../types/article";
 import ErrorAlert from "../../components/ui/Alert/ErrorAlert";
@@ -46,7 +46,7 @@ const Blog = () => {
       })
       .catch((err: unknown) => {
         // Un 404 au-delà de la page 1 : une suppression a raccourci la liste.
-        if (numero > 1 && (err as Partial<ApiError>).status === 404) {
+        if (numero > 1 && statutDe(err) === 404) {
           setPageSuivante(null);
           setErreur(null);
         } else {

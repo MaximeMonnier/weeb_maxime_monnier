@@ -1,22 +1,18 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 export function useTheme() {
   // Le thème initial est posé par le script en ligne d'`index.html`, avant le rendu.
   const [isDark, setIsDark] = useState<boolean>(() =>
-    document.documentElement.classList.contains("dark")
+    document.documentElement.classList.contains("dark"),
   );
 
-  useEffect(() => {
-    if (isDark) {
-      document.documentElement.classList.add("dark");
-      localStorage.setItem("theme", "dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-      localStorage.setItem("theme", "light");
-    }
-  }, [isDark]);
-
-  const toggleTheme = () => setIsDark((prev) => !prev);
+  // Écrit au seul basculement : au montage, la préférence du système resterait figée.
+  const toggleTheme = () => {
+    const sombre = !isDark;
+    document.documentElement.classList.toggle("dark", sombre);
+    localStorage.setItem("theme", sombre ? "dark" : "light");
+    setIsDark(sombre);
+  };
 
   return { isDark, toggleTheme };
 }

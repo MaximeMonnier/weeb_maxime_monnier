@@ -21,6 +21,10 @@ function isApiError(err: unknown): err is ApiError {
   );
 }
 
+export function statutDe(err: unknown): number | undefined {
+  return isApiError(err) ? err.status : undefined;
+}
+
 // Tous les messages sont rendus : un mot de passe faible en récolte trois à la fois.
 function messagesOf(value: unknown): string | null {
   if (typeof value === "string") return value || null;

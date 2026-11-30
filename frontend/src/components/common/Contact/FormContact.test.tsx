@@ -46,7 +46,7 @@ const SAISIE = {
   message: "Un message assez long pour passer.",
 };
 
-// Saisies valides pour `required` et `type="email"`, que jsdom n'applique pas.
+// Saisies valides pour les règles du formulaire, qui refusent tout champ vide.
 async function remplirEtEnvoyer(modifications: Partial<typeof SAISIE> = {}) {
   const saisie = { ...SAISIE, ...modifications };
   for (const [champ, valeur] of Object.entries(saisie)) {
@@ -76,6 +76,14 @@ describe("FormContact", () => {
     expect(lien.compareDocumentPosition(bouton)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
+  });
+
+  it("marque les champs requis par aria-required", () => {
+    afficherFormulaire();
+
+    for (const champ of Object.values(CHAMPS)) {
+      expect(champ()).toHaveAttribute("aria-required", "true");
+    }
   });
 
   it("mène à la politique de confidentialité", async () => {

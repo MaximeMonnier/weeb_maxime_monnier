@@ -8,10 +8,8 @@ import ThemeToggle from "../ThemeToggle";
 import DesktopNav from "./DesktopNav";
 import MobileMenu from "./MobileMenu";
 import { useTheme } from "../../../hooks/useTheme";
-import {
-  logout,
-  useIsAuthenticated,
-} from "../../../hooks/useIsAuthenticated";
+import { useIsAuthenticated } from "../../../hooks/useIsAuthenticated";
+import { logout } from "../../../lib/session";
 import { cx } from "../../../lib/cx";
 import {
   LIEN_A_PROPOS,

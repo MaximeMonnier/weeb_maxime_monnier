@@ -37,7 +37,6 @@
 
   --shadow-focus-primary: 0 0 0 3px rgb(168 85 247 / 0.15);
   --shadow-focus-error: 0 0 0 3px rgb(239 68 68 / 0.15);
-  --shadow-focus-success: 0 0 0 3px rgb(16 185 129 / 0.15);
 
   --shadow-glow-primary: 0 0 20px rgb(168 85 247 / 0.3);
 }
@@ -123,11 +122,6 @@
   .form-input.error {
     border-color: var(--color-error);
     box-shadow: var(--shadow-focus-error);
-  }
-
-  .form-input.success {
-    border-color: var(--color-success);
-    box-shadow: var(--shadow-focus-success);
   }
 
   .form-input:disabled {

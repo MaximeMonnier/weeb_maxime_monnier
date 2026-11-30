@@ -39,7 +39,7 @@ const utilisateur = () => userEvent.setup({ applyAccept: false });
 const TITRE = "Mon premier article";
 const CONTENU = "Un contenu assez long pour passer.";
 
-// Saisies non vides : en navigateur, `required` arrêterait le vide avant la règle.
+// Saisies non vides : les règles du formulaire refusent tout champ vide.
 async function remplirEtEnvoyer(titre: string, contenu: string) {
   await userEvent.type(champTitre(), titre);
   await userEvent.type(champContenu(), contenu);

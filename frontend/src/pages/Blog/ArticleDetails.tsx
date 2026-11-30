@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { apiFetch, type ApiError } from "../../lib/api";
-import { toFormErrors } from "../../lib/apiErrors";
+import { apiFetch } from "../../lib/api";
+import { statutDe, toFormErrors } from "../../lib/apiErrors";
 import type { Article } from "../../types/article";
 import ErrorAlert from "../../components/ui/Alert/ErrorAlert";
 import Button from "../../components/ui/Button/Button";
@@ -67,7 +67,7 @@ const ArticleDetails = () => {
       })
       .catch((err: unknown) => {
         if (obsolete) return;
-        if ((err as Partial<ApiError>).status === 404) {
+        if (statutDe(err) === 404) {
           setResultat({ id, statut: "introuvable" });
         } else {
           setResultat({
@@ -101,7 +101,7 @@ const ArticleDetails = () => {
       navigate("/blog", { replace: true });
     } catch (err) {
       setDeleteError(
-        (err as Partial<ApiError>).status === 404
+        statutDe(err) === 404
           ? ARTICLE_DEJA_SUPPRIME
           : toFormErrors(err, []).formError,
       );

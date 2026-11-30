@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, cleanup, renderHook } from "@testing-library/react";
 
-import { logout, useIsAuthenticated } from "./useIsAuthenticated";
+import { useIsAuthenticated } from "./useIsAuthenticated";
+import { logout } from "../lib/session";
 import { clearTokens, saveTokens } from "../lib/tokens";
 import {
   appelReseau,
