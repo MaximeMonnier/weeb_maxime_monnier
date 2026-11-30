@@ -19,6 +19,7 @@ from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from articles.models import Article
+from config.outils_de_test import MOT_DE_PASSE, compte, lien_de_reinitialisation, rafraichir
 
 from .models import CustomUser
 from .validators import PasswordComplexityValidator
@@ -30,16 +31,10 @@ class PasswordResetRequestTests(TestCase):
 
     def setUp(self):
         self.url = reverse("password-reset")
-        self.active_user = CustomUser.objects.create_user(
-            email="actif@example.com", first_name="A", last_name="Actif",
-            password="MotDePasseValide123",
+        self.active_user = compte("actif@example.com", first_name="A", last_name="Actif")
+        self.inactive_user = compte(
+            "inactif@example.com", first_name="I", last_name="Inactif", is_active=False,
         )
-        self.inactive_user = CustomUser.objects.create_user(
-            email="inactif@example.com", first_name="I", last_name="Inactif",
-            password="MotDePasseValide123",
-        )
-        self.inactive_user.is_active = False
-        self.inactive_user.save()
 
     def request_reset(self, email):
         return self.client.post(self.url, {"email": email}, content_type="application/json")
@@ -78,14 +73,12 @@ class PasswordResetConfirmTests(TestCase):
 
     def setUp(self):
         self.url = reverse("password-reset-confirm")
-        self.user = CustomUser.objects.create_user(
-            email="actif@example.com", first_name="A", last_name="Actif",
-            password="AncienMotDePasse123",
+        self.user = compte(
+            "actif@example.com", "AncienMotDePasse123", first_name="A", last_name="Actif",
         )
         self.client.post(reverse("password-reset"), {"email": self.user.email},
                          content_type="application/json")
-        link = re.search(r"/reset-password\?uid=([^&]+)&token=(\S+)", mail.outbox[0].body)
-        self.uid, self.token = link.group(1), link.group(2)
+        self.uid, self.token = lien_de_reinitialisation()
 
     def post(self, uid, token, new_password="NouveauMotDePasse456"):
         return self.client.post(
@@ -104,11 +97,6 @@ class PasswordResetConfirmTests(TestCase):
         ).json()
         return tokens["refresh"]
 
-    def rafraichir(self, refresh):
-        return self.client.post(
-            reverse("login-refresh"), {"refresh": refresh}, content_type="application/json"
-        )
-
     def test_le_lien_change_le_mot_de_passe(self):
         response = self.confirm("NouveauMotDePasse456")
 
@@ -123,14 +111,14 @@ class PasswordResetConfirmTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"detail": "Mot de passe réinitialisé avec succès."})
-        self.assertEqual(self.rafraichir(refresh_avant).status_code, 401)
+        self.assertEqual(rafraichir(self.client, refresh_avant).status_code, 401)
 
     def test_la_session_ouverte_apres_se_renouvelle(self):
         self.confirm("NouveauMotDePasse456")
 
         refresh_apres = self.refresh_apres_connexion("NouveauMotDePasse456")
 
-        self.assertEqual(self.rafraichir(refresh_apres).status_code, 200)
+        self.assertEqual(rafraichir(self.client, refresh_apres).status_code, 200)
 
     def test_le_lien_ne_sert_quune_fois(self):
         self.assertEqual(self.confirm("NouveauMotDePasse456").status_code, 200)
@@ -183,14 +171,12 @@ class PasswordValidationTests(TestCase):
     def setUp(self):
         self.register_url = reverse("register")
         self.confirm_url = reverse("password-reset-confirm")
-        self.user = CustomUser.objects.create_user(
-            email="actif@example.com", first_name="A", last_name="Actif",
-            password="AncienMotDePasse123",
+        self.user = compte(
+            "actif@example.com", "AncienMotDePasse123", first_name="A", last_name="Actif",
         )
         self.client.post(reverse("password-reset"), {"email": self.user.email},
                          content_type="application/json")
-        link = re.search(r"/reset-password\?uid=([^&]+)&token=(\S+)", mail.outbox[0].body)
-        self.uid, self.token = link.group(1), link.group(2)
+        self.uid, self.token = lien_de_reinitialisation()
 
     def register(self, password, email="nouveau@example.com"):
         return self.client.post(
@@ -270,9 +256,7 @@ class PasswordLengthTests(TestCase):
     TROP_LONG = LIMITE + "x"
 
     def setUp(self):
-        self.user = CustomUser.objects.create_user(
-            email="actif@example.com", first_name="A", last_name="Actif", password=self.LIMITE,
-        )
+        self.user = compte("actif@example.com", self.LIMITE, first_name="A", last_name="Actif")
 
     def post(self, nom_de_route, corps, **en_tetes):
         return self.client.post(
@@ -303,8 +287,8 @@ class PasswordLengthTests(TestCase):
 
     def test_confirmation_de_reinitialisation(self):
         self.post("password-reset", {"email": self.user.email})
-        lien = re.search(r"/reset-password\?uid=([^&]+)&token=(\S+)", mail.outbox[0].body)
-        corps = {"uid": lien.group(1), "token": lien.group(2)}
+        uid, token = lien_de_reinitialisation()
+        corps = {"uid": uid, "token": token}
 
         self.assertRefuseSous(
             self.post("password-reset-confirm", {**corps, "new_password": self.TROP_LONG}),
@@ -383,12 +367,7 @@ class CustomUserAdminTests(TestCase):
 
     def test_is_active_reste_modifiable_depuis_la_liste(self):
         """La seule façon d'activer un compte, l'inscription le créant inactif."""
-        membre = CustomUser.objects.create_user(
-            email="membre@example.com", first_name="M", last_name="Embre",
-            password=self.PASSWORD,
-        )
-        membre.is_active = False
-        membre.save()
+        membre = compte(is_active=False)
 
         # La liste affiche les deux comptes, donc le navigateur poste les deux sous-formulaires.
         response = self.client.post(
@@ -436,14 +415,11 @@ class ThrottleScopeTests(SimpleTestCase):
 class LoginThrottleTests(TestCase):
     """Le quota de connexion, seul réarmé : la suite tourne sinon avec des taux éteints."""
 
-    PASSWORD = "MotDePasseValide123"
+    PASSWORD = MOT_DE_PASSE
 
     def setUp(self):
         self.url = reverse("login")
-        CustomUser.objects.create_user(
-            email="membre@example.com", first_name="M", last_name="Embre",
-            password=self.PASSWORD,
-        )
+        compte()
         # Le compteur vit dans un cache de processus, que rien ne vide entre deux tests.
         cache.clear()
 
@@ -478,25 +454,16 @@ class LoginThrottleTests(TestCase):
 class JWTRotationTests(TestCase):
     """Ce que valent les jetons après usage : la rotation seule ne révoque rien."""
 
-    PASSWORD = "MotDePasseValide123"
+    PASSWORD = MOT_DE_PASSE
 
     def setUp(self):
-        self.refresh_url = reverse("login-refresh")
         self.logout_url = reverse("logout")
-        CustomUser.objects.create_user(
-            email="membre@example.com", first_name="M", last_name="Embre",
-            password=self.PASSWORD,
-        )
+        compte()
         self.refresh = self.client.post(
             reverse("login"),
             {"email": "membre@example.com", "password": self.PASSWORD},
             content_type="application/json",
         ).json()["refresh"]
-
-    def rafraichir(self, refresh):
-        return self.client.post(
-            self.refresh_url, {"refresh": refresh}, content_type="application/json"
-        )
 
     def deconnecter(self, refresh):
         return self.client.post(
@@ -505,28 +472,28 @@ class JWTRotationTests(TestCase):
 
     def test_le_rafraichissement_rend_un_refresh_neuf(self):
         """Sans ROTATE_REFRESH_TOKENS, la réponse ne porte que `access` et ce test échoue."""
-        response = self.rafraichir(self.refresh)
+        response = rafraichir(self.client, self.refresh)
 
         self.assertEqual(response.status_code, 200)
         self.assertNotEqual(response.json()["refresh"], self.refresh)
 
     def test_le_refresh_consomme_ne_ressert_pas(self):
         """La moitié qui manquerait sans BLACKLIST_AFTER_ROTATION : les deux resteraient bons."""
-        self.rafraichir(self.refresh)
+        rafraichir(self.client, self.refresh)
 
-        self.assertEqual(self.rafraichir(self.refresh).status_code, 401)
+        self.assertEqual(rafraichir(self.client, self.refresh).status_code, 401)
 
     def test_un_compte_supprime_ne_rafraichit_plus(self):
         """Sur TokenRefreshView, ce 401 serait un 500 et le front garderait des jetons morts."""
         CustomUser.objects.get(email="membre@example.com").delete()
 
-        self.assertEqual(self.rafraichir(self.refresh).status_code, 401)
+        self.assertEqual(rafraichir(self.client, self.refresh).status_code, 401)
 
     def test_la_deconnexion_revoque_le_refresh(self):
         # Sans en-tête : le refresh est la seule preuve, un IsAuthenticated hérité fermerait la vue.
         self.assertEqual(self.deconnecter(self.refresh).status_code, 200)
 
-        self.assertEqual(self.rafraichir(self.refresh).status_code, 401)
+        self.assertEqual(rafraichir(self.client, self.refresh).status_code, 401)
 
     def test_la_deconnexion_refuse_un_refresh_deja_revoque(self):
         """Sans l'app token_blacklist, simplejwt avalerait l'erreur et rendrait 200 à vide."""
@@ -539,15 +506,7 @@ class JWTMessagesTests(TestCase):
     """Les refus de simplejwt sortent en français : son app installée, et backend/locale/."""
 
     def setUp(self):
-        self.user = CustomUser.objects.create_user(
-            email="membre@example.com", first_name="M", last_name="Embre",
-            password="MotDePasseValide123",
-        )
-
-    def rafraichir(self, refresh):
-        return self.client.post(
-            reverse("login-refresh"), {"refresh": str(refresh)}, content_type="application/json"
-        )
+        self.user = compte()
 
     def test_la_connexion_refusee(self):
         """Traduit par le catalogue de simplejwt : tombe si l'app sort d'INSTALLED_APPS."""
@@ -567,14 +526,14 @@ class JWTMessagesTests(TestCase):
         refresh = RefreshToken.for_user(self.user)
         refresh.set_exp(lifetime=-timedelta(seconds=1))
 
-        self.assertEqual(self.rafraichir(refresh).json()["detail"], "Le jeton a expiré")
+        self.assertEqual(rafraichir(self.client, refresh).json()["detail"], "Le jeton a expiré")
 
     def test_le_compte_supprime(self):
         refresh = RefreshToken.for_user(self.user)
         self.user.delete()
 
         self.assertEqual(
-            self.rafraichir(refresh).json()["detail"],
+            rafraichir(self.client, refresh).json()["detail"],
             "Aucun compte actif ne correspond à ce jeton.",
         )
 
@@ -641,14 +600,11 @@ class RegisterTests(TestCase):
 class LoginTests(TestCase):
     """La porte d'entrée ne s'ouvre qu'aux comptes validés."""
 
-    PASSWORD = "MotDePasseValide123"
+    PASSWORD = MOT_DE_PASSE
 
     def setUp(self):
         self.url = reverse("login")
-        self.membre = CustomUser.objects.create_user(
-            email="membre@example.com", first_name="M", last_name="Embre",
-            password=self.PASSWORD,
-        )
+        self.membre = compte()
 
     def connecter(self):
         return self.client.post(
@@ -691,15 +647,12 @@ class LoginTests(TestCase):
 class PasswordChangeTests(TestCase):
     """Le changement exige le mot de passe actuel et ferme les sessions ouvertes avec l'ancien."""
 
-    PASSWORD = "MotDePasseValide123"
+    PASSWORD = MOT_DE_PASSE
     NOUVEAU = "NouveauSecret456"
 
     def setUp(self):
         self.url = reverse("password-change")
-        self.membre = CustomUser.objects.create_user(
-            email="membre@example.com", first_name="Martin", last_name="Embre",
-            password=self.PASSWORD,
-        )
+        self.membre = compte(first_name="Martin")
         self.session = self.connecter(self.PASSWORD).json()
         cache.clear()
 
@@ -714,11 +667,6 @@ class PasswordChangeTests(TestCase):
         en_tetes = {"HTTP_AUTHORIZATION": f"Bearer {access}"} if access else {}
         return self.client.post(self.url, corps, content_type="application/json", **en_tetes)
 
-    def rafraichir(self, refresh):
-        return self.client.post(
-            reverse("login-refresh"), {"refresh": refresh}, content_type="application/json"
-        )
-
     def test_le_membre_change_son_mot_de_passe_et_garde_sa_session(self):
         response = self.changer(
             {"current_password": self.PASSWORD, "new_password": self.NOUVEAU},
@@ -727,7 +675,7 @@ class PasswordChangeTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         # Les jetons neufs sont ce qui évite de se reconnecter : le refresh d'avant est mort.
-        self.assertEqual(self.rafraichir(response.json()["refresh"]).status_code, 200)
+        self.assertEqual(rafraichir(self.client, response.json()["refresh"]).status_code, 200)
         self.assertEqual(self.connecter(self.NOUVEAU).status_code, 200)
         self.assertEqual(self.connecter(self.PASSWORD).status_code, 401)
 
@@ -739,8 +687,8 @@ class PasswordChangeTests(TestCase):
             self.session["access"],
         )
 
-        self.assertEqual(self.rafraichir(autre_appareil["refresh"]).status_code, 401)
-        self.assertEqual(self.rafraichir(self.session["refresh"]).status_code, 401)
+        self.assertEqual(rafraichir(self.client, autre_appareil["refresh"]).status_code, 401)
+        self.assertEqual(rafraichir(self.client, self.session["refresh"]).status_code, 401)
 
     def test_une_deconnexion_concurrente_n_annule_pas_le_changement(self):
         inscrire = BlacklistedToken.objects.bulk_create
@@ -804,14 +752,11 @@ class PasswordChangeTests(TestCase):
 class AccountDeleteTests(TestCase):
     """La suppression exige le mot de passe, emporte les articles et coupe les sessions."""
 
-    PASSWORD = "MotDePasseValide123"
+    PASSWORD = MOT_DE_PASSE
 
     def setUp(self):
         self.url = reverse("account-delete")
-        self.membre = CustomUser.objects.create_user(
-            email="membre@example.com", first_name="Martin", last_name="Embre",
-            password=self.PASSWORD,
-        )
+        self.membre = compte(first_name="Martin")
         Article.objects.create(title="T", content="C", author=self.membre)
         self.session = self.client.post(
             reverse("login"),
@@ -887,21 +832,13 @@ def attendre_verrou_ou_fin(fil):
 class RotationConcurrenteTests(TransactionTestCase):
     """Une rotation concurrente d'une révocation n'émet pas de refresh qui lui survive."""
 
-    PASSWORD = "MotDePasseValide123"
+    PASSWORD = MOT_DE_PASSE
     NOUVEAU = "NouveauSecret456"
 
     def setUp(self):
-        self.membre = CustomUser.objects.create_user(
-            email="membre@example.com", first_name="Martin", last_name="Embre",
-            password=self.PASSWORD,
-        )
+        self.membre = compte(first_name="Martin")
         jetons = RefreshToken.for_user(self.membre)
         self.refresh, self.access = str(jetons), str(jetons.access_token)
-
-    def rafraichir(self, refresh):
-        return Client().post(
-            reverse("login-refresh"), {"refresh": refresh}, content_type="application/json"
-        )
 
     def changer(self):
         return Client().post(
@@ -957,22 +894,22 @@ class RotationConcurrenteTests(TransactionTestCase):
     def rotation_puis(self, revoquer):
         """La rotation suspendue juste avant d'inscrire son refresh neuf, la révocation lancée."""
         rotation, revocation = self.course(
-            lambda: self.rafraichir(self.refresh), revoquer, RefreshToken, "outstand",
+            lambda: rafraichir(Client(), self.refresh), revoquer, RefreshToken, "outstand",
         )
         self.assertEqual(revocation.status_code, 200)
         self.assertEqual(rotation.status_code, 200)
         return rotation.json()["refresh"]
 
     def test_le_refresh_emis_pendant_un_changement_est_revoque(self):
-        self.assertEqual(self.rafraichir(self.rotation_puis(self.changer)).status_code, 401)
+        self.assertEqual(rafraichir(Client(), self.rotation_puis(self.changer)).status_code, 401)
 
     def test_le_refresh_emis_pendant_une_reinitialisation_est_revoque(self):
-        self.assertEqual(self.rafraichir(self.rotation_puis(self.reinitialiser)).status_code, 401)
+        self.assertEqual(rafraichir(Client(), self.rotation_puis(self.reinitialiser)).status_code, 401)
 
     def test_une_rotation_arrivee_pendant_le_changement_est_refusee(self):
         # Tombe si la liste noire est lue avant le verrou : la rotation émettrait un refresh survivant.
         revocation, rotation = self.course(
-            self.changer, lambda: self.rafraichir(self.refresh),
+            self.changer, lambda: rafraichir(Client(), self.refresh),
             BlacklistedToken.objects, "bulk_create",
         )
 

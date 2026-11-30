@@ -18,9 +18,9 @@ from django.urls import reverse
 from django.utils import timezone
 from PIL import ExifTags, Image, ImageCms
 from rest_framework.throttling import ScopedRateThrottle
-from rest_framework_simplejwt.tokens import AccessToken
 
 from accounts.models import CustomUser
+from config.outils_de_test import MOT_DE_PASSE, compte, porteur
 
 from .management.commands.peupler_articles import DEMO_AUTHOR_EMAIL
 from .models import Article
@@ -28,24 +28,12 @@ from .serializers import TAILLE_COUVERTURE_MAX
 from .views import LONGUEUR_EXTRAIT
 
 
-def membre(email):
-    """Un compte actif : seule l'inscription crée un compte inactif."""
-    return CustomUser.objects.create_user(
-        email=email, first_name="M", last_name="Embre", password="MotDePasseValide123",
-    )
-
-
-def porteur(user):
-    """En-tête JWT : seul JWTAuthentication est monté, ni session ni force_login ne passent."""
-    return {"authorization": f"Bearer {AccessToken.for_user(user)}"}
-
-
 class ArticleLecturePubliqueTests(TestCase):
     """Lire n'exige aucun compte, écrire si : les deux moitiés d'IsAuthenticatedOrReadOnly."""
 
     def setUp(self):
         self.article = Article.objects.create(
-            title="Premier article", content="Contenu.", author=membre("auteur@example.com"),
+            title="Premier article", content="Contenu.", author=compte("auteur@example.com"),
         )
 
     def test_la_liste_est_ouverte_au_visiteur(self):
@@ -76,8 +64,8 @@ class ArticleProprieteTests(TestCase):
     """L'auteur vient du jeton et jamais du corps ; lui seul modifie et supprime."""
 
     def setUp(self):
-        self.auteur = membre("auteur@example.com")
-        self.intrus = membre("intrus@example.com")
+        self.auteur = compte("auteur@example.com")
+        self.intrus = compte("intrus@example.com")
         self.article = Article.objects.create(
             title="Article de l'auteur", content="Contenu.", author=self.auteur,
         )
@@ -151,10 +139,7 @@ class ArticleSignatureTests(TestCase):
     """L'article est signé par `public_name`, jamais par l'email que rend `__str__`."""
 
     def setUp(self):
-        self.auteur = CustomUser.objects.create_user(
-            email="jean@example.com", first_name="Jean", last_name="Dupont",
-            password="MotDePasseValide123",
-        )
+        self.auteur = compte("jean@example.com", first_name="Jean", last_name="Dupont")
         self.article = Article.objects.create(
             title="Article signé", content="Contenu.", author=self.auteur,
         )
@@ -187,9 +172,7 @@ class ArticleSignatureTests(TestCase):
 
     def test_un_compte_sans_prenom_ni_nom_est_signe_d_un_repli(self):
         """Prénom et nom ne sont exigés qu'à l'inscription : un compte créé au shell n'en a pas."""
-        sans_nom = CustomUser.objects.create_user(
-            email="sans-nom@example.com", password="MotDePasseValide123",
-        )
+        sans_nom = compte("sans-nom@example.com", first_name="", last_name="")
         self.article.author = sans_nom
         self.article.save()
 
@@ -209,7 +192,7 @@ class ArticleCouvertureTests(TestCase):
 
     def setUp(self):
         self.article = Article.objects.create(
-            title="Article illustré", content="Contenu.", author=membre("auteur@example.com"),
+            title="Article illustré", content="Contenu.", author=compte("auteur@example.com"),
         )
 
     def couvertures(self):
@@ -263,7 +246,7 @@ class ArticleEnvoiCouvertureTests(TestCase):
     """L'auteur joint, remplace ou retire l'image ; chaque contrôle porte sur le contenu."""
 
     def setUp(self):
-        self.auteur = membre("auteur@example.com")
+        self.auteur = compte("auteur@example.com")
 
     def creer(self, **champs):
         """POST multipart, comme un formulaire avec fichier."""
@@ -413,7 +396,7 @@ class ArticleNettoyageCouvertureTests(TestCase):
     """L'image reçue est redressée, réduite et dépouillée de ses métadonnées avant d'être gardée."""
 
     def setUp(self):
-        self.auteur = membre("auteur@example.com")
+        self.auteur = compte("auteur@example.com")
 
     def stocker(self, fichier):
         """Publie un article illustré et ouvre l'image que le serveur a gardée."""
@@ -469,7 +452,7 @@ class ArticleImageOrphelineTests(TestCase):
     """Une image qu'aucun article ne désigne plus quitte le disque, une fois l'écriture validée."""
 
     def setUp(self):
-        self.auteur = membre("auteur@example.com")
+        self.auteur = compte("auteur@example.com")
         self.article = Article.objects.create(
             title="Illustré", content="Texte", author=self.auteur, cover=photo(),
         )
@@ -521,7 +504,7 @@ class ArticleImageOrphelineTests(TestCase):
         with self.captureOnCommitCallbacks(execute=True):
             response = self.client.delete(
                 reverse("account-delete"),
-                {"password": "MotDePasseValide123"},
+                {"password": MOT_DE_PASSE},
                 content_type="application/json",
                 headers=porteur(self.auteur),
             )
@@ -569,7 +552,7 @@ class ArticleEstAuteurTests(TestCase):
     """Le détail dit au lecteur s'il a écrit l'article ; la liste ne le dit à personne."""
 
     def setUp(self):
-        self.auteur = membre("auteur@example.com")
+        self.auteur = compte("auteur@example.com")
         self.article = Article.objects.create(
             title="Article de l'auteur", content="Contenu.", author=self.auteur,
         )
@@ -579,7 +562,7 @@ class ArticleEstAuteurTests(TestCase):
         self.assertIs(self.client.get(self.url).json()["is_author"], False)
 
     def test_un_autre_membre_n_est_pas_l_auteur(self):
-        response = self.client.get(self.url, headers=porteur(membre("autre@example.com")))
+        response = self.client.get(self.url, headers=porteur(compte("autre@example.com")))
 
         self.assertIs(response.json()["is_author"], False)
 
@@ -607,7 +590,7 @@ class ArticleOrdreTests(TestCase):
     """La liste sort du plus récent au plus ancien, et rien dans la vue ne le dit."""
 
     def setUp(self):
-        auteur = membre("auteur@example.com")
+        auteur = compte("auteur@example.com")
         # Créés dans le désordre : sinon l'ordre des id suffirait et un Meta.ordering retiré passerait.
         # auto_now_add écrase la date passée à create(), d'où l'UPDATE.
         for titre, jours in (("Intermédiaire", 1), ("Ancien", 2), ("Récent", 0)):
@@ -633,7 +616,7 @@ class ArticleExtraitDeListeTests(TestCase):
         # Plus long que l'extrait : sinon une coupure disparue passerait inaperçue.
         self.contenu = "Phrase de démonstration. " * 20
         self.article = Article.objects.create(
-            title="Article long", content=self.contenu, author=membre("auteur@example.com"),
+            title="Article long", content=self.contenu, author=compte("auteur@example.com"),
         )
 
     def test_la_liste_rend_l_extrait_et_jamais_le_contenu(self):
@@ -699,7 +682,7 @@ class ArticlePaginationTests(TestCase):
     """PAGE_SIZE et Meta.ordering décident seuls des pages, ni la vue ni le serializer."""
 
     def test_la_page_suivante_reprend_ou_la_premiere_s_arrete(self):
-        auteur = membre("auteur@example.com")
+        auteur = compte("auteur@example.com")
         taille = settings.REST_FRAMEWORK["PAGE_SIZE"]
         total = taille + 3
         # Paires de même date, l'une à cheval sur la coupure : seul l'id les départage.
@@ -737,7 +720,7 @@ class ArticleDatesImposeesTests(TestCase):
     DATE_ANCIENNE = "2000-01-01T00:00:00Z"
 
     def setUp(self):
-        self.auteur = membre("auteur@example.com")
+        self.auteur = compte("auteur@example.com")
 
     def recent(self, date):
         """Vraie date de traitement, à une minute près : la suite ne date rien de 2000."""
@@ -784,7 +767,7 @@ class ArticleLongueurTests(TestCase):
     LIMITE = 20000
 
     def setUp(self):
-        self.auteur = membre("auteur@example.com")
+        self.auteur = compte("auteur@example.com")
         self.article = Article.objects.create(
             title="Article existant", content="Contenu.", author=self.auteur,
         )
@@ -823,7 +806,7 @@ class ArticleCoutDesListesTests(TestCase):
 
     def setUp(self):
         # Plusieurs auteurs comme une liste réelle ; un seul ferait tomber le test tout autant.
-        self.auteurs = [membre(f"auteur{rang}@example.com") for rang in range(3)]
+        self.auteurs = [compte(f"auteur{rang}@example.com") for rang in range(3)]
         self.admin = CustomUser.objects.create_superuser(
             email="admin@example.com", first_name="A", last_name="Dmin",
             password="MotDePasseValide123",
@@ -903,7 +886,7 @@ class PeuplerArticlesTests(TestCase):
         disparu = self.demonstration().first()
         disparu.delete()
         Article.objects.create(
-            title=disparu.title, content="Contenu.", author=membre("membre@example.com"),
+            title=disparu.title, content="Contenu.", author=compte("membre@example.com"),
         )
 
         self.peupler()
@@ -911,13 +894,9 @@ class PeuplerArticlesTests(TestCase):
         self.assertEqual(self.demonstration().count(), 30)
         self.assertTrue(self.demonstration().filter(title=disparu.title).exists())
 
-    def fichiers_poses(self):
-        dossier = settings.MEDIA_ROOT / "articles"
-        return sorted(dossier.iterdir()) if dossier.exists() else []
-
     def test_chaque_article_de_demonstration_a_sa_propre_image(self):
         """Une copie par article : en supprimer un ne prive pas les autres de leur image."""
-        avant = self.fichiers_poses()
+        avant = fichiers_de_couverture()
 
         self.peupler()
 
@@ -925,7 +904,7 @@ class PeuplerArticlesTests(TestCase):
         self.assertTrue(all(couvertures))
         self.assertEqual(len({couverture.name for couverture in couvertures}), 30)
         # MEDIA_ROOT sert à toute la suite : seuls comptent les fichiers de ce lancement.
-        self.assertEqual(len(self.fichiers_poses()) - len(avant), 30)
+        self.assertEqual(len(fichiers_de_couverture()) - len(avant), 30)
 
     def test_les_articles_publies_sans_image_en_recoivent_une(self):
         self.peupler()
@@ -941,12 +920,12 @@ class PeuplerArticlesTests(TestCase):
 
     def test_un_second_lancement_ne_pose_aucune_image(self):
         self.peupler()
-        avant = self.fichiers_poses()
+        avant = fichiers_de_couverture()
         sortie = StringIO()
 
         call_command("peupler_articles", stdout=sortie)
 
-        self.assertEqual(self.fichiers_poses(), avant)
+        self.assertEqual(fichiers_de_couverture(), avant)
         self.assertIn("0 image(s) posée(s)", sortie.getvalue())
 
     def test_une_image_deja_posee_est_gardee(self):
@@ -966,7 +945,7 @@ class PeuplerArticlesTests(TestCase):
         autre = Article.objects.create(
             title=self.demonstration().first().title,
             content="Contenu.",
-            author=membre("membre@example.com"),
+            author=compte("membre@example.com"),
         )
 
         self.peupler()
@@ -994,7 +973,7 @@ class ArticleQuotaEcritureTests(TestCase):
     """Les écritures sont comptées par compte ; la lecture et la suppression ne le sont pas."""
 
     def setUp(self):
-        self.auteur = membre("auteur@example.com")
+        self.auteur = compte("auteur@example.com")
         # Le compteur vit dans un cache de processus, que rien ne vide entre deux tests.
         cache.clear()
 
@@ -1043,4 +1022,4 @@ class ArticleQuotaEcritureTests(TestCase):
         self.creer(self.auteur)
         self.assertEqual(self.creer(self.auteur).status_code, 429)
 
-        self.assertEqual(self.creer(membre("autre@example.com")).status_code, 201)
+        self.assertEqual(self.creer(compte("autre@example.com")).status_code, 201)

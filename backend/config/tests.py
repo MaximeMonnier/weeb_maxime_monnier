@@ -13,9 +13,10 @@ from django.test import Client, SimpleTestCase, TestCase, override_settings
 from django.urls import URLResolver, get_resolver, reverse
 from rest_framework_simplejwt.tokens import AccessToken
 
-from accounts.models import CustomUser
 from accounts.views import PasswordChangeView
 from articles.models import Article
+
+from .outils_de_test import MOT_DE_PASSE, compte, porteur
 
 
 class HealthTests(TestCase):
@@ -90,7 +91,7 @@ class RapportDErreurTests(TestCase):
     def test_une_500_envoie_un_seul_rapport_sans_donnee_personnelle(self):
         membre = compte("membre@weeb.local")
         jeton = str(AccessToken.for_user(membre))
-        mots_de_passe = {"old_password": "MotDePasseValide123", "new_password": "NouveauSecret456"}
+        mots_de_passe = {"old_password": MOT_DE_PASSE, "new_password": "NouveauSecret456"}
         en_tetes = {
             "REMOTE_ADDR": "198.51.100.9",
             "HTTP_X_REAL_IP": "203.0.113.8",
@@ -154,12 +155,6 @@ def noms_des_routes_de_l_api(motifs=None, prefixe=""):
             yield motif.name
 
 
-def compte(email):
-    return CustomUser.objects.create_user(
-        email=email, first_name="M", last_name="Embre", password="MotDePasseValide123",
-    )
-
-
 class ControleDAccesTests(TestCase):
     """Visiteur, inscrit non validé, membre validé et auteur, sur chaque route de l'API."""
 
@@ -168,25 +163,26 @@ class ControleDAccesTests(TestCase):
         self.membre = compte("membre@example.com")
         # Un compte en attente n'a pas de jeton : celui-ci date d'avant sa suspension par l'admin.
         non_valide = compte("attente@example.com")
-        self.jeton_non_valide = AccessToken.for_user(non_valide)
+        self.porteur_non_valide = porteur(non_valide)
         non_valide.is_active = False
         non_valide.save()
 
-    def appeler(self, methode, nom, jeton=None):
+    def appeler(self, methode, nom, en_tetes=None):
         # Un article neuf à chaque appel : un DELETE passé ne change pas le code du suivant.
         if nom == "article-detail":
             article = Article.objects.create(title="T", content="C", author=self.auteur)
             url = reverse(nom, args=[article.pk])
         else:
             url = reverse(nom)
-        en_tetes = {"HTTP_AUTHORIZATION": f"Bearer {jeton}"} if jeton else {}
         # Corps vide exprès : un 400 dit que la permission a laissé passer.
-        return getattr(self.client, methode)(url, {}, content_type="application/json", **en_tetes)
+        return getattr(self.client, methode)(
+            url, {}, content_type="application/json", headers=en_tetes
+        )
 
-    def verifier(self, jeton, ouvertes, code_refus=None):
+    def verifier(self, en_tetes, ouvertes, code_refus=None):
         for methode, nom, acces in MATRICE:
             with self.subTest(methode=methode, route=nom, acces=acces):
-                code = self.appeler(methode, nom, jeton).status_code
+                code = self.appeler(methode, nom, en_tetes).status_code
                 if acces in ouvertes:
                     self.assertNotIn(code, (401, 403))
                 else:
@@ -203,24 +199,22 @@ class ControleDAccesTests(TestCase):
         for methode, nom, acces in MATRICE:
             if acces != PUBLIC:
                 with self.subTest(methode=methode, route=nom):
-                    code = self.appeler(methode, nom, self.jeton_non_valide).status_code
+                    code = self.appeler(methode, nom, self.porteur_non_valide).status_code
                     self.assertEqual(code, 401)
 
     def test_le_membre_valide_ouvre_tout_sauf_l_article_d_un_autre(self):
-        jeton = AccessToken.for_user(self.membre)
-
-        self.verifier(jeton, ouvertes={PUBLIC, CONNECTE}, code_refus=403)
+        self.verifier(porteur(self.membre), ouvertes={PUBLIC, CONNECTE}, code_refus=403)
 
     def test_l_auteur_ouvre_toutes_les_routes(self):
-        self.verifier(AccessToken.for_user(self.auteur), ouvertes={PUBLIC, CONNECTE, AUTEUR})
+        self.verifier(porteur(self.auteur), ouvertes={PUBLIC, CONNECTE, AUTEUR})
 
     def test_seul_un_compte_valide_publie_un_article(self):
-        def publier(jeton):
+        def publier(en_tetes):
             return self.client.post(
                 reverse("article-list"), {"title": "Titre", "content": "Contenu"},
-                content_type="application/json", HTTP_AUTHORIZATION=f"Bearer {jeton}",
+                content_type="application/json", headers=en_tetes,
             )
 
-        self.assertEqual(publier(self.jeton_non_valide).status_code, 401)
+        self.assertEqual(publier(self.porteur_non_valide).status_code, 401)
         self.assertFalse(Article.objects.exists())
-        self.assertEqual(publier(AccessToken.for_user(self.membre)).status_code, 201)
+        self.assertEqual(publier(porteur(self.membre)).status_code, 201)
