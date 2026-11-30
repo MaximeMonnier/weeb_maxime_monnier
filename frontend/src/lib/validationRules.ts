@@ -49,7 +49,7 @@ type Regle = string | undefined;
 
 // useForm tient toute clé présente pour un refus : les règles muettes ne doivent pas en laisser.
 export function erreursDe<K extends string>(
-  regles: Partial<Record<K, Regle>>,
+  regles: Partial<Record<NoInfer<K>, Regle>>,
 ): Partial<Record<K, string>> {
   return Object.fromEntries(
     Object.entries(regles).filter(([, message]) => message !== undefined),
