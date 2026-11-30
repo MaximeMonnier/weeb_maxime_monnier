@@ -156,6 +156,9 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
+# Une heure : Django en donne trois jours, et une connexion n'invalide pas le lien.
+PASSWORD_RESET_TIMEOUT = 3600
+
 
 # Pas de LocaleMiddleware : la langue ne suit pas l'Accept-Language, les libellés du projet étant français.
 LANGUAGE_CODE = 'fr-fr'

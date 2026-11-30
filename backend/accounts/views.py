@@ -64,7 +64,7 @@ def send_password_reset_link(user):
         "Vous avez demandé la réinitialisation de votre mot de passe.\n"
         "Choisissez-en un nouveau en suivant ce lien :\n\n"
         f"{link}\n\n"
-        "Ce lien est à usage unique et devient caduc dès le mot de passe changé.\n"
+        f"Ce lien est valable {settings.PASSWORD_RESET_TIMEOUT // 60} minutes, à usage unique, et devient caduc dès le mot de passe changé.\n"
         "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.\n"
     )
 
