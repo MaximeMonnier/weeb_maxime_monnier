@@ -14,5 +14,5 @@ urlpatterns = [
     path("api/", include("contact.urls")),
 ]
 
-# static() ne rend rien hors DEBUG : la production servira les médias autrement.
+# static() ne rend rien hors DEBUG : en production, le nginx du front sert /media/.
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
