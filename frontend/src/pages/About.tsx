@@ -3,7 +3,7 @@ import Image1 from "../assets/img/img1.jpg";
 
 const About = () => {
   return (
-    <div className="container-custom mt-32">
+    <div className="container-custom">
       <div className="flex flex-col items-center justify-center">
         <div className="mb-10">
           <HeroTitle line1={<>À propos de nous !</>} />

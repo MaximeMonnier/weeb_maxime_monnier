@@ -6,7 +6,7 @@ import { LIEN_BLOG } from "../../../lib/navigation";
 
 const HeroBanner = () => {
   return (
-    <div className="container-custom mt-32">
+    <div className="container-custom">
       <div className="flex flex-col items-center justify-center">
         <div className="py-6">
           <HeroTitle

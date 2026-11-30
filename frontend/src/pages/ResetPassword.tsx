@@ -62,7 +62,7 @@ const ResetPassword = () => {
     });
 
   return (
-    <div className="container-custom mt-32">
+    <div className="container-custom">
       <div className="flex flex-col items-center justify-center">
         <HeroTitle
           line1={<>Nouveau mot de passe</>}

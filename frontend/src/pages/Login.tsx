@@ -3,7 +3,7 @@ import HeroTitle from "../components/ui/Title/HeroTitle";
 
 const Login = () => {
   return (
-    <div className="container-custom mt-32">
+    <div className="container-custom">
       <div className="flex flex-col items-center justify-center">
         <div>
           <HeroTitle
