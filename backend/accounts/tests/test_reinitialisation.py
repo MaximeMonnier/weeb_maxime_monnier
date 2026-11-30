@@ -39,6 +39,11 @@ class PasswordResetRequestTests(TestCase):
         self.assertEqual(mail.outbox[0].to, ["actif@example.com"])
         self.assertIn("/reset-password?uid=", mail.outbox[0].body)
 
+    def test_le_lien_annonce_sa_duree_de_validite(self):
+        self.request_reset("actif@example.com")
+
+        self.assertIn("valable 60 minutes", mail.outbox[0].body)
+
     def test_la_casse_de_l_email_est_ignoree(self):
         response = self.request_reset("Actif@Example.com")
 

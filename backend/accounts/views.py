@@ -64,7 +64,7 @@ def send_password_reset_link(user):
         "Vous avez demandé la réinitialisation de votre mot de passe.\n"
         "Choisissez-en un nouveau en suivant ce lien :\n\n"
         f"{link}\n\n"
-        "Ce lien est à usage unique et devient caduc dès le mot de passe changé.\n"
+        f"Ce lien est valable {settings.PASSWORD_RESET_TIMEOUT // 60} minutes, à usage unique, et devient caduc dès le mot de passe changé.\n"
         "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.\n"
     )
 
@@ -112,7 +112,7 @@ def set_password_and_revoke(user, password):
         # Verrou partagé avec RefreshSerializer : une rotation concurrente attend la fin du bloc.
         CustomUser.objects.select_for_update().get(pk=user.pk)
         user.set_password(password)
-        user.save()
+        user.save(update_fields=["password"])
         BlacklistedToken.objects.bulk_create(
             [BlacklistedToken(token=token) for token in
              OutstandingToken.objects.filter(user=user, blacklistedtoken__isnull=True)],
@@ -198,18 +198,21 @@ class PasswordResetConfirmView(APIView):
         data = serializer.validated_data
 
         # Message unique : l'uid valant base64(pk), deux messages diraient quels comptes sont actifs.
-        try:
-            user_id = force_str(urlsafe_base64_decode(data["uid"]))
-            # Un compte désactivé entre-temps ne consomme pas le lien reçu.
-            user = CustomUser.objects.get(pk=user_id, is_active=True)
-        except (CustomUser.DoesNotExist, ValueError, TypeError):
-            return Response(dict(INVALID_LINK_RESPONSE), status=status.HTTP_400_BAD_REQUEST)
+        with transaction.atomic():
+            try:
+                user_id = force_str(urlsafe_base64_decode(data["uid"]))
+                # Un compte désactivé entre-temps ne consomme pas le lien reçu.
+                user = CustomUser.objects.select_for_update().get(pk=user_id, is_active=True)
+            except (CustomUser.DoesNotExist, ValueError, TypeError):
+                return Response(dict(INVALID_LINK_RESPONSE), status=status.HTTP_400_BAD_REQUEST)
 
-        if not default_token_generator.check_token(user, data["token"]):
-            return Response(dict(INVALID_LINK_RESPONSE), status=status.HTTP_400_BAD_REQUEST)
+            # Jeton vérifié sous verrou : une seconde confirmation du même lien voit le mot de passe changé.
+            if not default_token_generator.check_token(user, data["token"]):
+                return Response(dict(INVALID_LINK_RESPONSE), status=status.HTTP_400_BAD_REQUEST)
 
-        # On réinitialise quand on croit sa session volée : celle de l'attaquant tombe avec.
-        set_password_and_revoke(user, data["new_password"])
+            # On réinitialise quand on croit sa session volée : celle de l'attaquant tombe avec.
+            set_password_and_revoke(user, data["new_password"])
+
         return Response({"detail": "Mot de passe réinitialisé avec succès."},
                         status=status.HTTP_200_OK)
 
@@ -240,7 +243,7 @@ class PasswordChangeView(APIView):
 
 class AccountDeleteView(APIView):
     """Supprime le compte du membre connecté, ses articles avec, sur son mot de passe redonné."""
-    # Le mot de passe se teste ici : sans quota, un jeton d'accès volé suffirait à le deviner.
+    # Quota : même raison que PasswordChangeView.
     throttle_scope = "account_delete"
 
     def delete(self, request):

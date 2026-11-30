@@ -11,6 +11,7 @@ from django.utils.http import urlsafe_base64_encode
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
+import accounts.views
 from config.outils_de_test import MOT_DE_PASSE, compte, rafraichir
 
 
@@ -114,3 +115,28 @@ class RotationConcurrenteTests(TransactionTestCase):
 
         self.assertEqual(revocation.status_code, 200)
         self.assertEqual(rotation.status_code, 401)
+
+    def test_deux_confirmations_du_meme_lien_n_en_valident_qu_une(self):
+        # Tombe si le jeton est vérifié hors du verrou : les deux confirmations le trouveraient valable.
+        premiere, seconde = self.course(
+            self.reinitialiser, self.reinitialiser, accounts.views, "set_password_and_revoke",
+        )
+
+        self.assertEqual(sorted([premiere.status_code, seconde.status_code]), [200, 400])
+
+    def test_une_connexion_pendant_le_changement_est_refusee(self):
+        # Tombe si login/ ne prend pas le verrou : elle lirait l'ancien hachage et son refresh survivrait.
+        def se_connecter():
+            return Client().post(
+                reverse("login"),
+                # En majuscules : le verrou doit trouver la même ligne que get_by_natural_key.
+                {"email": self.membre.email.upper(), "password": self.PASSWORD},
+                content_type="application/json",
+            )
+
+        changement, connexion = self.course(
+            self.changer, se_connecter, BlacklistedToken.objects, "bulk_create",
+        )
+
+        self.assertEqual(changement.status_code, 200)
+        self.assertEqual(connexion.status_code, 401)
