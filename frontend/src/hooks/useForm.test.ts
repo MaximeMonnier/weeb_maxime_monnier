@@ -135,20 +135,30 @@ describe("useForm — focus sur le refus", () => {
     }
     document.body.append(formulaire);
     const { result } = renderHook(() => useForm(CHAMPS_INITIAUX));
+    const sujet = formulaire.elements.namedItem("sujet") as HTMLInputElement;
+    // L'erreur doit déjà être publiée quand le champ prend le focus, sinon le refus n'est pas lu.
+    let erreurAuFocus: string | undefined;
+    sujet.addEventListener("focus", () => {
+      erreurAuFocus = result.current.errors.sujet;
+    });
 
-    await act(() =>
-      result.current.submit(
-        { preventDefault: vi.fn(), currentTarget: formulaire } as unknown as FormEvent,
-        {
-          rules: () => ({ message: "Le message est requis", sujet: "Le sujet est requis" }),
-          fields: [],
-          send: vi.fn(),
-        },
-      ),
-    );
+    try {
+      await act(() =>
+        result.current.submit(
+          { preventDefault: vi.fn(), currentTarget: formulaire } as unknown as FormEvent,
+          {
+            rules: () => ({ message: "Le message est requis", sujet: "Le sujet est requis" }),
+            fields: [],
+            send: vi.fn(),
+          },
+        ),
+      );
 
-    expect(document.activeElement).toBe(formulaire.elements.namedItem("sujet"));
-    formulaire.remove();
+      expect(document.activeElement).toBe(sujet);
+      expect(erreurAuFocus).toBe("Le sujet est requis");
+    } finally {
+      formulaire.remove();
+    }
   });
 });
 
