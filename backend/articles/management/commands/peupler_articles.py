@@ -2,6 +2,7 @@ from pathlib import Path
 
 from django.conf import settings
 from django.core.files import File
+from django.core.files.storage import default_storage
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
@@ -100,20 +101,28 @@ class Command(BaseCommand):
 
         expected = demo_articles()
         photo_of = {title: photo for title, _, photo in expected}
-        with transaction.atomic():
-            author = demo_author()
-            already_published = set(author.articles.values_list("title", flat=True))
-            missing = [
-                Article(title=title, content=content, author=author)
-                for title, content, _ in expected
-                if title not in already_published
-            ]
-            # Un article publié avant les images en reçoit une ; un titre retiré de la liste, non.
-            uncovered = list(author.articles.filter(cover="", title__in=photo_of))
-            for article in missing + uncovered:
-                attach_cover(article, photo_of[article.title])
-            Article.objects.bulk_create(missing)
-            Article.objects.bulk_update(uncovered, ["cover"])
+        posees = []
+        try:
+            with transaction.atomic():
+                author = demo_author()
+                already_published = set(author.articles.values_list("title", flat=True))
+                missing = [
+                    Article(title=title, content=content, author=author)
+                    for title, content, _ in expected
+                    if title not in already_published
+                ]
+                # Un article publié avant les images en reçoit une ; un titre retiré de la liste, non.
+                uncovered = list(author.articles.filter(cover="", title__in=photo_of))
+                for article in missing + uncovered:
+                    attach_cover(article, photo_of[article.title])
+                    posees.append(article.cover.name)
+                Article.objects.bulk_create(missing)
+                Article.objects.bulk_update(uncovered, ["cover"])
+        except Exception:
+            # Annulée, la transaction laisserait sur le disque les copies qu'aucun article ne désigne.
+            for nom in posees:
+                default_storage.delete(nom)
+            raise
 
         self.stdout.write(self.style.SUCCESS(
             f"{len(missing)} article(s) publié(s), {len(expected) - len(missing)} déjà en base, "

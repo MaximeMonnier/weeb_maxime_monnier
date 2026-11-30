@@ -7,7 +7,8 @@ from rest_framework import serializers
 from .models import Article
 
 TAILLE_COUVERTURE_MAX = 5 * 1024 * 1024
-FORMATS_COUVERTURE = {"JPEG", "PNG", "WEBP"}
+# MPO : un JPEG à plusieurs images (photos HDR de téléphone) ; le WebP n'en garde que la première.
+FORMATS_COUVERTURE = {"JPEG", "MPO", "PNG", "WEBP"}
 # 40 mégapixels : une photo d'appareil passe, une bombe de décompression non.
 PIXELS_COUVERTURE_MAX = 40_000_000
 COTE_COUVERTURE_MAX = 1600
@@ -27,36 +28,57 @@ def reencoder_en_webp(fichier):
     return contenu.getvalue()
 
 
+MESSAGES_COUVERTURE = {
+    "trop_lourde": f"L'image dépasse {TAILLE_COUVERTURE_MAX // (1024 * 1024)} Mo.",
+    "format": "Formats acceptés : JPEG, PNG et WebP.",
+    "trop_grande": (
+        f"L'image est trop grande : {PIXELS_COUVERTURE_MAX // 1_000_000} mégapixels au plus."
+    ),
+}
+
+
+class CouvertureRefusee(Exception):
+    """Une couverture refusée ; `code` est une clé de MESSAGES_COUVERTURE, ou `invalid_image`."""
+
+    def __init__(self, code):
+        super().__init__(code)
+        self.code = code
+
+
+def preparer_couverture(fichier):
+    """La couverture contrôlée sur son contenu, en WebP sous un nom tiré au hasard.
+
+    `fichier` a déjà été lu par un champ image de Django (attribut `.image` posé).
+    """
+    image = fichier.image
+    if image.format not in FORMATS_COUVERTURE:
+        raise CouvertureRefusee("format")
+    largeur, hauteur = image.size
+    if largeur * hauteur > PIXELS_COUVERTURE_MAX:
+        raise CouvertureRefusee("trop_grande")
+    try:
+        contenu = reencoder_en_webp(fichier)
+    # verify() ne décode pas : un JPEG tronqué ou un PNG piégé ne cassent qu'ici.
+    except Exception:
+        raise CouvertureRefusee("invalid_image")
+    # Le nom reçu est jeté : nginx sert le type d'après l'extension, qui doit dire vrai.
+    return ContentFile(contenu, name=f"{uuid4().hex}.webp")
+
+
 class CouvertureField(serializers.ImageField):
     """Une image jugée sur son contenu, enregistrée en WebP sous un nom tiré au hasard."""
 
-    default_error_messages = {
-        "trop_lourde": f"L'image dépasse {TAILLE_COUVERTURE_MAX // (1024 * 1024)} Mo.",
-        "format": "Formats acceptés : JPEG, PNG et WebP.",
-        "trop_grande": (
-            f"L'image est trop grande : {PIXELS_COUVERTURE_MAX // 1_000_000} mégapixels au plus."
-        ),
-    }
+    default_error_messages = MESSAGES_COUVERTURE
 
     def to_internal_value(self, data):
         # Avant Pillow : un fichier trop lourd n'est pas même ouvert.
         if getattr(data, "size", 0) > TAILLE_COUVERTURE_MAX:
             self.fail("trop_lourde")
         fichier = super().to_internal_value(data)
-        # Posée par l'ImageField de Django, qui a déjà refusé ce que Pillow ne sait pas lire.
-        image = fichier.image
-        if image.format not in FORMATS_COUVERTURE:
-            self.fail("format")
-        largeur, hauteur = image.size
-        if largeur * hauteur > PIXELS_COUVERTURE_MAX:
-            self.fail("trop_grande")
         try:
-            contenu = reencoder_en_webp(fichier)
-        # verify() ne décode pas : un JPEG tronqué ou un PNG piégé ne cassent qu'ici.
-        except Exception:
-            self.fail("invalid_image")
-        # Le nom reçu est jeté : nginx sert le type d'après l'extension, qui doit dire vrai.
-        return ContentFile(contenu, name=f"{uuid4().hex}.webp")
+            return preparer_couverture(fichier)
+        except CouvertureRefusee as refus:
+            self.fail(refus.code)
 
 
 class ArticleSerializer(serializers.ModelSerializer):

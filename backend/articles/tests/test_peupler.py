@@ -1,4 +1,5 @@
 from io import StringIO
+from unittest.mock import patch
 
 from django.core.management import CommandError, call_command
 from django.test import TestCase, override_settings
@@ -68,6 +69,18 @@ class PeuplerArticlesTests(TestCase):
         self.assertFalse(self.demonstration().filter(cover="").exists())
         self.assertIn("0 article(s) publié(s)", sortie.getvalue())
         self.assertIn("30 image(s) posée(s)", sortie.getvalue())
+
+    def test_une_transaction_annulee_ne_laisse_aucun_fichier(self):
+        avant = fichiers_de_couverture()
+
+        with (
+            patch.object(Article.objects, "bulk_create", side_effect=RuntimeError),
+            self.assertRaises(RuntimeError),
+        ):
+            self.peupler()
+
+        self.assertFalse(Article.objects.exists())
+        self.assertEqual(fichiers_de_couverture(), avant)
 
     def test_un_second_lancement_ne_pose_aucune_image(self):
         self.peupler()
