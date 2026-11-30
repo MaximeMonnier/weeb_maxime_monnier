@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { apiFetch } from "../lib/api";
 import { clearTokens } from "../lib/tokens";
 import { MOT_DE_PASSE_REQUIS } from "../lib/validationRules";
@@ -7,8 +7,10 @@ import type { FormErrors } from "../hooks/useForm";
 import { useIsAuthenticated } from "../hooks/useIsAuthenticated";
 import { Input } from "../components/ui/Input";
 import Button from "../components/ui/Button/Button";
+import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import ErrorAlert from "../components/ui/Alert/ErrorAlert";
+import ReserveAuxMembres from "../components/common/Compte/ReserveAuxMembres";
 
 type FormData = { password: string };
 
@@ -42,25 +44,16 @@ const DeleteAccount = () => {
     });
 
   return (
-    <div className="container-custom mt-32">
+    <div className="container-custom">
       <div className="flex flex-col items-center justify-center">
         <HeroTitle
           line1={<>Supprimer mon compte</>}
           line2="Une suppression définitive, sans retour possible"
         />
 
-        <div className="w-full max-w-md my-8 border border-line p-6 rounded-lg">
+        <Cadre>
           {!isAuthenticated ? (
-            <p className="text-center">
-              Cette page est réservée aux membres.{" "}
-              <Link
-                to="/login"
-                className="text-accent hover:underline focus-ring-primary rounded"
-              >
-                Connectez-vous
-              </Link>{" "}
-              pour supprimer votre compte.
-            </p>
+            <ReserveAuxMembres action="pour supprimer votre compte" />
           ) : (
             <form onSubmit={handleSubmit}>
               <p className="mb-6">
@@ -99,7 +92,7 @@ const DeleteAccount = () => {
               </div>
             </form>
           )}
-        </div>
+        </Cadre>
       </div>
     </div>
   );

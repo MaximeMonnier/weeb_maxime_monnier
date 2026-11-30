@@ -9,6 +9,7 @@ import {
 import { useForm } from "../hooks/useForm";
 import type { FormErrors } from "../hooks/useForm";
 import Button from "../components/ui/Button/Button";
+import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import ErrorAlert from "../components/ui/Alert/ErrorAlert";
 import ChampsNouveauMotDePasse from "../components/common/Compte/ChampsNouveauMotDePasse";
@@ -62,14 +63,14 @@ const ResetPassword = () => {
     });
 
   return (
-    <div className="container-custom mt-32">
+    <div className="container-custom">
       <div className="flex flex-col items-center justify-center">
         <HeroTitle
           line1={<>Nouveau mot de passe</>}
           line2="Choisissez le mot de passe de votre compte"
         />
 
-        <div className="w-full max-w-md my-8 border border-line p-6 rounded-lg">
+        <Cadre>
           {!uid || !token ? (
             <p className="text-center">
               Ce lien est incomplet. Reprenez depuis la{" "}
@@ -113,7 +114,7 @@ const ResetPassword = () => {
               </div>
             </form>
           )}
-        </div>
+        </Cadre>
       </div>
     </div>
   );

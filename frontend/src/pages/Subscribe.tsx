@@ -1,9 +1,10 @@
 import FormSubscribe from "../components/common/Subscribe/FormSubscribe";
+import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 
 const Subscribe = () => {
   return (
-    <div className="container-custom mt-32">
+    <div className="container-custom">
       <div className="flex flex-col items-center justify-center">
         <div>
           <HeroTitle
@@ -16,7 +17,9 @@ const Subscribe = () => {
           />
         </div>
 
-        <FormSubscribe />
+        <Cadre largeur="2xl">
+          <FormSubscribe />
+        </Cadre>
       </div>
     </div>
   );

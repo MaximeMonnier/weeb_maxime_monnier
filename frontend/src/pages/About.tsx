@@ -3,19 +3,19 @@ import Image1 from "../assets/img/img1.jpg";
 
 const About = () => {
   return (
-    <div className="container-custom mt-32">
+    <div className="container-custom">
       <div className="flex flex-col items-center justify-center">
         <div className="mb-10">
           <HeroTitle line1={<>À propos de nous !</>} />
         </div>
         <div className="flex flex-col w-full md:flex-row items-center justify-center gap-10 py-6">
-          <div className="w-1/2">
+          <div className="w-full md:w-1/2">
             <img
               src={Image1}
               alt="Équipe échangeant autour d'une table dans un espace de travail partagé"
             />
           </div>
-          <div className="w-1/2">
+          <div className="w-full md:w-1/2">
             <p>
               Weeb est né d'une conviction simple : le développement web
               s'apprend mieux à plusieurs. Nous partageons ici nos

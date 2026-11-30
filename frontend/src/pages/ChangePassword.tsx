@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { apiFetch } from "../lib/api";
 import { saveTokens } from "../lib/tokens";
 import {
@@ -12,10 +11,12 @@ import type { FormErrors } from "../hooks/useForm";
 import { useIsAuthenticated } from "../hooks/useIsAuthenticated";
 import { Input } from "../components/ui/Input";
 import Button from "../components/ui/Button/Button";
+import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import ErrorAlert from "../components/ui/Alert/ErrorAlert";
 import SuccessAlert from "../components/ui/Alert/SuccessAlert";
 import ChampsNouveauMotDePasse from "../components/common/Compte/ChampsNouveauMotDePasse";
+import ReserveAuxMembres from "../components/common/Compte/ReserveAuxMembres";
 
 type FormData = {
   current_password: string;
@@ -81,25 +82,16 @@ const ChangePassword = () => {
     });
 
   return (
-    <div className="container-custom mt-32">
+    <div className="container-custom">
       <div className="flex flex-col items-center justify-center">
         <HeroTitle
           line1={<>Changer de mot de passe</>}
           line2="Sans vous déconnecter ni attendre d'email"
         />
 
-        <div className="w-full max-w-md my-8 border border-line p-6 rounded-lg">
+        <Cadre>
           {!isAuthenticated ? (
-            <p className="text-center">
-              Cette page est réservée aux membres.{" "}
-              <Link
-                to="/login"
-                className="text-accent hover:underline focus-ring-primary rounded"
-              >
-                Connectez-vous
-              </Link>{" "}
-              pour changer votre mot de passe.
-            </p>
+            <ReserveAuxMembres action="pour changer votre mot de passe" />
           ) : (
             <form onSubmit={handleSubmit}>
               <ErrorAlert message={formError} />
@@ -144,7 +136,7 @@ const ChangePassword = () => {
               </div>
             </form>
           )}
-        </div>
+        </Cadre>
       </div>
     </div>
   );

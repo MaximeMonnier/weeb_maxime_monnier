@@ -61,7 +61,7 @@ const Blog = () => {
   }, []);
 
   return (
-    <div className="container-custom mt-32">
+    <div className="container-custom">
       <HeroTitle
         center={false}
         line1={<>Nos articles vont vous plaire !</>}

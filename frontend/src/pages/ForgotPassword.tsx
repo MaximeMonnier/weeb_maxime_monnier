@@ -5,6 +5,7 @@ import { useForm } from "../hooks/useForm";
 import type { FormErrors } from "../hooks/useForm";
 import { Input } from "../components/ui/Input";
 import Button from "../components/ui/Button/Button";
+import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import ErrorAlert from "../components/ui/Alert/ErrorAlert";
 import SuccessAlert from "../components/ui/Alert/SuccessAlert";
@@ -36,14 +37,14 @@ const ForgotPassword = () => {
     });
 
   return (
-    <div className="container-custom mt-32">
+    <div className="container-custom">
       <div className="flex flex-col items-center justify-center">
         <HeroTitle
           line1={<>Mot de passe oublié</>}
           line2="Entrez votre email pour réinitialiser"
         />
 
-        <div className="w-full max-w-md my-8 border border-line p-6 rounded-lg">
+        <Cadre>
           <SuccessAlert message={confirmation} />
           {confirmation ? null : (
             <form onSubmit={handleSubmit}>
@@ -78,7 +79,7 @@ const ForgotPassword = () => {
               </div>
             </form>
           )}
-        </div>
+        </Cadre>
       </div>
     </div>
   );

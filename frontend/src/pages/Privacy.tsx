@@ -4,7 +4,7 @@ import SectionTitle from "../components/ui/Title/SectionTitle";
 
 const Privacy = () => {
   return (
-    <div className="container-custom mt-32">
+    <div className="container-custom">
       <div className="mb-10">
         <HeroTitle line1={<>Politique de confidentialité</>} />
       </div>
