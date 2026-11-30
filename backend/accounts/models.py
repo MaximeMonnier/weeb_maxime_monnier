@@ -9,6 +9,14 @@ from django.contrib.auth.models import (
 class UserManager(BaseUserManager):
     """Sait fabriquer un utilisateur et un superutilisateur à partir d'un email."""
 
+    @classmethod
+    def normalize_email(cls, email):
+        # L'adresse entière : PostgreSQL compare l'email à la lettre près, Django ne minuscule que le domaine.
+        return super().normalize_email(email).lower()
+
+    def get_by_natural_key(self, username):
+        return self.get(**{self.model.USERNAME_FIELD: self.normalize_email(username)})
+
     def create_user(self, email, password=None, **extra_fields):
         if not email:
             raise ValueError("L'email est obligatoire")
@@ -43,6 +51,15 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
 
     def __str__(self):
         return self.email
+
+    def clean(self):
+        super().clean()
+        # Avant le contrôle d'unicité du formulaire d'admin, qui doit voir l'adresse finale.
+        self.email = UserManager.normalize_email(self.email)
+
+    def save(self, *args, **kwargs):
+        self.email = UserManager.normalize_email(self.email)
+        super().save(*args, **kwargs)
 
     @property
     def public_name(self):

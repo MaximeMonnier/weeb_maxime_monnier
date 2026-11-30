@@ -38,6 +38,13 @@ class PasswordResetRequestTests(TestCase):
         self.assertEqual(mail.outbox[0].to, ["actif@example.com"])
         self.assertIn("/reset-password?uid=", mail.outbox[0].body)
 
+    def test_la_casse_de_l_email_est_ignoree(self):
+        response = self.request_reset("Actif@Example.com")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["actif@example.com"])
+
     def test_email_inconnu_repond_exactement_pareil(self):
         known = self.request_reset("actif@example.com")
         mail.outbox.clear()

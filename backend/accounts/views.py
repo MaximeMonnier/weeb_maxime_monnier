@@ -111,7 +111,7 @@ class PasswordResetRequestView(APIView):
     def post(self, request):
         serializer = PasswordResetRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        email = serializer.validated_data["email"]
+        email = CustomUser.objects.normalize_email(serializer.validated_data["email"])
 
         # is_active : un compte pas encore validé choisirait un mot de passe pour buter au login.
         try:

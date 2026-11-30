@@ -1,6 +1,8 @@
+import importlib
 import re
 from unittest.mock import patch
 
+from django.apps import apps as django_apps
 from django.core.cache import cache
 from django.db import connection
 from django.test import Client, TestCase
@@ -166,6 +168,29 @@ class CustomUserAdminTests(TestCase):
         )
         self.assertEqual(login.status_code, 200)
 
+    def test_l_admin_enregistre_l_email_en_minuscules(self):
+        """clean() pose l'adresse finale avant le contrôle d'unicité : sans lui, le doublon de casse passe."""
+        def ajouter(email):
+            return self.client.post(
+                reverse("admin:accounts_customuser_add"),
+                {
+                    "email": email,
+                    "first_name": "N",
+                    "last_name": "Nouveau",
+                    "usable_password": "true",
+                    "password1": self.PASSWORD,
+                    "password2": self.PASSWORD,
+                },
+            )
+
+        self.assertEqual(ajouter("Nouveau@Example.com").status_code, 302)
+        self.assertTrue(CustomUser.objects.filter(email="nouveau@example.com").exists())
+
+        response = ajouter("NOUVEAU@example.com")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(CustomUser.objects.filter(email__iexact="nouveau@example.com").count(), 1)
+
     def test_le_formulaire_d_edition_masque_le_hash(self):
         response = self.client.get(
             reverse("admin:accounts_customuser_change", args=[self.admin.pk])
@@ -198,3 +223,40 @@ class CustomUserAdminTests(TestCase):
         self.assertEqual(response.status_code, 302)
         membre.refresh_from_db()
         self.assertTrue(membre.is_active)
+
+
+class EmailEnMinusculesMigrationTests(TestCase):
+    """La migration 0002 passe les emails en minuscules, ou s'arrête sur une collision de casse."""
+
+    def setUp(self):
+        migration = importlib.import_module("accounts.migrations.0002_email_en_minuscules")
+        self.passer_en_minuscules = migration.passer_en_minuscules
+
+    def forcer(self, membre, email):
+        # update() contourne save() : le seul moyen de reproduire un compte d'avant la normalisation.
+        CustomUser.objects.filter(pk=membre.pk).update(email=email)
+
+    def test_les_emails_passent_en_minuscules(self):
+        membre = compte("membre@example.com")
+        self.forcer(membre, "Membre@Example.COM")
+
+        self.passer_en_minuscules(django_apps, None)
+
+        membre.refresh_from_db()
+        self.assertEqual(membre.email, "membre@example.com")
+
+    def test_une_collision_arrete_la_migration(self):
+        compte("a@x.fr")
+        second = compte("b@x.fr")
+        autre = compte("c@x.fr")
+        self.forcer(second, "A@x.fr")
+        self.forcer(autre, "C@x.fr")
+
+        with self.assertRaisesMessage(RuntimeError, "a@x.fr"):
+            self.passer_en_minuscules(django_apps, None)
+
+        # Aucune écriture avant l'arrêt : l'autre compte garde sa casse.
+        self.assertEqual(
+            sorted(CustomUser.objects.values_list("email", flat=True)),
+            ["A@x.fr", "C@x.fr", "a@x.fr"],
+        )
