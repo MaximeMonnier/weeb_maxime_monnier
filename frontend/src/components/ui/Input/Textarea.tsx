@@ -3,7 +3,6 @@ import FormField, { type FieldProps } from "./FormField";
 
 type TextareaProps = React.TextareaHTMLAttributes<HTMLTextAreaElement> &
   FieldProps & {
-    minRows?: number;
     ref?: React.Ref<HTMLTextAreaElement>;
   };
 
@@ -12,12 +11,10 @@ export default function Textarea({
   error,
   helperText,
   required,
-  variant,
   fullWidth,
-  minRows = 3,
   className,
   id,
-  rows,
+  rows = 5,
   ref,
   ...props
 }: TextareaProps) {
@@ -27,13 +24,12 @@ export default function Textarea({
       error={error}
       helperText={helperText}
       required={required}
-      variant={variant}
       fullWidth={fullWidth}
       id={id}
       className={cx("form-textarea", className)}
     >
       {(attributes) => (
-        <textarea ref={ref} rows={rows || minRows} {...attributes} {...props} />
+        <textarea ref={ref} rows={rows} {...attributes} {...props} />
       )}
     </FormField>
   );

@@ -1,15 +1,12 @@
 import { useId } from "react";
 import { cx } from "../../../lib/cx";
 
-export type FieldVariant = "default" | "error" | "success";
-
 // Input et Textarea transmettent tout : les valeurs par défaut se posent ici seulement.
 export type FieldProps = {
   label?: string;
   error?: string;
   helperText?: string;
   required?: boolean;
-  variant?: FieldVariant;
   fullWidth?: boolean;
 };
 
@@ -32,7 +29,6 @@ export default function FormField({
   error,
   helperText,
   required = false,
-  variant = "default",
   fullWidth = false,
   id,
   className,
@@ -40,8 +36,7 @@ export default function FormField({
 }: FormFieldProps) {
   const generatedId = useId();
   const fieldId = id || generatedId;
-  const hasError = !!error || variant === "error";
-  const hasSuccess = variant === "success";
+  const hasError = !!error;
 
   return (
     <div className={cx(fullWidth && "w-full")}>
@@ -59,7 +54,6 @@ export default function FormField({
         className: cx(
           "form-input",
           hasError && "error",
-          hasSuccess && "success",
           className
         ),
         "aria-invalid": hasError,

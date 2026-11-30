@@ -190,7 +190,6 @@ const FormArticle = ({ article, onCreated, onUpdated }: FormArticleProps) => {
           value={formData.content}
           onChange={handleChange}
           error={errors.content}
-          minRows={5}
           required
           fullWidth
         />

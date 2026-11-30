@@ -10,7 +10,6 @@ export default function Input({
   error,
   helperText,
   required,
-  variant,
   fullWidth,
   className,
   id,
@@ -24,7 +23,6 @@ export default function Input({
       error={error}
       helperText={helperText}
       required={required}
-      variant={variant}
       fullWidth={fullWidth}
       id={id}
       className={className}
