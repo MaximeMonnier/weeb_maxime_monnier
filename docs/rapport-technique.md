@@ -275,9 +275,9 @@ l'article visé. Un test (`backend/config/tests.py`) rejoue chaque profil sur ch
 | `DELETE` | `/api/auth/account/` | connecté | Mot de passe redonné. Supprime le compte et ses articles |
 | `GET` | `/api/articles/` | public | Liste paginée par 12 : `{count, next, previous, results}` |
 | `GET` | `/api/articles/{id}/` | public | Détail ; `cover` vaut une URL ou `null` |
-| `POST` | `/api/articles/` | connecté | `content` : 20 000 caractères au plus. `cover` facultative, en multipart : JPEG, PNG ou WebP lu dans le contenu, 5 Mo et 40 mégapixels au plus |
+| `POST` | `/api/articles/` | connecté | `content` : de 10 à 20 000 caractères. `cover` facultative, en multipart : JPEG, PNG ou WebP lu dans le contenu, 5 Mo et 40 mégapixels au plus |
 | `PUT` `PATCH` `DELETE` | `/api/articles/{id}/` | auteur | `cover` vide, ou `null` en JSON, retire l'image |
-| `POST` | `/api/contact/` | public | `message` : 5 000 caractères au plus |
+| `POST` | `/api/contact/` | public | `message` : de 10 à 5 000 caractères |
 | `GET` | `/api/` | connecté | Index navigable du routeur DRF |
 
 L'auteur d'un article est toujours le compte connecté, fixé par le serveur : le client ne peut

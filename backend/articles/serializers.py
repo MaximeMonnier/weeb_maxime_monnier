@@ -98,7 +98,7 @@ class ArticleSerializer(serializers.ModelSerializer):
             "id", "title", "content", "cover", "author", "is_author", "created_at", "updated_at",
         )
         read_only_fields = ("author", "created_at", "updated_at")
-        # Ici et non au modèle : un TextField n'a pas de longueur en base, rien à migrer.
+        # Le maximum ici : un TextField n'a pas de longueur en base. Le minimum vit au modèle.
         extra_kwargs = {"content": {"max_length": LONGUEUR_CONTENU_MAX}}
 
     def get_is_author(self, article):

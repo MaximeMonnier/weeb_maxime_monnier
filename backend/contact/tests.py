@@ -87,7 +87,7 @@ class ContactValidationTests(TestCase):
         self.assertEqual(envoyer(self.client, {**MESSAGE, "subject": "S" * 150}).status_code, 201)
 
     def test_un_message_plus_long_que_la_borne_est_refuse(self):
-        """message n'a pas de longueur en base : la borne ne vit que dans ContactSerializer."""
+        """message n'a pas de longueur en base : le maximum ne vit que dans ContactSerializer."""
         response = envoyer(self.client, {**MESSAGE, "message": "M" * (LONGUEUR_MESSAGE_MAX + 1)})
 
         self.assertEqual(response.status_code, 400)
