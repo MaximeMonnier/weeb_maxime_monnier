@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   construire:
-    name: ${{ matrix.image }}
+    name: image ${{ matrix.image }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # Accordé aussi aux PR : seule la condition `publier` les empêche de pousser.
