@@ -2,6 +2,7 @@ import { useState } from "react";
 import { apiFetch } from "../lib/api";
 import { erreursDe, regleEmail } from "../lib/validationRules";
 import { useForm } from "../hooks/useForm";
+import type { FormErrors } from "../hooks/useForm";
 import { Input } from "../components/ui/Input";
 import Button from "../components/ui/Button/Button";
 import HeroTitle from "../components/ui/Title/HeroTitle";
@@ -11,6 +12,9 @@ type FormData = { email: string };
 
 const VALEURS_INITIALES: FormData = { email: "" };
 
+const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
+  erreursDe({ email: regleEmail(formData.email) });
+
 const ForgotPassword = () => {
   const [confirmation, setConfirmation] = useState<string | null>(null);
 
@@ -19,7 +23,7 @@ const ForgotPassword = () => {
 
   const handleSubmit = (e: React.FormEvent) =>
     submit(e, {
-      rules: (values) => erreursDe({ email: regleEmail(values.email) }),
+      rules: reglesDeSaisie,
       fields: ["email"],
       send: async (values) => {
         const data = await apiFetch<{ detail: string }>("/auth/password-reset/", {
