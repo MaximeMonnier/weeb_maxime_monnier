@@ -73,6 +73,7 @@ const FormLogin = () => {
           label="Adresse email"
           name="email"
           type="email"
+          autoComplete="email"
           placeholder="jean.dupont@example.com"
           value={formData.email}
           onChange={handleChange}
@@ -85,6 +86,7 @@ const FormLogin = () => {
           label="Mot de passe"
           name="password"
           type="password"
+          autoComplete="current-password"
           placeholder="••••••••"
           value={formData.password}
           onChange={handleChange}

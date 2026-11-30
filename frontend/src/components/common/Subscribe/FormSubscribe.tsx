@@ -123,6 +123,7 @@ const FormSubscribe = () => {
           label="Adresse email"
           name="email"
           type="email"
+          autoComplete="email"
           placeholder="jean.dupont@example.com"
           value={formData.email}
           onChange={handleChange}
