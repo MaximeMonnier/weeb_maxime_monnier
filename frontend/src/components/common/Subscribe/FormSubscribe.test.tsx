@@ -31,11 +31,10 @@ const champMotDePasse = () => screen.getByLabelText("Mot de passe");
 const champConfirmation = () =>
   screen.getByLabelText("Confirmer le mot de passe");
 const bouton = () => screen.getByRole("button");
-const alerte = () => screen.getByRole("alert");
 const zoneDeSucces = () => screen.getByRole("status");
 
 const CONFIRMATION_ATTENDUE =
-  "Un administrateur doit l'activer avant votre première connexion.";
+  "un administrateur doit activer le compte avant votre première connexion ; sinon, un email vient d'y être envoyé.";
 
 // Le texte est attendu dans la région annoncée, pas ailleurs dans la page.
 async function attendreLaConfirmation() {
@@ -88,12 +87,10 @@ describe("FormSubscribe — refus avant tout appel", () => {
 
 describe("FormSubscribe — inscription acceptée", () => {
   beforeEach(() => {
-    appelReseau.mockResolvedValue(
-      reponse(201, { id: 1, email: SAISIE_VALIDE.email }),
-    );
+    appelReseau.mockResolvedValue(reponse(201, { detail: "Inscription reçue." }));
   });
 
-  it("annonce l'activation par un administrateur sans quitter la page", async () => {
+  it("annonce le même message que l'adresse soit nouvelle ou déjà prise", async () => {
     afficherFormulaire();
 
     await remplirEtEnvoyer();
@@ -134,23 +131,6 @@ describe("FormSubscribe — inscription acceptée", () => {
 
     await userEvent.type(champEmail(), "a");
 
-    expect(zoneDeSucces()).toBeEmptyDOMElement();
-  });
-});
-
-describe("FormSubscribe — refus de l'API", () => {
-  it("ne nomme pas l'adresse déjà inscrite", async () => {
-    appelReseau.mockResolvedValue(
-      reponse(400, {
-        email: ["custom user with this email already exists."],
-      }),
-    );
-    afficherFormulaire();
-
-    await remplirEtEnvoyer();
-
-    expect(alerte()).toHaveTextContent(/^Impossible de créer un compte/);
-    expect(champEmail()).toHaveAttribute("aria-invalid", "false");
     expect(zoneDeSucces()).toBeEmptyDOMElement();
   });
 });

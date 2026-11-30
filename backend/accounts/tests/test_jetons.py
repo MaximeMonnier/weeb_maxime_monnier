@@ -162,6 +162,15 @@ class LoginTests(TestCase):
         self.assertIn("access", response.json())
         self.assertIn("refresh", response.json())
 
+    def test_la_casse_de_l_email_est_ignoree(self):
+        response = self.client.post(
+            self.url, {"email": "Membre@Example.COM", "password": self.PASSWORD},
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("access", response.json())
+
     def test_un_compte_en_attente_n_obtient_aucun_jeton(self):
         """Le refus vient d'authenticate() : rien dans accounts ne porte ce filtre."""
         self.membre.is_active = False

@@ -1,6 +1,10 @@
+import importlib
 import re
-from unittest.mock import patch
+from smtplib import SMTPException
+from unittest.mock import Mock, patch
 
+from django.apps import apps as django_apps
+from django.core import mail
 from django.core.cache import cache
 from django.db import connection
 from django.test import Client, TestCase
@@ -12,21 +16,22 @@ from articles.models import Article
 from config.outils_de_test import MOT_DE_PASSE, compte
 
 from ..models import CustomUser
+from ..views import REGISTER_RESPONSE
 
 
 class RegisterTests(TestCase):
-    """L'inscription crée un compte inactif dès l'écriture, et tait le mot de passe."""
+    """L'inscription crée un compte inactif dès l'écriture, répond pareil qu'une adresse soit prise ou non, et tait le mot de passe."""
 
     PASSWORD = "MotDePasseValide123"
 
     def setUp(self):
         self.url = reverse("register")
 
-    def inscrire(self):
+    def inscrire(self, email="nouveau@example.com"):
         return self.client.post(
             self.url,
             {
-                "email": "nouveau@example.com", "first_name": "N", "last_name": "Nouveau",
+                "email": email, "first_name": "N", "last_name": "Nouveau",
                 "password": self.PASSWORD,
             },
             content_type="application/json",
@@ -56,12 +61,84 @@ class RegisterTests(TestCase):
         self.assertEqual(verbes.count("INSERT"), 1, verbes)
         self.assertEqual(verbes.count("UPDATE"), 0, verbes)
 
-    def test_la_reponse_ne_renvoie_pas_le_mot_de_passe(self):
-        """write_only retiré, le ModelSerializer rendrait le champ du modèle : le hash."""
+    def test_la_reponse_ne_rend_ni_mot_de_passe_ni_id(self):
+        """write_only retiré, le ModelSerializer rendrait le hash ; `id` dans fields, un numéro séquentiel."""
         response = self.inscrire()
 
         self.assertEqual(response.status_code, 201)
-        self.assertNotIn("password", response.json())
+        self.assertEqual(response.json(), REGISTER_RESPONSE)
+
+    def test_un_email_deja_inscrit_repond_comme_un_nouveau(self):
+        """Un 400 ou un corps différent dirait quelles adresses ont un compte."""
+        neuve = self.inscrire()
+
+        # La casse changée passe l'UniqueValidator, qui compare à la lettre près : seule l'adresse
+        # à l'identique prouve qu'il a disparu.
+        for email in ("nouveau@example.com", "Nouveau@Example.com"):
+            with self.subTest(email=email):
+                mail.outbox.clear()
+
+                prise = self.inscrire(email)
+
+                self.assertEqual(prise.status_code, neuve.status_code)
+                self.assertEqual(prise.json(), neuve.json())
+                self.assertEqual(CustomUser.objects.count(), 1)
+                self.assertEqual(len(mail.outbox), 1)
+                self.assertEqual(mail.outbox[0].subject, "Tentative d'inscription — Weeb")
+                self.assertEqual(mail.outbox[0].to, ["nouveau@example.com"])
+
+    def test_une_inscription_concurrente_repond_comme_une_adresse_prise(self):
+        """Le compte apparu entre la lecture et l'écriture lève l'IntegrityError que la vue rattrape."""
+        neuve = self.inscrire()
+        mail.outbox.clear()
+
+        # La lecture ne voit pas encore le compte : seule l'écriture le découvre.
+        with patch.object(
+            CustomUser.objects, "filter", return_value=Mock(spec=["first"], first=lambda: None),
+        ) as lecture:
+            response = self.inscrire()
+
+        # Sans cet appel, une vue qui lirait autrement ferait passer le test sans l'IntegrityError.
+        lecture.assert_called_once_with(email="nouveau@example.com")
+        self.assertEqual(response.status_code, neuve.status_code)
+        self.assertEqual(response.json(), neuve.json())
+        self.assertEqual(CustomUser.objects.count(), 1)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].subject, "Tentative d'inscription — Weeb")
+        self.assertEqual(mail.outbox[0].to, ["nouveau@example.com"])
+
+    def test_un_echec_d_envoi_ne_change_pas_la_reponse(self):
+        """Un 500 ne partirait que pour une adresse prise : il dirait quelles adresses ont un compte."""
+        self.inscrire()
+
+        with patch("accounts.views.send_mail", side_effect=SMTPException), \
+                self.assertLogs("accounts.views", "ERROR"):
+            response = self.inscrire()
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json(), REGISTER_RESPONSE)
+
+    def test_un_compte_actif_recoit_le_chemin_de_la_reinitialisation(self):
+        compte("nouveau@example.com")
+
+        self.inscrire()
+
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("/forgot-password", mail.outbox[0].body)
+        self.assertNotIn("attend sa validation", mail.outbox[0].body)
+
+    def test_un_compte_en_attente_recoit_le_rappel_de_validation(self):
+        """La réinitialisation ignore un compte inactif : son lien ne lui enverrait rien."""
+        self.inscrire()
+        mail.outbox.clear()
+
+        response = self.inscrire()
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json(), REGISTER_RESPONSE)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("attend sa validation par un administrateur", mail.outbox[0].body)
+        self.assertNotIn("/forgot-password", mail.outbox[0].body)
 
 
 class AccountDeleteTests(TestCase):
@@ -166,6 +243,29 @@ class CustomUserAdminTests(TestCase):
         )
         self.assertEqual(login.status_code, 200)
 
+    def test_l_admin_enregistre_l_email_en_minuscules(self):
+        """clean() pose l'adresse finale avant le contrôle d'unicité : sans lui, le doublon de casse passe."""
+        def ajouter(email):
+            return self.client.post(
+                reverse("admin:accounts_customuser_add"),
+                {
+                    "email": email,
+                    "first_name": "N",
+                    "last_name": "Nouveau",
+                    "usable_password": "true",
+                    "password1": self.PASSWORD,
+                    "password2": self.PASSWORD,
+                },
+            )
+
+        self.assertEqual(ajouter("Nouveau@Example.com").status_code, 302)
+        self.assertTrue(CustomUser.objects.filter(email="nouveau@example.com").exists())
+
+        response = ajouter("NOUVEAU@example.com")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(CustomUser.objects.filter(email__iexact="nouveau@example.com").count(), 1)
+
     def test_le_formulaire_d_edition_masque_le_hash(self):
         response = self.client.get(
             reverse("admin:accounts_customuser_change", args=[self.admin.pk])
@@ -198,3 +298,40 @@ class CustomUserAdminTests(TestCase):
         self.assertEqual(response.status_code, 302)
         membre.refresh_from_db()
         self.assertTrue(membre.is_active)
+
+
+class EmailEnMinusculesMigrationTests(TestCase):
+    """La migration 0002 passe les emails en minuscules, ou s'arrête sur une collision de casse."""
+
+    def setUp(self):
+        migration = importlib.import_module("accounts.migrations.0002_email_en_minuscules")
+        self.passer_en_minuscules = migration.passer_en_minuscules
+
+    def forcer(self, membre, email):
+        # update() contourne save() : le seul moyen de reproduire un compte d'avant la normalisation.
+        CustomUser.objects.filter(pk=membre.pk).update(email=email)
+
+    def test_les_emails_passent_en_minuscules(self):
+        membre = compte("membre@example.com")
+        self.forcer(membre, "Membre@Example.COM")
+
+        self.passer_en_minuscules(django_apps, None)
+
+        membre.refresh_from_db()
+        self.assertEqual(membre.email, "membre@example.com")
+
+    def test_une_collision_arrete_la_migration(self):
+        compte("a@x.fr")
+        second = compte("b@x.fr")
+        autre = compte("c@x.fr")
+        self.forcer(second, "A@x.fr")
+        self.forcer(autre, "C@x.fr")
+
+        with self.assertRaisesMessage(RuntimeError, "a@x.fr"):
+            self.passer_en_minuscules(django_apps, None)
+
+        # Aucune écriture avant l'arrêt : l'autre compte garde sa casse.
+        self.assertEqual(
+            sorted(CustomUser.objects.values_list("email", flat=True)),
+            ["A@x.fr", "C@x.fr", "a@x.fr"],
+        )
