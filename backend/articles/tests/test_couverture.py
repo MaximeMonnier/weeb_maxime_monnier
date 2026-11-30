@@ -1,14 +1,17 @@
 from io import BytesIO
 from unittest.mock import patch
 
+from django.conf import settings
 from django.core.files.storage import FileSystemStorage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import transaction
 from django.test import TestCase
 from django.test.client import BOUNDARY, MULTIPART_CONTENT, encode_multipart
 from django.urls import reverse
+from django.utils.html import escape
 from PIL import ExifTags, Image, ImageCms
 
+from accounts.models import CustomUser
 from config.outils_de_test import MOT_DE_PASSE, compte, porteur
 
 from ..models import Article
@@ -235,6 +238,57 @@ class ArticleNettoyageCouvertureTests(TestCase):
             with self.subTest(mode=mode), self.stocker(photo(mode=mode, icc_profile=profil)) as image:
                 self.assertEqual(image.mode, "RGB")
                 self.assertIsNone(image.info.get("icc_profile"))
+
+
+class ArticleAdminCouvertureTests(TestCase):
+    """L'admin contrôle les couvertures comme l'API, sans en recopier les règles."""
+
+    def setUp(self):
+        self.superutilisateur = CustomUser.objects.create_superuser(
+            email="admin@example.com", password=MOT_DE_PASSE, first_name="A", last_name="Dmin",
+        )
+        self.client.force_login(self.superutilisateur)
+
+    def ajouter(self, cover):
+        return self.client.post(
+            reverse("admin:articles_article_add"),
+            {
+                "title": "Depuis l'admin",
+                "content": "Contenu d'essai.",
+                "author": self.superutilisateur.pk,
+                "cover": cover,
+            },
+        )
+
+    def test_une_image_envoyee_par_l_admin_est_reencodee_sans_gps(self):
+        exif = Image.Exif()
+        exif[ExifTags.Base.Make] = "Téléphone"
+        exif[ExifTags.IFD.GPSInfo] = {ExifTags.GPS.GPSLatitude: (48.0, 51.0, 24.0)}
+
+        response = self.ajouter(photo("vacances.jpg", exif=exif))
+
+        self.assertEqual(response.status_code, 302)
+        couverture = Article.objects.get().cover.name
+        self.assertRegex(couverture, r"^articles/[0-9a-f]{32}\.webp$")
+        with Image.open(settings.MEDIA_ROOT / couverture) as image:
+            self.assertEqual(image.format, "WEBP")
+            self.assertEqual(dict(image.getexif()), {})
+
+    def test_l_admin_refuse_un_gif_et_une_image_de_plus_de_5_mo(self):
+        trop_lourde = photo().read() + b"\0" * (TAILLE_COUVERTURE_MAX + 1)
+        refus = {
+            "GIF": (photo("anime.gif", "GIF"), "Formats acceptés : JPEG, PNG et WebP."),
+            "plus de 5 Mo": (SimpleUploadedFile("lourde.jpg", trop_lourde), "L'image dépasse 5 Mo."),
+        }
+        avant = fichiers_de_couverture()
+        for cas, (fichier, message) in refus.items():
+            with self.subTest(cas=cas):
+                response = self.ajouter(fichier)
+
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, escape(message))
+        self.assertFalse(Article.objects.exists())
+        self.assertEqual(fichiers_de_couverture(), avant)
 
 
 class ArticleImageOrphelineTests(TestCase):
