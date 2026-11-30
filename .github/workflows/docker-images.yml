@@ -87,7 +87,7 @@ jobs:
           -e POSTGRES_PASSWORD=factice
           weeb-backend:ci python manage.py check --deploy
 
-      - name: Publication sur main
+      - name: Construction et publication
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ${{ matrix.contexte }}
