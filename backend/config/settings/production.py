@@ -34,8 +34,9 @@ CACHES = {
     'default': {
         'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
         'LOCATION': 'cache_quotas',
-        # Au-delà de 300 entrées, le défaut, Django en efface un tiers : autant de compteurs remis à zéro.
-        'OPTIONS': {'MAX_ENTRIES': 100_000},
+        # Au-delà de 1000, Django purge les expirés puis un tiers : il faut 1000 adresses pour y arriver.
+        # Plus haut, le COUNT(*) de chaque écriture grossit.
+        'OPTIONS': {'MAX_ENTRIES': 1000},
     }
 }
 
@@ -92,9 +93,10 @@ SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = SECURE_HSTS_SECONDS >= 31536000
 
 # Seulement derrière un proxy qui ÉCRASE l'en-tête : sinon un client le forge et contourne HTTPS.
-if env_bool('DJANGO_BEHIND_PROXY', False):
+derriere_le_proxy = env_bool('DJANGO_BEHIND_PROXY', False)
+if derriere_le_proxy:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 # Sans NUM_PROXIES, DRF prend tout X-Forwarded-For pour identité : un client en changerait à
 # chaque requête. 1 : la dernière adresse, celle qu'écrit le nginx ; 0 : REMOTE_ADDR seul.
-REST_FRAMEWORK['NUM_PROXIES'] = 1 if env_bool('DJANGO_BEHIND_PROXY', False) else 0  # noqa: F405
+REST_FRAMEWORK['NUM_PROXIES'] = 1 if derriere_le_proxy else 0  # noqa: F405

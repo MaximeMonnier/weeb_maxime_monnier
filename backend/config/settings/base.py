@@ -66,12 +66,6 @@ def env_list(name, default=None):
 
 # SECRET_KEY absente exprès : chaque environnement fournit la sienne.
 
-# Faux par défaut : seul development.py l'allume, jamais l'oubli d'une variable.
-DEBUG = env_bool('DJANGO_DEBUG', False)
-
-ALLOWED_HOSTS = env_list('DJANGO_ALLOWED_HOSTS')
-
-
 INSTALLED_APPS = [
     'django.contrib.admin',
     'django.contrib.auth',
@@ -221,9 +215,6 @@ SIMPLE_JWT = {
     'BLACKLIST_AFTER_ROTATION': True,
 }
 
-CORS_ALLOWED_ORIGINS = env_list('CORS_ALLOWED_ORIGINS')
-
-
 # EMAIL_BACKEND absent exprès : hérité, il ferait ouvrir du SMTP à la suite de tests.
 
 # Le défaut `.local` est refusé par tout relais réel : la production pose le sien.
@@ -245,7 +236,7 @@ DEFAULT_EXCEPTION_REPORTER_FILTER = 'config.rapport_erreurs.FiltreSansDonneesPer
 
 def _hors_console_de_django(record):
     """Écarte une ligne que le handler console de Django affiche déjà, DEBUG actif."""
-    # Lu à l'écriture et non ici : development.py redéfinit DEBUG après ce fichier.
+    # Lu à l'écriture : DEBUG n'existe pas ici, chaque environnement le pose.
     from django.conf import settings
 
     return not (settings.DEBUG and (record.name == 'django' or record.name.startswith('django.')))

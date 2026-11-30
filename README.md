@@ -346,7 +346,7 @@ Pièges :
 | `test.py` | clé factice, emails en mémoire, quotas éteints |
 | `production.py` | `DEBUG` faux, HTTPS, TLS exigé vers la base et le relais SMTP |
 
-`manage.py` prend `development`, `wsgi.py` et `asgi.py` prennent `production`. Un autre module se
+`manage.py` prend `development`, `wsgi.py` prend `production`. Un autre module se
 choisit par `DJANGO_SETTINGS_MODULE` dans le terminal ou le conteneur, jamais dans le `.env`.
 
 ## L'API
