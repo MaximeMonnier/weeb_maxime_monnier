@@ -1,17 +1,16 @@
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { apiFetch } from "../lib/api";
 import {
-  PASSWORD_MIN_LENGTH,
-  isComplexPassword,
-  isConfirmedPassword,
-  isLongEnoughPassword,
+  erreursDe,
+  regleConfirmation,
+  regleNouveauMotDePasse,
 } from "../lib/validationRules";
 import { useForm } from "../hooks/useForm";
 import type { FormErrors } from "../hooks/useForm";
-import { Input } from "../components/ui/Input";
 import Button from "../components/ui/Button/Button";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import ErrorAlert from "../components/ui/Alert/ErrorAlert";
+import ChampsNouveauMotDePasse from "../components/common/Compte/ChampsNouveauMotDePasse";
 
 // Clé au nom du champ de l'API : `toFormErrors` y range son refus.
 type FormData = { new_password: string; confirmPassword: string };
@@ -20,22 +19,11 @@ const CHAMPS = ["new_password"] as const;
 
 const VALEURS_INITIALES: FormData = { new_password: "", confirmPassword: "" };
 
-const reglesDeSaisie = (formData: FormData): FormErrors<FormData> => {
-  const newErrors: FormErrors<FormData> = {};
-
-  if (!isLongEnoughPassword(formData.new_password)) {
-    newErrors.new_password = `Le mot de passe doit contenir au moins ${PASSWORD_MIN_LENGTH} caractères`;
-  } else if (!isComplexPassword(formData.new_password)) {
-    newErrors.new_password =
-      "Le mot de passe doit contenir au moins une majuscule, une minuscule et un chiffre";
-  }
-
-  if (!isConfirmedPassword(formData.new_password, formData.confirmPassword)) {
-    newErrors.confirmPassword = "Les mots de passe ne correspondent pas";
-  }
-
-  return newErrors;
-};
+const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
+  erreursDe({
+    new_password: regleNouveauMotDePasse(formData.new_password),
+    confirmPassword: regleConfirmation(formData.new_password, formData.confirmPassword),
+  });
 
 const ResetPassword = () => {
   const navigate = useNavigate();
@@ -97,31 +85,15 @@ const ResetPassword = () => {
               <ErrorAlert message={formError} />
 
               <div className="space-y-6">
-                <Input
-                  label="Nouveau mot de passe"
+                <ChampsNouveauMotDePasse
                   name="new_password"
-                  type="password"
-                  autoComplete="new-password"
-                  placeholder="••••••••"
+                  label="Nouveau mot de passe"
+                  confirmationLabel="Confirmer le nouveau mot de passe"
                   value={formData.new_password}
-                  onChange={handleChange}
-                  helperText={`Au moins ${PASSWORD_MIN_LENGTH} caractères avec majuscule, minuscule et chiffre`}
+                  confirmation={formData.confirmPassword}
                   error={errors.new_password}
-                  required
-                  fullWidth
-                />
-
-                <Input
-                  label="Confirmer le nouveau mot de passe"
-                  name="confirmPassword"
-                  type="password"
-                  autoComplete="new-password"
-                  placeholder="••••••••"
-                  value={formData.confirmPassword}
+                  confirmationError={errors.confirmPassword}
                   onChange={handleChange}
-                  error={errors.confirmPassword}
-                  required
-                  fullWidth
                 />
 
                 <div className="flex justify-center">
