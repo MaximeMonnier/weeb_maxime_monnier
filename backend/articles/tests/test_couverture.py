@@ -250,7 +250,7 @@ class ArticleNettoyageCouvertureTests(TestCase):
 
 
 class ArticleAdminCouvertureTests(TestCase):
-    """L'admin contrôle les couvertures comme l'API, sans en recopier les règles."""
+    """L'admin contrôle les couvertures comme l'API, par la même fonction."""
 
     def setUp(self):
         self.superutilisateur = CustomUser.objects.create_superuser(
