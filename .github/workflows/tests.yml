@@ -25,7 +25,6 @@ jobs:
 
     services:
       db:
-        # Même version que compose.dev.yaml.
         image: postgres:17-alpine
 
         # Répétés dans `env` plus bas : ce contexte n'est pas lisible depuis `services`.
@@ -57,8 +56,7 @@ jobs:
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          # Même version que backend/Dockerfile.
-          python-version: "3.13"
+          python-version-file: .python-version
           cache: pip
           cache-dependency-path: backend/requirements.txt
 
@@ -69,6 +67,9 @@ jobs:
 
       - name: Contrôle de Django
         run: python manage.py check
+
+      - name: Versions cohérentes
+        run: bash ../scripts/verifier-versions.sh
 
       - name: Suite Django
         run: python manage.py test
@@ -97,8 +98,7 @@ jobs:
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          # Même version que frontend/Dockerfile.
-          node-version: "22"
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
@@ -144,7 +144,7 @@ jobs:
       # Avant la pile : son volume anonyme créerait frontend/node_modules au nom de root.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "22"
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
