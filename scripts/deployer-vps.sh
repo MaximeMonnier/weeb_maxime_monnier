@@ -15,9 +15,10 @@ poser_image_tag() {
 }
 
 # Lit `ancien_head` et `ancien_tag`, locales de `deployer`.
-echouer() {
-    docker compose ps --all
-    docker compose logs --tail 80 backend frontend
+revenir() {
+    # Diagnostic seulement : son échec ne doit pas empêcher le retour.
+    docker compose ps --all || true
+    docker compose logs --tail 80 backend frontend || true
 
     if [[ -z "$ancien_tag" ]]; then
         echo "Premier déploiement : aucune version précédente où revenir." >&2
@@ -56,12 +57,12 @@ deployer() {
 
     echo "→ Téléchargement des images"
     if ! docker compose pull --quiet; then
-        echouer
+        revenir
     fi
 
     echo "→ Démarrage"
     if ! docker compose up -d --no-build --wait --wait-timeout 60; then
-        echouer
+        revenir
     fi
 
     docker compose images
