@@ -67,6 +67,16 @@ describe("ForgotPassword", () => {
     expect(appelReseau).not.toHaveBeenCalled();
   });
 
+  it("refuse un email sans point dans le domaine, que le navigateur accepte", async () => {
+    render(<ForgotPassword />);
+
+    await userEvent.type(champEmail(), "jean@exemple");
+    await userEvent.click(boutonEnvoi()!);
+
+    expect(champEmail()).toHaveAccessibleDescription("L'email n'est pas valide");
+    expect(appelReseau).not.toHaveBeenCalled();
+  });
+
   it("range sous l'email le refus que l'API lui adresse", async () => {
     const refus = "Saisissez une adresse e-mail valide.";
     appelReseau.mockResolvedValue(reponse(400, { email: [refus] }));
