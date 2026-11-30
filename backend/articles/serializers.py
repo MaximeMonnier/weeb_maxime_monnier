@@ -12,6 +12,7 @@ FORMATS_COUVERTURE = {"JPEG", "MPO", "PNG", "WEBP"}
 # 40 mégapixels : une photo d'appareil passe, une bombe de décompression non.
 PIXELS_COUVERTURE_MAX = 40_000_000
 COTE_COUVERTURE_MAX = 1600
+LONGUEUR_CONTENU_MAX = 20000
 
 
 def reencoder_en_webp(fichier):
@@ -97,15 +98,13 @@ class ArticleSerializer(serializers.ModelSerializer):
             "id", "title", "content", "cover", "author", "is_author", "created_at", "updated_at",
         )
         read_only_fields = ("author", "created_at", "updated_at")
-        # Ici et non au modèle : un TextField n'a pas de longueur en base, rien à migrer.
-        extra_kwargs = {"content": {"max_length": 20000}}
+        # Le maximum ici : un TextField n'a pas de longueur en base. Le minimum vit au modèle.
+        extra_kwargs = {"content": {"max_length": LONGUEUR_CONTENU_MAX}}
 
     def get_is_author(self, article):
         """Vrai seulement si le lecteur connecté a écrit l'article."""
         request = self.context.get("request")
-        return bool(
-            request and request.user.is_authenticated and article.author_id == request.user.pk
-        )
+        return bool(request and article.est_ecrit_par(request.user))
 
 
 class ArticleListSerializer(serializers.ModelSerializer):

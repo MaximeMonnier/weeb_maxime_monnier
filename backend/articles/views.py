@@ -6,7 +6,6 @@ from .models import Article
 from .serializers import ArticleListSerializer, ArticleSerializer
 from .permissions import IsOwnerOrReadOnly
 
-# Extrait taillé par PostgreSQL : le texte entier ne quitte pas la base pour la liste.
 LONGUEUR_EXTRAIT = 100
 
 

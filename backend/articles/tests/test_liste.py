@@ -11,7 +11,8 @@ from django.utils import timezone
 from accounts.models import CustomUser
 from config.outils_de_test import compte, porteur
 
-from ..models import Article
+from ..models import LONGUEUR_CONTENU_MIN, Article
+from ..serializers import LONGUEUR_CONTENU_MAX
 from ..views import LONGUEUR_EXTRAIT
 
 
@@ -204,7 +205,7 @@ class ArticleDatesImposeesTests(TestCase):
     def test_les_dates_envoyees_a_la_creation_sont_ignorees(self):
         response = self.client.post(
             reverse("article-list"),
-            {"title": "Article daté par le client", "content": "Contenu.",
+            {"title": "Article daté par le client", "content": "Contenu d'essai.",
              "created_at": self.DATE_ANCIENNE, "updated_at": self.DATE_ANCIENNE},
             content_type="application/json",
             headers=porteur(self.auteur),
@@ -237,9 +238,7 @@ class ArticleDatesImposeesTests(TestCase):
 
 
 class ArticleLongueurTests(TestCase):
-    """content n'a pas de longueur en base : ArticleSerializer la borne, création et modification."""
-
-    LIMITE = 20000
+    """Les bornes du titre et du contenu : le maximum au serializer, le minimum au modèle."""
 
     def setUp(self):
         self.auteur = compte("auteur@example.com")
@@ -247,9 +246,9 @@ class ArticleLongueurTests(TestCase):
             title="Article existant", content="Contenu.", author=self.auteur,
         )
 
-    def creer(self, content):
+    def creer(self, content, title="Long billet"):
         return self.client.post(
-            reverse("article-list"), {"title": "Long billet", "content": content},
+            reverse("article-list"), {"title": title, "content": content},
             content_type="application/json", headers=porteur(self.auteur),
         )
 
@@ -260,20 +259,34 @@ class ArticleLongueurTests(TestCase):
         )
 
     def test_la_creation(self):
-        response = self.creer("C" * (self.LIMITE + 1))
+        response = self.creer("C" * (LONGUEUR_CONTENU_MAX + 1))
 
         self.assertEqual(response.status_code, 400)
         self.assertIn("content", response.json())
-        self.assertEqual(self.creer("C" * self.LIMITE).status_code, 201)
+        self.assertEqual(self.creer("C" * LONGUEUR_CONTENU_MAX).status_code, 201)
 
     def test_la_modification(self):
-        response = self.modifier("C" * (self.LIMITE + 1))
+        response = self.modifier("C" * (LONGUEUR_CONTENU_MAX + 1))
 
         self.assertEqual(response.status_code, 400)
         self.assertIn("content", response.json())
         self.article.refresh_from_db()
         self.assertEqual(self.article.content, "Contenu.")
-        self.assertEqual(self.modifier("C" * self.LIMITE).status_code, 200)
+        self.assertEqual(self.modifier("C" * LONGUEUR_CONTENU_MAX).status_code, 200)
+
+    def test_un_contenu_de_moins_de_10_caracteres_est_refuse(self):
+        response = self.creer("C" * (LONGUEUR_CONTENU_MIN - 1))
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("content", response.json())
+        self.assertEqual(self.creer("C" * LONGUEUR_CONTENU_MIN).status_code, 201)
+
+    def test_un_titre_plus_long_que_le_champ_est_refuse(self):
+        response = self.creer("Contenu d'essai.", title="T" * 201)
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("title", response.json())
+        self.assertEqual(self.creer("Contenu d'essai.", title="T" * 200).status_code, 201)
 
 
 class ArticleCoutDesListesTests(TestCase):

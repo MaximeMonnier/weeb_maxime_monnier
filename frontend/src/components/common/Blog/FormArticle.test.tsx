@@ -163,7 +163,7 @@ describe("FormArticle — image de couverture", () => {
   });
 
   it.each([
-    ["de plus de 5 Mo", image("photo.jpg", "image/jpeg", 6 * 1024 * 1024), "L'image dépasse 5 Mo."],
+    ["de plus de 5 Mo", image("photo.jpg", "image/jpeg", 5 * 1024 * 1024 + 1), "L'image dépasse 5 Mo."],
     ["hors des trois formats", image("anime.gif", "image/gif"), "Formats acceptés : JPEG, PNG et WebP."],
   ])("refuse une image %s sans rien envoyer", async (_cas, fichier, message) => {
     afficherFormulaire();
