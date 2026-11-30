@@ -41,12 +41,11 @@ class RapportSansUtilisateur(ExceptionReporter):
             donnees['request_GET_items'] = [(cle, masque) for cle in self.request.GET]
             adresse, separateur, _ = donnees['request_insecure_uri'].partition('?')
             donnees['request_insecure_uri'] = adresse + separateur + (masque if separateur else '')
-        # Le message de PostgreSQL cite la valeur en cause (« Key (email)=(…) »), sa cause aussi.
-        erreur_sql = self.exc_type is not None and issubclass(self.exc_type, DatabaseError)
-        if erreur_sql:
+        # Le message de PostgreSQL cite la valeur en cause (« Key (email)=(…) »).
+        if self.exc_type is not None and issubclass(self.exc_type, DatabaseError):
             donnees['exception_value'] = self.exc_type.__name__
+        # Toute cause, à toute profondeur : l'erreur de psycopg que Django enveloppe n'est pas une DatabaseError.
         for cadre in donnees['frames']:
-            cause = cadre.get('exc_cause')
-            if cause is not None and (erreur_sql or isinstance(cause, DatabaseError)):
-                cadre['exc_cause'] = type(cause).__name__
+            if cadre.get('exc_cause') is not None:
+                cadre['exc_cause'] = type(cadre['exc_cause']).__name__
         return donnees

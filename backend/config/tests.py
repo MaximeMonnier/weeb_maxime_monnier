@@ -125,19 +125,26 @@ class RapportDErreurTests(TestCase):
 
     def test_les_parametres_get_et_le_message_sql_sont_masques(self):
         message = "Key (email)=(fuite@example.com) already exists."
-        erreur = IntegrityError(message)
-        erreur.__cause__ = Exception(f"DETAIL: {message}")
+        erreur_sql = IntegrityError(message)
+        erreur_sql.__cause__ = Exception(f"DETAIL: {message}")
+        # L'erreur SQL enfouie sous une autre : sa cause sort par les cadres, pas par la valeur.
+        erreur_enfouie = RuntimeError("panne simulée")
+        erreur_enfouie.__cause__ = erreur_sql
+        # Adresse écrite en clair : un dictionnaire serait encodé en `fuite%40example.com`.
+        adresse = reverse("article-list") + "?email=fuite@example.com"
         client = Client(raise_request_exception=False)
 
-        # Adresse écrite en clair : un dictionnaire serait encodé en `fuite%40example.com`.
-        with patch.object(ArticleViewSet, "list", side_effect=erreur):
-            response = client.get(reverse("article-list") + "?email=fuite@example.com")
+        for erreur, valeur in [(erreur_sql, "IntegrityError"), (erreur_enfouie, "panne simulée")]:
+            with self.subTest(erreur=valeur):
+                mail.outbox.clear()
+                with patch.object(ArticleViewSet, "list", side_effect=erreur):
+                    response = client.get(adresse, RAW_URI=adresse)
 
-        self.assertEqual(response.status_code, 500)
-        rapport = mail.outbox[0].body
-        self.assertIn("email", rapport)
-        self.assertIn("IntegrityError", rapport)
-        self.assertNotIn("fuite@example.com", rapport)
+                self.assertEqual(response.status_code, 500)
+                rapport = mail.outbox[0].body
+                self.assertIn("email = '********************'", rapport)
+                self.assertIn(f"Exception Value: {valeur}", rapport)
+                self.assertNotIn("fuite@example.com", rapport)
 
 
 PUBLIC, CONNECTE, AUTEUR = "public", "connecté", "auteur"
