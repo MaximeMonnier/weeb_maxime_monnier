@@ -2,7 +2,12 @@ import { Link } from "react-router-dom";
 import { Input } from "../../ui/Input";
 import Button from "../../ui/Button/Button";
 import { apiFetch } from "../../../lib/api";
-import { isValidEmail } from "../../../lib/validationRules";
+import {
+  MOT_DE_PASSE_REQUIS,
+  erreursDe,
+  regleEmail,
+  regleRequise,
+} from "../../../lib/validationRules";
 import { saveTokens } from "../../../lib/tokens";
 import { useForm } from "../../../hooks/useForm";
 import type { FormErrors } from "../../../hooks/useForm";
@@ -21,21 +26,11 @@ const VALEURS_INITIALES: FormData = {
   password: "",
 };
 
-const reglesDeSaisie = (formData: FormData): FormErrors<FormData> => {
-  const newErrors: FormErrors<FormData> = {};
-
-  if (!formData.email.trim()) {
-    newErrors.email = "L'email est requis";
-  } else if (!isValidEmail(formData.email)) {
-    newErrors.email = "L'email n'est pas valide";
-  }
-
-  if (!formData.password.trim()) {
-    newErrors.password = "Le mot de passe est requis";
-  }
-
-  return newErrors;
-};
+const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
+  erreursDe({
+    email: regleEmail(formData.email),
+    password: regleRequise(formData.password, MOT_DE_PASSE_REQUIS),
+  });
 
 const FormLogin = () => {
   const navigate = useNavigate();

@@ -3,6 +3,7 @@ import { Input, Textarea } from "../../ui/Input";
 import Button from "../../ui/Button/Button";
 import { apiFetch, type ApiError } from "../../../lib/api";
 import type { FormApiErrors } from "../../../lib/apiErrors";
+import { regleTexteMinimal } from "../../../lib/validationRules";
 import { useForm } from "../../../hooks/useForm";
 import type { FormErrors } from "../../../hooks/useForm";
 import ErrorAlert from "../../ui/Alert/ErrorAlert";
@@ -47,11 +48,8 @@ const reglesDeSaisie = (
     newErrors.title = "Le titre est requis";
   }
 
-  if (!formData.content.trim()) {
-    newErrors.content = "Le contenu est requis";
-  } else if (formData.content.trim().length < 10) {
-    newErrors.content = "Le contenu doit contenir au moins 10 caractères";
-  }
+  const contenu = regleTexteMinimal(formData.content, "Le contenu");
+  if (contenu) newErrors.content = contenu;
 
   const erreurImage = regleImage(image);
   if (erreurImage) {
