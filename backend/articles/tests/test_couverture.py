@@ -95,6 +95,15 @@ class ArticleEnvoiCouvertureTests(TestCase):
                 with couverture_stockee(response) as image:
                     self.assertEqual(image.format, "WEBP")
 
+    def test_un_jpeg_a_plusieurs_images_est_accepte(self):
+        mpo = photo("photo.jpg", "MPO", save_all=True, append_images=[Image.new("RGB", (2, 2))])
+
+        response = self.creer(cover=mpo)
+
+        self.assertEqual(response.status_code, 201)
+        with couverture_stockee(response) as image:
+            self.assertEqual(image.format, "WEBP")
+
     def test_deux_envois_du_meme_nom_ne_s_ecrasent_pas(self):
         premiere = self.creer(cover=photo("photo.jpg")).json()["cover"]
         seconde = self.creer(cover=photo("photo.jpg")).json()["cover"]

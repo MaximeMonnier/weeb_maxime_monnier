@@ -7,7 +7,8 @@ from rest_framework import serializers
 from .models import Article
 
 TAILLE_COUVERTURE_MAX = 5 * 1024 * 1024
-FORMATS_COUVERTURE = {"JPEG", "PNG", "WEBP"}
+# MPO : un JPEG à plusieurs images (photos HDR de téléphone) ; le WebP n'en garde que la première.
+FORMATS_COUVERTURE = {"JPEG", "MPO", "PNG", "WEBP"}
 # 40 mégapixels : une photo d'appareil passe, une bombe de décompression non.
 PIXELS_COUVERTURE_MAX = 40_000_000
 COTE_COUVERTURE_MAX = 1600
