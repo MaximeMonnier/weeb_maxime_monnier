@@ -1,12 +1,16 @@
+from django.core.validators import MinLengthValidator
 from django.db import models
 from django.conf import settings
+
+# Au modèle : l'API et l'admin le refusent de même, le ModelSerializer reprend les validateurs.
+LONGUEUR_CONTENU_MIN = 10
 
 
 class Article(models.Model):
     """Un article de blog, rédigé par un utilisateur."""
 
     title = models.CharField(max_length=200)
-    content = models.TextField()
+    content = models.TextField(validators=[MinLengthValidator(LONGUEUR_CONTENU_MIN)])
     cover = models.ImageField(upload_to="articles/", blank=True)
 
     author = models.ForeignKey(

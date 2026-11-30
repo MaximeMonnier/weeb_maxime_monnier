@@ -34,7 +34,7 @@ class ArticleLecturePubliqueTests(TestCase):
         """401 et non 403 : l'en-tête WWW-Authenticate de JWTAuthentication décide du code."""
         response = self.client.post(
             reverse("article-list"),
-            {"title": "Article clandestin", "content": "Contenu."},
+            {"title": "Article clandestin", "content": "Contenu d'essai."},
             content_type="application/json",
         )
 
@@ -57,7 +57,7 @@ class ArticleProprieteTests(TestCase):
         """perform_create impose l'auteur ; le champ en lecture seule n'en tient que la forme."""
         response = self.client.post(
             reverse("article-list"),
-            {"title": "Article signé d'un autre", "content": "Contenu.",
+            {"title": "Article signé d'un autre", "content": "Contenu d'essai.",
              "author": self.intrus.pk},
             content_type="application/json",
             headers=porteur(self.auteur),
@@ -161,7 +161,7 @@ class ArticleQuotaEcritureTests(TestCase):
     def creer(self, auteur):
         return self.client.post(
             reverse("article-list"),
-            {"title": "Essai", "content": "Texte"},
+            {"title": "Essai", "content": "Contenu d'essai."},
             content_type="application/json",
             headers=porteur(auteur),
         )

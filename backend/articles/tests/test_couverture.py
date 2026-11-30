@@ -64,7 +64,7 @@ class ArticleEnvoiCouvertureTests(TestCase):
         """POST multipart, comme un formulaire avec fichier."""
         return self.client.post(
             reverse("article-list"),
-            {"title": "Essai", "content": "Texte", **champs},
+            {"title": "Essai", "content": "Contenu d'essai.", **champs},
             headers=porteur(self.auteur),
         )
 
@@ -160,7 +160,7 @@ class ArticleEnvoiCouvertureTests(TestCase):
     def test_un_envoi_json_sans_image_reste_accepte(self):
         response = self.client.post(
             reverse("article-list"),
-            {"title": "Sans image", "content": "Texte"},
+            {"title": "Sans image", "content": "Contenu d'essai."},
             content_type="application/json",
             headers=porteur(self.auteur),
         )
@@ -203,7 +203,7 @@ class ArticleNettoyageCouvertureTests(TestCase):
         """Publie un article illustré et ouvre l'image que le serveur a gardée."""
         response = self.client.post(
             reverse("article-list"),
-            {"title": "Essai", "content": "Texte", "cover": fichier},
+            {"title": "Essai", "content": "Contenu d'essai.", "cover": fichier},
             headers=porteur(self.auteur),
         )
         self.assertEqual(response.status_code, 201)
