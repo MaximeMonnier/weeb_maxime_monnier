@@ -8,7 +8,7 @@ const Contact = () => {
         <div>
           <HeroTitle line1={<>Votre avis compte !</>} />
         </div>
-        <div className="text-center w-1/2 py-6">
+        <div className="text-center w-full md:w-1/2 py-6">
           Votre retour est essentiel pour nous améliorer ! Partagez votre
           expérience, dites-nous ce que vous aimez et ce que nous pourrions
           améliorer. Vos suggestions nous aident à faire de ce blog une
