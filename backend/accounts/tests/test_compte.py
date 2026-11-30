@@ -1,6 +1,7 @@
 import importlib
 import re
-from unittest.mock import patch
+from smtplib import SMTPException
+from unittest.mock import Mock, patch
 
 from django.apps import apps as django_apps
 from django.core import mail
@@ -19,7 +20,7 @@ from ..views import REGISTER_RESPONSE
 
 
 class RegisterTests(TestCase):
-    """L'inscription crée un compte inactif dès l'écriture, et tait le mot de passe."""
+    """L'inscription crée un compte inactif dès l'écriture, répond pareil qu'une adresse soit prise ou non, et tait le mot de passe."""
 
     PASSWORD = "MotDePasseValide123"
 
@@ -85,6 +86,31 @@ class RegisterTests(TestCase):
                 self.assertEqual(len(mail.outbox), 1)
                 self.assertEqual(mail.outbox[0].subject, "Tentative d'inscription — Weeb")
                 self.assertEqual(mail.outbox[0].to, ["nouveau@example.com"])
+
+    def test_une_inscription_concurrente_repond_comme_une_adresse_prise(self):
+        """Le compte apparu entre la lecture et l'écriture lève l'IntegrityError que la vue rattrape."""
+        neuve = self.inscrire()
+        mail.outbox.clear()
+
+        # La lecture ne voit pas encore le compte : seule l'écriture le découvre.
+        with patch.object(CustomUser.objects, "filter", return_value=Mock(first=lambda: None)):
+            response = self.inscrire()
+
+        self.assertEqual(response.status_code, neuve.status_code)
+        self.assertEqual(response.json(), neuve.json())
+        self.assertEqual(CustomUser.objects.count(), 1)
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_un_echec_d_envoi_ne_change_pas_la_reponse(self):
+        """Un 500 ne partirait que pour une adresse prise : il dirait quelles adresses ont un compte."""
+        self.inscrire()
+
+        with patch("accounts.views.send_mail", side_effect=SMTPException), \
+                self.assertLogs("accounts.views", "ERROR"):
+            response = self.inscrire()
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json(), REGISTER_RESPONSE)
 
     def test_un_compte_actif_recoit_le_chemin_de_la_reinitialisation(self):
         compte("nouveau@example.com")

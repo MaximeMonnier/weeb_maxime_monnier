@@ -1,3 +1,4 @@
+from smtplib import SMTPException
 from unittest.mock import patch
 
 from django.core import mail
@@ -44,6 +45,15 @@ class PasswordResetRequestTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, ["actif@example.com"])
+
+    def test_un_echec_d_envoi_repond_pareil(self):
+        """Un 500 ne partirait que pour un compte existant : il dirait quelles adresses en ont un."""
+        with patch("accounts.views.send_mail", side_effect=SMTPException), \
+                self.assertLogs("accounts.views", "ERROR"):
+            response = self.request_reset("actif@example.com")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), NEUTRAL_RESPONSE)
 
     def test_email_inconnu_repond_exactement_pareil(self):
         known = self.request_reset("actif@example.com")
