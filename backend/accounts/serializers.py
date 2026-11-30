@@ -21,7 +21,12 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = CustomUser
-        fields = ("id", "email", "first_name", "last_name", "password")
+        fields = ("email", "first_name", "last_name", "password")
+        # Sans UniqueValidator : son 400 nommerait l'adresse déjà inscrite, la vue répond pareil.
+        extra_kwargs = {"email": {"validators": []}}
+
+    def validate_email(self, value):
+        return CustomUser.objects.normalize_email(value)
 
     def validate(self, attrs):
         """Vérifie le mot de passe contre AUTH_PASSWORD_VALIDATORS, l'identité en main."""

@@ -10,7 +10,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from django.conf import settings
 from django.core.mail import send_mail
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.contrib.auth.tokens import default_token_generator
 from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
 from django.utils.encoding import force_bytes, force_str
@@ -36,6 +36,22 @@ NEUTRAL_RESPONSE = {
 
 INVALID_LINK_RESPONSE = {"detail": "Lien invalide ou expiré."}
 
+REGISTER_RESPONSE = {"detail": "Inscription reçue."}
+
+
+def send_account_mail(user, subject, message, failure):
+    """Écrit au titulaire du compte ; un échec se journalise sous `failure`, sans jamais lever."""
+    try:
+        send_mail(
+            subject=subject,
+            message=message,
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[user.email],
+        )
+    except Exception:
+        # Seul un compte existant atteint le SMTP : un 500 trahirait l'inscription.
+        logger.exception(failure)
+
 
 def send_password_reset_link(user):
     """Adresse à l'utilisateur un lien vers le front, portant son uid et son token."""
@@ -52,16 +68,41 @@ def send_password_reset_link(user):
         "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.\n"
     )
 
-    try:
-        send_mail(
-            subject="Réinitialisation de votre mot de passe — Weeb",
-            message=message,
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[user.email],
+    send_account_mail(
+        user,
+        "Réinitialisation de votre mot de passe — Weeb",
+        message,
+        "Échec de l'envoi du lien de réinitialisation",
+    )
+
+
+def send_registration_attempt_notice(user):
+    """Prévient le titulaire qu'on a voulu créer un compte à son adresse, déjà inscrite."""
+    if user.is_active:
+        suite = (
+            "Si c'est vous et que vous avez oublié votre mot de passe, choisissez-en un nouveau ici :\n\n"
+            f"{settings.FRONTEND_URL}/forgot-password\n\n"
         )
-    except Exception:
-        # Seul un compte existant atteint le SMTP : un 500 trahirait l'inscription.
-        logger.exception("Échec de l'envoi du lien de réinitialisation")
+    else:
+        # La réinitialisation ignore les comptes inactifs : son lien n'enverrait rien.
+        suite = (
+            "Ce compte attend sa validation par un administrateur : "
+            "vous pourrez vous connecter dès qu'il l'aura activé.\n\n"
+        )
+
+    message = (
+        "Bonjour,\n\n"
+        "Quelqu'un vient de demander la création d'un compte Weeb avec cette adresse, qui en a déjà un.\n"
+        f"{suite}"
+        "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre compte n'a pas changé.\n"
+    )
+
+    send_account_mail(
+        user,
+        "Tentative d'inscription — Weeb",
+        message,
+        "Échec de l'envoi de l'avis de tentative d'inscription",
+    )
 
 
 def set_password_and_revoke(user, password):
@@ -100,6 +141,25 @@ class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
     permission_classes = [AllowAny]
     throttle_scope = "register"
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data["email"]
+
+        existant = CustomUser.objects.filter(email=email).first()
+        if existant is None:
+            try:
+                # Savepoint : l'inscription concurrente de la même adresse lève ici, pas plus haut.
+                with transaction.atomic():
+                    serializer.save()
+            except IntegrityError:
+                existant = CustomUser.objects.get(email=email)
+        if existant is not None:
+            send_registration_attempt_notice(existant)
+
+        # Même réponse qu'une adresse soit prise ou non : la différence ne part que par email, à son titulaire.
+        return Response(dict(REGISTER_RESPONSE), status=status.HTTP_201_CREATED)
 
 
 class PasswordResetRequestView(APIView):

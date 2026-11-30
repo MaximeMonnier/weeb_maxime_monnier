@@ -24,10 +24,6 @@ type FormData = {
 
 const CHAMPS = ["first_name", "last_name", "email", "password"] as const;
 
-// L'API nomme l'adresse déjà inscrite : relayer son message énumérerait les comptes.
-const REFUS_NEUTRE =
-  "Impossible de créer un compte avec ces informations. Si vous avez déjà un compte, connectez-vous.";
-
 const VALEURS_INITIALES: FormData = {
   first_name: "",
   last_name: "",
@@ -102,16 +98,11 @@ const FormSubscribe = () => {
           }),
         });
         setFormData(VALEURS_INITIALES);
-        // Compte créé inactif : sans ce message, l'échec de connexion resterait inexpliqué.
+        // Le même texte que l'adresse soit neuve ou déjà prise : l'API ne les distingue pas non plus.
         setConfirmation(
-          "Votre compte est créé. Un administrateur doit l'activer avant votre première connexion.",
+          "Inscription reçue. Si l'adresse est nouvelle, un administrateur doit activer le compte avant votre première connexion ; sinon, un email vient d'y être envoyé.",
         );
       },
-      // Pas sous le champ : pointer l'adresse dirait déjà qu'elle est prise.
-      translate: ({ fieldErrors: { email, ...autres }, formError }) => ({
-        fieldErrors: autres,
-        formError: email ? REFUS_NEUTRE : formError,
-      }),
     });
 
   return (

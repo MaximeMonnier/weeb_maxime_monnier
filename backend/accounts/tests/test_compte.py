@@ -3,6 +3,7 @@ import re
 from unittest.mock import patch
 
 from django.apps import apps as django_apps
+from django.core import mail
 from django.core.cache import cache
 from django.db import connection
 from django.test import Client, TestCase
@@ -14,6 +15,7 @@ from articles.models import Article
 from config.outils_de_test import MOT_DE_PASSE, compte
 
 from ..models import CustomUser
+from ..views import REGISTER_RESPONSE
 
 
 class RegisterTests(TestCase):
@@ -24,11 +26,11 @@ class RegisterTests(TestCase):
     def setUp(self):
         self.url = reverse("register")
 
-    def inscrire(self):
+    def inscrire(self, email="nouveau@example.com"):
         return self.client.post(
             self.url,
             {
-                "email": "nouveau@example.com", "first_name": "N", "last_name": "Nouveau",
+                "email": email, "first_name": "N", "last_name": "Nouveau",
                 "password": self.PASSWORD,
             },
             content_type="application/json",
@@ -58,12 +60,53 @@ class RegisterTests(TestCase):
         self.assertEqual(verbes.count("INSERT"), 1, verbes)
         self.assertEqual(verbes.count("UPDATE"), 0, verbes)
 
-    def test_la_reponse_ne_renvoie_pas_le_mot_de_passe(self):
-        """write_only retiré, le ModelSerializer rendrait le champ du modèle : le hash."""
+    def test_la_reponse_ne_rend_ni_mot_de_passe_ni_id(self):
+        """write_only retiré, le ModelSerializer rendrait le hash ; `id` dans fields, un numéro séquentiel."""
         response = self.inscrire()
 
         self.assertEqual(response.status_code, 201)
-        self.assertNotIn("password", response.json())
+        self.assertEqual(response.json(), REGISTER_RESPONSE)
+
+    def test_un_email_deja_inscrit_repond_comme_un_nouveau(self):
+        """Un 400 ou un corps différent dirait quelles adresses ont un compte."""
+        neuve = self.inscrire()
+
+        # La casse changée passe l'UniqueValidator, qui compare à la lettre près : seule l'adresse
+        # à l'identique prouve qu'il a disparu.
+        for email in ("nouveau@example.com", "Nouveau@Example.com"):
+            with self.subTest(email=email):
+                mail.outbox.clear()
+
+                prise = self.inscrire(email)
+
+                self.assertEqual(prise.status_code, neuve.status_code)
+                self.assertEqual(prise.json(), neuve.json())
+                self.assertEqual(CustomUser.objects.count(), 1)
+                self.assertEqual(len(mail.outbox), 1)
+                self.assertEqual(mail.outbox[0].subject, "Tentative d'inscription — Weeb")
+                self.assertEqual(mail.outbox[0].to, ["nouveau@example.com"])
+
+    def test_un_compte_actif_recoit_le_chemin_de_la_reinitialisation(self):
+        compte("nouveau@example.com")
+
+        self.inscrire()
+
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("/forgot-password", mail.outbox[0].body)
+        self.assertNotIn("attend sa validation", mail.outbox[0].body)
+
+    def test_un_compte_en_attente_recoit_le_rappel_de_validation(self):
+        """La réinitialisation ignore un compte inactif : son lien ne lui enverrait rien."""
+        self.inscrire()
+        mail.outbox.clear()
+
+        response = self.inscrire()
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json(), REGISTER_RESPONSE)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("attend sa validation par un administrateur", mail.outbox[0].body)
+        self.assertNotIn("/forgot-password", mail.outbox[0].body)
 
 
 class AccountDeleteTests(TestCase):
