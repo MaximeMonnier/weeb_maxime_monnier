@@ -243,7 +243,7 @@ class PasswordChangeView(APIView):
 
 class AccountDeleteView(APIView):
     """Supprime le compte du membre connecté, ses articles avec, sur son mot de passe redonné."""
-    # Le mot de passe se teste ici : sans quota, un jeton d'accès volé suffirait à le deviner.
+    # Quota : même raison que PasswordChangeView.
     throttle_scope = "account_delete"
 
     def delete(self, request):

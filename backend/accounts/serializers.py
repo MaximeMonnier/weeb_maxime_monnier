@@ -59,16 +59,21 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
         return attrs
 
 
+def verifier_mot_de_passe_du_membre(serializer, value, message):
+    """Refuse en 400 le mot de passe redonné qui n'est pas celui du membre connecté."""
+    # 400 et non 401 : apiFetch prendrait un 401 pour un jeton périmé et le renouvellerait.
+    if not serializer.context["request"].user.check_password(value):
+        raise serializers.ValidationError(message)
+    return value
+
+
 class PasswordChangeSerializer(serializers.Serializer):
     """Valide le changement : le mot de passe actuel d'abord, la robustesse du nouveau ensuite."""
     current_password = serializers.CharField(write_only=True, max_length=MAX_PASSWORD_LENGTH)
     new_password = serializers.CharField(write_only=True, max_length=MAX_PASSWORD_LENGTH)
 
     def validate_current_password(self, value):
-        # 400 et non 401 : apiFetch prendrait un 401 pour un jeton périmé et le renouvellerait.
-        if not self.context["request"].user.check_password(value):
-            raise serializers.ValidationError("Le mot de passe actuel est incorrect.")
-        return value
+        return verifier_mot_de_passe_du_membre(self, value, "Le mot de passe actuel est incorrect.")
 
     def validate(self, attrs):
         """Vérifie le nouveau mot de passe contre AUTH_PASSWORD_VALIDATORS, le titulaire en main."""
@@ -83,10 +88,7 @@ class AccountDeleteSerializer(serializers.Serializer):
     password = serializers.CharField(write_only=True, max_length=MAX_PASSWORD_LENGTH)
 
     def validate_password(self, value):
-        # 400 et non 401 : apiFetch renouvellerait le jeton.
-        if not self.context["request"].user.check_password(value):
-            raise serializers.ValidationError("Le mot de passe est incorrect.")
-        return value
+        return verifier_mot_de_passe_du_membre(self, value, "Le mot de passe est incorrect.")
 
 
 class LoginSerializer(TokenObtainPairSerializer):
