@@ -5,18 +5,17 @@ import Button from "../../ui/Button/Button";
 import { apiFetch } from "../../../lib/api";
 import {
   NOM_REQUIS,
-  PASSWORD_MIN_LENGTH,
   PRENOM_REQUIS,
   erreursDe,
-  isComplexPassword,
-  isConfirmedPassword,
-  isLongEnoughPassword,
+  regleConfirmation,
   regleEmail,
+  regleNouveauMotDePasse,
   regleRequise,
 } from "../../../lib/validationRules";
 import { useForm } from "../../../hooks/useForm";
 import type { FormErrors } from "../../../hooks/useForm";
 import ErrorAlert from "../../ui/Alert/ErrorAlert";
+import ChampsNouveauMotDePasse from "../Compte/ChampsNouveauMotDePasse";
 
 type FormData = {
   first_name: string;
@@ -36,35 +35,14 @@ const VALEURS_INITIALES: FormData = {
   confirmPassword: "",
 };
 
-const reglesDeSaisie = (formData: FormData): FormErrors<FormData> => {
-  const newErrors: FormErrors<FormData> = {};
-
-  Object.assign(
-    newErrors,
-    erreursDe({
-      first_name: regleRequise(formData.first_name, PRENOM_REQUIS),
-      last_name: regleRequise(formData.last_name, NOM_REQUIS),
-      email: regleEmail(formData.email),
-    }),
-  );
-
-  if (!formData.password.trim()) {
-    newErrors.password = "Le mot de passe est requis";
-  } else if (!isLongEnoughPassword(formData.password)) {
-    newErrors.password = `Le mot de passe doit contenir au moins ${PASSWORD_MIN_LENGTH} caractères`;
-  } else if (!isComplexPassword(formData.password)) {
-    newErrors.password =
-      "Le mot de passe doit contenir au moins une majuscule, une minuscule et un chiffre";
-  }
-
-  if (!formData.confirmPassword.trim()) {
-    newErrors.confirmPassword = "La confirmation du mot de passe est requise";
-  } else if (!isConfirmedPassword(formData.password, formData.confirmPassword)) {
-    newErrors.confirmPassword = "Les mots de passe ne correspondent pas";
-  }
-
-  return newErrors;
-};
+const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
+  erreursDe({
+    first_name: regleRequise(formData.first_name, PRENOM_REQUIS),
+    last_name: regleRequise(formData.last_name, NOM_REQUIS),
+    email: regleEmail(formData.email),
+    password: regleNouveauMotDePasse(formData.password),
+    confirmPassword: regleConfirmation(formData.password, formData.confirmPassword),
+  });
 
 const FormSubscribe = () => {
   const [confirmation, setConfirmation] = useState<string | null>(null);
@@ -154,29 +132,15 @@ const FormSubscribe = () => {
           fullWidth
         />
 
-        <Input
-          label="Mot de passe"
+        <ChampsNouveauMotDePasse
           name="password"
-          type="password"
-          placeholder="••••••••"
+          label="Mot de passe"
+          confirmationLabel="Confirmer le mot de passe"
           value={formData.password}
-          onChange={handleChange}
+          confirmation={formData.confirmPassword}
           error={errors.password}
-          helperText={`Au moins ${PASSWORD_MIN_LENGTH} caractères avec majuscule, minuscule et chiffre`}
-          required
-          fullWidth
-        />
-
-        <Input
-          label="Confirmer le mot de passe"
-          name="confirmPassword"
-          type="password"
-          placeholder="••••••••"
-          value={formData.confirmPassword}
+          confirmationError={errors.confirmPassword}
           onChange={handleChange}
-          error={errors.confirmPassword}
-          required
-          fullWidth
         />
 
         <div className="text-sm text-ink-soft">
