@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Input, Textarea } from "../../ui/Input";
 import Button from "../../ui/Button/Button";
-import { apiFetch, type ApiError } from "../../../lib/api";
-import type { FormApiErrors } from "../../../lib/apiErrors";
+import { apiFetch } from "../../../lib/api";
+import { statutDe, type FormApiErrors } from "../../../lib/apiErrors";
 import {
   erreursDe,
   regleRequise,
@@ -88,7 +88,7 @@ function traduireRefusEdition(
   refus: FormApiErrors<(typeof CHAMPS)[number]>,
   err: unknown,
 ) {
-  return (err as Partial<ApiError>).status === 404
+  return statutDe(err) === 404
     ? { ...refus, formError: ARTICLE_SUPPRIME }
     : refus;
 }

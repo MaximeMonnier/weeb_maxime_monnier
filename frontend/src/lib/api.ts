@@ -1,3 +1,4 @@
+import { statutDe } from "./apiErrors";
 import {
   clearTokens,
   getAccessToken,
@@ -5,7 +6,8 @@ import {
   saveTokens,
 } from "./tokens";
 
-// Lue dans frontend/.env, jamais celui de la racine ; tout VITE_ part en clair dans le bundle.
+// Absolue dans frontend/.env pour `npm run dev` ; `/api` pour l'image, passée au build depuis
+// le .env racine. Tout VITE_ part en clair dans le bundle.
 const API_URL = import.meta.env.VITE_API_URL;
 
 // Pas de repli : un défaut silencieux changerait l'oubli en 404 inexplicable.
@@ -57,7 +59,7 @@ async function renouvelerJetons(refresh: string): Promise<boolean> {
     return true;
   } catch (err) {
     // Seul un 401 dit que le jeton est mort : une panne (réseau, 5xx) le garde.
-    if ((err as Partial<ApiError>).status !== 401) return false;
+    if (statutDe(err) !== 401) return false;
     // Un autre onglet a pu le faire tourner entre-temps : ses jetons neufs restent.
     if (getRefreshToken() === refresh) clearTokens();
     return true;
