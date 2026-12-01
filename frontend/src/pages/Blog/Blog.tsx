@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiFetch } from "../../lib/api";
 import { statutDe, toFormErrors } from "../../lib/apiErrors";
@@ -29,10 +29,18 @@ const Blog = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
 
+  // Compte les rechargements : une réponse partie avant le dernier n'est plus celle de la liste.
+  const rechargements = useRef(0);
+
   // `next` est une URL absolue qu'apiFetch préfixerait deux fois : seule sa présence sert.
   const loadArticles = (numero = 1) => {
+    if (numero === 1) rechargements.current += 1;
+    const rang = rechargements.current;
+    const estAJour = () => rang === rechargements.current;
+
     apiFetch<Page<ArticleListItem>>(`/articles/?page=${numero}`)
       .then((page) => {
+        if (!estAJour()) return;
         setArticles((dejaAffiches) => {
           if (numero === 1 || dejaAffiches === null) return page.results;
           // Un article publié entre deux pages ramène le dernier de la précédente.
@@ -46,6 +54,7 @@ const Blog = () => {
         setErreur(null);
       })
       .catch((err: unknown) => {
+        if (!estAJour()) return;
         // Un 404 au-delà de la page 1 : une suppression a raccourci la liste.
         if (numero > 1 && statutDe(err) === 404) {
           setPageSuivante(null);
@@ -54,7 +63,9 @@ const Blog = () => {
           setErreur(toFormErrors(err, []).formError);
         }
       })
-      .finally(() => setIsLoading(false));
+      .finally(() => {
+        if (estAJour()) setIsLoading(false);
+      });
   };
 
   useEffect(() => {

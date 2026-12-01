@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
@@ -49,6 +49,23 @@ async function afficherLeBlog() {
   rendreLeBlog();
   // Attendre la liste : sinon un rendu tombe après le cas.
   expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
+}
+
+const ARTICLE_PUBLIE = { ...ARTICLE, id: 3, title: "Article tout juste publié" };
+
+// Dans la fenêtre de création déjà ouverte.
+async function publierUnArticle() {
+  await userEvent.type(
+    screen.getByLabelText("Titre de l'article"),
+    ARTICLE_PUBLIE.title,
+  );
+  await userEvent.type(
+    screen.getByLabelText("Description de votre article"),
+    "Un contenu assez long pour être publié.",
+  );
+  await userEvent.click(
+    screen.getByRole("button", { name: "Publier l'article" }),
+  );
 }
 
 const BOUTON_DE_CREATION = { name: "Créer un article" };
@@ -102,7 +119,6 @@ describe("Blog — création d'article", () => {
   });
 
   it("publication ferme la modale et recharge la liste", async () => {
-    const ARTICLE_PUBLIE = { ...ARTICLE, id: 3, title: "Article tout juste publié" };
     appelReseau
       .mockResolvedValueOnce(reponsePage([ARTICLE]))
       .mockResolvedValueOnce(reponse(201))
@@ -113,17 +129,7 @@ describe("Blog — création d'article", () => {
     const fenetre = document.querySelector("dialog");
     expect(fenetre).toHaveAttribute("open");
 
-    await userEvent.type(
-      screen.getByLabelText("Titre de l'article"),
-      "Article tout juste publié",
-    );
-    await userEvent.type(
-      screen.getByLabelText("Description de votre article"),
-      "Un contenu assez long pour être publié.",
-    );
-    await userEvent.click(
-      screen.getByRole("button", { name: "Publier l'article" }),
-    );
+    await publierUnArticle();
 
     expect(
       await screen.findByText(ARTICLE_PUBLIE.title, { selector: "h3" }),
@@ -178,6 +184,34 @@ describe("Blog — pages suivantes", () => {
       await screen.findByText(ARTICLE_PLUS_ANCIEN.title),
     ).toBeInTheDocument();
     expect(screen.getAllByText(ARTICLE.title)).toHaveLength(1);
+  });
+
+  it("ignore une page arrivée après la publication", async () => {
+    const page2 = reponsePage([ARTICLE_PLUS_ANCIEN]);
+    let livrerPage2: (reponseHttp: unknown) => void = () => {};
+    appelReseau
+      .mockResolvedValueOnce(reponsePage([ARTICLE], PAGE_2))
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          livrerPage2 = resolve;
+        }),
+      )
+      .mockResolvedValueOnce(reponse(201))
+      .mockResolvedValueOnce(reponsePage([ARTICLE_PUBLIE, ARTICLE]));
+    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    await afficherLeBlog();
+    await userEvent.click(screen.getByRole("button", BOUTON_PAGE_SUIVANTE));
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+    await publierUnArticle();
+    expect(
+      await screen.findByText(ARTICLE_PUBLIE.title, { selector: "h3" }),
+    ).toBeInTheDocument();
+
+    livrerPage2(page2);
+    await waitFor(() => expect(page2.json).toHaveBeenCalled());
+    await act(async () => {});
+
+    expect(screen.queryByText(ARTICLE_PLUS_ANCIEN.title)).not.toBeInTheDocument();
   });
 
   it("retire le bouton quand la page suivante a disparu", async () => {
