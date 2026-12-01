@@ -144,17 +144,15 @@ const Blog = () => {
           formulaire.current?.effacerLesErreurs();
         }}
       >
-        <div className="flex flex-col items-center justify-center">
-          <FormArticle
-            ref={formulaire}
-            onCreated={() => {
-              setIsModalOpen(false);
-              // Sans verrou, « Voir plus » partirait au rang du rechargement et serait cru à jour.
-              setIsLoading(true);
-              loadArticles();
-            }}
-          />
-        </div>
+        <FormArticle
+          ref={formulaire}
+          onCreated={() => {
+            setIsModalOpen(false);
+            // Sans verrou, « Voir plus » partirait au rang du rechargement et serait cru à jour.
+            setIsLoading(true);
+            loadArticles();
+          }}
+        />
       </Modal>
     </div>
   );

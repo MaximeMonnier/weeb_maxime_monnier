@@ -150,7 +150,7 @@ const FormArticle = ({
     });
 
   return (
-    <form onSubmit={handleSubmit} className="w-full">
+    <form onSubmit={handleSubmit}>
       <ErrorAlert message={formError} />
 
       <div className="space-y-6">
