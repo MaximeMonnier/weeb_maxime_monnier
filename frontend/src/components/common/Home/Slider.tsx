@@ -34,7 +34,6 @@ const Slider = () => {
       setCanNext(emblaApi.canScrollNext());
     };
 
-    emblaApi.plugins().autoplay?.play();
     updateButtons();
 
     emblaApi.on("select", updateButtons);

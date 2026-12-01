@@ -1,12 +1,11 @@
 import { cx } from "../../../lib/cx";
 
 type LogoProps = {
-  size?: "sm" | "md" | "lg";
+  size?: "md" | "lg";
   className?: string;
 };
 
 const sizes: Record<NonNullable<LogoProps["size"]>, string> = {
-  sm: "text-lg",
   md: "text-2xl",
   lg: "text-3xl",
 };

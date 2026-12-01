@@ -78,7 +78,7 @@ const Blog = () => {
   return (
     <div className="container-custom">
       <HeroTitle
-        center={false}
+        align="left"
         line1={<>Nos articles vont vous plaire !</>}
       />
       <div className="w-full flex justify-between items-center mt-6">
