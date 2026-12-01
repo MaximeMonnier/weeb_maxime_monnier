@@ -4,7 +4,7 @@ import "@testing-library/jest-dom/vitest";
 
 import LogoBanner from "./LogoBanner";
 
-// Bandeau rendu deux fois pour boucler : un `alt` nommé ferait lire chaque marque quatre fois.
+// Bandeau rendu deux fois pour boucler : un logo exposé ferait lire chaque marque quatre fois.
 
 const MARQUES = ["SmartFinder", "Zoomerr", "SHELLS", "WAVES", "ArtVenue"];
 
@@ -27,10 +27,12 @@ describe("LogoBanner", () => {
     expect(exposes).toHaveLength(1);
   });
 
-  it("ne nomme aucune marque par l'image, que le texte nomme déjà", () => {
-    render(<LogoBanner />);
+  it("masque chaque logo aux lecteurs d'écran, que le texte nomme déjà", () => {
+    const { container } = render(<LogoBanner />);
 
-    expect(screen.queryAllByRole("img", { hidden: true })).toHaveLength(0);
+    const logos = Array.from(container.querySelectorAll("svg"));
+    expect(logos).toHaveLength(MARQUES.length * 2);
+    expect(logos.filter((logo) => !isInaccessible(logo))).toEqual([]);
   });
 
   it("dessine chaque logo à la couleur du texte", () => {
