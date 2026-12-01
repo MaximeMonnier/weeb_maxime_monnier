@@ -1,6 +1,6 @@
-import { Link } from "react-router-dom";
 import { Input } from "../../ui/Input";
 import Button from "../../ui/Button/Button";
+import TextLink from "../Navigation/TextLink";
 import { apiFetch } from "../../../lib/api";
 import {
   MOT_DE_PASSE_REQUIS,
@@ -93,12 +93,9 @@ const FormLogin = () => {
         />
 
         <div className="flex justify-end">
-          <Link
-            to="/forgot-password"
-            className="text-sm text-accent hover:underline focus-ring-primary rounded"
-          >
+          <TextLink to="/forgot-password" className="text-sm">
             Mot de passe oublié ?
-          </Link>
+          </TextLink>
         </div>
 
         <div className="flex justify-center">
@@ -115,12 +112,7 @@ const FormLogin = () => {
 
         <div className="text-center text-sm text-ink-soft">
           Pas encore de compte ?{" "}
-          <Link
-            to="/subscribe"
-            className="text-accent hover:underline focus-ring-primary rounded"
-          >
-            Nous rejoindre
-          </Link>
+          <TextLink to="/subscribe">Nous rejoindre</TextLink>
         </div>
       </div>
     </form>

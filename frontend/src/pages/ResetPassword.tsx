@@ -1,4 +1,4 @@
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { apiFetch } from "../lib/api";
 import { statutDe } from "../lib/apiErrors";
 import {
@@ -13,6 +13,7 @@ import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import ErrorAlert from "../components/ui/Alert/ErrorAlert";
 import ChampsNouveauMotDePasse from "../components/common/Compte/ChampsNouveauMotDePasse";
+import TextLink from "../components/common/Navigation/TextLink";
 
 // Clé au nom du champ de l'API : `toFormErrors` y range son refus.
 type FormData = { new_password: string; confirmPassword: string };
@@ -74,12 +75,7 @@ const ResetPassword = () => {
           {!uid || !token ? (
             <p className="text-center">
               Ce lien est incomplet. Reprenez depuis la{" "}
-              <Link
-                to="/forgot-password"
-                className="text-accent hover:underline focus-ring-primary rounded"
-              >
-                demande de réinitialisation
-              </Link>
+              <TextLink to="/forgot-password">demande de réinitialisation</TextLink>
               .
             </p>
           ) : (

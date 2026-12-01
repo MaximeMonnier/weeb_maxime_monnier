@@ -1,6 +1,6 @@
-import { Link } from "react-router-dom";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import SectionTitle from "../components/ui/Title/SectionTitle";
+import TextLink from "../components/common/Navigation/TextLink";
 
 const Privacy = () => {
   return (
@@ -95,28 +95,13 @@ const Privacy = () => {
           <p className="text-ink-soft mt-4">
             Membre, vous supprimez vous-même votre compte, articles compris,
             depuis la page{" "}
-            <Link
-              to="/delete-account"
-              className="text-accent hover:underline focus-ring-primary rounded"
-            >
-              Supprimer mon compte
-            </Link>
+            <TextLink to="/delete-account">Supprimer mon compte</TextLink>
             . Pour consulter ou corriger vos données, et pour toute autre
             demande, écrivez-nous par le{" "}
-            <Link
-              to="/contact"
-              className="text-accent hover:underline focus-ring-primary rounded"
-            >
-              formulaire de contact
-            </Link>{" "}
-            : la demande est traitée sans condition. Les règles d'usage du site
-            sont décrites dans nos{" "}
-            <Link
-              to="/terms"
-              className="text-accent hover:underline focus-ring-primary rounded"
-            >
-              conditions d'utilisation
-            </Link>
+            <TextLink to="/contact">formulaire de contact</TextLink> : la
+            demande est traitée sans condition. Les règles d'usage du site sont
+            décrites dans nos{" "}
+            <TextLink to="/terms">conditions d'utilisation</TextLink>
             .
           </p>
         </section>

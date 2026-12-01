@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { Input, Textarea } from "../../ui/Input";
 import Button from "../../ui/Button/Button";
+import TextLink from "../Navigation/TextLink";
 import { apiFetch } from "../../../lib/api";
 import {
   NOM_REQUIS,
@@ -158,12 +158,7 @@ const FormContact = () => {
         <div className="text-sm text-ink-soft">
           Vos données servent uniquement à répondre à votre message. En savoir
           plus dans notre{" "}
-          <Link
-            to="/privacy"
-            className="text-accent hover:underline focus-ring-primary rounded"
-          >
-            politique de confidentialité
-          </Link>
+          <TextLink to="/privacy">politique de confidentialité</TextLink>
           .
         </div>
 

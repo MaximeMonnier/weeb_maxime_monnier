@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { Input } from "../../ui/Input";
 import Button from "../../ui/Button/Button";
+import TextLink from "../Navigation/TextLink";
 import { apiFetch } from "../../../lib/api";
 import {
   NOM_REQUIS,
@@ -142,19 +142,8 @@ const FormSubscribe = () => {
 
         <div className="text-sm text-ink-soft">
           En vous inscrivant, vous acceptez nos{" "}
-          <Link
-            to="/terms"
-            className="text-accent hover:underline focus-ring-primary rounded"
-          >
-            conditions d'utilisation
-          </Link>{" "}
-          et notre{" "}
-          <Link
-            to="/privacy"
-            className="text-accent hover:underline focus-ring-primary rounded"
-          >
-            politique de confidentialité
-          </Link>
+          <TextLink to="/terms">conditions d'utilisation</TextLink> et notre{" "}
+          <TextLink to="/privacy">politique de confidentialité</TextLink>
           .
         </div>
 
@@ -172,12 +161,7 @@ const FormSubscribe = () => {
 
         <div className="text-center text-sm text-ink-soft">
           Vous avez déjà un compte ?{" "}
-          <Link
-            to="/login"
-            className="text-accent hover:underline focus-ring-primary rounded"
-          >
-            Se connecter
-          </Link>
+          <TextLink to="/login">Se connecter</TextLink>
         </div>
       </div>
     </form>
