@@ -4,7 +4,7 @@ import "@testing-library/jest-dom/vitest";
 
 import LogoBanner from "./LogoBanner";
 
-// Bandeau rendu deux fois pour boucler : un logo exposé ferait lire chaque marque quatre fois.
+// Bandeau rendu deux fois pour boucler : la copie est masquée en entier, et chaque logo l'est aussi, le texte nommant déjà la marque.
 
 const MARQUES = ["SmartFinder", "Zoomerr", "SHELLS", "WAVES", "ArtVenue"];
 
