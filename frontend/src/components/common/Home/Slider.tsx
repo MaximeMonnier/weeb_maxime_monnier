@@ -18,9 +18,20 @@ const CADRE_SLIDE_CARRE =
   "aspect-[1100/661] w-full rounded-lg object-contain bg-surface-alt";
 
 const Slider = () => {
-  const [autoplay] = useState(() =>
-    Autoplay({ delay: 3500, stopOnInteraction: false }),
+  const [animationsReduites] = useState(
+    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
+  // `stopOnInteraction: false` relancerait le défilement à la sortie du survol, pause demandée comprise.
+  const [autoplay] = useState(() =>
+    Autoplay({
+      delay: 3500,
+      stopOnInteraction: true,
+      stopOnMouseEnter: true,
+      stopOnFocusIn: true,
+      playOnInit: !animationsReduites,
+    }),
+  );
+  const [enPause, setEnPause] = useState(animationsReduites);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(false);
 
@@ -31,6 +42,14 @@ const Slider = () => {
   const goToPrev = () => emblaApi?.scrollPrev();
   const goToNext = () => emblaApi?.scrollNext();
 
+  // WCAG 2.2.2 : un défilement automatique se met en pause.
+  const basculerPause = () => {
+    const lecteur = emblaApi?.plugins().autoplay;
+    if (enPause) lecteur?.play();
+    else lecteur?.stop();
+    setEnPause(!enPause);
+  };
+
   useEffect(() => {
     if (!emblaApi) return;
 
@@ -38,15 +57,22 @@ const Slider = () => {
       setCanPrev(emblaApi.canScrollPrev());
       setCanNext(emblaApi.canScrollNext());
     };
+    // Le survol, le focus ou un geste arrêtent aussi le défilement : le libellé suit.
+    const signalerPause = () => setEnPause(true);
+    const signalerLecture = () => setEnPause(false);
 
     updateButtons();
 
     emblaApi.on("select", updateButtons);
     emblaApi.on("reInit", updateButtons);
+    emblaApi.on("autoplay:stop", signalerPause);
+    emblaApi.on("autoplay:play", signalerLecture);
 
     return () => {
       emblaApi.off("select", updateButtons);
       emblaApi.off("reInit", updateButtons);
+      emblaApi.off("autoplay:stop", signalerPause);
+      emblaApi.off("autoplay:play", signalerLecture);
     };
   }, [emblaApi]);
 
@@ -85,7 +111,7 @@ const Slider = () => {
         </div>
       </div>
 
-      <div className="mt-4 flex items-center justify-center gap-3">
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
         <button
           type="button"
           onClick={goToPrev}
@@ -104,6 +130,14 @@ const Slider = () => {
           className={BOUTON_FLECHE}
         >
           <ChevronRight size={20} strokeWidth={2.2} />
+        </button>
+
+        <button
+          type="button"
+          onClick={basculerPause}
+          className={buttonClasses({ variant: "ghost", size: "sm" })}
+        >
+          {enPause ? "Reprendre le défilement" : "Mettre en pause"}
         </button>
       </div>
     </div>
