@@ -7,7 +7,6 @@ import svg5 from "../../../assets/svg/5.svg";
 type Brand = {
   name: string;
   src: string;
-  href?: string;
 };
 
 const brands: Brand[] = [
@@ -25,9 +24,12 @@ const LogoItem = ({
   brand: Brand;
   isLoopCopy: boolean;
 }) => {
-  // `alt` vide : le `<span>` nomme déjà la marque.
-  const content = (
-    <>
+  return (
+    <div
+      aria-hidden={isLoopCopy || undefined}
+      className="flex min-w-max items-center gap-2 px-6 py-2"
+    >
+      {/* `alt` vide : le `<span>` nomme déjà la marque. */}
       <img
         src={brand.src}
         alt=""
@@ -35,24 +37,6 @@ const LogoItem = ({
         loading="lazy"
       />
       <span className="text-ink-soft text-sm">{brand.name}</span>
-    </>
-  );
-
-  return brand.href ? (
-    <a
-      href={brand.href}
-      aria-hidden={isLoopCopy || undefined}
-      tabIndex={isLoopCopy ? -1 : undefined}
-      className="flex min-w-max items-center gap-2 px-6 py-2"
-    >
-      {content}
-    </a>
-  ) : (
-    <div
-      aria-hidden={isLoopCopy || undefined}
-      className="flex min-w-max items-center gap-2 px-6 py-2"
-    >
-      {content}
     </div>
   );
 };
