@@ -10,8 +10,8 @@ découpé, quelles dépendances il utilise et comment il protège les comptes et
 
 | Outil | Version | Usage |
 |---|---|---|
-| Python | 3.12 ou plus (3.13 dans l'image Docker) | backend |
-| Node.js | 22 ou plus | frontend |
+| Python | 3.13 | backend |
+| Node.js | 22 | frontend |
 | Docker et Compose v2 | récent | base PostgreSQL 17, serveur de mail de test, pile complète |
 | Git | récent | récupérer le dépôt |
 
@@ -38,8 +38,12 @@ python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 python manage.py migrate
 python manage.py runserver          # API sur http://localhost:8000
+```
 
-cd ../frontend
+Dans un second terminal :
+
+```bash
+cd frontend
 npm install
 npm run dev                         # site sur http://localhost:5173
 ```
@@ -177,7 +181,7 @@ Chaque application regroupe un domaine et suit le même découpage :
 | `views.py` | reçoivent la requête, vérifient les droits, appellent le serializer |
 | `urls.py` | les adresses de l'application |
 | `admin.py` | l'écran d'administration |
-| `tests.py` | les tests automatisés |
+| `tests.py` (un paquet `tests/` au-delà de 400 lignes) | les tests automatisés |
 
 **`accounts`** — `CustomUser` remplace l'utilisateur de Django : on se connecte par email, sans
 nom d'utilisateur. `public_name` rend « Prénom Nom » (ou « Auteur anonyme »), seul nom montré aux visiteurs.
@@ -235,8 +239,8 @@ dépendances de celles-ci, figées pour que chaque installation soit identique.
 |---|---|---|
 | PostgreSQL | 17 (image `postgres:17-alpine`) | base relationnelle robuste, la même en développement et en production |
 | Mailpit | 1.31 | reçoit les emails du développement et les affiche sans les envoyer |
-| nginx | 1.27 | sert le site construit, les images et les fichiers statiques en production |
-| GitHub Actions | — | lance les tests et construit les images à chaque push |
+| nginx | 1.30 | sert le site construit, les images et les fichiers statiques en production |
+| GitHub Actions | — | lance les tests et contrôle les images à chaque push ; sur `main`, publie les images sur GHCR puis déploie sur le serveur en SSH (`docs/deploiement.md`) |
 
 ## 5. Authentification et sécurisation
 
@@ -244,12 +248,12 @@ dépendances de celles-ci, figées pour que chaque installation soit identique.
 
 | Étape | Route | Ce qui se passe |
 |---|---|---|
-| Inscription | `POST /api/auth/register/` | prénom, nom, email, mot de passe. Le compte est créé **inactif** |
+| Inscription | `POST /api/auth/register/` | prénom, nom, email, mot de passe. Le compte est créé **inactif**. Une adresse déjà inscrite reçoit la même réponse, et son titulaire un email |
 | Validation | administration Django | un administrateur coche « actif » dans la liste des comptes. Avant cela, aucun jeton n'est délivré |
-| Connexion | `POST /api/auth/login/` | email et mot de passe ; rend les deux jetons |
+| Connexion | `POST /api/auth/login/` | email et mot de passe ; rend les deux jetons. L'email est enregistré et cherché en minuscules |
 | Renouvellement | `POST /api/auth/login/refresh/` | rend une paire neuve, l'ancien refresh passe sur liste noire. Un compte supprimé ou désactivé reçoit `401` |
 | Déconnexion | `POST /api/auth/logout/` | le refresh passe sur liste noire |
-| Mot de passe oublié | `POST /api/auth/password-reset/` | envoie par email un lien vers `/reset-password` du site, avec un identifiant et un jeton à usage unique. Répond toujours `200`, que le compte existe ou non |
+| Mot de passe oublié | `POST /api/auth/password-reset/` | envoie par email un lien vers `/reset-password` du site, avec un identifiant et un jeton à usage unique, lien valable une heure. Répond toujours `200`, que le compte existe ou non |
 | Nouveau mot de passe | `POST /api/auth/password-reset/confirm/` | vérifie le jeton, change le mot de passe et révoque toutes les sessions du compte |
 | Changement | `POST /api/auth/password-change/` | membre connecté, ancien mot de passe redonné ; ferme les autres sessions et rend une paire neuve |
 | Suppression | `DELETE /api/auth/account/` | membre connecté, mot de passe redonné ; supprime le compte et ses articles |
@@ -327,7 +331,8 @@ requêtes, les adresses IP et l'email du compte.
 
 L'email n'est jamais affiché aux visiteurs : les articles sont signés « Prénom Nom ». Le site ne
 pose aucun cookie publicitaire et ne mesure pas l'audience. Les données ne sont cédées à aucun
-tiers ; seul le relais d'envoi d'emails reçoit l'adresse et le message de réinitialisation.
+tiers ; seul le relais d'envoi d'emails reçoit l'adresse et le message de réinitialisation ou
+d'avis d'inscription.
 
 **Droits des utilisateurs.** Le membre supprime lui-même son compte et ses articles depuis la page
 « Supprimer mon compte ». L'accès, la rectification et toute autre demande passent par le
@@ -336,38 +341,31 @@ informations au visiteur.
 
 ### Limites actuelles
 
-Ces points sont connus et suivis dans `AMELIORATIONS.md`. Aucun n'est corrigé à ce jour.
+Ces points sont connus.
 
 **Sécurité**
 
 - **Les jetons sont lisibles par les scripts de la page.** Ils sont rangés dans le stockage local
   du navigateur. La CSP bloque les scripts injectés, mais une faille qui la contournerait
   emporterait le jeton de rafraîchissement, valable un jour. Piste : un cookie `httpOnly`.
-- **L'inscription révèle si un email a déjà un compte.** La réponse `400` le dit, alors que la
-  réinitialisation, elle, répond pareil dans les deux cas.
-- **La réinitialisation reste mesurable au temps de réponse.** L'email part pendant la requête :
-  un compte existant répond plus lentement. Le quota de 3 demandes par heure limite l'abus sans
-  le supprimer.
-- **La casse de l'email compte.** Un compte inscrit `Jean@x.fr` ne se connecte pas avec
-  `jean@x.fr`.
-- **Deux courses de quelques millisecondes** : une connexion lancée pendant un changement de mot de
-  passe peut garder une session à l'ancien mot de passe ; un compte désactivé pendant ce
-  changement peut redevenir actif.
+- **L'inscription et la réinitialisation restent mesurables au temps de réponse.** L'email part
+  pendant la requête : une adresse déjà inscrite ne répond pas dans le même temps qu'une adresse
+  libre. Les quotas limitent l'abus sans le supprimer.
 - **Le mot de passe de réinitialisation n'est pas comparé à l'email du compte**, alors qu'il l'est
   à l'inscription.
-- **Les pages servies par Django** (administration, API navigable) n'ont pas de CSP, et
-  `/admin/` n'a aucune limite de débit ni restriction d'adresse devant lui.
-- **Le rapport d'erreur 500** masque le corps des requêtes mais pas les paramètres d'URL, ni le
-  message d'une erreur de base de données, qui peut citer un email.
+- **`/admin/` n'a aucune limite de débit ni restriction d'adresse** devant lui : à régler au nginx
+  du serveur.
 - **HSTS est réglé à une heure** : le navigateur oublie vite qu'il doit rester en HTTPS.
-- **Les actions GitHub sont visées par étiquette** et non par empreinte : une action compromise
-  pourrait publier une image.
 
 **RGPD et exploitation**
 
-- **Aucune sauvegarde de la base.** Une perte du disque du serveur emporte comptes, articles et
-  messages.
+- **Aucune sauvegarde de la base ni des images.** Une perte du disque du serveur emporte comptes,
+  articles, messages et images de couverture.
 - **Les inscriptions jamais validées sont gardées sans limite**, aucune purge ne les supprime.
 - **Pas d'export des données ni de modification du profil** : l'accès et la rectification passent
   par un message à l'équipe, traité à la main.
 - **L'équipe voit tout depuis l'administration**, emails compris.
+- **Le job e2e reconstruit ses images sans cache de couches** : Compose ne lit pas le cache `gha`
+  sans `bake` ; seuls npm et Chromium sont mis en cache.
+- **Aucun index ne sert l'ordre de la liste d'articles** (`created_at`, `id`) : sans enjeu au
+  volume d'une démonstration, à poser avant un gros volume.

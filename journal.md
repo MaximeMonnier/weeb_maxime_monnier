@@ -1411,3 +1411,66 @@ suppressions viennent de #361, qui a aussi compacté le README de 35 à 24 Ko.
   `npm run build` aboutit.
 - CI : `Tests` et `Images Docker` en succès sur `c7ec2d2`. Rien n'est encore en production :
   le lot partira au prochain merge vers `main`, avec #360.
+
+## Lot 23 — Audit du dépôt complet
+
+Clos le 2026-12-01 · Epic #377 · Alimente : Bloc 1 + 2 — qualité, sécurité et déploiement
+
+**Constat mesuré** — l'audit du 2026-11-30 (`docs/audits/2026-11-30-depot-complet.md`) relit
+186 fichiers, 14 379 lignes, au commit `8059d6a` : **1 critique, 11 majeurs, 86 mineurs**.
+Le critique : une règle de saisie recopiée dans plusieurs formulaires, et aucun minimum côté
+serveur, si bien qu'un script publiait un article d'un caractère. Au départ, la suite backend
+comptait 158 tests, Vitest 190 ; `accounts/tests.py` faisait 980 lignes, `articles/tests.py`
+1 046.
+
+**Décision et justification** :
+
+- un ticket par zone, 28 en tout, dont 22 enchaînés en boucle (#382 à #403) ; deux revues
+  d'ensemble ajoutées en route, sur chaque moitié de la boucle (#428, #447) ;
+- la révocation des sessions descend de la vue au modèle (`CustomUser.save()`) : un mot de passe
+  changé par l'admin ou par `changepassword` ne coupait aucune session (#429) ;
+- l'inscription d'une adresse déjà prise rend le même `201` qu'une adresse libre, et prévient le
+  titulaire par email (#384) : l'énumération des comptes disparaît, le temps de réponse reste,
+  écrit au rapport technique ;
+- `MAX_ENTRIES` du cache des quotas reste à 1 000 malgré une alerte de sécurité moyenne : une
+  valeur plus haute ne protège de rien, un bloc IPv6 /64 fournit des milliers d'adresses ; le
+  rempart est le quota par adresse (#411) ;
+- l'API navigable de DRF est coupée en production plutôt que d'assouplir la CSP pour ses styles
+  en ligne (#408) ;
+- écartés avec leur raison au rapport technique : l'index sur l'ordre des articles (sans enjeu à
+  ce volume) et le cache de couches du job e2e. La sauvegarde des images et la clé de déploiement
+  restreinte vont au serveur, avec #374 ;
+- `AMELIORATIONS.md` est retiré : chaque piste est devenue une issue ou une limite du rapport
+  technique (#405).
+
+**Ce qui a surpris** — quatre constats.
+
+**Ranger les tests a fait perdre des tests, et c'était voulu.** Couper les deux gros fichiers par
+sujet (#407) a montré neuf tests recouverts par d'autres et deux paires à fusionner : la suite
+est passée de 158 à 147 tests, le plus long module à 340 lignes.
+
+**Les revues par ticket ne voient pas tout.** Les deux revues d'ensemble ont trouvé 2 majeurs et
+32 mineurs que chaque revue de ticket avait laissés passer, dont la session gardée après un
+changement de mot de passe par l'admin (#428 → #429, #447 → #448). Un commentaire posé dans la
+boucle (« il faut 1 000 adresses ») s'y est révélé faux : une entrée vaut un couple scope-client.
+
+**Les rouges annoncés ne tombent pas toujours juste.** Plusieurs mesures ont rendu un compte
+différent de l'annoncé, presque toujours parce qu'un autre test lisait le même texte (#414 :
+3 rouges au lieu de 1 ; #438 : 3 au lieu de 2). Une mutation est restée verte (#450) : le bloc
+`/static/` de nginx héritait déjà des en-têtes, il n'y avait rien à garder. Un test du retour
+après connexion était vert avant comme après (#437) ; la faille `/\` qu'il ne voyait pas a été
+fermée à part (#448), avec des tabulations et sauts de ligne qui passaient aussi.
+
+**Une migration peut bloquer la production.** Ranger les emails en minuscules (#414) échoue si
+deux comptes ne diffèrent que par la casse : à contrôler sur le VPS avant le merge vers `main`.
+
+Le lot pèse **6 109 insertions pour 4 236 suppressions** sur 29 PR, en 148 commits ; #407, simple
+déplacement de tests, en porte 1 955 et 1 960.
+
+**Preuve de la correction** — rejouée sur la branche de #405, partie de `preprod` à `dd61bbf`.
+- Vérification complète : documentation, `eslint`, Vitest, build, `manage.py check`, migrations
+  à jour et tests Django passent ; « Tout passe ».
+- Back : `manage.py test` passe ses **188 tests** (158 avant le lot, 147 après le rangement).
+- Front : `npm test` rend `Tests  238 passed (238)` (190 avant le lot).
+- Restent ouverts, au serveur : #374 (sauvegarde, durcissement du VPS) et #360. Rien n'est encore
+  en production : le lot partira au prochain merge vers `main`.
