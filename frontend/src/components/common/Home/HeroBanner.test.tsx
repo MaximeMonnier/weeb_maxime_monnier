@@ -33,9 +33,16 @@ describe("HeroBanner", () => {
     expect(screen.queryAllByRole("button")).toHaveLength(0);
   });
 
-  it("ne promet plus de newsletter", () => {
+  it("annonce le blog dans son titre et son texte", () => {
     rendreLaBanniere();
 
-    expect(screen.queryByText(/newsletter/i)).toBeNull();
+    const titre = screen.getByRole("heading", { level: 1 });
+    expect(titre).toHaveTextContent("Explorez le Web sous toutes");
+    expect(titre).toHaveTextContent("facettes");
+    expect(
+      screen.getByText("notre blog vous offre du contenu de qualité", {
+        exact: false,
+      }),
+    ).toBeInTheDocument();
   });
 });
