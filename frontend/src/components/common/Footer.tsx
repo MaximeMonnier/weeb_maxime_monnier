@@ -92,7 +92,7 @@ const Footer = () => {
 
         <div className="mt-10 flex flex-col gap-4 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-ink-faint">
-            © {year} Weeb, Inc. All rights reserved.
+            © {year} Weeb. Tous droits réservés.
           </p>
 
           <div className="flex items-center gap-3">
