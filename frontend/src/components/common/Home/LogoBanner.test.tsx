@@ -32,4 +32,19 @@ describe("LogoBanner", () => {
 
     expect(screen.queryAllByRole("img", { hidden: true })).toHaveLength(0);
   });
+
+  it("dessine chaque logo à la couleur du texte", () => {
+    const { container } = render(<LogoBanner />);
+
+    // Une couleur écrite en dur (le blanc d'origine) disparaît sur le fond clair.
+    expect(container.querySelectorAll("svg")).toHaveLength(MARQUES.length * 2);
+    const remplissages = Array.from(container.querySelectorAll("[fill]")).map(
+      (element) => element.getAttribute("fill"),
+    );
+    expect(
+      remplissages.filter(
+        (fill) => fill !== "none" && fill !== "currentColor",
+      ),
+    ).toEqual([]);
+  });
 });

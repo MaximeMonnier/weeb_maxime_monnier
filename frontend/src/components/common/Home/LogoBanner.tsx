@@ -1,20 +1,24 @@
-import svg1 from "../../../assets/svg/1.svg";
-import svg2 from "../../../assets/svg/2.svg";
-import svg3 from "../../../assets/svg/3.svg";
-import svg4 from "../../../assets/svg/4.svg";
-import svg5 from "../../../assets/svg/5.svg";
+import type { ComponentType } from "react";
+
+import {
+  LogoArtVenue,
+  LogoShells,
+  LogoSmartFinder,
+  LogoWaves,
+  LogoZoomerr,
+} from "./Logos";
 
 type Brand = {
   name: string;
-  src: string;
+  Logo: ComponentType<{ className?: string }>;
 };
 
 const brands: Brand[] = [
-  { name: "SmartFinder", src: svg1 },
-  { name: "Zoomerr", src: svg2 },
-  { name: "SHELLS", src: svg3 },
-  { name: "WAVES", src: svg4 },
-  { name: "ArtVenue", src: svg5 },
+  { name: "SmartFinder", Logo: LogoSmartFinder },
+  { name: "Zoomerr", Logo: LogoZoomerr },
+  { name: "SHELLS", Logo: LogoShells },
+  { name: "WAVES", Logo: LogoWaves },
+  { name: "ArtVenue", Logo: LogoArtVenue },
 ];
 
 const LogoItem = ({
@@ -29,13 +33,8 @@ const LogoItem = ({
       aria-hidden={isLoopCopy || undefined}
       className="flex min-w-max items-center gap-2 px-6 py-2"
     >
-      {/* `alt` vide : le `<span>` nomme déjà la marque. */}
-      <img
-        src={brand.src}
-        alt=""
-        className="h-14 w-auto opacity-70 transition-opacity duration-200 hover:opacity-100"
-        loading="lazy"
-      />
+      {/* Masqué : le `<span>` nomme déjà la marque. */}
+      <brand.Logo className="h-14 w-auto text-ink-soft opacity-70 transition-opacity duration-200 hover:opacity-100" />
       <span className="text-ink-soft text-sm">{brand.name}</span>
     </div>
   );
