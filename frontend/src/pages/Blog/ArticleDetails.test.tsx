@@ -81,18 +81,13 @@ afterEach(() => {
 });
 
 describe("ArticleDetails — article reçu", () => {
-  it("affiche le titre, l'auteur, la date et le texte", async () => {
+  it("affiche le titre, l'auteur et le texte", async () => {
     rendreLeDetail();
 
     expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
     expect(screen.getByText(ARTICLE.content)).toBeInTheDocument();
     expect(
       screen.getByText(ARTICLE.author, { exact: false }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(new Date(ARTICLE.created_at).toLocaleDateString(), {
-        exact: false,
-      }),
     ).toBeInTheDocument();
     expect(screen.queryByText(CHARGEMENT)).not.toBeInTheDocument();
     expect(alerte()).toBeEmptyDOMElement();
@@ -101,6 +96,17 @@ describe("ArticleDetails — article reçu", () => {
       `${import.meta.env.VITE_API_URL}/articles/1/`,
       expect.anything(),
     );
+  });
+
+  it("écrit la date en français", async () => {
+    rendreLeDetail();
+
+    expect(
+      await screen.findByText(
+        new Date(ARTICLE.created_at).toLocaleDateString("fr-FR"),
+        { exact: false },
+      ),
+    ).toBeInTheDocument();
   });
 
   it("affiche l'image au-dessus du titre", async () => {
@@ -396,7 +402,7 @@ describe("ArticleDetails — suppression par l'auteur", () => {
 
   it.each([
     [403, "Vous n'avez pas les droits nécessaires pour cette action."],
-    [404, "Cet article n'existe plus : il a déjà été supprimé."],
+    [404, "Cet article n'existe plus : il a été supprimé entre-temps."],
   ])("traduit un refus %i dans la fenêtre", async (status, message) => {
     const fenetre = await ouvrirLaConfirmation();
     appelReseau.mockResolvedValueOnce(

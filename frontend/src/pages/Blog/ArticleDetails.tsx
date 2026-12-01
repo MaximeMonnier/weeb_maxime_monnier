@@ -9,6 +9,8 @@ import Button from "../../components/ui/Button/Button";
 import { buttonClasses } from "../../components/ui/Button/buttonClasses";
 import Modal from "../../components/ui/Modal/Modal";
 import FormArticle from "../../components/common/Blog/FormArticle";
+import { ARTICLE_SUPPRIME } from "../../components/common/Blog/messages";
+import SignatureArticle from "../../components/common/Blog/SignatureArticle";
 
 // L'id comparé à celui de l'URL évite de remettre l'état à zéro dans l'effet.
 type Resultat = { id: string } & (
@@ -16,9 +18,6 @@ type Resultat = { id: string } & (
   | { statut: "introuvable" }
   | { statut: "erreur"; message: string | null }
 );
-
-const ARTICLE_DEJA_SUPPRIME =
-  "Cet article n'existe plus : il a déjà été supprimé.";
 
 function paragraphes(texte: string): string[] {
   return texte
@@ -103,7 +102,7 @@ const ArticleDetails = () => {
     } catch (err) {
       setDeleteError(
         statutDe(err) === 404
-          ? ARTICLE_DEJA_SUPPRIME
+          ? ARTICLE_SUPPRIME
           : toFormErrors(err, []).formError,
       );
       setIsDeleting(false);
@@ -139,10 +138,11 @@ const ArticleDetails = () => {
           />
         )}
         <h1 className="text-2xl font-bold mb-4">{recu.article.title}</h1>
-        <p className="text-ink-faint text-sm mb-4">
-          Par {recu.article.author} le{" "}
-          {new Date(recu.article.created_at).toLocaleDateString()}
-        </p>
+        <SignatureArticle
+          auteur={recu.article.author}
+          date={recu.article.created_at}
+          className="text-ink-faint text-sm mb-4"
+        />
         <div className="text-ink-soft space-y-4">
           {paragraphes(recu.article.content).map((paragraphe, index) => (
             <p key={index} className="whitespace-pre-line">
