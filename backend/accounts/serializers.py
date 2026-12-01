@@ -92,7 +92,7 @@ class AccountDeleteSerializer(serializers.Serializer):
 
 
 class LoginSerializer(TokenObtainPairSerializer):
-    """Délivre les jetons, le mot de passe borné comme partout ailleurs."""
+    """Délivre les jetons sous le verrou du compte, le mot de passe borné comme partout ailleurs."""
 
     def __init__(self, *args, **kwargs):
         # simplejwt crée ses champs dans __init__ : un attribut de classe serait écrasé.
@@ -102,6 +102,7 @@ class LoginSerializer(TokenObtainPairSerializer):
     def validate(self, attrs):
         with transaction.atomic():
             # Verrou partagé avec set_password_and_revoke : une connexion pendant un changement lit le nouveau hachage.
+            # Pris avant l'authentification, un anonyme le tient le temps d'un hachage : le quota `login` le borne.
             CustomUser.objects.select_for_update().filter(
                 email=CustomUser.objects.normalize_email(attrs.get(self.username_field, ""))
             ).first()
