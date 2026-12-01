@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle, useRef, useState } from "react";
+import { useImperativeHandle, useRef, useState } from "react";
 import { Input, Textarea } from "../../ui/Input";
 import Button from "../../ui/Button/Button";
 import { apiFetch } from "../../../lib/api";
@@ -13,6 +13,8 @@ import type { FormErrors } from "../../../hooks/useForm";
 import ErrorAlert from "../../ui/Alert/ErrorAlert";
 import type { Article } from "../../../types/article";
 import { ARTICLE_SUPPRIME } from "./messages";
+import ChampCouverture from "./ChampCouverture";
+import { regleImage, type Image } from "./couverture";
 
 // Pas `FormData` : le nom masquerait celui du navigateur, qui porte l'image.
 type Saisie = {
@@ -26,24 +28,6 @@ const VALEURS_INITIALES: Saisie = {
   title: "",
   content: "",
 };
-
-// `null` laisse l'image de l'article telle quelle, `"retiree"` l'efface.
-type Image = { fichier: File; apercu: string } | "retiree" | null;
-
-// Limites de articles/couverture.py, qui juge aussi le contenu réel.
-const TAILLE_IMAGE_MAX = 5 * 1024 * 1024;
-const TYPES_IMAGE = ["image/jpeg", "image/png", "image/webp"];
-
-function regleImage(image: Image): string | undefined {
-  if (image === null || image === "retiree") return undefined;
-  if (image.fichier.size > TAILLE_IMAGE_MAX) {
-    return `L'image dépasse ${TAILLE_IMAGE_MAX / (1024 * 1024)} Mo.`;
-  }
-  if (!TYPES_IMAGE.includes(image.fichier.type)) {
-    return "Formats acceptés : JPEG, PNG et WebP.";
-  }
-  return undefined;
-}
 
 const reglesDeSaisie = (
   formData: Saisie,
@@ -129,16 +113,6 @@ const FormArticle = ({
   const [image, setImage] = useState<Image>(null);
   const champImage = useRef<HTMLInputElement>(null);
 
-  const apercuChoisi = image !== null && image !== "retiree" ? image.apercu : null;
-  useEffect(
-    () => () => {
-      if (apercuChoisi) URL.revokeObjectURL(apercuChoisi);
-    },
-    [apercuChoisi],
-  );
-  const apercu =
-    apercuChoisi ?? (image === "retiree" ? null : (article?.cover ?? null));
-
   function choisirImage(e: React.ChangeEvent<HTMLInputElement>) {
     const fichier = e.target.files?.[0];
     setImage(fichier ? { fichier, apercu: URL.createObjectURL(fichier) } : null);
@@ -202,30 +176,14 @@ const FormArticle = ({
           fullWidth
         />
 
-        <Input
+        <ChampCouverture
           ref={champImage}
-          label="Image de couverture"
-          name="cover"
-          type="file"
-          accept={TYPES_IMAGE.join(",")}
-          onChange={choisirImage}
+          image={image}
+          apercuDeLArticle={article?.cover ?? null}
           error={errors.cover}
-          helperText="JPEG, PNG ou WebP, 5 Mo au plus."
-          fullWidth
+          onChange={choisirImage}
+          onRetirer={retirerImage}
         />
-
-        {apercu && (
-          <div className="space-y-3">
-            <img
-              src={apercu}
-              alt="Aperçu de l'image de couverture"
-              className="aspect-video w-full object-cover rounded-lg"
-            />
-            <Button type="button" variant="outline" size="sm" onClick={retirerImage}>
-              Retirer l'image
-            </Button>
-          </div>
-        )}
 
         <div className="flex justify-center">
           <Button

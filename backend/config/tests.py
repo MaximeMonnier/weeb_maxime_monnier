@@ -319,7 +319,7 @@ class ReglesJumellesTests(SimpleTestCase):
     """Chaque règle écrite au front et au serveur vaut la même chose des deux côtés."""
 
     VALIDATION = "src/lib/validationRules.ts"
-    FORMULAIRE_ARTICLE = "src/components/common/Blog/FormArticle.tsx"
+    COUVERTURE = "src/components/common/Blog/couverture.ts"
 
     def setUp(self):
         self.front = settings.BASE_DIR.parent / "frontend"
@@ -361,12 +361,12 @@ class ReglesJumellesTests(SimpleTestCase):
         self.assertRegex(page, rf"\b{RETENTION.days}\s+jours\b")
 
     def test_la_taille_de_la_couverture(self):
-        taille = self.entier(self.FORMULAIRE_ARTICLE, "TAILLE_IMAGE_MAX")
+        taille = self.entier(self.COUVERTURE, "TAILLE_IMAGE_MAX")
 
         self.assertEqual(taille, TAILLE_COUVERTURE_MAX)
 
     def test_les_formats_de_la_couverture(self):
-        types = re.findall(r"image/(\w+)", self.constante(self.FORMULAIRE_ARTICLE, "TYPES_IMAGE"))
+        types = re.findall(r"image/(\w+)", self.constante(self.COUVERTURE, "TYPES_IMAGE"))
 
         # Le MPO est un JPEG que seul Pillow distingue : un navigateur l'envoie en image/jpeg.
         self.assertEqual({t.upper() for t in types}, FORMATS_COUVERTURE - {"MPO"})
