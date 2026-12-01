@@ -10,9 +10,21 @@ Blog avec espace membre : API REST en Django et interface en React.
 Le rapport technique (architecture, dépendances, sécurité, RGPD) est dans
 [`docs/rapport-technique.md`](docs/rapport-technique.md).
 
+- [Prérequis](#prérequis)
+- [Installation](#installation)
+- [Lancer le projet](#lancer-le-projet)
+- [Tester](#tester)
+- [Commandes utiles](#commandes-utiles)
+- [Déployer](#déployer)
+- [Configuration par environnement](#configuration-par-environnement)
+- [L'API](#lapi)
+- [Structure](#structure)
+- [Contribuer](#contribuer)
+- [Résolution de problèmes](#résolution-de-problèmes)
+
 ## Prérequis
 
-Python 3.12+, Node.js 22+, Docker avec Compose v2, Git.
+Python 3.13, Node.js 22, Docker avec Compose v2, Git.
 
 ## Installation
 
@@ -88,12 +100,12 @@ contient le mot de passe en clair : ne pas la transmettre.
 ### Intégration continue
 
 Sur chaque push et PR vers `preprod` ou `main`. Seul un push sur `main` publie les images sur
-GHCR puis déploie (§ « Déploiement automatique »).
+GHCR puis déploie (`docs/deploiement.md`).
 
 | Workflow | Ce qu'il lance |
 |---|---|
-| `tests.yml` | suite Django et `pip-audit` ; lint, Vitest, build et `npm audit` ; Playwright sur `compose.dev.yaml` |
-| `docker-images.yml` | les deux images (front en cible `prod`) ; sur `main`, publication et déploiement |
+| `tests.yml` | suite Django, migrations à jour, `check`, cohérence des versions (`scripts/verifier-versions.sh`) et `pip-audit` ; lint, Vitest, build et `npm audit` ; Playwright sur `compose.dev.yaml` |
+| `docker-images.yml` | les deux images (front en cible `prod`), contrôlées par `nginx -t` et `check --deploy` avant toute publication ; sur `main`, publication et déploiement |
 
 Images `ghcr.io/maximemonnier/weeb-backend` et `weeb-frontend`, étiquetées par SHA et `latest`.
 Une image nouvelle sur GHCR est privée : la rendre publique à la main.
@@ -164,26 +176,10 @@ choisit par `DJANGO_SETTINGS_MODULE` dans le terminal ou le conteneur, jamais da
 
 ## L'API
 
-Base : `http://localhost:8000/api/` en développement, `/api/` en production. Le visiteur n'a pas
-de jeton ; le membre est connecté avec un compte validé ; l'auteur a écrit l'article visé. Un
-compte non validé n'obtient aucun jeton. `backend/config/tests.py` rejoue ce tableau.
+Base : `http://localhost:8000/api/` en développement, `/api/` en production. Un compte non validé
+n'obtient aucun jeton.
 
-| Méthode | Route | Accès | Rôle |
-|---|---|---|---|
-| `POST` | `/api/auth/register/` | public | Inscription. Le compte est créé **inactif** |
-| `POST` | `/api/auth/login/` | public | Rend un jeton d'accès et un jeton de rafraîchissement |
-| `POST` | `/api/auth/login/refresh/` | public | Renouvelle le jeton d'accès et rend un refresh neuf |
-| `POST` | `/api/auth/logout/` | public | Révoque le jeton de rafraîchissement envoyé |
-| `POST` | `/api/auth/password-reset/` | public | Envoie le lien par email. Répond toujours `200` |
-| `POST` | `/api/auth/password-reset/confirm/` | public | `uid`, `token`, nouveau mot de passe. Révoque tous les jetons |
-| `POST` | `/api/auth/password-change/` | connecté | Révoque les autres sessions, rend une paire neuve |
-| `DELETE` | `/api/auth/account/` | connecté | Mot de passe redonné. Supprime le compte et ses articles |
-| `GET` | `/api/articles/` | public | Liste paginée par 12 : `{count, next, previous, results}` |
-| `GET` | `/api/articles/{id}/` | public | Détail ; `cover` vaut une URL ou `null` |
-| `POST` | `/api/articles/` | connecté | `content` : de 10 à 20 000 caractères. `cover` facultative, en multipart : JPEG, PNG ou WebP lu dans le contenu, 5 Mo et 40 mégapixels au plus |
-| `PUT` `PATCH` `DELETE` | `/api/articles/{id}/` | auteur | `cover` vide, ou `null` en JSON, retire l'image |
-| `POST` | `/api/contact/` | public | `message` : de 10 à 5 000 caractères |
-| `GET` | `/api/` | connecté | Index navigable du routeur DRF |
+Le tableau des routes, avec leur accès, est dans le [rapport technique](docs/rapport-technique.md#gestion-des-permissions).
 
 L'auteur est rendu en « Prénom Nom », jamais par son email. Routes protégées :
 `Authorization: Bearer <jeton d'accès>`. Messages d'erreur en français, ceux de simplejwt par
@@ -231,11 +227,14 @@ articles n'est pas limitée.
 ```
 .
 ├── .env.example, .env.prod.example   # modèles des .env de la racine
+├── .nvmrc, .python-version           # versions de Node et de Python, lues par la CI
 ├── .github/workflows/                # tests, images et déploiement
-├── AMELIORATIONS.md                  # pistes repérées, non traitées
 ├── docs/rapport-technique.md         # architecture, dépendances, sécurité, RGPD
+├── docs/deploiement.md               # mise en production
+├── docs/audits/                      # rapports d'audit
 ├── compose.dev.yaml, compose.prod.yaml, compose.vps.yaml
 ├── scripts/deployer-vps.sh           # déploiement, lancé par la CI
+├── scripts/verifier-versions.sh      # compare les copies des versions
 ├── backend/
 │   ├── config/                       # settings/, urls.py, views.py (/health/)
 │   ├── accounts/  articles/  contact/
@@ -244,6 +243,7 @@ articles n'est pas limitée.
 │   └── healthcheck.py                # sonde du conteneur
 └── frontend/                         # détail dans frontend/README.md
     ├── nginx.conf                    # image prod : site, /static/ et /media/
+    ├── securite.conf                 # en-têtes de sécurité, inclus par nginx.conf
     ├── e2e/                          # parcours Playwright
     └── src/                          # components/{ui,common}, pages, hooks, lib (api.ts, tokens.ts)
 ```
