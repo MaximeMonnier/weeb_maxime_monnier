@@ -103,7 +103,16 @@ describe("Slider", () => {
     ).toBeInTheDocument();
   });
 
-  it("annonce l'arrêt du défilement par le survol ou le focus", () => {
+  it("s'arrête quand une flèche prend le focus", () => {
+    reduireLesAnimations(false);
+
+    render(<Slider />);
+    fireEvent.focus(screen.getByRole("button", { name: "Slide suivante" }));
+
+    expect(lecteur.stop).toHaveBeenCalledTimes(1);
+  });
+
+  it("annonce l'arrêt du défilement venu du plugin", () => {
     reduireLesAnimations(false);
 
     render(<Slider />);

@@ -48,6 +48,8 @@ const Slider = () => {
     else lecteur?.stop();
     setEnPause(!enPause);
   };
+  // `stopOnFocusIn` ne voit que le focus d'une slide, or elles ne portent que des images.
+  const arreterAuFocus = () => emblaApi?.plugins().autoplay?.stop();
 
   useEffect(() => {
     if (!emblaApi) return;
@@ -56,7 +58,7 @@ const Slider = () => {
       setCanPrev(emblaApi.canScrollPrev());
       setCanNext(emblaApi.canScrollNext());
     };
-    // Le survol, le focus ou un geste arrêtent aussi le défilement : le libellé suit.
+    // Le survol, le focus d'une flèche ou un geste arrêtent aussi le défilement : le libellé suit.
     const signalerPause = () => setEnPause(true);
     const signalerLecture = () => setEnPause(false);
 
@@ -114,6 +116,7 @@ const Slider = () => {
         <button
           type="button"
           onClick={goToPrev}
+          onFocus={arreterAuFocus}
           disabled={!canPrev}
           aria-label="Slide précédente"
           className={BOUTON_FLECHE}
@@ -124,6 +127,7 @@ const Slider = () => {
         <button
           type="button"
           onClick={goToNext}
+          onFocus={arreterAuFocus}
           disabled={!canNext}
           aria-label="Slide suivante"
           className={BOUTON_FLECHE}
