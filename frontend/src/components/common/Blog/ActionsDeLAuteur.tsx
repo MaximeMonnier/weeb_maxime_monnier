@@ -65,15 +65,13 @@ export default function ActionsDeLAuteur({
       >
         {/* Remonté à chaque ouverture : un brouillon abandonné ne revient pas. */}
         {isEditing && (
-          <div className="flex flex-col items-center justify-center">
-            <FormArticle
-              article={article}
-              onUpdated={(modifie) => {
-                setIsEditing(false);
-                onUpdated(modifie);
-              }}
-            />
-          </div>
+          <FormArticle
+            article={article}
+            onUpdated={(modifie) => {
+              setIsEditing(false);
+              onUpdated(modifie);
+            }}
+          />
         )}
       </Modal>
       <Modal
