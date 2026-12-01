@@ -1,6 +1,6 @@
 import type { NavItem } from "../types/navigation";
 
-// Routes sans entrée de menu ; `navigation.test.ts` vérifie que chacune existe dans ROUTES.
+// Chemins sans libellé partagé (chaque lecteur nomme le sien) ; `navigation.test.ts` vérifie que chacun existe dans ROUTES.
 export const CHEMINS = {
   accueil: "/",
   motDePasseOublie: "/forgot-password",

@@ -21,7 +21,7 @@ type FooterColumn = {
   links: FooterLink[];
 };
 
-// Chaque `to` doit exister dans `ROUTES` (vérifié par `Footer.test.tsx`).
+// Chaque `to` doit exister dans `ROUTES` (vérifié par `Footer.test.tsx` et `navigation.test.ts`).
 const SITE_COLUMN: FooterColumn = {
   title: "SITE",
   links: [{ label: "Accueil", to: CHEMINS.accueil }, LIEN_BLOG, LIEN_A_PROPOS],
