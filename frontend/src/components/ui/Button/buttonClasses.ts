@@ -1,7 +1,7 @@
 import { cx } from "../../../lib/cx";
 
 export type ButtonVariant = "primary" | "outline" | "secondary" | "ghost";
-export type ButtonSize = "none" | "sm" | "md" | "lg" | "cta" | "compact" | "icon";
+export type ButtonSize = "sm" | "md" | "lg" | "cta" | "icon";
 
 export type ButtonStyle = {
   variant?: ButtonVariant;
@@ -16,14 +16,11 @@ const base =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 " +
   "disabled:opacity-50 disabled:cursor-not-allowed";
 
-// `none` ne pose rien : deux paddings utilitaires se départagent par l'ordre de la feuille.
 const sizes: Record<ButtonSize, string> = {
-  none: "",
   sm: "h-9 px-4 text-sm",
   md: "h-10 px-5 text-sm",
   lg: "h-11 px-6 text-base",
   cta: "px-6 py-3 text-base",
-  compact: "px-4 py-2 text-base",
   icon: "h-11 w-11 p-0",
 };
 

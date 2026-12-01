@@ -60,7 +60,7 @@ export default function Modal({
             variant: "ghost",
             size: "icon",
             rond: true,
-            className: "text-2xl font-bold",
+            className: "text-2xl font-bold hover:text-error",
           })}
           onClick={fermer}
           aria-label="Fermer"
