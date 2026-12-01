@@ -5,7 +5,7 @@ from django.utils import timezone
 
 from contact.models import Contact
 
-# En dur : aucune production ne doit garder plus longtemps que n'annonce /privacy (section 5).
+# En dur : aucune production ne doit garder plus longtemps que n'annonce /privacy (section « Combien de temps »).
 RETENTION = timedelta(days=90)
 
 

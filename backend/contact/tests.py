@@ -200,7 +200,7 @@ class ContactModeleTests(TestCase):
 
 
 class ContactPurgeTests(TestCase):
-    """La commande purger_contacts tient la durée promise par la section 5 de /privacy."""
+    """La commande purger_contacts tient la durée promise par la section « Combien de temps » de /privacy."""
 
     # Heure figée : sinon la seconde écoulée ferait supprimer le message de 90 jours pile.
     MAINTENANT = datetime(2026, 1, 1, 12, tzinfo=UTC)
