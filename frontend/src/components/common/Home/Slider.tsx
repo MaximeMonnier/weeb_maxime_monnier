@@ -9,7 +9,6 @@ const BOUTON_FLECHE = buttonClasses({
   variant: "outline",
   size: "icon",
   rond: true,
-  className: "bg-surface-alt",
 });
 
 const CADRE_SLIDE = "aspect-[1100/661] w-full rounded-lg object-cover";
