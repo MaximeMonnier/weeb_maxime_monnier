@@ -83,9 +83,6 @@ SECURE_CSP = {
     'form-action': [CSP.SELF],
 }
 
-# L'API navigable de DRF a des `style=` que la CSP bloquerait, et personne ne la lit en production.
-REST_FRAMEWORK['DEFAULT_RENDERER_CLASSES'] = ('rest_framework.renderers.JSONRenderer',)  # noqa: F405
-
 # HSTS ne se révoque pas facilement : défaut court, à monter par paliers (86400, puis 31536000).
 SECURE_HSTS_SECONDS = env_int('DJANGO_HSTS_SECONDS', 3600)
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
@@ -99,4 +96,10 @@ if derriere_le_proxy:
 
 # Sans NUM_PROXIES, DRF prend tout X-Forwarded-For pour identité : un client en changerait à
 # chaque requête. 1 : la dernière adresse, celle qu'écrit le nginx ; 0 : REMOTE_ADDR seul.
-REST_FRAMEWORK['NUM_PROXIES'] = 1 if derriere_le_proxy else 0  # noqa: F405
+# Rendu JSON seul : l'API navigable de DRF a des `style=` que la CSP bloquerait.
+# Dictionnaire reconstruit, pas modifié en place : un rechargement salirait celui de base.py.
+REST_FRAMEWORK = {  # noqa: F405
+    **REST_FRAMEWORK,  # noqa: F405
+    'DEFAULT_RENDERER_CLASSES': ('rest_framework.renderers.JSONRenderer',),
+    'NUM_PROXIES': 1 if derriere_le_proxy else 0,
+}

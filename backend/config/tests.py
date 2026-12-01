@@ -1,5 +1,6 @@
 """Tests transversaux : santé, journaux, rapport des 500, droits de chaque profil et quotas de l'API."""
 
+import copy
 import importlib
 import logging
 import math
@@ -32,6 +33,7 @@ from contact.management.commands.purger_contacts import RETENTION
 from contact.models import LONGUEUR_MESSAGE_MIN
 
 from .outils_de_test import MOT_DE_PASSE, compte, porteur
+from .settings import base
 
 
 class HealthTests(TestCase):
@@ -125,6 +127,16 @@ class ReglagesDeProductionTests(SimpleTestCase):
     def test_num_proxies_suit_la_presence_du_proxy(self):
         self.assertEqual(reglages_de_production(DJANGO_BEHIND_PROXY="1").REST_FRAMEWORK["NUM_PROXIES"], 1)
         self.assertEqual(reglages_de_production(DJANGO_BEHIND_PROXY="0").REST_FRAMEWORK["NUM_PROXIES"], 0)
+
+    def test_base_reste_intacte_apres_rechargement(self):
+        # patch.dict : un rechargement antérieur a pu salir base, et la restaure en sortie.
+        with patch.dict(base.REST_FRAMEWORK):
+            base.REST_FRAMEWORK.pop("NUM_PROXIES", None)
+            avant = copy.deepcopy(base.REST_FRAMEWORK)
+
+            reglages_de_production(DJANGO_BEHIND_PROXY="1")
+
+            self.assertEqual(base.REST_FRAMEWORK, avant)
 
     def test_l_en_tete_https_n_est_cru_que_derriere_le_proxy(self):
         self.assertEqual(
