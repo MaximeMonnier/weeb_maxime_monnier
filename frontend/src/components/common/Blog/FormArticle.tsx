@@ -4,9 +4,10 @@ import Button from "../../ui/Button/Button";
 import { apiFetch } from "../../../lib/api";
 import { statutDe, type FormApiErrors } from "../../../lib/apiErrors";
 import {
+  CONTENU_LONGUEUR_MAX,
   erreursDe,
   regleRequise,
-  regleTexteMinimal,
+  regleTexte,
 } from "../../../lib/validationRules";
 import { useForm } from "../../../hooks/useForm";
 import type { FormErrors } from "../../../hooks/useForm";
@@ -35,7 +36,7 @@ const reglesDeSaisie = (
 ): FormErrors<Saisie, "cover"> =>
   erreursDe({
     title: regleRequise(formData.title, "Le titre est requis"),
-    content: regleTexteMinimal(formData.content, "Le contenu"),
+    content: regleTexte(formData.content, "Le contenu", CONTENU_LONGUEUR_MAX),
     cover: regleImage(image),
   });
 
