@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import sourceDuHtml from "../index.html?raw";
 import sourceDeNginx from "../nginx.conf?raw";
+import sourceDesEntetes from "../securite.conf?raw";
 
 async function hashCsp(script: string): Promise<string> {
   const empreinte = await crypto.subtle.digest(
@@ -13,15 +14,28 @@ async function hashCsp(script: string): Promise<string> {
   return `'sha256-${btoa(String.fromCharCode(...new Uint8Array(empreinte)))}'`;
 }
 
+const SANS_COMMENTAIRES = (source: string) => source.replace(/^\s*#.*$/gm, "");
+
+const NGINX = SANS_COMMENTAIRES(sourceDeNginx);
+const INCLUSION = "include /etc/nginx/securite.conf;";
+
 const SCRIPTS_EN_LIGNE = [
   ...sourceDuHtml.matchAll(/<script>([\s\S]*?)<\/script>/g),
 ].map(([, code]) => code);
 
-const VALEUR_DE_CSP = sourceDeNginx.match(/set \$csp "([^"]+)";/)?.[1];
+const VALEUR_DE_CSP = NGINX.match(/set \$csp "([^"]+)";/)?.[1];
 
 const ENTETES_CSP = [
-  ...sourceDeNginx.matchAll(/add_header Content-Security-Policy (\S+) always;/g),
+  ...sourceDesEntetes.matchAll(
+    /add_header Content-Security-Policy (\S+) always;/g,
+  ),
 ].map(([, valeur]) => (valeur === "$csp" ? VALEUR_DE_CSP : valeur));
+
+// Un `location` ne contient pas d'accolade imbriquée : `[^}]*` suffit.
+const BLOCS_LOCATION = [...NGINX.matchAll(/location\s[^{]*\{([^}]*)\}/g)].map(
+  ([, corps]) => corps,
+);
+const HORS_LOCATION = NGINX.replace(/location\s[^{]*\{[^}]*\}/g, "");
 
 describe("Content-Security-Policy de nginx.conf", () => {
   it("autorise le script en ligne d'index.html par son hash", async () => {
@@ -33,17 +47,24 @@ describe("Content-Security-Policy de nginx.conf", () => {
   });
 
   // Un bloc avec ses propres `add_header` n'hérite plus de ceux du `server`.
-  it("pose la CSP dans chaque bloc qui pose les autres en-têtes", () => {
-    const blocsAvecEntetes = sourceDeNginx.match(/add_header X-Frame-Options/g);
+  it("inclut securite.conf dans chaque bloc qui pose ses propres en-têtes", () => {
+    const blocsAvecEntetes = BLOCS_LOCATION.filter((corps) =>
+      corps.includes("add_header"),
+    );
 
-    expect(ENTETES_CSP).toHaveLength(blocsAvecEntetes?.length ?? -1);
+    expect(HORS_LOCATION).toContain(INCLUSION);
+    for (const corps of blocsAvecEntetes) {
+      expect(corps).toContain(INCLUSION);
+    }
   });
 
   // Sans ce cas, une expression muette rendrait les précédents verts.
   it("lit bien le script et les en-têtes qu'il prétend contrôler", () => {
     expect(SCRIPTS_EN_LIGNE).toHaveLength(1);
     expect(SCRIPTS_EN_LIGNE[0]).toContain('classList.add("dark")');
-    expect(ENTETES_CSP).toHaveLength(5);
+    expect(ENTETES_CSP).toHaveLength(1);
     expect(VALEUR_DE_CSP).toContain("default-src 'self'");
+    expect(BLOCS_LOCATION.length).toBeGreaterThan(0);
+    expect(NGINX).not.toContain("add_header Content-Security-Policy");
   });
 });

@@ -41,10 +41,11 @@ COPY --chown=node:node . .
 RUN npm run build
 
 
-FROM nginx:1.27-alpine AS prod
+FROM nginx:1.30-alpine AS prod
 
 # Configuration entière : celle d'origine pose `user` et un pid dans /var/run, interdits sans privilèges.
 COPY nginx.conf /etc/nginx/nginx.conf
+COPY securite.conf /etc/nginx/securite.conf
 
 COPY --from=build /app/dist /usr/share/nginx/html
 
