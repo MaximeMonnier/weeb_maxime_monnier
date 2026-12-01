@@ -3,7 +3,7 @@ import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { buttonClasses } from "../../ui/Button/buttonClasses";
-import { IMAGES_VITRINE } from "./images";
+import { IMAGES_VITRINE } from "../Vitrine/images";
 
 const BOUTON_FLECHE = buttonClasses({
   variant: "outline",
@@ -12,7 +12,7 @@ const BOUTON_FLECHE = buttonClasses({
 });
 
 const CADRE_SLIDE = "aspect-[1100/661] w-full rounded-lg object-cover";
-// img2 est carrée : rognée par le cadre, elle perdrait ses bords.
+// `carres` est carrée : rognée par le cadre, elle perdrait ses bords.
 const CADRE_SLIDE_CARRE =
   "aspect-[1100/661] w-full rounded-lg object-contain bg-surface-alt";
 
@@ -26,7 +26,6 @@ const Slider = () => {
       delay: 3500,
       stopOnInteraction: true,
       stopOnMouseEnter: true,
-      stopOnFocusIn: true,
       playOnInit: !animationsReduites,
     }),
   );
@@ -48,7 +47,7 @@ const Slider = () => {
     else lecteur?.stop();
     setEnPause(!enPause);
   };
-  // `stopOnFocusIn` ne voit que le focus d'une slide, or elles ne portent que des images.
+  // Le plugin n'écoute que le focus d'une slide, or elles ne portent que des images.
   const arreterAuFocus = () => emblaApi?.plugins().autoplay?.stop();
 
   useEffect(() => {

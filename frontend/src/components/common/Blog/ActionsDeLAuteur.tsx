@@ -25,9 +25,10 @@ export default function ActionsDeLAuteur({
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  function fermerLaConfirmation() {
-    setIsConfirmingDelete(false);
+  // Vidé à l'ouverture : Chrome laisse un second Échap fermer pendant l'envoi, et le refus arrive après.
+  function ouvrirLaConfirmation() {
     setDeleteError(null);
+    setIsConfirmingDelete(true);
   }
 
   async function supprimer(articleId: number) {
@@ -53,7 +54,7 @@ export default function ActionsDeLAuteur({
         <Button variant="outline" onClick={() => setIsEditing(true)}>
           Modifier
         </Button>
-        <Button variant="outline" onClick={() => setIsConfirmingDelete(true)}>
+        <Button variant="outline" onClick={ouvrirLaConfirmation}>
           Supprimer
         </Button>
       </div>
@@ -78,7 +79,7 @@ export default function ActionsDeLAuteur({
       <Modal
         open={isConfirmingDelete}
         title="Supprimer l'article"
-        onClose={fermerLaConfirmation}
+        onClose={() => setIsConfirmingDelete(false)}
         // Le DELETE parti ne se rappelle pas : Échap reste muet jusqu'à la réponse.
         onCancel={(e) => {
           if (isDeleting) e.preventDefault();
@@ -92,7 +93,7 @@ export default function ActionsDeLAuteur({
           <Button
             variant="outline"
             disabled={isDeleting}
-            onClick={fermerLaConfirmation}
+            onClick={() => setIsConfirmingDelete(false)}
           >
             Annuler
           </Button>

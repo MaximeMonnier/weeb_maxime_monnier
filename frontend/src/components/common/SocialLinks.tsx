@@ -41,7 +41,7 @@ const SocialLinks = () => (
         title={label}
         target="_blank"
         rel="noreferrer"
-        className="touch-target inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-soft transition hover:bg-surface-hover hover:text-ink"
+        className="touch-target inline-flex items-center justify-center rounded-full text-ink-soft transition hover:bg-surface-hover hover:text-ink"
       >
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
           <path fill="currentColor" d={trace} />

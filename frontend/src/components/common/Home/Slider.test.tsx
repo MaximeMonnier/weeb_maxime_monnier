@@ -75,7 +75,6 @@ describe("Slider", () => {
         // Sans lui, la sortie du survol relance le défilement, pause comprise.
         stopOnInteraction: true,
         stopOnMouseEnter: true,
-        stopOnFocusIn: true,
       }),
     );
     expect(

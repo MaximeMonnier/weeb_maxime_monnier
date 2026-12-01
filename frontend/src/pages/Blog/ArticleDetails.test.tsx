@@ -17,7 +17,6 @@ import {
   couperLeReseau,
   dernierAppel,
   reponse,
-  reponseRefusee,
   retablirLeReseau,
 } from "../../test/reseau";
 import { simulerLesDialogues } from "../../test/modale";
@@ -101,7 +100,7 @@ describe("ArticleDetails — article reçu", () => {
   it("écrit la date en français", async () => {
     rendreLeDetail();
 
-    // Texte en dur : recalculée, la date suivrait la langue de la machine qui lance le test.
+    // En dur : recalculée par le même toLocaleDateString, l'attente recopierait le code testé.
     expect(
       await screen.findByText("01/09/2026", { exact: false }),
     ).toBeInTheDocument();
@@ -174,7 +173,7 @@ describe("ArticleDetails — article reçu", () => {
 describe("ArticleDetails — article absent", () => {
   it("propose le retour au blog plutôt qu'un chargement sans fin", async () => {
     appelReseau.mockResolvedValueOnce(
-      reponseRefusee(404, { detail: "Pas trouvé." }),
+      reponse(404, { detail: "Pas trouvé." }),
     );
     rendreLeDetail("/articles/999999");
 
@@ -208,7 +207,7 @@ describe("ArticleDetails — refus de l'API", () => {
   });
 
   it("distingue la panne du serveur de l'article supprimé", async () => {
-    appelReseau.mockResolvedValueOnce(reponseRefusee(500));
+    appelReseau.mockResolvedValueOnce(reponse(500));
     rendreLeDetail();
 
     await waitFor(() =>
@@ -280,7 +279,7 @@ describe("ArticleDetails — changement d'article en cours de route", () => {
     expect(await screen.findByText(ARTICLE_SUIVANT.title)).toBeInTheDocument();
 
     await act(async () => {
-      livrerLePremier(reponseRefusee(404, { detail: "Pas trouvé." }));
+      livrerLePremier(reponse(404, { detail: "Pas trouvé." }));
     });
 
     expect(screen.getByText(ARTICLE_SUIVANT.content)).toBeInTheDocument();
@@ -404,7 +403,7 @@ describe("ArticleDetails — suppression par l'auteur", () => {
   ])("traduit un refus %i dans la fenêtre", async (status, message) => {
     const fenetre = await ouvrirLaConfirmation();
     appelReseau.mockResolvedValueOnce(
-      reponseRefusee(status, { detail: "Refus en anglais." }),
+      reponse(status, { detail: "Refus en anglais." }),
     );
 
     await userEvent.click(fenetre.getByRole("button", SUPPRIMER));

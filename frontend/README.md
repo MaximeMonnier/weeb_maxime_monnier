@@ -52,7 +52,7 @@ npm run dev
 ```
 src/
 ├── components/
-│   ├── common/      # métier, par domaine : Blog, Compte, Contact, Home, Legal, Login, Navigation, Subscribe, Footer, SocialLinks, ThemeToggle
+│   ├── common/      # métier, par domaine : Blog, Compte, Contact, Home, Legal, Login, Navigation, Subscribe, Vitrine, Footer, SocialLinks, ThemeToggle
 │   └── ui/          # générique, sans métier : Alert, Button, Cadre, Input, Logo, Modal, Title
 ├── pages/           # une page par route
 ├── layouts/         # MainLayout
@@ -61,7 +61,7 @@ src/
 │   ├── api.ts             # apiFetch, seul point d'appel réseau
 │   ├── apiErrors.ts       # toFormErrors : refus de l'API -> messages du formulaire
 │   ├── cx.ts              # assemblage de classes conditionnelles
-│   ├── navigation.ts      # liens de l'en-tête et du pied de page
+│   ├── navigation.ts      # CHEMINS et LIEN_* : tout chemin interne
 │   ├── session.ts         # logout : révoque le refresh, puis efface les jetons
 │   ├── tokens.ts          # seul accès aux jetons JWT
 │   └── validationRules.ts # règles partagées entre formulaires
@@ -85,8 +85,9 @@ Un test Vitest (`*.test.ts(x)`) vit à côté de sa source.
   hors du composant, passée à `submit(e, { rules, fields, send })`. Un refus de l'API passe par
   `toFormErrors` ; un libellé propre au formulaire par les options `unauthorized` (le `401`) ou
   `translate`. Modèle : `FormContact.tsx`.
-- **Liens de navigation** : dans `lib/navigation.ts`, jamais réécrits dans `NavBar`, `MobileMenu`
-  ou `Footer`.
+- **Liens de navigation** : tout chemin interne vient de `CHEMINS` ou d'un `LIEN_*` de
+  `lib/navigation.ts`, jamais écrit en dur (ESLint refuse un `to` ou un `navigate` littéral) ; un
+  lien dans le texte passe par `TextLink`.
 - **Boutons** : aucune classe CSS, tout vient de `buttonClasses()`, y compris pour un lien-bouton.
 - **Tests** : aucune globale. Chaque fichier importe `describe`/`it`/`expect` de `vitest`, et un
   test rendu inscrit `afterEach(cleanup)`. Couper le réseau à `globalThis.fetch`, jamais à
