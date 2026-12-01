@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import Blog from "./Blog";
@@ -34,12 +34,22 @@ function reponsePage(results: (typeof ARTICLE)[], next: string | null = null) {
 
 const PAGE_2 = "http://localhost:8000/api/articles/?page=2";
 
+function PageDeConnexion() {
+  const { state } = useLocation() as { state: { depuis?: string } | null };
+  return (
+    <>
+      <p>Page de connexion</p>
+      <p>Origine : {state?.depuis}</p>
+    </>
+  );
+}
+
 function rendreLeBlog() {
   render(
     <MemoryRouter initialEntries={["/blog"]}>
       <Routes>
         <Route path="/blog" element={<Blog />} />
-        <Route path="/login" element={<p>Page de connexion</p>} />
+        <Route path="/login" element={<PageDeConnexion />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -49,6 +59,23 @@ async function afficherLeBlog() {
   rendreLeBlog();
   // Attendre la liste : sinon un rendu tombe après le cas.
   expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
+}
+
+const ARTICLE_PUBLIE = { ...ARTICLE, id: 3, title: "Article tout juste publié" };
+
+// Dans la fenêtre de création déjà ouverte.
+async function publierUnArticle() {
+  await userEvent.type(
+    screen.getByLabelText("Titre de l'article"),
+    ARTICLE_PUBLIE.title,
+  );
+  await userEvent.type(
+    screen.getByLabelText("Description de votre article"),
+    "Un contenu assez long pour être publié.",
+  );
+  await userEvent.click(
+    screen.getByRole("button", { name: "Publier l'article" }),
+  );
 }
 
 const BOUTON_DE_CREATION = { name: "Créer un article" };
@@ -86,6 +113,8 @@ describe("Blog — création d'article", () => {
     await userEvent.click(screen.getByRole("link", LIEN_DE_CONNEXION));
 
     expect(screen.getByText("Page de connexion")).toBeInTheDocument();
+    // La connexion doit pouvoir ramener ici.
+    expect(screen.getByText("Origine : /blog")).toBeInTheDocument();
   });
 
   it("ouvre la fenêtre de création à l'utilisateur connecté", async () => {
@@ -99,6 +128,70 @@ describe("Blog — création d'article", () => {
     await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
 
     expect(ouvrirFenetre).toHaveBeenCalledOnce();
+  });
+
+  it("publication ferme la modale et recharge la liste", async () => {
+    appelReseau
+      .mockResolvedValueOnce(reponsePage([ARTICLE]))
+      .mockResolvedValueOnce(reponse(201))
+      .mockResolvedValueOnce(reponsePage([ARTICLE_PUBLIE, ARTICLE]));
+    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    await afficherLeBlog();
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+    const fenetre = document.querySelector("dialog");
+    expect(fenetre).toHaveAttribute("open");
+
+    await publierUnArticle();
+
+    expect(
+      await screen.findByText(ARTICLE_PUBLIE.title, { selector: "h3" }),
+    ).toBeInTheDocument();
+    expect(fenetre).not.toHaveAttribute("open");
+    expect(appelReseau).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("Blog — fenêtre de création rouverte", () => {
+  it("le refus disparaît à la réouverture", async () => {
+    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    await afficherLeBlog();
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+    await userEvent.type(screen.getByLabelText("Titre de l'article"), "   ");
+    await userEvent.type(
+      screen.getByLabelText("Description de votre article"),
+      "Un contenu assez long pour être publié.",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Publier l'article" }),
+    );
+    expect(screen.getByText("Le titre est requis")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("✕"));
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+
+    expect(screen.queryByText("Le titre est requis")).not.toBeInTheDocument();
+    // Seul le refus part : le texte saisi reste, pour qui doit le copier.
+    expect(screen.getByLabelText("Description de votre article")).toHaveValue(
+      "Un contenu assez long pour être publié.",
+    );
+  });
+});
+
+describe("Blog — message d'ensemble de la fenêtre rouverte", () => {
+  it("le refus de l'API disparaît à la réouverture", async () => {
+    appelReseau
+      .mockResolvedValueOnce(reponsePage([ARTICLE]))
+      .mockResolvedValueOnce(reponseRefusee(500));
+    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    await afficherLeBlog();
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+    await publierUnArticle();
+    expect(await screen.findByText(SERVICE_INDISPONIBLE)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("✕"));
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+
+    expect(screen.queryByText(SERVICE_INDISPONIBLE)).not.toBeInTheDocument();
   });
 });
 
@@ -147,6 +240,34 @@ describe("Blog — pages suivantes", () => {
       await screen.findByText(ARTICLE_PLUS_ANCIEN.title),
     ).toBeInTheDocument();
     expect(screen.getAllByText(ARTICLE.title)).toHaveLength(1);
+  });
+
+  it("ignore une page arrivée après la publication", async () => {
+    const page2 = reponsePage([ARTICLE_PLUS_ANCIEN]);
+    let livrerPage2: (reponseHttp: unknown) => void = () => {};
+    appelReseau
+      .mockResolvedValueOnce(reponsePage([ARTICLE], PAGE_2))
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          livrerPage2 = resolve;
+        }),
+      )
+      .mockResolvedValueOnce(reponse(201))
+      .mockResolvedValueOnce(reponsePage([ARTICLE_PUBLIE, ARTICLE]));
+    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    await afficherLeBlog();
+    await userEvent.click(screen.getByRole("button", BOUTON_PAGE_SUIVANTE));
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+    await publierUnArticle();
+    expect(
+      await screen.findByText(ARTICLE_PUBLIE.title, { selector: "h3" }),
+    ).toBeInTheDocument();
+
+    livrerPage2(page2);
+    await waitFor(() => expect(page2.json).toHaveBeenCalled());
+    await act(async () => {});
+
+    expect(screen.queryByText(ARTICLE_PLUS_ANCIEN.title)).not.toBeInTheDocument();
   });
 
   it("retire le bouton quand la page suivante a disparu", async () => {

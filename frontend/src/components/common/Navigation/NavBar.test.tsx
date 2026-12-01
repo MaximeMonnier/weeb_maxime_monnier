@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
+import "@testing-library/jest-dom/vitest";
 
 import { saveTokens } from "../../../lib/tokens";
 import { routesDeLApp } from "../../../test/routes";
@@ -73,6 +75,31 @@ describe("NavBar — visiteur", () => {
     rendreLaBarre();
 
     expect(screen.queryAllByText("Se déconnecter")).toHaveLength(0);
+  });
+});
+
+describe("NavBar — menu mobile", () => {
+  it("menu mobile : s'ouvre au clavier, puis se referme sur un lien", async () => {
+    rendreLaBarre();
+    // Le dernier lien « Blog » est celui du menu mobile, rendu après le bloc desktop.
+    const lienDuMenu = screen.getAllByRole("link", { name: "Blog" }).at(-1)!;
+    const ouvrir = screen.getByRole("button", { name: "Ouvrir le menu" });
+    expect(ouvrir).toHaveAttribute("aria-expanded", "false");
+    expect(lienDuMenu.closest("[inert]")).not.toBeNull();
+
+    ouvrir.focus();
+    await userEvent.keyboard("{Enter}");
+
+    const fermer = screen.getByRole("button", { name: "Fermer le menu" });
+    expect(fermer).toHaveAttribute("aria-expanded", "true");
+    expect(lienDuMenu.closest("[inert]")).toBeNull();
+
+    await userEvent.click(lienDuMenu);
+
+    expect(
+      screen.getByRole("button", { name: "Ouvrir le menu" }),
+    ).toHaveAttribute("aria-expanded", "false");
+    expect(lienDuMenu.closest("[inert]")).not.toBeNull();
   });
 });
 

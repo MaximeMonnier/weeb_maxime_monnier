@@ -56,6 +56,11 @@ export function useForm<
     }
   }
 
+  function clearErrors() {
+    setErrors({});
+    setFormError(null);
+  }
+
   async function submit<F extends (keyof T | E) & string>(
     e: FormEvent,
     { rules = SANS_REGLE, fields, send, unauthorized, translate }: SubmitOptions<T, E, F>,
@@ -93,6 +98,7 @@ export function useForm<
     isSubmitting,
     handleChange,
     markChanged,
+    clearErrors,
     submit,
   };
 }

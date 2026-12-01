@@ -13,7 +13,7 @@ import { saveTokens } from "../../../lib/tokens";
 import { useForm } from "../../../hooks/useForm";
 import type { FormErrors } from "../../../hooks/useForm";
 import ErrorAlert from "../../ui/Alert/ErrorAlert";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 type FormData = {
   email: string;
@@ -33,8 +33,22 @@ const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
     password: regleRequise(formData.password, MOT_DE_PASSE_REQUIS),
   });
 
+// Chemin interne seulement : une adresse reçue telle quelle ouvrirait une redirection vers un tiers.
+function cheminDOrigine(etat: unknown): string | null {
+  if (typeof etat !== "object" || etat === null || !("depuis" in etat)) {
+    return null;
+  }
+  const { depuis } = etat;
+  return typeof depuis === "string" &&
+    depuis.startsWith("/") &&
+    !depuis.startsWith("//")
+    ? depuis
+    : null;
+}
+
 const FormLogin = () => {
   const navigate = useNavigate();
+  const { state } = useLocation();
 
   const { formData, errors, formError, isSubmitting, handleChange, submit } =
     useForm<FormData>(VALEURS_INITIALES);
@@ -58,7 +72,7 @@ const FormLogin = () => {
           },
         );
         saveTokens(data);
-        navigate(CHEMINS.accueil);
+        navigate(cheminDOrigine(state) ?? CHEMINS.accueil);
       },
     });
 
