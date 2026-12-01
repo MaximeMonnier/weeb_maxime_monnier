@@ -1,4 +1,4 @@
-# Sans TLS, publiée sur 127.0.0.1 : README, § « Déployer derrière le nginx du serveur ».
+# Sans TLS, publiée sur 127.0.0.1 : docs/deploiement.md, § « Derrière le nginx du serveur ».
 
 # Distinct de `weeb` : un `down -v` du développement épargne ces volumes.
 name: weeb-prod

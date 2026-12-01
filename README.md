@@ -10,9 +10,21 @@ Blog avec espace membre : API REST en Django et interface en React.
 Le rapport technique (architecture, dépendances, sécurité, RGPD) est dans
 [`docs/rapport-technique.md`](docs/rapport-technique.md).
 
+- [Prérequis](#prérequis)
+- [Installation](#installation)
+- [Lancer le projet](#lancer-le-projet)
+- [Tester](#tester)
+- [Commandes utiles](#commandes-utiles)
+- [Déployer](#déployer)
+- [Configuration par environnement](#configuration-par-environnement)
+- [L'API](#lapi)
+- [Structure](#structure)
+- [Contribuer](#contribuer)
+- [Résolution de problèmes](#résolution-de-problèmes)
+
 ## Prérequis
 
-Python 3.12+, Node.js 22+, Docker avec Compose v2, Git.
+Python 3.13, Node.js 22, Docker avec Compose v2, Git.
 
 ## Installation
 
@@ -88,12 +100,12 @@ contient le mot de passe en clair : ne pas la transmettre.
 ### Intégration continue
 
 Sur chaque push et PR vers `preprod` ou `main`. Seul un push sur `main` publie les images sur
-GHCR puis déploie (§ « Déploiement automatique »).
+GHCR puis déploie (`docs/deploiement.md`).
 
 | Workflow | Ce qu'il lance |
 |---|---|
-| `tests.yml` | suite Django et `pip-audit` ; lint, Vitest, build et `npm audit` ; Playwright sur `compose.dev.yaml` |
-| `docker-images.yml` | les deux images (front en cible `prod`) ; sur `main`, publication et déploiement |
+| `tests.yml` | suite Django, migrations à jour, `check`, cohérence des versions (`scripts/verifier-versions.sh`) et `pip-audit` ; lint, Vitest, build et `npm audit` ; Playwright sur `compose.dev.yaml` |
+| `docker-images.yml` | les deux images (front en cible `prod`), contrôlées par `nginx -t` et `check --deploy` avant toute publication ; sur `main`, publication et déploiement |
 
 Images `ghcr.io/maximemonnier/weeb-backend` et `weeb-frontend`, étiquetées par SHA et `latest`.
 Une image nouvelle sur GHCR est privée : la rendre publique à la main.
@@ -147,195 +159,8 @@ code masque celui de l'image.
 
 ## Déployer
 
-Front et API ne sont publiés que sur `127.0.0.1` ; TLS et ouverture au réseau reviennent au nginx
-**du serveur**, hors Compose. Jamais sur `0.0.0.0` : n'importe qui pourrait forger
-`X-Forwarded-Proto`.
-
-### La configuration de production
-
-`cp .env.prod.example .env.prod`. Chargé après `.env`, il gagne variable par variable :
-
-| Variable | Valeur | Pourquoi |
-|---|---|---|
-| `POSTGRES_SSLMODE` | `disable` | la base ne quitte pas le réseau `interne` |
-| `DJANGO_BEHIND_PROXY` | `1` | Django croit le `X-Forwarded-Proto` que nginx écrase, et compte les quotas sur la dernière adresse de `X-Forwarded-For` |
-| `CORS_ALLOWED_ORIGINS` | **vide** | même origine. La ligne doit rester : omise, les origines du développement passent |
-| `DJANGO_HSTS_SECONDS` | `0` | tant que la pile est jointe sur `localhost` |
-| `DJANGO_LOG_LEVEL` | `INFO` | la ligne doit rester, sinon un `DEBUG` du `.env` passe |
-| `EMAIL_HOST` | le relais SMTP | **exigée** : le backend refuse de démarrer sans |
-| `FRONTEND_URL` | l'adresse publique du front | **exigée** : racine des liens envoyés par email |
-| `DJANGO_ADMINS` | les adresses qui suivent le site | **exigée** : reçoivent chaque erreur 500 |
-
-Les autres lignes de `.env.prod.example` restent décommentées : supprimée, une ligne hérite de la
-valeur Mailpit du `.env`. `VITE_API_URL`, `IMAGE_TAG` et les ports restent dans le `.env`.
-`DJANGO_ALLOWED_HOSTS` contient le domaine et `127.0.0.1` pour la sonde.
-
-Le serveur ne construit rien : il tire de GHCR l'étiquette `IMAGE_TAG` (un SHA de `main`, ou vide
-pour `latest`). Revenir à un SHA ancien ne défait pas les migrations appliquées.
-
-```bash
-docker compose -f compose.prod.yaml pull
-docker compose -f compose.prod.yaml up -d --no-build --wait --wait-timeout 60
-docker compose -f compose.prod.yaml exec backend python manage.py createsuperuser
-docker compose -f compose.prod.yaml exec backend python manage.py sendtestemail --admins
-curl -s -o /dev/null -w '%{http_code}\n' -H 'X-Forwarded-Proto: https' http://127.0.0.1:8001/api/articles/   # 200
-```
-
-- `--no-build` : sans lui, une étiquette absente de GHCR se construit en local sans prévenir.
-- `--wait-timeout` : sans lui, `--wait` attend indéfiniment un service qui reboucle.
-- `purge` lance `purger_contacts` et `flushexpiredtokens` au démarrage puis chaque jour.
-
-### Déployer derrière le nginx du serveur
-
-Obligatoire : sans lui, l'API répond `301` à toute requête en clair. À adapter au domaine :
-
-```nginx
-# /etc/nginx/sites-available/weeb
-
-# Host inconnu : connexion fermée, sinon la redirection réfléchirait un Host forgé.
-server {
-    listen 80  default_server;
-    listen [::]:80 default_server;
-    listen 443 ssl default_server;
-    listen [::]:443 ssl default_server;
-    server_tokens off;
-
-    ssl_certificate     /etc/letsencrypt/live/weeb.example.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/weeb.example.com/privkey.pem;
-    # Négociée avant le SNI : seul le default_server la fixe.
-    ssl_protocols       TLSv1.2 TLSv1.3;
-    # Négociée après le SNI : répétée dans le serveur nommé.
-    ssl_ciphers         ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384;
-    ssl_prefer_server_ciphers off;
-    ssl_session_cache   shared:SSL:10m;
-    ssl_session_timeout 1d;
-    ssl_session_tickets off;
-
-    return 444;
-}
-
-server {
-    listen 80;
-    listen [::]:80;
-    server_name weeb.example.com;
-    server_tokens off;
-
-    location /.well-known/acme-challenge/ {
-        root /var/www/html;
-    }
-    # Dans une location : au niveau du server, le return passerait avant le défi de certbot.
-    location / {
-        return 301 https://$host$request_uri;
-    }
-}
-
-server {
-    listen 443 ssl;
-    listen [::]:443 ssl;
-    http2 on;   # nginx < 1.25.1 : `listen 443 ssl http2;` à la place
-    server_name weeb.example.com;
-    server_tokens off;
-
-    ssl_certificate     /etc/letsencrypt/live/weeb.example.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/weeb.example.com/privkey.pem;
-    ssl_ciphers         ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384;
-    ssl_prefer_server_ciphers off;
-
-    proxy_set_header Host              $host;
-    proxy_set_header X-Real-IP         $remote_addr;
-    # Sans lui, les quotas comptent tous les visiteurs sous l'IP de nginx.
-    proxy_set_header X-Forwarded-For   $remote_addr;
-    # $scheme écrase la valeur du client ; $http_x_forwarded_proto la relaierait.
-    proxy_set_header X-Forwarded-Proto $scheme;
-
-    # Sans barre finale : avec, /api/ serait retiré et Django rendrait 404.
-    location /api/ {
-        client_max_body_size 6m;   # défaut 1 Mo : trop peu pour une couverture
-        proxy_pass http://127.0.0.1:8001;
-    }
-    location /admin/ {
-        proxy_pass http://127.0.0.1:8001;
-    }
-    # Le site, /static/ et /media/, servis par le conteneur du front.
-    location / {
-        # Avec un vrai domaine, même max-age que DJANGO_HSTS_SECONDS :
-        # add_header Strict-Transport-Security "max-age=3600; includeSubDomains" always;
-        proxy_pass http://127.0.0.1:8081;
-    }
-}
-```
-
-`8001` et `8081` sont `BACKEND_PORT_PROD` et `FRONTEND_PORT_PROD`. Activer, la pile démarrée
-(sinon `502`) :
-
-```bash
-sudo rm -f /etc/nginx/sites-enabled/default    # son default_server ferait échouer nginx -t
-sudo ln -s /etc/nginx/sites-available/weeb /etc/nginx/sites-enabled/weeb
-sudo nginx -t && sudo systemctl reload nginx
-```
-
-### Déployer sur le VPS
-
-Le site tourne sur `https://weeb.kickster.fr`. Le nginx du VPS est un conteneur du réseau externe
-`web`, qui n'atteint pas le `127.0.0.1` de l'hôte : `compose.vps.yaml`, chargé après
-`compose.prod.yaml`, retire les `ports:` et branche front et API sur `web` (alias
-`weeb-frontend`, `weeb-backend`).
-
-Le clone vit dans `/home/apps/docker/apps/weeb`, sous `apps`. Son `.env` pose
-`COMPOSE_FILE=compose.prod.yaml:compose.vps.yaml` : les commandes s'y tapent **sans** `-f`. Un
-`-f compose.prod.yaml` seul sortirait les conteneurs de `web` (`502`). Vérifier par
-`docker compose ps` puis `curl -sI https://weeb.kickster.fr/api/articles/`.
-
-Côté nginx (`/home/apps/nginx`, hors dépôt), recharger par
-`docker exec nginx nginx -t && docker exec nginx nginx -s reload` :
-
-| Fichier | Rôle |
-|---|---|
-| `conf.d/weeb.conf` | `X-Forwarded-Proto` et `X-Forwarded-For` comme ci-dessus ; `/api/` (avec `client_max_body_size 6m;`) et `/admin/` vers `weeb-backend:8000`, le reste vers `weeb-frontend:8080` ; seul HSTS du site (`max-age` = `DJANGO_HSTS_SECONDS`) |
-| `snippets/ssl-app.conf` | `ssl.conf` sans ses `add_header` : front et Django posent les leurs |
-
-Tout autre conteneur de `web` joint l'API directement, et pourrait y forger `X-Forwarded-Proto`.
-
-Emails par le relais Brevo, authentifié sur `kickster.fr` (DKIM et DMARC dans Cloudflare, en
-« DNS only »). Le VPS bloque 587 et 465 : `EMAIL_PORT=2525`. `DEFAULT_FROM_EMAIL` reste sur
-`kickster.fr`, sinon Brevo rejette en silence.
-
-### Surveillance
-
-L'Uptime Kuma du VPS (`status.kickster.fr`) interroge chaque minute `https://weeb.kickster.fr/`
-et `/api/articles/` (mot-clé `count`) et prévient par Telegram. Sur le même serveur, il ne voit
-pas une panne du VPS entier.
-
-### Déploiement automatique
-
-Après publication des images d'un push sur `main`, le job `déploiement` de `docker-images.yml`
-lance en SSH, sous `apps`, `scripts/deployer-vps.sh <sha>` : avance rapide du clone,
-`IMAGE_TAG=<sha>` dans le `.env`, `pull`, `up -d --no-build --wait --wait-timeout 60`, et en cas
-d'échec l'état et les journaux du backend. Deux déploiements ne se chevauchent pas.
-
-| Secret du dépôt | Valeur |
-|---|---|
-| `VPS_HOST` | l'adresse du VPS, hors proxy Cloudflare (il ne relaie pas SSH) |
-| `VPS_USER` | `apps` |
-| `VPS_SSH_KEY` | une clé privée dédiée, sans phrase de passe |
-| `VPS_KNOWN_HOSTS` | l'empreinte du VPS, sous le nom de `VPS_HOST` (`[adresse]:port` avec `VPS_PORT`) |
-| `VPS_PORT` | facultatif, `22` par défaut |
-
-```bash
-ssh-keygen -t ed25519 -N '' -C weeb-deploy -f ~/.ssh/weeb-deploy
-gh secret set VPS_SSH_KEY < ~/.ssh/weeb-deploy
-ssh-keyscan -t ed25519 '<adresse>' > /tmp/vps_known_hosts && ssh-keygen -lf /tmp/vps_known_hosts
-gh secret set VPS_KNOWN_HOSTS < /tmp/vps_known_hosts
-```
-
-Pièges :
-- clé publique dans `/home/apps/.ssh/authorized_keys`, puis `sudo restorecon -R /home/apps/.ssh`,
-  sans quoi SELinux la refuse en silence ;
-- comparer l'empreinte à `sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` ;
-- un `AllowUsers` de sshd doit nommer `apps` ;
-- le script arrive par `git pull`, jamais par copie ; un commit fait à la main sur le VPS bloque
-  l'avance rapide, donc tout déploiement ;
-- relancer le job d'un ancien commit remet ses images, pas ses fichiers Compose.
+Front et API ne sont publiés que sur `127.0.0.1`. TLS, nginx du serveur, VPS, déploiement
+automatique et retour arrière : [`docs/deploiement.md`](docs/deploiement.md).
 
 ## Configuration par environnement
 
@@ -351,26 +176,10 @@ choisit par `DJANGO_SETTINGS_MODULE` dans le terminal ou le conteneur, jamais da
 
 ## L'API
 
-Base : `http://localhost:8000/api/` en développement, `/api/` en production. Le visiteur n'a pas
-de jeton ; le membre est connecté avec un compte validé ; l'auteur a écrit l'article visé. Un
-compte non validé n'obtient aucun jeton. `backend/config/tests.py` rejoue ce tableau.
+Base : `http://localhost:8000/api/` en développement, `/api/` en production. Un compte non validé
+n'obtient aucun jeton.
 
-| Méthode | Route | Accès | Rôle |
-|---|---|---|---|
-| `POST` | `/api/auth/register/` | public | Inscription. Le compte est créé **inactif** |
-| `POST` | `/api/auth/login/` | public | Rend un jeton d'accès et un jeton de rafraîchissement |
-| `POST` | `/api/auth/login/refresh/` | public | Renouvelle le jeton d'accès et rend un refresh neuf |
-| `POST` | `/api/auth/logout/` | public | Révoque le jeton de rafraîchissement envoyé |
-| `POST` | `/api/auth/password-reset/` | public | Envoie le lien par email. Répond toujours `200` |
-| `POST` | `/api/auth/password-reset/confirm/` | public | `uid`, `token`, nouveau mot de passe. Révoque tous les jetons |
-| `POST` | `/api/auth/password-change/` | connecté | Révoque les autres sessions, rend une paire neuve |
-| `DELETE` | `/api/auth/account/` | connecté | Mot de passe redonné. Supprime le compte et ses articles |
-| `GET` | `/api/articles/` | public | Liste paginée par 12 : `{count, next, previous, results}` |
-| `GET` | `/api/articles/{id}/` | public | Détail ; `cover` vaut une URL ou `null` |
-| `POST` | `/api/articles/` | connecté | `content` : de 10 à 20 000 caractères. `cover` facultative, en multipart : JPEG, PNG ou WebP lu dans le contenu, 5 Mo et 40 mégapixels au plus |
-| `PUT` `PATCH` `DELETE` | `/api/articles/{id}/` | auteur | `cover` vide, ou `null` en JSON, retire l'image |
-| `POST` | `/api/contact/` | public | `message` : de 10 à 5 000 caractères |
-| `GET` | `/api/` | connecté | Index navigable du routeur DRF |
+Le tableau des routes, avec leur accès, est dans le [rapport technique](docs/rapport-technique.md#gestion-des-permissions).
 
 L'auteur est rendu en « Prénom Nom », jamais par son email. Routes protégées :
 `Authorization: Bearer <jeton d'accès>`. Messages d'erreur en français, ceux de simplejwt par
@@ -418,11 +227,14 @@ articles n'est pas limitée.
 ```
 .
 ├── .env.example, .env.prod.example   # modèles des .env de la racine
+├── .nvmrc, .python-version           # versions de Node et de Python, lues par la CI
 ├── .github/workflows/                # tests, images et déploiement
-├── AMELIORATIONS.md                  # pistes repérées, non traitées
 ├── docs/rapport-technique.md         # architecture, dépendances, sécurité, RGPD
+├── docs/deploiement.md               # mise en production
+├── docs/audits/                      # rapports d'audit
 ├── compose.dev.yaml, compose.prod.yaml, compose.vps.yaml
 ├── scripts/deployer-vps.sh           # déploiement, lancé par la CI
+├── scripts/verifier-versions.sh      # compare les copies des versions
 ├── backend/
 │   ├── config/                       # settings/, urls.py, views.py (/health/)
 │   ├── accounts/  articles/  contact/
@@ -431,6 +243,7 @@ articles n'est pas limitée.
 │   └── healthcheck.py                # sonde du conteneur
 └── frontend/                         # détail dans frontend/README.md
     ├── nginx.conf                    # image prod : site, /static/ et /media/
+    ├── securite.conf                 # en-têtes de sécurité, inclus par nginx.conf
     ├── e2e/                          # parcours Playwright
     └── src/                          # components/{ui,common}, pages, hooks, lib (api.ts, tokens.ts)
 ```
@@ -438,7 +251,7 @@ articles n'est pas limitée.
 ## Contribuer
 
 - Une branche par issue, depuis `origin/preprod` : `<numéro>-description-en-kebab-case`.
-- Commits en français, préfixés `feat`, `fix`, `refactor`, `style`, `docs`, `chore` ou `test`.
+- Commits en français, préfixés `feat`, `fix`, `refactor`, `test`, `docs`, `chore` ou `ci`.
 - PR vers `preprod`, puis `preprod` fusionnée dans `main`.
 - Toute variable d'environnement lue par le code figure dans son `.env.example`.
 

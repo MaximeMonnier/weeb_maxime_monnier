@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Lancé par la CI avec le SHA d'un commit de main : README, § « Déploiement automatique ».
+# Lancé par la CI avec le SHA d'un commit de main : docs/deploiement.md, § « Déploiement automatique ».
 
 set -euo pipefail
 

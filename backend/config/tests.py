@@ -208,7 +208,7 @@ class RapportDErreurTests(TestCase):
 
 PUBLIC, CONNECTE, AUTEUR = "public", "connecté", "auteur"
 
-# Le tableau du README, § « L'API » : une route ajoutée sans sa ligne ici fait tomber un test.
+# Le tableau du rapport technique, § « Gestion des permissions » : une route ajoutée sans sa ligne ici fait tomber un test.
 MATRICE = [
     ("post", "register", PUBLIC),
     ("post", "login", PUBLIC),

@@ -1,5 +1,5 @@
 # Surcouche de compose.prod.yaml : le nginx du VPS, en conteneur sur `web`, n'atteint pas le
-# 127.0.0.1 de l'hôte. Alias uniques sur ce réseau partagé (README, § « Déployer sur le VPS »).
+# 127.0.0.1 de l'hôte. Alias uniques sur ce réseau partagé (docs/deploiement.md, § « Sur le VPS »).
 
 services:
   backend:
