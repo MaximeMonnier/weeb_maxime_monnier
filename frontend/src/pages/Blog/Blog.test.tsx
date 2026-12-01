@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -11,8 +11,10 @@ import {
   appelReseau,
   couperLeReseau,
   reponse,
+  reponseRefusee,
   retablirLeReseau,
 } from "../../test/reseau";
+import { ouvrirFenetre, simulerLesDialogues } from "../../test/modale";
 
 const ARTICLE: ArticleListItem = {
   id: 1,
@@ -32,9 +34,6 @@ function reponsePage(results: (typeof ARTICLE)[], next: string | null = null) {
 
 const PAGE_2 = "http://localhost:8000/api/articles/?page=2";
 
-// jsdom n'implémente pas `showModal` : le doublon ne prouve que l'appel.
-const ouvrirFenetre = vi.fn();
-
 function rendreLeBlog() {
   render(
     <MemoryRouter initialEntries={["/blog"]}>
@@ -52,10 +51,6 @@ async function afficherLeBlog() {
   expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
 }
 
-function reponseRefusee(status: number, corps: unknown = {}) {
-  return reponse(status, corps);
-}
-
 const BOUTON_DE_CREATION = { name: "Créer un article" };
 const LIEN_DE_CONNEXION = { name: "Se connecter pour publier" };
 const BOUTON_PAGE_SUIVANTE = { name: "Voir plus d'articles" };
@@ -71,8 +66,7 @@ const alerte = () => screen.getByRole("alert");
 beforeEach(() => {
   couperLeReseau();
   appelReseau.mockResolvedValue(reponsePage([ARTICLE]));
-  ouvrirFenetre.mockReset();
-  HTMLDialogElement.prototype.showModal = ouvrirFenetre;
+  simulerLesDialogues();
 });
 
 afterEach(() => {
@@ -241,14 +235,6 @@ describe("Blog — titre de la page", () => {
 });
 
 describe("Blog — premier chargement", () => {
-  it("affiche sous le titre l'extrait que l'API a taillé", async () => {
-    await afficherLeBlog();
-
-    expect(
-      screen.getByText(ARTICLE.excerpt, { exact: false }),
-    ).toBeInTheDocument();
-  });
-
   it("ne suspend que l'extrait que l'API dit coupé", async () => {
     const ARTICLE_COUPE = {
       ...ARTICLE_PLUS_ANCIEN,

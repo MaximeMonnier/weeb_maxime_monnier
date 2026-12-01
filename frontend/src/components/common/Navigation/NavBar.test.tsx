@@ -2,13 +2,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
-import { ROUTES } from "../../../routes";
-
 import { saveTokens } from "../../../lib/tokens";
+import { routesDeLApp } from "../../../test/routes";
 import NavBar from "./NavBar";
-
-const ROUTES_DE_L_APP = ROUTES.map(({ path }) => path)
-  .filter((chemin) => chemin !== "*" && !chemin.includes(":"));
 
 function rendreLaBarre() {
   render(
@@ -69,7 +65,7 @@ describe("NavBar — visiteur", () => {
     expect(internes.length).toBeGreaterThan(0);
 
     for (const destination of internes) {
-      expect(ROUTES_DE_L_APP).toContain(destination);
+      expect(routesDeLApp()).toContain(destination);
     }
   });
 
