@@ -108,8 +108,8 @@ Tailwind n'y décline **aucune variante** : `hover:nav-link` ne produit rien, et
 
 ### Variables CSS
 
-Valeur claire dans `@theme`, redéfinie sous `.dark`. Une couleur absente de `.dark` garde sa
-valeur claire sans rien signaler. On lit les utilitaires (`bg-surface-alt`, `text-ink-soft`,
+Valeur claire dans `@theme`, redéfinie sous `.dark`. Une couleur absente de `.dark` garderait
+sa valeur claire sans que le navigateur le signale : `index.css.test.ts` le refuse. On lit les utilitaires (`bg-surface-alt`, `text-ink-soft`,
 `border-line`), jamais de paire `dark:` ni de `bg-[var(…)]`.
 
 ```css
