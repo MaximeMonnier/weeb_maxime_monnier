@@ -104,18 +104,14 @@ function NavBar() {
             </div>
 
             <div className="flex md:hidden items-center gap-2">
-              <ThemeToggle
-                isDark={isDark}
-                onToggle={toggleTheme}
-                isMobile={true}
-              />
+              <ThemeToggle isDark={isDark} onToggle={toggleTheme} />
 
               <button
                 onClick={toggleMobileMenu}
                 className={buttonClasses({
                   variant: "ghost",
-                  size: "none",
-                  className: "touch-target p-2",
+                  size: "icon",
+                  rond: true,
                 })}
                 aria-label={
                   isMobileMenuOpen ? "Fermer le menu" : "Ouvrir le menu"

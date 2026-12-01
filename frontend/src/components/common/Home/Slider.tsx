@@ -2,7 +2,15 @@ import { useEffect, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { buttonClasses } from "../../ui/Button/buttonClasses";
 import { IMAGES_VITRINE } from "./images";
+
+const BOUTON_FLECHE = buttonClasses({
+  variant: "outline",
+  size: "icon",
+  rond: true,
+  className: "bg-surface-alt",
+});
 
 const CADRE_SLIDE = "aspect-[1100/661] w-full rounded-lg object-cover";
 // img2 est carrée : rognée par le cadre, elle perdrait ses bords.
@@ -83,7 +91,7 @@ const Slider = () => {
           onClick={goToPrev}
           disabled={!canPrev}
           aria-label="Slide précédente"
-          className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface-alt text-ink transition-all duration-200 hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className={BOUTON_FLECHE}
         >
           <ChevronLeft size={20} strokeWidth={2.2} />
         </button>
@@ -93,7 +101,7 @@ const Slider = () => {
           onClick={goToNext}
           disabled={!canNext}
           aria-label="Slide suivante"
-          className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface-alt text-ink transition-all duration-200 hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className={BOUTON_FLECHE}
         >
           <ChevronRight size={20} strokeWidth={2.2} />
         </button>
