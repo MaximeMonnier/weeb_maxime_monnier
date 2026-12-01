@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
+import "@testing-library/jest-dom/vitest";
 
 import PageLegale from "./PageLegale";
 
@@ -18,9 +19,9 @@ describe("PageLegale", () => {
       />,
     );
 
-    expect(screen.getByText("1. Premier")).toBeTruthy();
-    expect(screen.getByText("2. Second")).toBeTruthy();
-    expect(screen.getByText("Texte deux")).toBeTruthy();
-    expect(screen.getByText(/Dernière mise à jour : .+\./)).toBeTruthy();
+    expect(screen.getByText("1. Premier")).toBeInTheDocument();
+    expect(screen.getByText("2. Second")).toBeInTheDocument();
+    expect(screen.getByText("Texte deux")).toBeInTheDocument();
+    expect(screen.getByText(/Dernière mise à jour : .+\./)).toBeInTheDocument();
   });
 });
