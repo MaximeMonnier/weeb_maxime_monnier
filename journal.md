@@ -1420,8 +1420,8 @@ Clos le 2026-12-01 · Epic #377 · Alimente : Bloc 1 + 2 — qualité, sécurit�
 186 fichiers, 14 379 lignes, au commit `8059d6a` : **1 critique, 11 majeurs, 86 mineurs**.
 Le critique : une règle de saisie recopiée dans plusieurs formulaires, et aucun minimum côté
 serveur, si bien qu'un script publiait un article d'un caractère. Au départ, la suite backend
-comptait 158 tests, Vitest 190 ; `accounts/tests.py` faisait 917 lignes, `articles/tests.py`
-1 025.
+comptait 158 tests, Vitest 190 ; `accounts/tests.py` faisait 980 lignes, `articles/tests.py`
+1 046.
 
 **Décision et justification** :
 

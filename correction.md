@@ -3199,12 +3199,13 @@ ensuite, ses règles avant le formulaire qui l'expose.
 
 | État | Epic | Journal | Alimente |
 |---|---|---|---|
-| Clos le 2026-12-01 — 28 sous-issues livrées ; #374 et #360, au serveur, restent ouvertes | #377 | Lot 23 | Bloc 1 + 2 — qualité, sécurité et déploiement |
+| Clos le 2026-12-01 — 29 sous-issues livrées (28 tickets du plan, 1 revue d'ensemble) ; #374 et #360, au serveur, restent ouvertes | #377 | Lot 23 | Bloc 1 + 2 — qualité, sécurité et déploiement |
 
 **Origine** : l'audit du dépôt complet du 2026-11-30 (`docs/audits/2026-11-30-depot-complet.md`) :
 1 critique, 11 majeurs et 86 mineurs.
 
-**Grain de ticket** : epic + 28 sous-issues, dont 22 enchaînées en boucle.
+**Grain de ticket** : epic + 28 tickets du plan, dont 22 enchaînés en boucle, et la revue
+d'ensemble #428.
 
 > **Dépendances : lot 22** (l'audit relit le dépôt après la mise en ligne et les couvertures).
 

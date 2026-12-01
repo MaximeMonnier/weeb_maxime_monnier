@@ -331,7 +331,8 @@ requêtes, les adresses IP et l'email du compte.
 
 L'email n'est jamais affiché aux visiteurs : les articles sont signés « Prénom Nom ». Le site ne
 pose aucun cookie publicitaire et ne mesure pas l'audience. Les données ne sont cédées à aucun
-tiers ; seul le relais d'envoi d'emails reçoit l'adresse et le message de réinitialisation.
+tiers ; seul le relais d'envoi d'emails reçoit l'adresse et le message de réinitialisation ou
+d'avis d'inscription.
 
 **Droits des utilisateurs.** Le membre supprime lui-même son compte et ses articles depuis la page
 « Supprimer mon compte ». L'accès, la rectification et toute autre demande passent par le
@@ -348,8 +349,8 @@ Ces points sont connus.
   du navigateur. La CSP bloque les scripts injectés, mais une faille qui la contournerait
   emporterait le jeton de rafraîchissement, valable un jour. Piste : un cookie `httpOnly`.
 - **L'inscription et la réinitialisation restent mesurables au temps de réponse.** L'email part
-  pendant la requête : une adresse déjà inscrite répond plus lentement. Les quotas limitent l'abus
-  sans le supprimer.
+  pendant la requête : une adresse déjà inscrite ne répond pas dans le même temps qu'une adresse
+  libre. Les quotas limitent l'abus sans le supprimer.
 - **Le mot de passe de réinitialisation n'est pas comparé à l'email du compte**, alors qu'il l'est
   à l'inscription.
 - **`/admin/` n'a aucune limite de débit ni restriction d'adresse** devant lui : à régler au nginx
@@ -365,6 +366,6 @@ Ces points sont connus.
   par un message à l'équipe, traité à la main.
 - **L'équipe voit tout depuis l'administration**, emails compris.
 - **Le job e2e reconstruit ses images sans cache de couches** : Compose ne lit pas le cache `gha`
-  sans `bake` ; seul Chromium est mis en cache.
+  sans `bake` ; seuls npm et Chromium sont mis en cache.
 - **Aucun index ne sert l'ordre de la liste d'articles** (`created_at`, `id`) : sans enjeu au
   volume d'une démonstration, à poser avant un gros volume.
