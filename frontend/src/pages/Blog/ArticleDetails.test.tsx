@@ -101,11 +101,9 @@ describe("ArticleDetails — article reçu", () => {
   it("écrit la date en français", async () => {
     rendreLeDetail();
 
+    // Texte en dur : recalculée, la date suivrait la langue de la machine qui lance le test.
     expect(
-      await screen.findByText(
-        new Date(ARTICLE.created_at).toLocaleDateString("fr-FR"),
-        { exact: false },
-      ),
+      await screen.findByText("01/09/2026", { exact: false }),
     ).toBeInTheDocument();
   });
 
