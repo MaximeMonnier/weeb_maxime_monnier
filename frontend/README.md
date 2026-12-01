@@ -1,7 +1,7 @@
 # Weeb — frontend
 
 Site vitrine et blog en React/TypeScript. Installation complète, API, Docker et CI :
-[`../README.md`](../README.md). Limites connues : [`../AMELIORATIONS.md`](../AMELIORATIONS.md).
+[`../README.md`](../README.md). Limites connues : [`../docs/rapport-technique.md`](../docs/rapport-technique.md#limites-actuelles).
 
 [Technologies](#technologies) · [Installation](#installation) · [Scripts disponibles](#scripts-disponibles) ·
 [Pages disponibles](#pages-disponibles) · [Structure du projet](#structure-du-projet) ·

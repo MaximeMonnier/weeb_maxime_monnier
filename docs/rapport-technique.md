@@ -336,7 +336,7 @@ informations au visiteur.
 
 ### Limites actuelles
 
-Ces points sont connus et suivis dans `AMELIORATIONS.md`. Aucun n'est corrigé à ce jour.
+Ces points sont connus.
 
 **Sécurité**
 

@@ -3139,8 +3139,8 @@ contrôle que les 39 points sont fermés ou consignés.
 
 - [ ] **Fichiers** : l'ensemble du dépôt, puis une PR `preprod` → `main`
 - **Attendu** : les 39 points de l'audit du 2026-10-05 rejoués avec la même méthode. Chaque
-  point est ✅, ou renvoyé à `AMELIORATIONS.md` avec sa raison en une ligne. Puis un verdict
-  `OK` de `revue-avant-push` et la remontée dans `main`.
+  point est ✅, ou renvoyé au § « Limites actuelles » du rapport technique avec sa raison en une
+  ligne. Puis un verdict `OK` de `revue-avant-push` et la remontée dans `main`.
 
 ```
 Rejoue l'audit du 2026-10-05 point par point, en lecture seule : mêmes commandes (tests,

@@ -54,7 +54,7 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
 
     def validate(self, attrs):
         """Vérifie le mot de passe contre AUTH_PASSWORD_VALIDATORS, sans connaître le titulaire."""
-        # Sans user : l'uid ne se décode que dans la vue, la similarité reste muette (AMELIORATIONS.md).
+        # Sans user : l'uid ne se décode que dans la vue, la similarité reste muette.
         validate_password_strength(attrs["new_password"], "new_password")
         return attrs
 
