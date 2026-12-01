@@ -100,6 +100,7 @@ Ces règles sont reprises en tête de chaque prompt. Elles ne se négocient pas.
 | 20 | — | — | Fusionné dans le lot 19 le 2026-10-06 ; ses tâches gardent leur numéro |
 | 21 | Finitions et clôture de l'audit | 2 | Vérifie que chaque écart de l'audit est fermé ou consigné |
 | 22 | Image de couverture des articles | 5 | Hors audit : une fonctionnalité, après le formulaire de modification du lot 18 |
+| 23 | Audit du dépôt complet | 28 | Après la mise en ligne : l'audit relit tout le dépôt, le lot corrige ce qu'il a trouvé |
 
 ---
 
@@ -3194,6 +3195,25 @@ ensuite, ses règles avant le formulaire qui l'expose.
 
 ---
 
+# Lot 23 — Audit du dépôt complet
+
+| État | Epic | Journal | Alimente |
+|---|---|---|---|
+| Clos le 2026-12-01 — 28 sous-issues livrées ; #374 et #360, au serveur, restent ouvertes | #377 | Lot 23 | Bloc 1 + 2 — qualité, sécurité et déploiement |
+
+**Origine** : l'audit du dépôt complet du 2026-11-30 (`docs/audits/2026-11-30-depot-complet.md`) :
+1 critique, 11 majeurs et 86 mineurs.
+
+**Grain de ticket** : epic + 28 sous-issues, dont 22 enchaînées en boucle.
+
+> **Dépendances : lot 22** (l'audit relit le dépôt après la mise en ligne et les couvertures).
+
+## 23 — Corriger les constats de l'audit
+
+- [x] **Fichiers** : l'ensemble du dépôt — livré par l'epic #377 (#378 à #405)
+
+---
+
 ## Récapitulatif des tâches
 
 | # | Tâche | Gravité | Dépend de | Alimente |
@@ -3287,6 +3307,7 @@ ensuite, ses règles avant le formulaire qui l'expose.
 | 22.3 | Aucun envoi d'image par l'API | Fonctionnel | 22.1 | Bloc 1 — sécurité |
 | 22.4 | Métadonnées publiées, fichiers orphelins | Moyen (RGPD) | 22.3 | Bloc 1 — sécurité |
 | 22.5 | Formulaire sans image, pages légales muettes | Fonctionnel | 22.4 | Bloc 1 — qualité |
+| 23 | Audit du dépôt complet : 98 constats | Audit | 22 | Bloc 1 + 2 — qualité, sécurité et déploiement |
 
 Cinq tâches ne portent pas le bloc de leur lot : **0.2** est une remédiation de vulnérabilités
 avec preuve avant/après ; **3.3** et **3.4** relèvent de la qualité dans un lot classé
