@@ -17,8 +17,10 @@ import {
   couperLeReseau,
   dernierAppel,
   reponse,
+  reponseRefusee,
   retablirLeReseau,
 } from "../../test/reseau";
+import { simulerLesDialogues } from "../../test/modale";
 import type { Article } from "../../types/article";
 
 const ARTICLE: Article = {
@@ -41,10 +43,6 @@ const ARTICLE_SUIVANT = {
 
 function reponseArticle(article: typeof ARTICLE) {
   return reponse(200, article);
-}
-
-function reponseRefusee(status: number, corps: unknown = {}) {
-  return reponse(status, corps);
 }
 
 const CHARGEMENT = "Chargement…";
@@ -72,13 +70,7 @@ function rendreLeDetail(chemin = "/articles/1") {
 }
 
 beforeEach(() => {
-  // jsdom n'implémente ni `showModal` ni `close`.
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.setAttribute("open", "");
-  };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    this.removeAttribute("open");
-  };
+  simulerLesDialogues();
   couperLeReseau();
   appelReseau.mockResolvedValue(reponseArticle(ARTICLE));
 });

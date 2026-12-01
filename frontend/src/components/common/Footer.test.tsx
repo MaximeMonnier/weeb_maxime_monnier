@@ -4,14 +4,10 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
-import { ROUTES } from "../../routes";
-
 import { saveTokens } from "../../lib/tokens";
+import { routesDeLApp } from "../../test/routes";
 import NavBar from "./Navigation/NavBar";
 import Footer from "./Footer";
-
-const ROUTES_DE_L_APP = ROUTES.map(({ path }) => path)
-  .filter((chemin) => chemin !== "*" && !chemin.includes(":"));
 
 function rendreLePiedDePage() {
   render(
@@ -78,7 +74,7 @@ describe("Footer — liens internes", () => {
     expect(internes.length).toBeGreaterThan(0);
 
     for (const lien of internes) {
-      expect(ROUTES_DE_L_APP).toContain(lien.getAttribute("href"));
+      expect(routesDeLApp()).toContain(lien.getAttribute("href"));
     }
   });
 
