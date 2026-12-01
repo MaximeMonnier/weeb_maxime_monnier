@@ -62,7 +62,7 @@ const FormLogin = () => {
     });
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form onSubmit={handleSubmit} noValidate>
       <ErrorAlert message={formError} />
 
       <div className="space-y-6">

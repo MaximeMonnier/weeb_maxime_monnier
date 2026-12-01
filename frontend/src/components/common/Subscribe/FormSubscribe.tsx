@@ -83,7 +83,7 @@ const FormSubscribe = () => {
     });
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form onSubmit={handleSubmit} noValidate>
       <ErrorAlert message={formError} />
       <SuccessAlert message={confirmation} />
 
@@ -93,6 +93,7 @@ const FormSubscribe = () => {
             label="Prénom"
             name="first_name"
             type="text"
+            autoComplete="given-name"
             placeholder="Jean"
             value={formData.first_name}
             onChange={handleChange}
@@ -104,6 +105,7 @@ const FormSubscribe = () => {
             label="Nom"
             name="last_name"
             type="text"
+            autoComplete="family-name"
             placeholder="Dupont"
             value={formData.last_name}
             onChange={handleChange}

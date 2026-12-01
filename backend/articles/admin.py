@@ -2,13 +2,8 @@ from django import forms
 from django.contrib import admin
 from django.core.files.uploadedfile import UploadedFile
 
+from .couverture import MESSAGES_COUVERTURE, CouvertureRefusee, preparer_couverture
 from .models import Article
-from .serializers import (
-    MESSAGES_COUVERTURE,
-    TAILLE_COUVERTURE_MAX,
-    CouvertureRefusee,
-    preparer_couverture,
-)
 
 
 class ArticleAdminForm(forms.ModelForm):
@@ -23,17 +18,12 @@ class ArticleAdminForm(forms.ModelForm):
         # Une image gardée ou retirée n'est pas un envoi : rien à contrôler.
         if not isinstance(fichier, UploadedFile):
             return fichier
-        # Après Pillow, que le champ de Django impose : l'admin est réservé au personnel.
-        if fichier.size > TAILLE_COUVERTURE_MAX:
-            raise forms.ValidationError(MESSAGES_COUVERTURE["trop_lourde"], code="trop_lourde")
+        # La taille se juge après Pillow, que le champ de Django impose : l'admin est réservé au personnel.
         try:
             return preparer_couverture(fichier)
         except CouvertureRefusee as refus:
-            if refus.code == "invalid_image":
-                raise forms.ValidationError(
-                    self.fields["cover"].error_messages["invalid_image"], code=refus.code,
-                )
-            raise forms.ValidationError(MESSAGES_COUVERTURE[refus.code], code=refus.code)
+            message = MESSAGES_COUVERTURE.get(refus.code) or self.fields["cover"].error_messages[refus.code]
+            raise forms.ValidationError(message, code=refus.code)
 
 
 @admin.register(Article)

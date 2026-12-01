@@ -1,3 +1,9 @@
+// Compte comme le serveur : DRF retire les espaces des bords, Python compte des caractères
+// et non des unités UTF-16 (un emoji en vaut deux pour `length`).
+function longueur(value: string): number {
+  return [...value.trim()].length;
+}
+
 // N'écarte que la faute de frappe évidente : l'API tranche le reste.
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -16,7 +22,7 @@ export function isComplexPassword(value: string): boolean {
 export const PASSWORD_MIN_LENGTH = 8;
 
 export function isLongEnoughPassword(value: string): boolean {
-  return value.length >= PASSWORD_MIN_LENGTH;
+  return longueur(value) >= PASSWORD_MIN_LENGTH;
 }
 
 export function isConfirmedPassword(password: string, confirmation: string): boolean {
@@ -25,11 +31,11 @@ export function isConfirmedPassword(password: string, confirmation: string): boo
 
 export const TEXTE_LONGUEUR_MIN = 10;
 
-// Bornes de MAX_PASSWORD_LENGTH (accounts/serializers.py) : au-delà, l'API refuse.
+// Borne de MAX_PASSWORD_LENGTH (accounts/serializers.py) : au-delà, l'API refuse.
 export const PASSWORD_MAX_LENGTH = 128;
 
 export function isShortEnoughPassword(value: string): boolean {
-  return value.length <= PASSWORD_MAX_LENGTH;
+  return longueur(value) <= PASSWORD_MAX_LENGTH;
 }
 
 export const EMAIL_REQUIS = "L'email est requis";
@@ -37,6 +43,7 @@ export const EMAIL_INVALIDE = "L'email n'est pas valide";
 export const PRENOM_REQUIS = "Le prénom est requis";
 export const NOM_REQUIS = "Le nom est requis";
 export const MOT_DE_PASSE_REQUIS = "Le mot de passe est requis";
+export const MOT_DE_PASSE_ACTUEL_REQUIS = "Le mot de passe actuel est requis";
 export const MOT_DE_PASSE_TROP_COURT = `Le mot de passe doit contenir au moins ${PASSWORD_MIN_LENGTH} caractères`;
 export const MOT_DE_PASSE_TROP_LONG = `Le mot de passe doit contenir au plus ${PASSWORD_MAX_LENGTH} caractères`;
 export const MOT_DE_PASSE_SIMPLE =
@@ -68,7 +75,7 @@ export function regleEmail(value: string): Regle {
 // `sujet` ouvre la phrase : « Le message », « Le contenu ».
 export function regleTexteMinimal(value: string, sujet: string): Regle {
   if (!value.trim()) return `${sujet} est requis`;
-  return value.trim().length < TEXTE_LONGUEUR_MIN
+  return longueur(value) < TEXTE_LONGUEUR_MIN
     ? `${sujet} doit contenir au moins ${TEXTE_LONGUEUR_MIN} caractères`
     : undefined;
 }

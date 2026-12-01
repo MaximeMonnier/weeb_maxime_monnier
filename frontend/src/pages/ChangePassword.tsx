@@ -2,9 +2,11 @@ import { useState } from "react";
 import { apiFetch } from "../lib/api";
 import { saveTokens } from "../lib/tokens";
 import {
+  MOT_DE_PASSE_ACTUEL_REQUIS,
   erreursDe,
   regleConfirmation,
   regleNouveauMotDePasse,
+  regleRequise,
 } from "../lib/validationRules";
 import { useForm } from "../hooks/useForm";
 import type { FormErrors } from "../hooks/useForm";
@@ -34,9 +36,7 @@ const VALEURS_INITIALES: FormData = {
 
 const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
   erreursDe({
-    current_password: formData.current_password
-      ? undefined
-      : "Le mot de passe actuel est requis",
+    current_password: regleRequise(formData.current_password, MOT_DE_PASSE_ACTUEL_REQUIS),
     new_password: regleNouveauMotDePasse(formData.new_password),
     confirmPassword: regleConfirmation(formData.new_password, formData.confirmPassword),
   });

@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 
 import ForgotPassword from "./ForgotPassword";
+import { ROUTES } from "../routes";
 import {
   appelReseau,
   couperLeReseau,
@@ -33,6 +34,12 @@ afterEach(() => {
 });
 
 describe("ForgotPassword", () => {
+  it("reste servie à /forgot-password, que l'email d'avis d'inscription envoie", () => {
+    // Le renommer casserait les liens déjà partis, comme pour /reset-password.
+    const route = ROUTES.find((r) => r.path === "/forgot-password");
+    expect(route?.element.type).toBe(ForgotPassword);
+  });
+
   it("n'envoie que l'adresse saisie", async () => {
     appelReseau.mockResolvedValue(reponse(200, { detail: "ok" }));
 

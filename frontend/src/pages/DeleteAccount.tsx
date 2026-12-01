@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { apiFetch } from "../lib/api";
 import { clearTokens } from "../lib/tokens";
-import { MOT_DE_PASSE_REQUIS } from "../lib/validationRules";
+import { MOT_DE_PASSE_REQUIS, erreursDe, regleRequise } from "../lib/validationRules";
 import { useForm } from "../hooks/useForm";
 import type { FormErrors } from "../hooks/useForm";
 import { useIsAuthenticated } from "../hooks/useIsAuthenticated";
@@ -19,7 +19,7 @@ const CHAMPS = ["password"] as const;
 const VALEURS_INITIALES: FormData = { password: "" };
 
 const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
-  formData.password ? {} : { password: MOT_DE_PASSE_REQUIS };
+  erreursDe({ password: regleRequise(formData.password, MOT_DE_PASSE_REQUIS) });
 
 const DeleteAccount = () => {
   const isAuthenticated = useIsAuthenticated();

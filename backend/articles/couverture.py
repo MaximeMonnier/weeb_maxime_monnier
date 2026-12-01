@@ -1,0 +1,69 @@
+"""Règle des couvertures, lue par l'API (CouvertureField) et par l'admin (ArticleAdminForm)."""
+
+from io import BytesIO
+from uuid import uuid4
+
+from django.core.files.base import ContentFile
+from PIL import Image, ImageOps
+
+TAILLE_COUVERTURE_MAX = 5 * 1024 * 1024
+# MPO : un JPEG à plusieurs images (photos HDR de téléphone) ; le WebP n'en garde que la première.
+FORMATS_COUVERTURE = {"JPEG", "MPO", "PNG", "WEBP"}
+# 40 mégapixels : une photo d'appareil passe, une bombe de décompression non.
+PIXELS_COUVERTURE_MAX = 40_000_000
+COTE_COUVERTURE_MAX = 1600
+
+MESSAGES_COUVERTURE = {
+    "trop_lourde": f"L'image dépasse {TAILLE_COUVERTURE_MAX // (1024 * 1024)} Mo.",
+    "format": "Formats acceptés : JPEG, PNG et WebP.",
+    "trop_grande": (
+        f"L'image est trop grande : {PIXELS_COUVERTURE_MAX // 1_000_000} mégapixels au plus."
+    ),
+}
+
+
+class CouvertureRefusee(Exception):
+    """Une couverture refusée ; `code` est une clé de MESSAGES_COUVERTURE, ou `invalid_image`."""
+
+    def __init__(self, code):
+        super().__init__(code)
+        self.code = code
+
+
+def controler_la_taille(fichier):
+    """Refuse un fichier trop lourd, sans l'ouvrir."""
+    if getattr(fichier, "size", 0) > TAILLE_COUVERTURE_MAX:
+        raise CouvertureRefusee("trop_lourde")
+
+
+def reencoder_en_webp(fichier):
+    """L'image redressée, ramenée à 1600 px de côté au plus, en WebP et sans EXIF ni XMP."""
+    fichier.seek(0)
+    # Orientation appliquée avant de perdre l'EXIF, sinon une photo de téléphone reste couchée.
+    image = ImageOps.exif_transpose(Image.open(fichier))
+    image.thumbnail((COTE_COUVERTURE_MAX, COTE_COUVERTURE_MAX))
+    contenu = BytesIO()
+    # Le profil de couleur seul, sans exif ni xmp : sans lui une photo P3 ternit.
+    # Pas en CMJN ou gris : le WebP passe en RGB, le profil ne décrirait plus les pixels.
+    profil = image.info.get("icc_profile") if image.mode in ("RGB", "RGBA", "P") else None
+    image.save(contenu, "WEBP", quality=85, icc_profile=profil)
+    return contenu.getvalue()
+
+
+def preparer_couverture(fichier):
+    """La couverture contrôlée sur son contenu, en WebP sous un nom tiré au hasard."""
+    controler_la_taille(fichier)
+    # `.image` est posé par le champ image de Django qui a lu le fichier avant nous.
+    image = fichier.image
+    if image.format not in FORMATS_COUVERTURE:
+        raise CouvertureRefusee("format")
+    largeur, hauteur = image.size
+    if largeur * hauteur > PIXELS_COUVERTURE_MAX:
+        raise CouvertureRefusee("trop_grande")
+    try:
+        contenu = reencoder_en_webp(fichier)
+    # verify() ne décode pas : un JPEG tronqué ou un PNG piégé ne cassent qu'ici.
+    except Exception:
+        raise CouvertureRefusee("invalid_image")
+    # Le nom reçu est jeté : nginx sert le type d'après l'extension, qui doit dire vrai.
+    return ContentFile(contenu, name=f"{uuid4().hex}.webp")

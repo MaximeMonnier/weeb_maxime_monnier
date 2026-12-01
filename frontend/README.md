@@ -52,8 +52,8 @@ npm run dev
 ```
 src/
 ├── components/
-│   ├── common/      # métier, par domaine : Blog, Contact, Home, Login, Navigation, Subscribe, Footer, ThemeToggle
-│   └── ui/          # générique, sans métier : Alert, Button, Input, Logo, Modal, Title
+│   ├── common/      # métier, par domaine : Blog, Compte, Contact, Home, Login, Navigation, Subscribe, Footer, ThemeToggle
+│   └── ui/          # générique, sans métier : Alert, Button, Cadre, Input, Logo, Modal, Title
 ├── pages/           # une page par route
 ├── layouts/         # MainLayout
 ├── hooks/           # useForm, useIsAuthenticated, useTheme

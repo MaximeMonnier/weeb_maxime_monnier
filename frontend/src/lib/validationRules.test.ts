@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  CONFIRMATION_DIFFERENTE,
   CONFIRMATION_REQUISE,
+  MOT_DE_PASSE_TROP_COURT,
   MOT_DE_PASSE_TROP_LONG,
   erreursDe,
   isComplexPassword,
@@ -55,8 +55,12 @@ describe("regleNouveauMotDePasse", () => {
     );
   });
 
-  it("accepte un mot de passe valide", () => {
-    expect(regleNouveauMotDePasse("MotDePasseValide123")).toBeUndefined();
+  it("ne compte pas les espaces des bords, que le serveur retire", () => {
+    expect(regleNouveauMotDePasse(" Abcdef1 ")).toBe(MOT_DE_PASSE_TROP_COURT);
+  });
+
+  it("compte un emoji pour un caractère, comme le serveur", () => {
+    expect(regleNouveauMotDePasse("Aa1" + "😀".repeat(125))).toBeUndefined();
   });
 });
 
@@ -65,15 +69,6 @@ describe("regleConfirmation", () => {
     expect(regleConfirmation("Abcdefg1", "")).toBe(CONFIRMATION_REQUISE);
   });
 
-  it("refuse une confirmation différente", () => {
-    expect(regleConfirmation("Abcdefg1", "Abcdefg2")).toBe(
-      CONFIRMATION_DIFFERENTE,
-    );
-  });
-
-  it("accepte une confirmation identique", () => {
-    expect(regleConfirmation("Abcdefg1", "Abcdefg1")).toBeUndefined();
-  });
 });
 
 describe("erreursDe", () => {

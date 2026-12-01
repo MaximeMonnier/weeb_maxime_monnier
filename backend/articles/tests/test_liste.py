@@ -8,8 +8,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
-from accounts.models import CustomUser
-from config.outils_de_test import compte, porteur
+from config.outils_de_test import compte, porteur, superutilisateur
 
 from ..models import LONGUEUR_CONTENU_MIN, Article
 from ..serializers import LONGUEUR_CONTENU_MAX
@@ -238,7 +237,7 @@ class ArticleDatesImposeesTests(TestCase):
 
 
 class ArticleLongueurTests(TestCase):
-    """Les bornes du titre et du contenu : le maximum au serializer, le minimum au modèle."""
+    """Les bornes : maximum du titre au modèle ; du contenu, maximum au serializer et minimum au modèle."""
 
     def setUp(self):
         self.auteur = compte("auteur@example.com")
@@ -281,6 +280,18 @@ class ArticleLongueurTests(TestCase):
         self.assertIn("content", response.json())
         self.assertEqual(self.creer("C" * LONGUEUR_CONTENU_MIN).status_code, 201)
 
+    def test_l_admin_refuse_aussi_un_contenu_trop_court(self):
+        admin = superutilisateur()
+        self.client.force_login(admin)
+
+        response = self.client.post(
+            reverse("admin:articles_article_add"),
+            {"title": "Depuis l'admin", "content": "C" * (LONGUEUR_CONTENU_MIN - 1), "author": admin.pk},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Article.objects.filter(title="Depuis l'admin").exists())
+
     def test_un_titre_plus_long_que_le_champ_est_refuse(self):
         response = self.creer("Contenu d'essai.", title="T" * 201)
 
@@ -295,10 +306,7 @@ class ArticleCoutDesListesTests(TestCase):
     def setUp(self):
         # Plusieurs auteurs comme une liste réelle ; un seul ferait tomber le test tout autant.
         self.auteurs = [compte(f"auteur{rang}@example.com") for rang in range(3)]
-        self.admin = CustomUser.objects.create_superuser(
-            email="admin@example.com", first_name="A", last_name="Dmin",
-            password="MotDePasseValide123",
-        )
+        self.admin = superutilisateur()
 
     def publier(self, nombre):
         """Ajoute `nombre` articles, répartis entre les auteurs."""
