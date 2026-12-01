@@ -1,13 +1,40 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import Autoplay from "embla-carousel-autoplay";
 
 import Slider from "./Slider";
 
+const { lecteur, ecouteurs, api } = vi.hoisted(() => {
+  const lecteur = { play: vi.fn(), stop: vi.fn() };
+  const ecouteurs = new Map<string, () => void>();
+  const api = {
+    plugins: () => ({ autoplay: lecteur }),
+    on: (evenement: string, ecouteur: () => void) => {
+      ecouteurs.set(evenement, ecouteur);
+      return api;
+    },
+    off: (evenement: string) => {
+      ecouteurs.delete(evenement);
+      return api;
+    },
+    canScrollPrev: () => false,
+    canScrollNext: () => true,
+    scrollPrev: () => {},
+    scrollNext: () => {},
+  };
+  return { lecteur, ecouteurs, api };
+});
+
 // jsdom n'a pas `ResizeObserver` : sans ces deux doublures, Embla ne s'initialise pas.
 vi.mock("embla-carousel-react", () => ({
-  default: () => [() => {}, undefined],
+  default: () => [() => {}, api],
 }));
 vi.mock("embla-carousel-autoplay", () => ({
   default: vi.fn(() => ({
@@ -31,6 +58,9 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.mocked(Autoplay).mockClear();
+  lecteur.play.mockClear();
+  lecteur.stop.mockClear();
+  ecouteurs.clear();
 });
 
 describe("Slider", () => {
@@ -57,10 +87,34 @@ describe("Slider", () => {
     reduireLesAnimations(false);
 
     render(<Slider />);
-    fireEvent.click(screen.getByRole("button", { name: "Mettre en pause" }));
+    expect(Autoplay).toHaveBeenCalledWith(
+      expect.objectContaining({ playOnInit: true }),
+    );
 
+    fireEvent.click(screen.getByRole("button", { name: "Mettre en pause" }));
+    expect(lecteur.stop).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Reprendre le défilement" }),
+    );
+    expect(lecteur.play).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByRole("button", { name: "Mettre en pause" }),
+    ).toBeInTheDocument();
+  });
+
+  it("annonce l'arrêt du défilement par le survol ou le focus", () => {
+    reduireLesAnimations(false);
+
+    render(<Slider />);
+    act(() => ecouteurs.get("autoplay:stop")?.());
     expect(
       screen.getByRole("button", { name: "Reprendre le défilement" }),
+    ).toBeInTheDocument();
+
+    act(() => ecouteurs.get("autoplay:play")?.());
+    expect(
+      screen.getByRole("button", { name: "Mettre en pause" }),
     ).toBeInTheDocument();
   });
 });
