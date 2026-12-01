@@ -1,12 +1,23 @@
+from io import StringIO
 from unittest.mock import patch
 
+from django.contrib.auth.hashers import PBKDF2PasswordHasher
+from django.contrib.auth.management.commands import changepassword
 from django.core.cache import cache
+from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
+from rest_framework_simplejwt.tokens import RefreshToken
 
-from config.outils_de_test import MOT_DE_PASSE, compte, lien_de_reinitialisation, rafraichir
+from config.outils_de_test import (
+    MOT_DE_PASSE,
+    compte,
+    lien_de_reinitialisation,
+    rafraichir,
+    superutilisateur,
+)
 
 from ..models import CustomUser
 from ..validators import PasswordComplexityValidator
@@ -265,3 +276,37 @@ class PasswordChangeTests(TestCase):
             self.assertEqual(self.changer(corps, self.session["access"]).status_code, 400)
 
         self.assertEqual(self.changer(corps, self.session["access"]).status_code, 429)
+
+
+class MotDePasseHorsDuSiteTests(TestCase):
+    """L'admin et `changepassword` coupent les sessions du compte, comme la page du site."""
+
+    NOUVEAU = "NouveauSecret456"
+
+    def setUp(self):
+        self.membre = compte()
+        self.refresh = RefreshToken.for_user(self.membre)
+
+    def test_l_admin_coupe_les_sessions(self):
+        self.client.force_login(superutilisateur())
+
+        response = self.client.post(
+            # Nom figé par UserAdmin, quel que soit le modèle d'utilisateur.
+            reverse("admin:auth_user_password_change", args=[self.membre.pk]),
+            {"usable_password": "true", "password1": self.NOUVEAU, "password2": self.NOUVEAU},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(rafraichir(self.client, self.refresh).status_code, 401)
+
+    def test_changepassword_coupe_les_sessions(self):
+        with patch.object(changepassword.Command, "_get_pass", return_value=self.NOUVEAU):
+            call_command("changepassword", self.membre.email, stdout=StringIO())
+
+        self.assertEqual(rafraichir(self.client, self.refresh).status_code, 401)
+
+    def test_une_mise_a_niveau_du_hachage_garde_les_sessions(self):
+        with patch.object(PBKDF2PasswordHasher, "must_update", return_value=True):
+            self.assertTrue(self.membre.check_password(MOT_DE_PASSE))
+
+        self.assertEqual(rafraichir(self.client, self.refresh).status_code, 200)

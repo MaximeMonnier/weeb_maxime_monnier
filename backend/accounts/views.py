@@ -4,7 +4,6 @@ from rest_framework import generics, status
 from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
@@ -106,19 +105,12 @@ def send_registration_attempt_notice(user):
 
 
 def set_password_and_revoke(user, password):
-    """Change le mot de passe et met en liste noire chaque refresh encore valable du compte."""
-    # D'un bloc : une révocation en échec ne doit pas garder le nouveau mot de passe.
+    """Change le mot de passe sous verrou ; CustomUser.save() révoque chaque refresh du compte."""
     with transaction.atomic():
         # Verrou partagé avec RefreshSerializer : une rotation concurrente attend la fin du bloc.
         CustomUser.objects.select_for_update().get(pk=user.pk)
         user.set_password(password)
         user.save(update_fields=["password"])
-        BlacklistedToken.objects.bulk_create(
-            [BlacklistedToken(token=token) for token in
-             OutstandingToken.objects.filter(user=user, blacklistedtoken__isnull=True)],
-            # Une déconnexion, qui ne prend pas le verrou, peut inscrire l'un d'eux entre-temps.
-            ignore_conflicts=True,
-        )
 
 
 class LoginView(TokenObtainPairView):

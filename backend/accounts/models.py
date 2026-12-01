@@ -1,4 +1,4 @@
-from django.db import models
+from django.db import models, transaction
 from django.contrib.auth.models import (
     AbstractBaseUser,
     BaseUserManager,
@@ -33,6 +33,19 @@ class UserManager(BaseUserManager):
         return self.create_user(email, password, **extra_fields)
 
 
+def revoquer_les_refresh(user):
+    """Met en liste noire chaque refresh encore valable du compte."""
+    # Import différé : les modèles de token_blacklist pointent vers CustomUser.
+    from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
+
+    BlacklistedToken.objects.bulk_create(
+        [BlacklistedToken(token=token) for token in
+         OutstandingToken.objects.filter(user=user, blacklistedtoken__isnull=True)],
+        # Une déconnexion, qui ne prend pas le verrou, peut inscrire l'un d'eux entre-temps.
+        ignore_conflicts=True,
+    )
+
+
 class CustomUser(AbstractBaseUser, PermissionsMixin):
     """Utilisateur identifié par son EMAIL (pas de username)."""
 
@@ -59,7 +72,13 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
 
     def save(self, *args, **kwargs):
         self.email = UserManager.normalize_email(self.email)
-        super().save(*args, **kwargs)
+        # Ici et non dans les vues : l'admin et `changepassword` changent aussi le mot de passe.
+        # `_password` n'est posé que par set_password ; un compte neuf n'a encore aucun refresh.
+        if self._password is None or self._state.adding:
+            return super().save(*args, **kwargs)
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+            revoquer_les_refresh(self)
 
     @property
     def public_name(self):

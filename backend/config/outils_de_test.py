@@ -18,6 +18,13 @@ def compte(email="membre@example.com", password=MOT_DE_PASSE, **champs):
     return CustomUser.objects.create_user(email=email, password=password, **champs)
 
 
+def superutilisateur():
+    """Le compte de l'admin ; ses pages s'ouvrent par force_login, l'API par porteur()."""
+    return CustomUser.objects.create_superuser(
+        email="admin@example.com", password=MOT_DE_PASSE, first_name="Ad", last_name="Min",
+    )
+
+
 def porteur(user):
     """En-tête JWT : seul JWTAuthentication est monté, ni session ni force_login ne passent."""
     return {"authorization": f"Bearer {AccessToken.for_user(user)}"}
