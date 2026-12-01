@@ -94,12 +94,12 @@ derriere_le_proxy = env_bool('DJANGO_BEHIND_PROXY', False)
 if derriere_le_proxy:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
-# Sans NUM_PROXIES, DRF prend tout X-Forwarded-For pour identité : un client en changerait à
-# chaque requête. 1 : la dernière adresse, celle qu'écrit le nginx ; 0 : REMOTE_ADDR seul.
-# Rendu JSON seul : l'API navigable de DRF a des `style=` que la CSP bloquerait.
-# Dictionnaire reconstruit, pas modifié en place : un rechargement salirait celui de base.py.
+# Reconstruit, pas modifié en place : un rechargement du module salirait le dictionnaire de base.py.
 REST_FRAMEWORK = {  # noqa: F405
     **REST_FRAMEWORK,  # noqa: F405
+    # L'API navigable de DRF a des `style=` que la CSP bloquerait.
     'DEFAULT_RENDERER_CLASSES': ('rest_framework.renderers.JSONRenderer',),
+    # Sans lui, DRF prend tout X-Forwarded-For pour identité : un client en changerait à chaque
+    # requête. 1 : la dernière adresse, celle qu'écrit le nginx ; 0 : REMOTE_ADDR seul.
     'NUM_PROXIES': 1 if derriere_le_proxy else 0,
 }
