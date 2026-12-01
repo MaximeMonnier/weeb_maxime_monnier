@@ -116,7 +116,7 @@ valeur claire sans rien signaler. On lit les utilitaires (`bg-surface-alt`, `tex
 --color-surface --color-surface-alt --color-surface-hover   /* fonds */
 --color-field --color-field-focus                           /* champs */
 --color-ink --color-ink-soft --color-ink-faint --color-ink-muted
---color-ink-caption                                         /* même valeur en sombre */
+--color-ink-caption --color-on-accent                       /* légendes, texte posé sur l'accent */
 --color-line --color-line-strong                            /* bordures */
 --color-accent --color-accent-hover --color-success --color-error
 --text-body --text-body-sm
