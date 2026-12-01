@@ -13,12 +13,13 @@ import {
   retablirLeReseau,
 } from "../../../test/reseau";
 
-function afficherFormulaire() {
+function afficherFormulaire(etat?: unknown) {
   render(
-    <MemoryRouter initialEntries={["/login"]}>
+    <MemoryRouter initialEntries={[{ pathname: "/login", state: etat }]}>
       <Routes>
         <Route path="/login" element={<FormLogin />} />
         <Route path="/" element={<p>Page d'accueil</p>} />
+        <Route path="/blog" element={<p>Page du blog</p>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -100,6 +101,28 @@ describe("FormLogin — réponse de l'API", () => {
     });
     expect(localStorage.getItem("access")).toBe("jeton-acces");
     expect(localStorage.getItem("refresh")).toBe("jeton-renouvellement");
+  });
+
+  it("ramène à la page d'origine après la connexion", async () => {
+    appelReseau.mockResolvedValue(
+      reponse(200, { access: "jeton-acces", refresh: "jeton-renouvellement" }),
+    );
+    afficherFormulaire({ depuis: "/blog" });
+
+    await remplirEtEnvoyer("jean.dupont@example.com", "motdepasse123");
+
+    expect(await screen.findByText("Page du blog")).toBeInTheDocument();
+  });
+
+  it("ignore une origine qui sortirait du site", async () => {
+    appelReseau.mockResolvedValue(
+      reponse(200, { access: "jeton-acces", refresh: "jeton-renouvellement" }),
+    );
+    afficherFormulaire({ depuis: "//exemple.com" });
+
+    await remplirEtEnvoyer("jean.dupont@example.com", "motdepasse123");
+
+    expect(await screen.findByText("Page d'accueil")).toBeInTheDocument();
   });
 
   // La longueur minimale ne vaut qu'à la création : un compte du shell peut être plus court.

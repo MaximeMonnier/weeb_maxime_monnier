@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import Blog from "./Blog";
@@ -34,12 +34,22 @@ function reponsePage(results: (typeof ARTICLE)[], next: string | null = null) {
 
 const PAGE_2 = "http://localhost:8000/api/articles/?page=2";
 
+function PageDeConnexion() {
+  const { state } = useLocation() as { state: { depuis?: string } | null };
+  return (
+    <>
+      <p>Page de connexion</p>
+      <p>Origine : {state?.depuis}</p>
+    </>
+  );
+}
+
 function rendreLeBlog() {
   render(
     <MemoryRouter initialEntries={["/blog"]}>
       <Routes>
         <Route path="/blog" element={<Blog />} />
-        <Route path="/login" element={<p>Page de connexion</p>} />
+        <Route path="/login" element={<PageDeConnexion />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -103,6 +113,8 @@ describe("Blog — création d'article", () => {
     await userEvent.click(screen.getByRole("link", LIEN_DE_CONNEXION));
 
     expect(screen.getByText("Page de connexion")).toBeInTheDocument();
+    // La connexion doit pouvoir ramener ici.
+    expect(screen.getByText("Origine : /blog")).toBeInTheDocument();
   });
 
   it("ouvre la fenêtre de création à l'utilisateur connecté", async () => {
