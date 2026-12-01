@@ -101,7 +101,7 @@ Dans `index.css` : `.form-label`, `.form-label-required`, `.form-input` (`.error
 `.form-textarea`, `.form-error-message`, `.form-helper-text`, `.form-alert-error`,
 `.form-alert-success`, `.nav-link` (`.active`), `.footer`, `.footer-link`, `.touch-target`,
 `.container-custom`, `.embla__viewport`, `.embla__container`,
-`.embla__slide`, `.marquee-mask`, `.marquee-track`.
+`.embla__slide`, `.marquee-mask`, `.marquee-group`, `.marquee-track`.
 
 Tailwind n'y décline **aucune variante** : `hover:nav-link` ne produit rien, et
 `index.css.test.ts` le refuse.
