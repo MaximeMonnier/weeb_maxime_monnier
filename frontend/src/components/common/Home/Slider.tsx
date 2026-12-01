@@ -2,7 +2,14 @@ import { useEffect, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { buttonClasses } from "../../ui/Button/buttonClasses";
 import { IMAGES_VITRINE } from "./images";
+
+const BOUTON_FLECHE = buttonClasses({
+  variant: "outline",
+  size: "icon",
+  rond: true,
+});
 
 const CADRE_SLIDE = "aspect-[1100/661] w-full rounded-lg object-cover";
 // img2 est carrée : rognée par le cadre, elle perdrait ses bords.
@@ -10,9 +17,20 @@ const CADRE_SLIDE_CARRE =
   "aspect-[1100/661] w-full rounded-lg object-contain bg-surface-alt";
 
 const Slider = () => {
-  const [autoplay] = useState(() =>
-    Autoplay({ delay: 3500, stopOnInteraction: false }),
+  const [animationsReduites] = useState(
+    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
+  // `stopOnInteraction: false` relancerait le défilement à la sortie du survol, pause demandée comprise.
+  const [autoplay] = useState(() =>
+    Autoplay({
+      delay: 3500,
+      stopOnInteraction: true,
+      stopOnMouseEnter: true,
+      stopOnFocusIn: true,
+      playOnInit: !animationsReduites,
+    }),
+  );
+  const [enPause, setEnPause] = useState(animationsReduites);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(false);
 
@@ -23,6 +41,16 @@ const Slider = () => {
   const goToPrev = () => emblaApi?.scrollPrev();
   const goToNext = () => emblaApi?.scrollNext();
 
+  // WCAG 2.2.2 : un défilement automatique se met en pause.
+  const basculerPause = () => {
+    const lecteur = emblaApi?.plugins().autoplay;
+    if (enPause) lecteur?.play();
+    else lecteur?.stop();
+    setEnPause(!enPause);
+  };
+  // `stopOnFocusIn` ne voit que le focus d'une slide, or elles ne portent que des images.
+  const arreterAuFocus = () => emblaApi?.plugins().autoplay?.stop();
+
   useEffect(() => {
     if (!emblaApi) return;
 
@@ -30,15 +58,22 @@ const Slider = () => {
       setCanPrev(emblaApi.canScrollPrev());
       setCanNext(emblaApi.canScrollNext());
     };
+    // Le survol, le focus d'une flèche ou un geste arrêtent aussi le défilement : le libellé suit.
+    const signalerPause = () => setEnPause(true);
+    const signalerLecture = () => setEnPause(false);
 
     updateButtons();
 
     emblaApi.on("select", updateButtons);
     emblaApi.on("reInit", updateButtons);
+    emblaApi.on("autoplay:stop", signalerPause);
+    emblaApi.on("autoplay:play", signalerLecture);
 
     return () => {
       emblaApi.off("select", updateButtons);
       emblaApi.off("reInit", updateButtons);
+      emblaApi.off("autoplay:stop", signalerPause);
+      emblaApi.off("autoplay:play", signalerLecture);
     };
   }, [emblaApi]);
 
@@ -77,13 +112,14 @@ const Slider = () => {
         </div>
       </div>
 
-      <div className="mt-4 flex items-center justify-center gap-3">
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
         <button
           type="button"
           onClick={goToPrev}
+          onFocus={arreterAuFocus}
           disabled={!canPrev}
           aria-label="Slide précédente"
-          className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface-alt text-ink transition-all duration-200 hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className={BOUTON_FLECHE}
         >
           <ChevronLeft size={20} strokeWidth={2.2} />
         </button>
@@ -91,11 +127,20 @@ const Slider = () => {
         <button
           type="button"
           onClick={goToNext}
+          onFocus={arreterAuFocus}
           disabled={!canNext}
           aria-label="Slide suivante"
-          className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface-alt text-ink transition-all duration-200 hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className={BOUTON_FLECHE}
         >
           <ChevronRight size={20} strokeWidth={2.2} />
+        </button>
+
+        <button
+          type="button"
+          onClick={basculerPause}
+          className={buttonClasses({ variant: "ghost", size: "sm" })}
+        >
+          {enPause ? "Reprendre le défilement" : "Mettre en pause"}
         </button>
       </div>
     </div>
