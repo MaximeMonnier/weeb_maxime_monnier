@@ -251,7 +251,7 @@ articles n'est pas limitée.
 ## Contribuer
 
 - Une branche par issue, depuis `origin/preprod` : `<numéro>-description-en-kebab-case`.
-- Commits en français, préfixés `feat`, `fix`, `refactor`, `style`, `docs`, `chore` ou `test`.
+- Commits en français, préfixés `feat`, `fix`, `refactor`, `test`, `docs`, `chore` ou `ci`.
 - PR vers `preprod`, puis `preprod` fusionnée dans `main`.
 - Toute variable d'environnement lue par le code figure dans son `.env.example`.
 
