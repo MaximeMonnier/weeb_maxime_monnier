@@ -47,7 +47,7 @@ const ForgotPassword = () => {
         <Cadre>
           <SuccessAlert message={confirmation} />
           {confirmation ? null : (
-            <form onSubmit={handleSubmit}>
+            <form onSubmit={handleSubmit} noValidate>
               <ErrorAlert message={formError} />
 
               <div className="space-y-6">
@@ -55,6 +55,7 @@ const ForgotPassword = () => {
                   label="Adresse email"
                   name="email"
                   type="email"
+                  autoComplete="email"
                   placeholder="jean.dupont@example.com"
                   value={formData.email}
                   onChange={handleChange}
