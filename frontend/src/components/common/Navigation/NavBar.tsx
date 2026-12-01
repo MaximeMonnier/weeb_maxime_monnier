@@ -64,7 +64,7 @@ function NavBar() {
             <div className="flex items-center gap-6">
               <Link
                 to={CHEMINS.accueil}
-                className="focus-ring-primary rounded inline-flex items-center"
+                className="rounded inline-flex items-center"
                 aria-label="Retour à l'accueil"
                 onClick={closeMobileMenu}
               >

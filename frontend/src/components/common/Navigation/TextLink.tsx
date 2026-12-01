@@ -4,7 +4,7 @@ import { cx } from "../../../lib/cx";
 export default function TextLink({ className, ...props }: LinkProps) {
   return (
     <Link
-      className={cx("text-accent hover:underline focus-ring-primary rounded", className)}
+      className={cx("text-accent hover:underline rounded", className)}
       {...props}
     />
   );

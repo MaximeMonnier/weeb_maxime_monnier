@@ -14,7 +14,7 @@ export default function TextCtaLink({
   hoverAccent = false,
 }: TextCtaLinkProps) {
   const classes = cx(
-    "group inline-flex items-center gap-2 text-lg font-medium focus-ring-primary",
+    "group inline-flex items-center gap-2 text-lg font-medium",
     hoverAccent && "hover:text-accent",
   );
 
