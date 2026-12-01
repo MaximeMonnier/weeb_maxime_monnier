@@ -177,6 +177,24 @@ describe("Blog — fenêtre de création rouverte", () => {
   });
 });
 
+describe("Blog — message d'ensemble de la fenêtre rouverte", () => {
+  it("le refus de l'API disparaît à la réouverture", async () => {
+    appelReseau
+      .mockResolvedValueOnce(reponsePage([ARTICLE]))
+      .mockResolvedValueOnce(reponseRefusee(500));
+    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    await afficherLeBlog();
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+    await publierUnArticle();
+    expect(await screen.findByText(SERVICE_INDISPONIBLE)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("✕"));
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+
+    expect(screen.queryByText(SERVICE_INDISPONIBLE)).not.toBeInTheDocument();
+  });
+});
+
 describe("Blog — pages suivantes", () => {
   it("ne propose rien de plus quand la liste tient en une page", async () => {
     await afficherLeBlog();
