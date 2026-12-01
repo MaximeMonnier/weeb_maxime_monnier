@@ -1,5 +1,6 @@
-import PageLegale from "../components/common/Legal/PageLegale";
-import type { SectionLegale } from "../components/common/Legal/PageLegale";
+import PageLegale, {
+  type SectionLegale,
+} from "../components/common/Legal/PageLegale";
 import TextLink from "../components/common/Navigation/TextLink";
 import { CHEMINS, LIEN_CONTACT } from "../lib/navigation";
 

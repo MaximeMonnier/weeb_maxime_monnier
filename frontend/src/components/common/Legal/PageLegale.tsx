@@ -4,16 +4,16 @@ import SectionTitle from "../../ui/Title/SectionTitle";
 
 const MISE_A_JOUR = "31 octobre 2026";
 
-export interface SectionLegale {
+export type SectionLegale = {
   titre: string;
   contenu: ReactNode;
-}
+};
 
-interface PageLegaleProps {
+type PageLegaleProps = {
   titre: string;
   introduction: ReactNode;
   sections: SectionLegale[];
-}
+};
 
 const PageLegale = ({ titre, introduction, sections }: PageLegaleProps) => {
   return (
