@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useParams } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import ArticleCard from "./ArticleCard";
@@ -21,6 +21,10 @@ const ARTICLE: ArticleListItem = {
 // Chemin lu dans ROUTES : renommer la route du détail fait tomber le test.
 const ROUTE_DU_DETAIL = ROUTES.find(({ path }) => path === "/articles/:id");
 
+function PageDuDetail() {
+  return <p>Page du détail {useParams().id}</p>;
+}
+
 afterEach(cleanup);
 
 describe("ArticleCard", () => {
@@ -30,13 +34,15 @@ describe("ArticleCard", () => {
       <MemoryRouter initialEntries={["/blog"]}>
         <Routes>
           <Route path="/blog" element={<ArticleCard article={ARTICLE} />} />
-          <Route path={ROUTE_DU_DETAIL.path} element={<p>Page du détail</p>} />
+          <Route path={ROUTE_DU_DETAIL.path} element={<PageDuDetail />} />
         </Routes>
       </MemoryRouter>,
     );
 
     await userEvent.click(screen.getByText(ARTICLE.title));
 
-    expect(await screen.findByText("Page du détail")).toBeInTheDocument();
+    expect(
+      await screen.findByText(`Page du détail ${ARTICLE.id}`),
+    ).toBeInTheDocument();
   });
 });
