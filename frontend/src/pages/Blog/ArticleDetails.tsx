@@ -124,7 +124,6 @@ const ArticleDetails = () => {
 
   return (
     <div className="container-custom">
-      {/* Toujours rendue : une région live apparue avec son texte n'est pas annoncée. */}
       <ErrorAlert message={recu?.statut === "erreur" ? recu.message : null} />
       {contenu()}
     </div>
