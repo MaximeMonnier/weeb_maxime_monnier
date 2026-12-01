@@ -4,14 +4,14 @@ type HeroTitleProps = {
   line1: React.ReactNode;
   line2?: React.ReactNode;
   as?: "h1" | "h2";
-  center?: boolean;
+  align?: "center" | "left";
 };
 
 export default function HeroTitle({
   line1,
   line2,
   as = "h1",
-  center = true,
+  align = "center",
 }: HeroTitleProps) {
   const Comp = as;
 
@@ -20,7 +20,7 @@ export default function HeroTitle({
       className={cx(
         "text-ink font-bold tracking-tight leading-[1.05]",
         "text-4xl sm:text-5xl md:text-6xl",
-        center ? "text-center" : "text-left",
+        align === "center" ? "text-center" : "text-left",
       )}
     >
       <span className="block">{line1}</span>

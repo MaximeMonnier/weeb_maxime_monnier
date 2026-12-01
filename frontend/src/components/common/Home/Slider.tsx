@@ -2,10 +2,7 @@ import { useEffect, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import Image1 from "../../../assets/img/img1.jpg";
-import Image2 from "../../../assets/img/img2.png";
-import Image3 from "../../../assets/img/img3.jpg";
-import Image4 from "../../../assets/img/img4.jpg";
+import { IMAGES_VITRINE } from "./images";
 
 const CADRE_SLIDE = "aspect-[1100/661] w-full rounded-lg object-cover";
 // img2 est carrée : rognée par le cadre, elle perdrait ses bords.
@@ -34,7 +31,6 @@ const Slider = () => {
       setCanNext(emblaApi.canScrollNext());
     };
 
-    emblaApi.plugins().autoplay?.play();
     updateButtons();
 
     emblaApi.on("select", updateButtons);
@@ -47,34 +43,34 @@ const Slider = () => {
   }, [emblaApi]);
 
   return (
-    <div className="embla w-full max-w-[1100px]">
+    <div className="w-full max-w-[1100px]">
       <div className="embla__viewport" ref={emblaRef}>
         <div className="embla__container">
           <div className="embla__slide">
             <img
-              src={Image1}
-              alt="Équipe échangeant autour d'une table dans un espace de travail partagé"
+              src={IMAGES_VITRINE.equipe.src}
+              alt={IMAGES_VITRINE.equipe.alt}
               className={CADRE_SLIDE}
             />
           </div>
           <div className="embla__slide">
             <img
-              src={Image2}
-              alt="Composition graphique de carrés violets superposés autour d'un carré rose"
+              src={IMAGES_VITRINE.carres.src}
+              alt={IMAGES_VITRINE.carres.alt}
               className={CADRE_SLIDE_CARRE}
             />
           </div>
           <div className="embla__slide">
             <img
-              src={Image3}
-              alt="Ordinateur portable affichant du code sur un bureau lumineux"
+              src={IMAGES_VITRINE.code.src}
+              alt={IMAGES_VITRINE.code.alt}
               className={CADRE_SLIDE}
             />
           </div>
           <div className="embla__slide">
             <img
-              src={Image4}
-              alt="Vagues abstraites aux teintes violettes, bleues et orangées"
+              src={IMAGES_VITRINE.vagues.src}
+              alt={IMAGES_VITRINE.vagues.alt}
               className={CADRE_SLIDE}
             />
           </div>

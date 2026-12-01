@@ -1,5 +1,5 @@
 import HeroTitle from "../components/ui/Title/HeroTitle";
-import Image1 from "../assets/img/img1.jpg";
+import { IMAGES_VITRINE } from "../components/common/Home/images";
 
 const About = () => {
   return (
@@ -11,8 +11,8 @@ const About = () => {
         <div className="flex flex-col w-full md:flex-row items-center justify-center gap-10 py-6">
           <div className="w-full md:w-1/2">
             <img
-              src={Image1}
-              alt="Équipe échangeant autour d'une table dans un espace de travail partagé"
+              src={IMAGES_VITRINE.equipe.src}
+              alt={IMAGES_VITRINE.equipe.alt}
             />
           </div>
           <div className="w-full md:w-1/2">

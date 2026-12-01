@@ -12,8 +12,8 @@ type SectionTitleProps = {
 };
 
 const sizeClasses: Record<SectionTitleSize, string> = {
-  md: "text-4xl sm:text-4xl",
-  lg: "text-5xl sm:text-5xl",
+  md: "text-4xl",
+  lg: "text-5xl",
 };
 
 export default function SectionTitle({
