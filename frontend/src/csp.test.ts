@@ -25,8 +25,10 @@ const SCRIPTS_EN_LIGNE = [
 
 const VALEUR_DE_CSP = NGINX.match(/set \$csp "([^"]+)";/)?.[1];
 
+const ENTETES = SANS_COMMENTAIRES(sourceDesEntetes);
+
 const ENTETES_CSP = [
-  ...sourceDesEntetes.matchAll(
+  ...ENTETES.matchAll(
     /add_header Content-Security-Policy (\S+) always;/g,
   ),
 ].map(([, valeur]) => (valeur === "$csp" ? VALEUR_DE_CSP : valeur));
@@ -52,6 +54,8 @@ describe("Content-Security-Policy de nginx.conf", () => {
       corps.includes("add_header"),
     );
 
+    // `location /` n'en pose aucun : moins de trois blocs, c'est que `[^}]*` a coupé un corps.
+    expect(blocsAvecEntetes.length).toBeGreaterThanOrEqual(3);
     expect(HORS_LOCATION).toContain(INCLUSION);
     for (const corps of blocsAvecEntetes) {
       expect(corps).toContain(INCLUSION);
@@ -62,6 +66,14 @@ describe("Content-Security-Policy de nginx.conf", () => {
   it("lit bien le script et les en-têtes qu'il prétend contrôler", () => {
     expect(SCRIPTS_EN_LIGNE).toHaveLength(1);
     expect(SCRIPTS_EN_LIGNE[0]).toContain('classList.add("dark")');
+    for (const nom of [
+      "X-Content-Type-Options",
+      "X-Frame-Options",
+      "Referrer-Policy",
+      "Content-Security-Policy",
+    ]) {
+      expect(ENTETES).toContain(`add_header ${nom} `);
+    }
     expect(ENTETES_CSP).toHaveLength(1);
     expect(VALEUR_DE_CSP).toContain("default-src 'self'");
     expect(BLOCS_LOCATION.length).toBeGreaterThan(0);
