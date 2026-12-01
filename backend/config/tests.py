@@ -26,7 +26,7 @@ from rest_framework_simplejwt.tokens import AccessToken
 from accounts.serializers import MAX_PASSWORD_LENGTH
 from accounts.views import PasswordChangeView
 from articles.models import LONGUEUR_CONTENU_MIN, Article
-from articles.serializers import FORMATS_COUVERTURE, TAILLE_COUVERTURE_MAX
+from articles.couverture import FORMATS_COUVERTURE, TAILLE_COUVERTURE_MAX
 from articles.views import ArticleViewSet
 from contact.management.commands.purger_contacts import RETENTION
 from contact.models import LONGUEUR_MESSAGE_MIN

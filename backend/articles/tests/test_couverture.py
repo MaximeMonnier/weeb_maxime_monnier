@@ -11,11 +11,11 @@ from django.urls import reverse
 from django.utils.html import escape
 from PIL import ExifTags, Image, ImageCms
 
-from accounts.models import CustomUser
-from config.outils_de_test import MOT_DE_PASSE, compte, porteur
+from config.outils_de_test import MOT_DE_PASSE, compte, porteur, superutilisateur
 
+from ..admin import ArticleAdminForm
 from ..models import Article
-from ..serializers import TAILLE_COUVERTURE_MAX
+from ..couverture import TAILLE_COUVERTURE_MAX
 from .outils import couverture_stockee, fichiers_de_couverture, photo, png_au_texte_piege
 
 
@@ -147,7 +147,7 @@ class ArticleEnvoiCouvertureTests(TestCase):
 
         self.assertEqual(response.json(), {"cover": ["L'image dépasse 5 Mo."]})
 
-    @patch("articles.serializers.PIXELS_COUVERTURE_MAX", 100)
+    @patch("articles.couverture.PIXELS_COUVERTURE_MAX", 100)
     def test_une_image_de_trop_de_pixels_est_refusee(self):
         """Le plafond abaissé tient lieu de bombe : une vraie pèserait des centaines de Mo."""
         self.assertEqual(self.creer(cover=photo(taille=(10, 10))).status_code, 201)
@@ -253,9 +253,7 @@ class ArticleAdminCouvertureTests(TestCase):
     """L'admin contrôle les couvertures comme l'API, par la même fonction."""
 
     def setUp(self):
-        self.superutilisateur = CustomUser.objects.create_superuser(
-            email="admin@example.com", password=MOT_DE_PASSE, first_name="A", last_name="Dmin",
-        )
+        self.superutilisateur = superutilisateur()
         self.client.force_login(self.superutilisateur)
 
     def ajouter(self, cover):
@@ -283,11 +281,19 @@ class ArticleAdminCouvertureTests(TestCase):
             self.assertEqual(image.format, "WEBP")
             self.assertEqual(dict(image.getexif()), {})
 
-    def test_l_admin_refuse_un_gif_et_une_image_de_plus_de_5_mo(self):
+    def test_l_admin_refuse_un_gif_une_image_tronquee_et_une_image_de_plus_de_5_mo(self):
         trop_lourde = photo().read() + b"\0" * (TAILLE_COUVERTURE_MAX + 1)
+        bruit = BytesIO()
+        Image.effect_noise((64, 64), 50).save(bruit, "JPEG")
+        tronquee = bruit.getvalue()[:len(bruit.getvalue()) // 2]
         refus = {
             "GIF": (photo("anime.gif", "GIF"), "Formats acceptés : JPEG, PNG et WebP."),
             "plus de 5 Mo": (SimpleUploadedFile("lourde.jpg", trop_lourde), "L'image dépasse 5 Mo."),
+            # Le message du champ de Django : la clé `invalid_image` n'est pas dans MESSAGES_COUVERTURE.
+            "JPEG tronqué": (
+                SimpleUploadedFile("coupee.jpg", tronquee),
+                ArticleAdminForm().fields["cover"].error_messages["invalid_image"],
+            ),
         }
         avant = fichiers_de_couverture()
         for cas, (fichier, message) in refus.items():
@@ -304,9 +310,7 @@ class ArticleAdminModificationTests(TestCase):
     """Une modification sans nouvelle image ne passe pas par le contrôle des couvertures."""
 
     def setUp(self):
-        self.superutilisateur = CustomUser.objects.create_superuser(
-            email="admin@example.com", password=MOT_DE_PASSE, first_name="A", last_name="Dmin",
-        )
+        self.superutilisateur = superutilisateur()
         self.client.force_login(self.superutilisateur)
         self.article = Article.objects.create(
             title="Illustré",

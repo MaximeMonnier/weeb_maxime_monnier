@@ -280,6 +280,18 @@ class ArticleLongueurTests(TestCase):
         self.assertIn("content", response.json())
         self.assertEqual(self.creer("C" * LONGUEUR_CONTENU_MIN).status_code, 201)
 
+    def test_l_admin_refuse_aussi_un_contenu_trop_court(self):
+        admin = superutilisateur()
+        self.client.force_login(admin)
+
+        response = self.client.post(
+            reverse("admin:articles_article_add"),
+            {"title": "Depuis l'admin", "content": "C" * (LONGUEUR_CONTENU_MIN - 1), "author": admin.pk},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Article.objects.filter(title="Depuis l'admin").exists())
+
     def test_un_titre_plus_long_que_le_champ_est_refuse(self):
         response = self.creer("Contenu d'essai.", title="T" * 201)
 
