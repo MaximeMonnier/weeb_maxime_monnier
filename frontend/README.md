@@ -66,7 +66,7 @@ src/
 │   ├── tokens.ts          # seul accès aux jetons JWT
 │   └── validationRules.ts # règles partagées entre formulaires
 ├── types/           # types partagés
-├── test/reseau.ts   # substitut de fetch partagé par les tests
+├── test/            # aides partagées des tests : reseau (fetch), modale (dialog), routes
 ├── routes.tsx       # ROUTES : chemin et page, la ligne * en dernier
 ├── App.tsx          # routeur, sous MainLayout
 └── index.css        # thème et classes maison
