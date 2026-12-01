@@ -52,7 +52,7 @@ npm run dev
 ```
 src/
 ├── components/
-│   ├── common/      # métier, par domaine : Blog, Compte, Contact, Home, Legal, Login, Navigation, Subscribe, Footer, SocialLinks, ThemeToggle
+│   ├── common/      # métier, par domaine : Blog, Compte, Contact, Home, Legal, Login, Navigation, Subscribe, Vitrine, Footer, SocialLinks, ThemeToggle
 │   └── ui/          # générique, sans métier : Alert, Button, Cadre, Input, Logo, Modal, Title
 ├── pages/           # une page par route
 ├── layouts/         # MainLayout

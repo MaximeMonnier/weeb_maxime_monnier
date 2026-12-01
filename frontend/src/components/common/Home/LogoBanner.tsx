@@ -45,7 +45,7 @@ export default function LogoBanner() {
     <section className="w-full py-6">
       <div className="marquee-mask">
         <div className="marquee-track">
-          {/* La copie ne sert qu'à boucler : masquée aux lecteurs d'écran et au clavier. */}
+          {/* La copie ne sert qu'à boucler : masquée aux lecteurs d'écran. */}
           {[false, true].map((isLoopCopy) => (
             <div key={String(isLoopCopy)} className="marquee-group">
               {brands.map((brand) => (

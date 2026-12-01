@@ -21,7 +21,7 @@ const sizes: Record<ButtonSize, string> = {
   md: "h-10 px-5 text-sm",
   lg: "h-11 px-6 text-base",
   cta: "px-6 py-3 text-base",
-  icon: "h-11 w-11 p-0",
+  icon: "touch-target p-0",
 };
 
 const variants: Record<ButtonVariant, string> = {

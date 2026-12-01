@@ -1,5 +1,5 @@
 import HeroTitle from "../components/ui/Title/HeroTitle";
-import { IMAGES_VITRINE } from "../components/common/Home/images";
+import { IMAGES_VITRINE } from "../components/common/Vitrine/images";
 
 const About = () => {
   return (
