@@ -14,7 +14,7 @@ import ErrorAlert from "../../ui/Alert/ErrorAlert";
 import type { Article } from "../../../types/article";
 import { ARTICLE_SUPPRIME } from "./messages";
 import ChampCouverture from "./ChampCouverture";
-import { regleImage, type Image } from "./couverture";
+import { regleImage, type ChoixDeCouverture } from "./couverture";
 
 // Pas `FormData` : le nom masquerait celui du navigateur, qui porte l'image.
 type Saisie = {
@@ -31,7 +31,7 @@ const VALEURS_INITIALES: Saisie = {
 
 const reglesDeSaisie = (
   formData: Saisie,
-  image: Image,
+  image: ChoixDeCouverture,
 ): FormErrors<Saisie, "cover"> =>
   erreursDe({
     title: regleRequise(formData.title, "Le titre est requis"),
@@ -40,7 +40,7 @@ const reglesDeSaisie = (
   });
 
 // Multipart seulement quand l'image change : le JSON ne la touche pas.
-function corpsDeLEnvoi(values: Saisie, image: Image): BodyInit {
+function corpsDeLEnvoi(values: Saisie, image: ChoixDeCouverture): BodyInit {
   if (image === null) {
     return JSON.stringify({ title: values.title, content: values.content });
   }
@@ -110,7 +110,7 @@ const FormArticle = ({
       : VALEURS_INITIALES,
   );
   useImperativeHandle(ref, () => ({ effacerLesErreurs: clearErrors }));
-  const [image, setImage] = useState<Image>(null);
+  const [image, setImage] = useState<ChoixDeCouverture>(null);
   const champImage = useRef<HTMLInputElement>(null);
 
   function choisirImage(e: React.ChangeEvent<HTMLInputElement>) {

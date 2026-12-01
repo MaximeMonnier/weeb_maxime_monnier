@@ -22,9 +22,6 @@ export function reponse(status: number, corps: unknown = {}) {
   };
 }
 
-export function reponseRefusee(status: number, corps: unknown = {}) {
-  return reponse(status, corps);
-}
 
 // En-têtes hors de `requeteEnvoyee()` : des tests comparent son objet entier.
 export function dernierAppel() {

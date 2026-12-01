@@ -1,11 +1,11 @@
 import { useEffect } from "react";
 import { Input } from "../../ui/Input";
 import Button from "../../ui/Button/Button";
-import { TYPES_IMAGE, type Image } from "./couverture";
+import { TYPES_IMAGE, type ChoixDeCouverture } from "./couverture";
 
 type ChampCouvertureProps = {
   ref: React.Ref<HTMLInputElement>;
-  image: Image;
+  image: ChoixDeCouverture;
   apercuDeLArticle: string | null;
   error?: string;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
