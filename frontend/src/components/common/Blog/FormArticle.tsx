@@ -79,7 +79,10 @@ function traduireRefusEdition(
 }
 
 // Ce que le parent peut demander au formulaire sans le remonter : la saisie reste.
-export type PoigneeFormArticle = { effacerLesErreurs: () => void };
+export type PoigneeFormArticle = {
+  effacerLesErreurs: () => void;
+  envoiEnCours: () => boolean;
+};
 
 type FormArticleProps = {
   article?: Article;
@@ -110,7 +113,10 @@ const FormArticle = ({
       ? { title: article.title, content: article.content }
       : VALEURS_INITIALES,
   );
-  useImperativeHandle(ref, () => ({ effacerLesErreurs: clearErrors }));
+  useImperativeHandle(ref, () => ({
+    effacerLesErreurs: clearErrors,
+    envoiEnCours: () => isSubmitting,
+  }));
   const [image, setImage] = useState<ChoixDeCouverture>(null);
   const champImage = useRef<HTMLInputElement>(null);
 

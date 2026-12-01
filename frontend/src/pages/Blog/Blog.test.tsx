@@ -192,6 +192,31 @@ describe("Blog — message d'ensemble de la fenêtre rouverte", () => {
 
     expect(screen.queryByText(SERVICE_INDISPONIBLE)).not.toBeInTheDocument();
   });
+
+  it("refuse la fenêtre fermée avant la réponse de l'envoi", async () => {
+    let livrerLaReponse: (reponseHttp: unknown) => void = () => {};
+    appelReseau
+      .mockResolvedValueOnce(reponsePage([ARTICLE]))
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          livrerLaReponse = resolve;
+        }),
+      );
+    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    await afficherLeBlog();
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+    const fenetre = document.querySelector("dialog");
+    await publierUnArticle();
+
+    await userEvent.click(screen.getByText("✕"));
+
+    expect(fenetre).toHaveAttribute("open");
+
+    livrerLaReponse(reponse(500));
+
+    expect(await screen.findByText(SERVICE_INDISPONIBLE)).toBeInTheDocument();
+    expect(fenetre).toHaveAttribute("open");
+  });
 });
 
 describe("Blog — pages suivantes", () => {
