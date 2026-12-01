@@ -8,8 +8,6 @@ from .couverture import (
 )
 from .models import Article
 
-LONGUEUR_CONTENU_MAX = 20000
-
 
 class CouvertureField(serializers.ImageField):
     """Une image jugée sur son contenu, enregistrée en WebP sous un nom tiré au hasard."""
@@ -41,8 +39,6 @@ class ArticleSerializer(serializers.ModelSerializer):
             "id", "title", "content", "cover", "author", "is_author", "created_at", "updated_at",
         )
         read_only_fields = ("author", "created_at", "updated_at")
-        # Le maximum ici : un TextField n'a pas de longueur en base. Le minimum vit au modèle.
-        extra_kwargs = {"content": {"max_length": LONGUEUR_CONTENU_MAX}}
 
     def get_is_author(self, article):
         """Vrai seulement si le lecteur connecté a écrit l'article."""

@@ -10,8 +10,7 @@ from django.utils import timezone
 
 from config.outils_de_test import compte, porteur, superutilisateur
 
-from ..models import LONGUEUR_CONTENU_MIN, Article
-from ..serializers import LONGUEUR_CONTENU_MAX
+from ..models import LONGUEUR_CONTENU_MAX, LONGUEUR_CONTENU_MIN, Article
 from ..views import LONGUEUR_EXTRAIT
 
 
@@ -237,7 +236,7 @@ class ArticleDatesImposeesTests(TestCase):
 
 
 class ArticleLongueurTests(TestCase):
-    """Les bornes : maximum du titre au modèle ; du contenu, maximum au serializer et minimum au modèle."""
+    """Les bornes du titre et du contenu, toutes au modèle : l'API et l'admin les refusent de même."""
 
     def setUp(self):
         self.auteur = compte("auteur@example.com")
@@ -287,6 +286,18 @@ class ArticleLongueurTests(TestCase):
         response = self.client.post(
             reverse("admin:articles_article_add"),
             {"title": "Depuis l'admin", "content": "C" * (LONGUEUR_CONTENU_MIN - 1), "author": admin.pk},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Article.objects.filter(title="Depuis l'admin").exists())
+
+    def test_l_admin_refuse_aussi_un_contenu_trop_long(self):
+        admin = superutilisateur()
+        self.client.force_login(admin)
+
+        response = self.client.post(
+            reverse("admin:articles_article_add"),
+            {"title": "Depuis l'admin", "content": "C" * (LONGUEUR_CONTENU_MAX + 1), "author": admin.pk},
         )
 
         self.assertEqual(response.status_code, 200)
