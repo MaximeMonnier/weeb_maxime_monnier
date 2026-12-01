@@ -2,6 +2,7 @@ import { Input } from "../../ui/Input";
 import Button from "../../ui/Button/Button";
 import TextLink from "../Navigation/TextLink";
 import { apiFetch } from "../../../lib/api";
+import { CHEMINS, LIEN_INSCRIPTION } from "../../../lib/navigation";
 import {
   MOT_DE_PASSE_REQUIS,
   erreursDe,
@@ -57,7 +58,7 @@ const FormLogin = () => {
           },
         );
         saveTokens(data);
-        navigate("/");
+        navigate(CHEMINS.accueil);
       },
     });
 
@@ -93,7 +94,7 @@ const FormLogin = () => {
         />
 
         <div className="flex justify-end">
-          <TextLink to="/forgot-password" className="text-sm">
+          <TextLink to={CHEMINS.motDePasseOublie} className="text-sm">
             Mot de passe oublié ?
           </TextLink>
         </div>
@@ -112,7 +113,7 @@ const FormLogin = () => {
 
         <div className="text-center text-sm text-ink-soft">
           Pas encore de compte ?{" "}
-          <TextLink to="/subscribe">Nous rejoindre</TextLink>
+          <TextLink to={LIEN_INSCRIPTION.to}>{LIEN_INSCRIPTION.label}</TextLink>
         </div>
       </div>
     </form>

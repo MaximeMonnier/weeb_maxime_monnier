@@ -3,6 +3,7 @@ import { Input } from "../../ui/Input";
 import Button from "../../ui/Button/Button";
 import TextLink from "../Navigation/TextLink";
 import { apiFetch } from "../../../lib/api";
+import { CHEMINS, LIEN_CONNEXION } from "../../../lib/navigation";
 import {
   NOM_REQUIS,
   PRENOM_REQUIS,
@@ -142,8 +143,11 @@ const FormSubscribe = () => {
 
         <div className="text-sm text-ink-soft">
           En vous inscrivant, vous acceptez nos{" "}
-          <TextLink to="/terms">conditions d'utilisation</TextLink> et notre{" "}
-          <TextLink to="/privacy">politique de confidentialité</TextLink>
+          <TextLink to={CHEMINS.conditions}>conditions d'utilisation</TextLink>{" "}
+          et notre{" "}
+          <TextLink to={CHEMINS.confidentialite}>
+            politique de confidentialité
+          </TextLink>
           .
         </div>
 
@@ -161,7 +165,7 @@ const FormSubscribe = () => {
 
         <div className="text-center text-sm text-ink-soft">
           Vous avez déjà un compte ?{" "}
-          <TextLink to="/login">Se connecter</TextLink>
+          <TextLink to={LIEN_CONNEXION.to}>{LIEN_CONNEXION.label}</TextLink>
         </div>
       </div>
     </form>

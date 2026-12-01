@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 
 import Logo from "../ui/Logo/Logo";
 import {
+  CHEMINS,
   LIEN_A_PROPOS,
   LIEN_BLOG,
   LIEN_CONNEXION,
@@ -20,28 +21,28 @@ type FooterColumn = {
   links: FooterLink[];
 };
 
-// Chaque `to` doit exister dans `App.tsx` (vérifié par `Footer.test.tsx`).
+// Chaque `to` doit exister dans `ROUTES` (vérifié par `Footer.test.tsx`).
 const SITE_COLUMN: FooterColumn = {
   title: "SITE",
-  links: [{ label: "Accueil", to: "/" }, LIEN_BLOG, LIEN_A_PROPOS],
+  links: [{ label: "Accueil", to: CHEMINS.accueil }, LIEN_BLOG, LIEN_A_PROPOS],
 };
 
 const VISITOR_LINKS: FooterLink[] = [
   LIEN_CONNEXION,
   LIEN_INSCRIPTION,
-  { label: "Mot de passe oublié", to: "/forgot-password" },
+  { label: "Mot de passe oublié", to: CHEMINS.motDePasseOublie },
 ];
 
 const MEMBER_LINKS: FooterLink[] = [
-  { label: "Changer mon mot de passe", to: "/change-password" },
-  { label: "Supprimer mon compte", to: "/delete-account" },
+  { label: "Changer mon mot de passe", to: CHEMINS.changementDeMotDePasse },
+  { label: "Supprimer mon compte", to: CHEMINS.suppressionDuCompte },
 ];
 
 const LEGAL_COLUMN: FooterColumn = {
   title: "LÉGAL",
   links: [
-    { label: "Conditions d'utilisation", to: "/terms" },
-    { label: "Politique de confidentialité", to: "/privacy" },
+    { label: "Conditions d'utilisation", to: CHEMINS.conditions },
+    { label: "Politique de confidentialité", to: CHEMINS.confidentialite },
     LIEN_CONTACT,
   ],
 };

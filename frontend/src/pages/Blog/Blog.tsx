@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { apiFetch } from "../../lib/api";
 import { statutDe, toFormErrors } from "../../lib/apiErrors";
 import { useIsAuthenticated } from "../../hooks/useIsAuthenticated";
+import { LIEN_CONNEXION } from "../../lib/navigation";
 import type { ArticleListItem } from "../../types/article";
 import ErrorAlert from "../../components/ui/Alert/ErrorAlert";
 import Button from "../../components/ui/Button/Button";
@@ -81,7 +82,7 @@ const Blog = () => {
           </Button>
         ) : (
           <Link
-            to="/login"
+            to={LIEN_CONNEXION.to}
             className={buttonClasses({
               size: "cta",
               className: "focus-ring-primary ml-4",

@@ -1,6 +1,7 @@
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import SectionTitle from "../components/ui/Title/SectionTitle";
 import TextLink from "../components/common/Navigation/TextLink";
+import { CHEMINS, LIEN_CONTACT } from "../lib/navigation";
 
 const Privacy = () => {
   return (
@@ -95,13 +96,13 @@ const Privacy = () => {
           <p className="text-ink-soft mt-4">
             Membre, vous supprimez vous-même votre compte, articles compris,
             depuis la page{" "}
-            <TextLink to="/delete-account">Supprimer mon compte</TextLink>
+            <TextLink to={CHEMINS.suppressionDuCompte}>Supprimer mon compte</TextLink>
             . Pour consulter ou corriger vos données, et pour toute autre
             demande, écrivez-nous par le{" "}
-            <TextLink to="/contact">formulaire de contact</TextLink> : la
+            <TextLink to={LIEN_CONTACT.to}>formulaire de contact</TextLink> : la
             demande est traitée sans condition. Les règles d'usage du site sont
             décrites dans nos{" "}
-            <TextLink to="/terms">conditions d'utilisation</TextLink>
+            <TextLink to={CHEMINS.conditions}>conditions d'utilisation</TextLink>
             .
           </p>
         </section>

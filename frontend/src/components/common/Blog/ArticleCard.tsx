@@ -1,5 +1,6 @@
 import type { ArticleListItem } from "../../../types/article";
 import { Link } from "react-router-dom";
+import { CHEMINS } from "../../../lib/navigation";
 
 type ArticleCardProps = {
   article: ArticleListItem;
@@ -7,7 +8,7 @@ type ArticleCardProps = {
 
 export default function ArticleCard({ article }: ArticleCardProps) {
   return (
-    <Link to={`/articles/${article.id}`}>
+    <Link to={CHEMINS.article(article.id)}>
       <div className="h-full bg-surface-alt rounded-lg shadow-xl overflow-hidden border border-line">
         {/* Cadre vide de même ratio : les textes d'une rangée démarrent à la même hauteur. */}
         {article.cover ? (

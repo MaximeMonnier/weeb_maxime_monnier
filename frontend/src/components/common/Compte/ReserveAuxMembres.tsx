@@ -1,3 +1,4 @@
+import { LIEN_CONNEXION } from "../../../lib/navigation";
 import TextLink from "../Navigation/TextLink";
 
 type ReserveAuxMembresProps = {
@@ -9,7 +10,7 @@ export default function ReserveAuxMembres({ action }: ReserveAuxMembresProps) {
   return (
     <p className="text-center">
       Cette page est réservée aux membres.{" "}
-      <TextLink to="/login">Connectez-vous</TextLink>{" "}
+      <TextLink to={LIEN_CONNEXION.to}>Connectez-vous</TextLink>{" "}
       {action}.
     </p>
   );

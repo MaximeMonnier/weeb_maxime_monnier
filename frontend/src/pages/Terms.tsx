@@ -1,6 +1,7 @@
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import SectionTitle from "../components/ui/Title/SectionTitle";
 import TextLink from "../components/common/Navigation/TextLink";
+import { CHEMINS, LIEN_CONTACT } from "../lib/navigation";
 
 const Terms = () => {
   return (
@@ -88,9 +89,9 @@ const Terms = () => {
           <p className="text-ink-soft mt-4">
             Ces conditions peuvent changer au fil du projet ; la date de mise à
             jour ci-dessus fait foi. Pour toute question, écrivez-nous par le{" "}
-            <TextLink to="/contact">formulaire de contact</TextLink>
+            <TextLink to={LIEN_CONTACT.to}>formulaire de contact</TextLink>
             . Le traitement de vos données est détaillé dans notre{" "}
-            <TextLink to="/privacy">politique de confidentialité</TextLink>
+            <TextLink to={CHEMINS.confidentialite}>politique de confidentialité</TextLink>
             .
           </p>
         </section>

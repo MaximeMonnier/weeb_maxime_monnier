@@ -3,6 +3,7 @@ import { Input, Textarea } from "../../ui/Input";
 import Button from "../../ui/Button/Button";
 import TextLink from "../Navigation/TextLink";
 import { apiFetch } from "../../../lib/api";
+import { CHEMINS } from "../../../lib/navigation";
 import {
   NOM_REQUIS,
   PRENOM_REQUIS,
@@ -158,7 +159,7 @@ const FormContact = () => {
         <div className="text-sm text-ink-soft">
           Vos données servent uniquement à répondre à votre message. En savoir
           plus dans notre{" "}
-          <TextLink to="/privacy">politique de confidentialité</TextLink>
+          <TextLink to={CHEMINS.confidentialite}>politique de confidentialité</TextLink>
           .
         </div>
 
