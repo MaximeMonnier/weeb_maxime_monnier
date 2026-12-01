@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Input, Textarea } from "../../ui/Input";
 import Button from "../../ui/Button/Button";
 import { apiFetch } from "../../../lib/api";
@@ -95,13 +95,22 @@ function traduireRefusEdition(
     : refus;
 }
 
+// Ce que le parent peut demander au formulaire sans le remonter : la saisie reste.
+export type PoigneeFormArticle = { effacerLesErreurs: () => void };
+
 type FormArticleProps = {
   article?: Article;
   onCreated?: () => void;
   onUpdated?: (article: Article) => void;
+  ref?: React.Ref<PoigneeFormArticle>;
 };
 
-const FormArticle = ({ article, onCreated, onUpdated }: FormArticleProps) => {
+const FormArticle = ({
+  article,
+  onCreated,
+  onUpdated,
+  ref,
+}: FormArticleProps) => {
   const libelles = article ? LIBELLES.edition : LIBELLES.creation;
   const {
     formData,
@@ -112,11 +121,13 @@ const FormArticle = ({ article, onCreated, onUpdated }: FormArticleProps) => {
     handleChange,
     submit,
     markChanged,
+    clearErrors,
   } = useForm<Saisie, "cover">(
     article
       ? { title: article.title, content: article.content }
       : VALEURS_INITIALES,
   );
+  useImperativeHandle(ref, () => ({ effacerLesErreurs: clearErrors }));
   const [image, setImage] = useState<Image>(null);
   const champImage = useRef<HTMLInputElement>(null);
 

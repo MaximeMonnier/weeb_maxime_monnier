@@ -11,7 +11,9 @@ import { buttonClasses } from "../../components/ui/Button/buttonClasses";
 import HeroTitle from "../../components/ui/Title/HeroTitle";
 import Modal from "../../components/ui/Modal/Modal";
 import ArticleCard from "../../components/common/Blog/ArticleCard";
-import FormArticle from "../../components/common/Blog/FormArticle";
+import FormArticle, {
+  type PoigneeFormArticle,
+} from "../../components/common/Blog/FormArticle";
 
 type Page<T> = {
   count: number;
@@ -22,6 +24,7 @@ type Page<T> = {
 
 const Blog = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const formulaire = useRef<PoigneeFormArticle>(null);
   const isAuthenticated = useIsAuthenticated();
 
   const [articles, setArticles] = useState<ArticleListItem[] | null>(null);
@@ -135,10 +138,14 @@ const Blog = () => {
       <Modal
         open={isModalOpen}
         title="Nouvel article"
-        onClose={() => setIsModalOpen(false)}
+        onClose={() => {
+          setIsModalOpen(false);
+          formulaire.current?.effacerLesErreurs();
+        }}
       >
         <div className="flex flex-col items-center justify-center">
           <FormArticle
+            ref={formulaire}
             onCreated={() => {
               setIsModalOpen(false);
               loadArticles();

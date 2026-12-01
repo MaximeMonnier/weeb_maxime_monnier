@@ -139,6 +139,32 @@ describe("Blog — création d'article", () => {
   });
 });
 
+describe("Blog — fenêtre de création rouverte", () => {
+  it("le refus disparaît à la réouverture", async () => {
+    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    await afficherLeBlog();
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+    await userEvent.type(screen.getByLabelText("Titre de l'article"), "   ");
+    await userEvent.type(
+      screen.getByLabelText("Description de votre article"),
+      "Un contenu assez long pour être publié.",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Publier l'article" }),
+    );
+    expect(screen.getByText("Le titre est requis")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("✕"));
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+
+    expect(screen.queryByText("Le titre est requis")).not.toBeInTheDocument();
+    // Seul le refus part : le texte saisi reste, pour qui doit le copier.
+    expect(screen.getByLabelText("Description de votre article")).toHaveValue(
+      "Un contenu assez long pour être publié.",
+    );
+  });
+});
+
 describe("Blog — pages suivantes", () => {
   it("ne propose rien de plus quand la liste tient en une page", async () => {
     await afficherLeBlog();
