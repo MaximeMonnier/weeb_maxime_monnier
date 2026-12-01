@@ -66,11 +66,13 @@ export function useForm<
     { rules = SANS_REGLE, fields, send, unauthorized, translate }: SubmitOptions<T, E, F>,
   ) {
     e.preventDefault();
+    // React remet `currentTarget` à null dès que le gestionnaire rend la main : à lire avant `send`.
+    const formulaire = e.currentTarget;
     const found = rules(formData);
     if (Object.keys(found).length > 0) {
       // Le champ doit porter son erreur avant le focus, sinon rien n'en est annoncé.
       flushSync(() => setErrors(found));
-      focaliserLePremierRefus(e.currentTarget, found);
+      focaliserLePremierRefus(formulaire, found);
       return;
     }
     setErrors(found);
@@ -83,8 +85,9 @@ export function useForm<
       const refus = toFormErrors(err, fields, { unauthorized });
       const { fieldErrors, formError } = translate ? translate(refus, err) : refus;
       // F n'a que des clés de T et E, mais TypeScript ne le déduit pas d'un générique.
-      setErrors(fieldErrors as FormErrors<T, E>);
+      flushSync(() => setErrors(fieldErrors as FormErrors<T, E>));
       setFormError(formError);
+      focaliserLePremierRefus(formulaire, fieldErrors);
     } finally {
       setIsSubmitting(false);
     }

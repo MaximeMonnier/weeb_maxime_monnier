@@ -125,15 +125,52 @@ describe("useForm — application des règles", () => {
   });
 });
 
+function formulaireMonte() {
+  const formulaire = document.createElement("form");
+  for (const name of ["email", "sujet", "message"]) {
+    const champ = document.createElement("input");
+    champ.name = name;
+    formulaire.append(champ);
+  }
+  document.body.append(formulaire);
+  return formulaire;
+}
+
 describe("useForm — focus sur le refus", () => {
-  it("donne le focus au premier champ refusé, dans l'ordre du formulaire", async () => {
-    const formulaire = document.createElement("form");
-    for (const name of ["email", "sujet", "message"]) {
-      const champ = document.createElement("input");
-      champ.name = name;
-      formulaire.append(champ);
+  it("donne le focus au premier champ refusé par l'API, une fois son erreur publiée", async () => {
+    const formulaire = formulaireMonte();
+    const { result } = renderHook(() => useForm(CHAMPS_INITIAUX));
+    const sujet = formulaire.elements.namedItem("sujet") as HTMLInputElement;
+    let erreurAuFocus: string | undefined;
+    sujet.addEventListener("focus", () => {
+      erreurAuFocus = result.current.errors.sujet;
+    });
+    const evenement = { preventDefault: vi.fn(), currentTarget: formulaire } as unknown as FormEvent;
+
+    try {
+      await act(async () => {
+        const envoye = result.current.submit(evenement, {
+          fields: ["message", "sujet"],
+          send: () =>
+            Promise.reject({
+              status: 400,
+              data: { message: ["Message refusé."], sujet: ["Sujet refusé."] },
+            }),
+        });
+        // Comme React, qui remet currentTarget à null dès le gestionnaire rendu.
+        Object.assign(evenement, { currentTarget: null });
+        await envoye;
+      });
+
+      expect(document.activeElement).toBe(sujet);
+      expect(erreurAuFocus).toBe("Sujet refusé.");
+    } finally {
+      formulaire.remove();
     }
-    document.body.append(formulaire);
+  });
+
+  it("donne le focus au premier champ refusé par les règles, dans l'ordre du formulaire", async () => {
+    const formulaire = formulaireMonte();
     const { result } = renderHook(() => useForm(CHAMPS_INITIAUX));
     const sujet = formulaire.elements.namedItem("sujet") as HTMLInputElement;
     // L'erreur doit déjà être publiée quand le champ prend le focus, sinon le refus n'est pas lu.
