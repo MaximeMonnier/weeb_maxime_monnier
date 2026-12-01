@@ -26,7 +26,7 @@ const sizes: Record<ButtonSize, string> = {
 
 const variants: Record<ButtonVariant, string> = {
   primary:
-    "font-medium transition-all duration-200 text-white " +
+    "font-medium transition-all duration-200 text-on-accent " +
     "bg-accent hover:bg-accent-hover " +
     "hover:-translate-y-[1px] hover:shadow-[var(--shadow-glow-primary)] active:translate-y-0 " +
     "focus-visible:outline-accent",
@@ -40,7 +40,7 @@ const variants: Record<ButtonVariant, string> = {
   secondary:
     "font-medium transition-all duration-200 bg-transparent " +
     "text-accent border-2 border-accent " +
-    "hover:bg-accent hover:text-white " +
+    "hover:bg-accent hover:text-on-accent " +
     "focus-visible:outline-accent",
 
   ghost:

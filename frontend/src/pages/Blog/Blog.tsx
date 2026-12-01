@@ -100,7 +100,7 @@ const Blog = () => {
             state={{ depuis: LIEN_BLOG.to }}
             className={buttonClasses({
               size: "cta",
-              className: "focus-ring-primary ml-4",
+              className: "ml-4",
             })}
           >
             Se connecter pour publier

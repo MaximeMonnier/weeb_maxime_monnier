@@ -27,10 +27,7 @@ function RetourAuxArticles() {
   return (
     <Link
       to={LIEN_BLOG.to}
-      className={buttonClasses({
-        size: "cta",
-        className: "focus-ring-primary",
-      })}
+      className={buttonClasses({ size: "cta" })}
     >
       Retour aux articles
     </Link>

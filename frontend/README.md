@@ -100,7 +100,7 @@ Un test Vitest (`*.test.ts(x)`) vit à côté de sa source.
 Dans `index.css` : `.form-label`, `.form-label-required`, `.form-input` (`.error`),
 `.form-textarea`, `.form-error-message`, `.form-helper-text`, `.form-alert-error`,
 `.form-alert-success`, `.nav-link` (`.active`), `.footer`, `.footer-link`, `.touch-target`,
-`.focus-ring-primary`, `.container-custom`, `.embla__viewport`, `.embla__container`,
+`.container-custom`, `.embla__viewport`, `.embla__container`,
 `.embla__slide`, `.marquee-mask`, `.marquee-track`.
 
 Tailwind n'y décline **aucune variante** : `hover:nav-link` ne produit rien, et
@@ -108,15 +108,15 @@ Tailwind n'y décline **aucune variante** : `hover:nav-link` ne produit rien, et
 
 ### Variables CSS
 
-Valeur claire dans `@theme`, redéfinie sous `.dark`. Une couleur absente de `.dark` garde sa
-valeur claire sans rien signaler. On lit les utilitaires (`bg-surface-alt`, `text-ink-soft`,
+Valeur claire dans `@theme`, redéfinie sous `.dark`. Une couleur absente de `.dark` garderait
+sa valeur claire sans que le navigateur le signale : `index.css.test.ts` le refuse. On lit les utilitaires (`bg-surface-alt`, `text-ink-soft`,
 `border-line`), jamais de paire `dark:` ni de `bg-[var(…)]`.
 
 ```css
 --color-surface --color-surface-alt --color-surface-hover   /* fonds */
 --color-field --color-field-focus                           /* champs */
 --color-ink --color-ink-soft --color-ink-faint --color-ink-muted
---color-ink-caption                                         /* même valeur en sombre */
+--color-ink-caption --color-on-accent                       /* légendes, texte posé sur l'accent */
 --color-line --color-line-strong                            /* bordures */
 --color-accent --color-accent-hover --color-success --color-error
 --text-body --text-body-sm
