@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { apiFetch } from "../lib/api";
 import { clearTokens } from "../lib/tokens";
+import { CHEMINS } from "../lib/navigation";
 import { MOT_DE_PASSE_REQUIS, erreursDe, regleRequise } from "../lib/validationRules";
 import { useForm } from "../hooks/useForm";
 import type { FormErrors } from "../hooks/useForm";
@@ -39,7 +40,7 @@ const DeleteAccount = () => {
         });
         // Pas `logout()` : le compte supprimé n'a plus de refresh à révoquer.
         clearTokens();
-        navigate("/", { replace: true });
+        navigate(CHEMINS.accueil, { replace: true });
       },
     });
 

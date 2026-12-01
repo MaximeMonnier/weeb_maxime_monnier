@@ -1,5 +1,16 @@
 import type { NavItem } from "../types/navigation";
 
+// Chemins sans libellé partagé (chaque lecteur nomme le sien) ; `navigation.test.ts` vérifie que chacun existe dans ROUTES.
+export const CHEMINS = {
+  accueil: "/",
+  motDePasseOublie: "/forgot-password",
+  changementDeMotDePasse: "/change-password",
+  suppressionDuCompte: "/delete-account",
+  conditions: "/terms",
+  confidentialite: "/privacy",
+  article: (id: number) => `/articles/${id}`,
+} as const;
+
 // Partagés par l'en-tête, le menu mobile et le pied de page : recopiés, ils divergent.
 export const LIEN_BLOG: NavItem = {
   to: "/blog",

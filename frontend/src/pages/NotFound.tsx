@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Home, Search } from "lucide-react";
 import { buttonClasses } from "../components/ui/Button/buttonClasses";
+import { CHEMINS, LIEN_CONTACT } from "../lib/navigation";
 
 const NotFound = () => {
   return (
@@ -17,12 +18,12 @@ const NotFound = () => {
         </div>
 
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
-          <Link to="/" className={buttonClasses({ size: "cta" })}>
+          <Link to={CHEMINS.accueil} className={buttonClasses({ size: "cta" })}>
             <Home className="h-5 w-5" />
             Retour à l'accueil
           </Link>
           <Link
-            to="/contact"
+            to={LIEN_CONTACT.to}
             className={buttonClasses({ variant: "secondary", size: "cta" })}
           >
             <Search className="h-5 w-5" />

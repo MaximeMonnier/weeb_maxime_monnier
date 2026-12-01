@@ -12,6 +12,7 @@ import { useIsAuthenticated } from "../../../hooks/useIsAuthenticated";
 import { logout } from "../../../lib/session";
 import { cx } from "../../../lib/cx";
 import {
+  CHEMINS,
   LIEN_A_PROPOS,
   LIEN_BLOG,
   LIEN_CONNEXION,
@@ -41,7 +42,7 @@ function NavBar() {
   const handleLogout = async () => {
     await logout();
     closeMobileMenu();
-    navigate("/");
+    navigate(CHEMINS.accueil);
   };
 
   const navItems: NavItem[] = [LIEN_BLOG, LIEN_A_PROPOS, LIEN_CONTACT];
@@ -62,7 +63,7 @@ function NavBar() {
           <div className="flex items-center justify-between rounded-2xl bg-surface-alt p-4">
             <div className="flex items-center gap-6">
               <Link
-                to="/"
+                to={CHEMINS.accueil}
                 className="focus-ring-primary rounded inline-flex items-center"
                 aria-label="Retour à l'accueil"
                 onClick={closeMobileMenu}

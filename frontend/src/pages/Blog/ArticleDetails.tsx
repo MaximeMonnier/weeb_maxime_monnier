@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { apiFetch } from "../../lib/api";
 import { statutDe, toFormErrors } from "../../lib/apiErrors";
+import { LIEN_BLOG } from "../../lib/navigation";
 import type { Article } from "../../types/article";
 import ErrorAlert from "../../components/ui/Alert/ErrorAlert";
 import Button from "../../components/ui/Button/Button";
@@ -34,7 +35,7 @@ function ArticleIntrouvable() {
         Cet article n'existe pas ou a été supprimé.
       </p>
       <Link
-        to="/blog"
+        to={LIEN_BLOG.to}
         className={buttonClasses({
           size: "cta",
           className: "focus-ring-primary",
@@ -98,7 +99,7 @@ const ArticleDetails = () => {
     try {
       await apiFetch<null>(`/articles/${articleId}/`, { method: "DELETE" });
       // replace : le retour arrière rouvrirait un article effacé.
-      navigate("/blog", { replace: true });
+      navigate(LIEN_BLOG.to, { replace: true });
     } catch (err) {
       setDeleteError(
         statutDe(err) === 404
@@ -118,7 +119,7 @@ const ArticleDetails = () => {
     if (recu.statut === "erreur")
       return (
         <Link
-          to="/blog"
+          to={LIEN_BLOG.to}
           className={buttonClasses({
             size: "cta",
             className: "focus-ring-primary",

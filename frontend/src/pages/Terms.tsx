@@ -1,6 +1,7 @@
-import { Link } from "react-router-dom";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import SectionTitle from "../components/ui/Title/SectionTitle";
+import TextLink from "../components/common/Navigation/TextLink";
+import { CHEMINS, LIEN_CONTACT } from "../lib/navigation";
 
 const Terms = () => {
   return (
@@ -88,19 +89,9 @@ const Terms = () => {
           <p className="text-ink-soft mt-4">
             Ces conditions peuvent changer au fil du projet ; la date de mise à
             jour ci-dessus fait foi. Pour toute question, écrivez-nous par le{" "}
-            <Link
-              to="/contact"
-              className="text-accent hover:underline focus-ring-primary rounded"
-            >
-              formulaire de contact
-            </Link>
+            <TextLink to={LIEN_CONTACT.to}>formulaire de contact</TextLink>
             . Le traitement de vos données est détaillé dans notre{" "}
-            <Link
-              to="/privacy"
-              className="text-accent hover:underline focus-ring-primary rounded"
-            >
-              politique de confidentialité
-            </Link>
+            <TextLink to={CHEMINS.confidentialite}>politique de confidentialité</TextLink>
             .
           </p>
         </section>
