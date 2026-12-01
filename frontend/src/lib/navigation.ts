@@ -36,3 +36,23 @@ export const LIEN_INSCRIPTION: NavItem = {
   to: "/subscribe",
   label: "Nous rejoindre",
 };
+
+// L'analyseur d'adresses lit `/\x` comme `//x` et retire tabulations et sauts de ligne :
+// seule l'origine qu'il calcule dit si le chemin reste sur le site.
+function estUnCheminInterne(chemin: string): boolean {
+  const { origin } = window.location;
+  return chemin.startsWith("/") && new URL(chemin, origin).origin === origin;
+}
+
+// Écrit par la page qui renvoie à la connexion, relu par `cheminDOrigine` : une seule clé pour les deux.
+export const etatDOrigine = (chemin: string) => ({ depuis: chemin });
+
+export function cheminDOrigine(etat: unknown): string | null {
+  if (typeof etat !== "object" || etat === null || !("depuis" in etat)) {
+    return null;
+  }
+  const { depuis } = etat;
+  return typeof depuis === "string" && estUnCheminInterne(depuis)
+    ? depuis
+    : null;
+}

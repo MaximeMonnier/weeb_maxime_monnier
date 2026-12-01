@@ -2,7 +2,11 @@ import { Input } from "../../ui/Input";
 import Button from "../../ui/Button/Button";
 import TextLink from "../Navigation/TextLink";
 import { apiFetch } from "../../../lib/api";
-import { CHEMINS, LIEN_INSCRIPTION } from "../../../lib/navigation";
+import {
+  CHEMINS,
+  LIEN_INSCRIPTION,
+  cheminDOrigine,
+} from "../../../lib/navigation";
 import {
   MOT_DE_PASSE_REQUIS,
   erreursDe,
@@ -32,23 +36,6 @@ const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
     email: regleEmail(formData.email),
     password: regleRequise(formData.password, MOT_DE_PASSE_REQUIS),
   });
-
-// L'analyseur d'adresses lit `/\x` comme `//x` et retire tabulations et sauts de ligne :
-// seule l'origine qu'il calcule dit si le chemin reste sur le site.
-function estUnCheminInterne(chemin: string): boolean {
-  const { origin } = window.location;
-  return chemin.startsWith("/") && new URL(chemin, origin).origin === origin;
-}
-
-function cheminDOrigine(etat: unknown): string | null {
-  if (typeof etat !== "object" || etat === null || !("depuis" in etat)) {
-    return null;
-  }
-  const { depuis } = etat;
-  return typeof depuis === "string" && estUnCheminInterne(depuis)
-    ? depuis
-    : null;
-}
 
 const FormLogin = () => {
   const navigate = useNavigate();
