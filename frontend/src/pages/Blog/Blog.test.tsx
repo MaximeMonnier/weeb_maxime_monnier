@@ -11,7 +11,6 @@ import {
   appelReseau,
   couperLeReseau,
   reponse,
-  reponseRefusee,
   retablirLeReseau,
 } from "../../test/reseau";
 import { ouvrirFenetre, simulerLesDialogues } from "../../test/modale";
@@ -181,7 +180,7 @@ describe("Blog — message d'ensemble de la fenêtre rouverte", () => {
   it("le refus de l'API disparaît à la réouverture", async () => {
     appelReseau
       .mockResolvedValueOnce(reponsePage([ARTICLE]))
-      .mockResolvedValueOnce(reponseRefusee(500));
+      .mockResolvedValueOnce(reponse(500));
     saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
     await afficherLeBlog();
     await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
@@ -270,11 +269,26 @@ describe("Blog — pages suivantes", () => {
     expect(screen.queryByText(ARTICLE_PLUS_ANCIEN.title)).not.toBeInTheDocument();
   });
 
+  it("bloque la page suivante pendant le rechargement d'après publication", async () => {
+    appelReseau
+      .mockResolvedValueOnce(reponsePage([ARTICLE], PAGE_2))
+      .mockResolvedValueOnce(reponse(201))
+      .mockReturnValueOnce(new Promise(() => {}));
+    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    await afficherLeBlog();
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+    await publierUnArticle();
+
+    await waitFor(() =>
+      expect(screen.getByRole("button", BOUTON_PAGE_SUIVANTE)).toBeDisabled(),
+    );
+  });
+
   it("retire le bouton quand la page suivante a disparu", async () => {
     appelReseau
       .mockResolvedValueOnce(reponsePage([ARTICLE], PAGE_2))
       .mockResolvedValueOnce(
-        reponseRefusee(404, { detail: "Page non valide." }),
+        reponse(404, { detail: "Page non valide." }),
       );
     await afficherLeBlog();
 
@@ -292,9 +306,9 @@ describe("Blog — pages suivantes", () => {
   it("retire le message d'un échec avec le bouton quand la page a disparu", async () => {
     appelReseau
       .mockResolvedValueOnce(reponsePage([ARTICLE], PAGE_2))
-      .mockResolvedValueOnce(reponseRefusee(500))
+      .mockResolvedValueOnce(reponse(500))
       .mockResolvedValueOnce(
-        reponseRefusee(404, { detail: "Page non valide." }),
+        reponse(404, { detail: "Page non valide." }),
       );
     await afficherLeBlog();
 
@@ -315,7 +329,7 @@ describe("Blog — pages suivantes", () => {
   it("garde la liste et le bouton quand une page suivante échoue", async () => {
     appelReseau
       .mockResolvedValueOnce(reponsePage([ARTICLE], PAGE_2))
-      .mockResolvedValueOnce(reponseRefusee(500));
+      .mockResolvedValueOnce(reponse(500));
     await afficherLeBlog();
 
     await userEvent.click(screen.getByRole("button", BOUTON_PAGE_SUIVANTE));
@@ -441,7 +455,7 @@ describe("Blog — premier chargement", () => {
 
   it("signale un 404, qu'aucune suppression n'explique sur la première page", async () => {
     appelReseau.mockResolvedValueOnce(
-      reponseRefusee(404, { detail: "Introuvable." }),
+      reponse(404, { detail: "Introuvable." }),
     );
     rendreLeBlog();
 

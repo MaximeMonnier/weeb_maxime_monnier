@@ -33,15 +33,19 @@ const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
     password: regleRequise(formData.password, MOT_DE_PASSE_REQUIS),
   });
 
-// Chemin interne seulement : une adresse reçue telle quelle ouvrirait une redirection vers un tiers.
+// L'analyseur d'adresses lit `/\x` comme `//x` et retire tabulations et sauts de ligne :
+// seule l'origine qu'il calcule dit si le chemin reste sur le site.
+function estUnCheminInterne(chemin: string): boolean {
+  const { origin } = window.location;
+  return chemin.startsWith("/") && new URL(chemin, origin).origin === origin;
+}
+
 function cheminDOrigine(etat: unknown): string | null {
   if (typeof etat !== "object" || etat === null || !("depuis" in etat)) {
     return null;
   }
   const { depuis } = etat;
-  return typeof depuis === "string" &&
-    depuis.startsWith("/") &&
-    !depuis.startsWith("//")
+  return typeof depuis === "string" && estUnCheminInterne(depuis)
     ? depuis
     : null;
 }

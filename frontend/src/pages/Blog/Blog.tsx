@@ -149,6 +149,8 @@ const Blog = () => {
             ref={formulaire}
             onCreated={() => {
               setIsModalOpen(false);
+              // Sans verrou, « Voir plus » partirait au rang du rechargement et serait cru à jour.
+              setIsLoading(true);
               loadArticles();
             }}
           />

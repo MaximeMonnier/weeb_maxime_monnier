@@ -114,11 +114,17 @@ describe("FormLogin — réponse de l'API", () => {
     expect(await screen.findByText("Page du blog")).toBeInTheDocument();
   });
 
-  it("ignore une origine qui sortirait du site", async () => {
+  // L'analyseur d'adresses lit `\` comme `/` et retire tabulations et sauts de ligne.
+  it.each([
+    "//exemple.com",
+    "/\\exemple.com",
+    "/\t/exemple.com",
+    "/\n\\exemple.com",
+  ])("ignore une origine qui sortirait du site : %j", async (depuis) => {
     appelReseau.mockResolvedValue(
       reponse(200, { access: "jeton-acces", refresh: "jeton-renouvellement" }),
     );
-    afficherFormulaire({ depuis: "//exemple.com" });
+    afficherFormulaire({ depuis });
 
     await remplirEtEnvoyer("jean.dupont@example.com", "motdepasse123");
 
