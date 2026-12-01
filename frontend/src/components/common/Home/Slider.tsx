@@ -47,7 +47,7 @@ const Slider = () => {
   }, [emblaApi]);
 
   return (
-    <div className="embla w-full max-w-[1100px]">
+    <div className="w-full max-w-[1100px]">
       <div className="embla__viewport" ref={emblaRef}>
         <div className="embla__container">
           <div className="embla__slide">

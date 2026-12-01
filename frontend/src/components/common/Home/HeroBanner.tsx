@@ -17,7 +17,9 @@ const HeroBanner = () => {
             }
             line2={
               <>
-                ses <span className="underline-accent">facettes</span>
+                ses <span className="underline decoration-accent decoration-4 underline-offset-8">
+                  facettes
+                </span>
               </>
             }
           />
