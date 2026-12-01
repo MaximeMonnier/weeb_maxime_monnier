@@ -1,5 +1,6 @@
 type LogoProps = { className?: string };
 
+// La découpe sombre reprend le fond de la page : à changer si le bandeau change de fond.
 export const LogoSmartFinder = ({ className }: LogoProps) => (
   <svg
     width="34"
