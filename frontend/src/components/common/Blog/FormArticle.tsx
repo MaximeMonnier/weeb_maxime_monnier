@@ -12,6 +12,7 @@ import { useForm } from "../../../hooks/useForm";
 import type { FormErrors } from "../../../hooks/useForm";
 import ErrorAlert from "../../ui/Alert/ErrorAlert";
 import type { Article } from "../../../types/article";
+import { ARTICLE_SUPPRIME } from "./messages";
 
 // Pas `FormData` : le nom masquerait celui du navigateur, qui porte l'image.
 type Saisie = {
@@ -82,9 +83,6 @@ const LIBELLES = {
       "Vous devez être connecté pour modifier cet article, et votre session a peut-être expiré. Copiez votre texte avant de vous reconnecter : il ne sera pas conservé.",
   },
 };
-
-const ARTICLE_SUPPRIME =
-  "Cet article n'existe plus : il a été supprimé entre-temps.";
 
 function traduireRefusEdition(
   refus: FormApiErrors<(typeof CHAMPS)[number]>,

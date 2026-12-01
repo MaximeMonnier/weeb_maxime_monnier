@@ -9,12 +9,9 @@ export type Article = {
   updated_at: string;
 };
 
-export type ArticleListItem = {
-  id: number;
-  title: string;
+type ChampsDeListe = "id" | "title" | "cover" | "author" | "created_at";
+
+export type ArticleListItem = Pick<Article, ChampsDeListe> & {
   excerpt: string;
   excerpt_truncated: boolean;
-  cover: string | null;
-  author: string;
-  created_at: string;
 };

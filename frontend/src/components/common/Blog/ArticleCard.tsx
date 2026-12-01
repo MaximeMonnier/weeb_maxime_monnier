@@ -1,6 +1,7 @@
 import type { ArticleListItem } from "../../../types/article";
 import { Link } from "react-router-dom";
 import { CHEMINS } from "../../../lib/navigation";
+import SignatureArticle from "./SignatureArticle";
 
 type ArticleCardProps = {
   article: ArticleListItem;
@@ -23,10 +24,11 @@ export default function ArticleCard({ article }: ArticleCardProps) {
         )}
         <div className="p-4">
           <h3 className="text-lg font-semibold mb-2">{article.title}</h3>
-          <p className="text-ink-faint text-sm mb-4">
-            Par {article.author} le{" "}
-            {new Date(article.created_at).toLocaleDateString()}
-          </p>
+          <SignatureArticle
+            auteur={article.author}
+            date={article.created_at}
+            className="text-ink-faint text-sm mb-4"
+          />
           <p className="text-ink-soft">
             {article.excerpt_truncated ? `${article.excerpt}...` : article.excerpt}
           </p>
