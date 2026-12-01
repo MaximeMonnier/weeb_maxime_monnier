@@ -1,15 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { apiFetch } from "../../lib/api";
 import { statutDe, toFormErrors } from "../../lib/apiErrors";
 import { LIEN_BLOG } from "../../lib/navigation";
 import type { Article } from "../../types/article";
 import ErrorAlert from "../../components/ui/Alert/ErrorAlert";
-import Button from "../../components/ui/Button/Button";
 import { buttonClasses } from "../../components/ui/Button/buttonClasses";
-import Modal from "../../components/ui/Modal/Modal";
-import FormArticle from "../../components/common/Blog/FormArticle";
-import { ARTICLE_SUPPRIME } from "../../components/common/Blog/messages";
+import ActionsDeLAuteur from "../../components/common/Blog/ActionsDeLAuteur";
 import SignatureArticle from "../../components/common/Blog/SignatureArticle";
 
 // L'id comparé à celui de l'URL évite de remettre l'état à zéro dans l'effet.
@@ -55,11 +52,6 @@ function ArticleIntrouvable() {
 const ArticleDetails = () => {
   const { id } = useParams();
   const [resultat, setResultat] = useState<Resultat | null>(null);
-  const [isEditing, setIsEditing] = useState(false);
-  const navigate = useNavigate();
-  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -93,28 +85,6 @@ const ArticleDetails = () => {
     };
   }, [id]);
 
-  function fermerLaConfirmation() {
-    setIsConfirmingDelete(false);
-    setDeleteError(null);
-  }
-
-  async function supprimer(articleId: number) {
-    setIsDeleting(true);
-    setDeleteError(null);
-    try {
-      await apiFetch<null>(`/articles/${articleId}/`, { method: "DELETE" });
-      // replace : le retour arrière rouvrirait un article effacé.
-      navigate(LIEN_BLOG.to, { replace: true });
-    } catch (err) {
-      setDeleteError(
-        statutDe(err) === 404
-          ? ARTICLE_SUPPRIME
-          : toFormErrors(err, []).formError,
-      );
-      setIsDeleting(false);
-    }
-  }
-
   const recu = resultat?.id === id ? resultat : null;
 
   function contenu() {
@@ -146,67 +116,10 @@ const ArticleDetails = () => {
           ))}
         </div>
         {recu.article.is_author && (
-          <>
-            <div className="mt-8 flex gap-4">
-              <Button variant="outline" onClick={() => setIsEditing(true)}>
-                Modifier
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => setIsConfirmingDelete(true)}
-              >
-                Supprimer
-              </Button>
-            </div>
-            <Modal
-              open={isEditing}
-              title="Modifier l'article"
-              onClose={() => setIsEditing(false)}
-            >
-              {/* Remonté à chaque ouverture : un brouillon abandonné ne revient pas. */}
-              {isEditing && (
-                <div className="flex flex-col items-center justify-center">
-                  <FormArticle
-                    article={recu.article}
-                    onUpdated={(article) => {
-                      setIsEditing(false);
-                      setResultat({ ...recu, article });
-                    }}
-                  />
-                </div>
-              )}
-            </Modal>
-            <Modal
-              open={isConfirmingDelete}
-              title="Supprimer l'article"
-              onClose={fermerLaConfirmation}
-              // Le DELETE parti ne se rappelle pas : Échap reste muet jusqu'à la réponse.
-              onCancel={(e) => {
-                if (isDeleting) e.preventDefault();
-              }}
-            >
-              <ErrorAlert message={deleteError} />
-              <p className="mb-6">
-                La suppression est définitive : l'article ne pourra pas être
-                récupéré.
-              </p>
-              <div className="flex justify-end gap-4">
-                <Button
-                  variant="outline"
-                  disabled={isDeleting}
-                  onClick={fermerLaConfirmation}
-                >
-                  Annuler
-                </Button>
-                <Button
-                  disabled={isDeleting}
-                  onClick={() => supprimer(recu.article.id)}
-                >
-                  Supprimer
-                </Button>
-              </div>
-            </Modal>
-          </>
+          <ActionsDeLAuteur
+            article={recu.article}
+            onUpdated={(article) => setResultat({ ...recu, article })}
+          />
         )}
       </>
     );
