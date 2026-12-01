@@ -111,10 +111,6 @@
     color: var(--color-ink-faint);
   }
 
-  .form-input:hover {
-    border-color: var(--color-line-strong);
-  }
-
   .form-input:focus {
     outline: none;
     border-color: var(--color-accent);
@@ -253,7 +249,6 @@
   flex: 0 0 100%;
   min-width: 0;
 }
-/* Hors de @theme, donc toujours émis. */
 .marquee-mask {
   overflow: hidden;
   width: 100%;
@@ -278,6 +273,7 @@
   will-change: transform;
 }
 
+/* Hors de @theme, donc toujours émis. */
 @keyframes marquee-scroll {
   0% {
     transform: translateX(0);
