@@ -9,12 +9,10 @@ export type Article = {
   updated_at: string;
 };
 
-export type ArticleListItem = {
-  id: number;
-  title: string;
+export type ArticleListItem = Pick<
+  Article,
+  "id" | "title" | "cover" | "author" | "created_at"
+> & {
   excerpt: string;
   excerpt_truncated: boolean;
-  cover: string | null;
-  author: string;
-  created_at: string;
 };

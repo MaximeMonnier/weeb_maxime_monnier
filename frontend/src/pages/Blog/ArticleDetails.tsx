@@ -26,6 +26,20 @@ function paragraphes(texte: string): string[] {
     .filter(Boolean);
 }
 
+function RetourAuxArticles() {
+  return (
+    <Link
+      to={LIEN_BLOG.to}
+      className={buttonClasses({
+        size: "cta",
+        className: "focus-ring-primary",
+      })}
+    >
+      Retour aux articles
+    </Link>
+  );
+}
+
 function ArticleIntrouvable() {
   return (
     <>
@@ -33,15 +47,7 @@ function ArticleIntrouvable() {
       <p className="text-ink-soft mb-6">
         Cet article n'existe pas ou a été supprimé.
       </p>
-      <Link
-        to={LIEN_BLOG.to}
-        className={buttonClasses({
-          size: "cta",
-          className: "focus-ring-primary",
-        })}
-      >
-        Retour aux articles
-      </Link>
+      <RetourAuxArticles />
     </>
   );
 }
@@ -115,18 +121,7 @@ const ArticleDetails = () => {
     if (!id) return <ArticleIntrouvable />;
     if (recu === null) return <p>Chargement…</p>;
     if (recu.statut === "introuvable") return <ArticleIntrouvable />;
-    if (recu.statut === "erreur")
-      return (
-        <Link
-          to={LIEN_BLOG.to}
-          className={buttonClasses({
-            size: "cta",
-            className: "focus-ring-primary",
-          })}
-        >
-          Retour aux articles
-        </Link>
-      );
+    if (recu.statut === "erreur") return <RetourAuxArticles />;
 
     return (
       <>
