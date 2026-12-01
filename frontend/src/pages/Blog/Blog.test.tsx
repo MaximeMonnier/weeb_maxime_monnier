@@ -100,6 +100,37 @@ describe("Blog — création d'article", () => {
 
     expect(ouvrirFenetre).toHaveBeenCalledOnce();
   });
+
+  it("publication ferme la modale et recharge la liste", async () => {
+    const ARTICLE_PUBLIE = { ...ARTICLE, id: 3, title: "Article tout juste publié" };
+    appelReseau
+      .mockResolvedValueOnce(reponsePage([ARTICLE]))
+      .mockResolvedValueOnce(reponse(201))
+      .mockResolvedValueOnce(reponsePage([ARTICLE_PUBLIE, ARTICLE]));
+    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    await afficherLeBlog();
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+    const fenetre = document.querySelector("dialog");
+    expect(fenetre).toHaveAttribute("open");
+
+    await userEvent.type(
+      screen.getByLabelText("Titre de l'article"),
+      "Article tout juste publié",
+    );
+    await userEvent.type(
+      screen.getByLabelText("Description de votre article"),
+      "Un contenu assez long pour être publié.",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Publier l'article" }),
+    );
+
+    expect(
+      await screen.findByText(ARTICLE_PUBLIE.title, { selector: "h3" }),
+    ).toBeInTheDocument();
+    expect(fenetre).not.toHaveAttribute("open");
+    expect(appelReseau).toHaveBeenCalledTimes(3);
+  });
 });
 
 describe("Blog — pages suivantes", () => {
