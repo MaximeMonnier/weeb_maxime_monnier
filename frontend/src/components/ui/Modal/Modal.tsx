@@ -7,7 +7,7 @@ type ModalProps = Omit<
 > & {
   open: boolean;
   title: string;
-  // Appelé aussi sur Échap : le parent doit y repasser `open` à faux.
+  // Appelé une fois la fenêtre fermée, croix ou Échap : le parent doit y repasser `open` à faux.
   onClose: () => void;
 };
 
@@ -30,6 +30,15 @@ export default function Modal({
     else if (!open && dialog.open) dialog.close();
   }, [open]);
 
+  function fermer() {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    // Comme Échap : un refus du parent (`onCancel`) garde la fenêtre ouverte.
+    if (dialog.dispatchEvent(new Event("cancel", { cancelable: true }))) {
+      dialog.close();
+    }
+  }
+
   return (
     <dialog
       ref={dialogRef}
@@ -47,7 +56,7 @@ export default function Modal({
         </h3>
         <button
           className="text-ink cursor-pointer text-2xl font-bold hover:text-error transition-colors"
-          onClick={onClose}
+          onClick={fermer}
           aria-label="Fermer"
         >
           ✕
