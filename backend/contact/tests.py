@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 from django.core.cache import cache
 from django.core.management import call_command
+from django.forms import modelform_factory
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -12,8 +13,7 @@ from rest_framework.throttling import ScopedRateThrottle
 
 from config.outils_de_test import compte, porteur
 
-from .models import LONGUEUR_MESSAGE_MIN, Contact
-from .serializers import LONGUEUR_MESSAGE_MAX
+from .models import LONGUEUR_MESSAGE_MAX, LONGUEUR_MESSAGE_MIN, Contact
 
 MESSAGE = {
     "first_name": "Jean",
@@ -87,7 +87,6 @@ class ContactValidationTests(TestCase):
         self.assertEqual(envoyer(self.client, {**MESSAGE, "subject": "S" * 150}).status_code, 201)
 
     def test_un_message_plus_long_que_la_borne_est_refuse(self):
-        """message n'a pas de longueur en base : le maximum ne vit que dans ContactSerializer."""
         response = envoyer(self.client, {**MESSAGE, "message": "M" * (LONGUEUR_MESSAGE_MAX + 1)})
 
         self.assertEqual(response.status_code, 400)
@@ -95,6 +94,16 @@ class ContactValidationTests(TestCase):
         self.assertEqual(Contact.objects.count(), 0)
         court_assez = {**MESSAGE, "message": "M" * LONGUEUR_MESSAGE_MAX}
         self.assertEqual(envoyer(self.client, court_assez).status_code, 201)
+
+    def test_l_admin_refuse_un_message_trop_long(self):
+        """Le maximum vit au modèle : le formulaire de l'admin le lit comme le serializer."""
+        formulaire = modelform_factory(Contact, fields=("message",))
+
+        trop_long = formulaire({"message": "M" * (LONGUEUR_MESSAGE_MAX + 1)})
+        assez_court = formulaire({"message": "M" * LONGUEUR_MESSAGE_MAX})
+
+        self.assertIn("message", trop_long.errors)
+        self.assertTrue(assez_court.is_valid())
 
     def test_un_message_de_moins_de_10_caracteres_est_refuse(self):
         response = envoyer(self.client, {**MESSAGE, "message": "M" * (LONGUEUR_MESSAGE_MIN - 1)})

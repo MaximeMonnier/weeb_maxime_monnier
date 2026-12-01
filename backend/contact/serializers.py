@@ -1,8 +1,6 @@
 from rest_framework import serializers
 from .models import Contact
 
-LONGUEUR_MESSAGE_MAX = 5000
-
 
 class ContactSerializer(serializers.ModelSerializer):
     """Valide les données d'un message de contact."""
@@ -11,6 +9,4 @@ class ContactSerializer(serializers.ModelSerializer):
         model = Contact
         fields = ("first_name", "last_name", "email", "subject", "message", "created_at")
         read_only_fields = ("created_at",)
-        # Le maximum ici : un TextField n'a pas de longueur en base. Le minimum vit au modèle.
-        extra_kwargs = {"message": {"max_length": LONGUEUR_MESSAGE_MAX}}
 
