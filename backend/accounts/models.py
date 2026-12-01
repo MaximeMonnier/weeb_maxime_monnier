@@ -74,11 +74,18 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
         self.email = UserManager.normalize_email(self.email)
         # Ici et non dans les vues : l'admin et `changepassword` changent aussi le mot de passe.
         # `_password` n'est posé que par set_password ; un compte neuf n'a encore aucun refresh.
-        if self._password is None or self._state.adding:
+        mot_de_passe_change = self._password is not None or getattr(self, "_mot_de_passe_retire", False)
+        if not mot_de_passe_change or self._state.adding:
             return super().save(*args, **kwargs)
         with transaction.atomic():
             super().save(*args, **kwargs)
             revoquer_les_refresh(self)
+        self._mot_de_passe_retire = False
+
+    def set_unusable_password(self):
+        super().set_unusable_password()
+        # Ne pose pas `_password` : sans cette marque, retirer le mot de passe garderait les sessions.
+        self._mot_de_passe_retire = True
 
     @property
     def public_name(self):

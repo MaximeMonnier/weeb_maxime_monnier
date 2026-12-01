@@ -299,6 +299,19 @@ class MotDePasseHorsDuSiteTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(rafraichir(self.client, self.refresh).status_code, 401)
 
+    def test_retirer_le_mot_de_passe_depuis_l_admin_coupe_les_sessions(self):
+        self.client.force_login(superutilisateur())
+
+        response = self.client.post(
+            reverse("admin:auth_user_password_change", args=[self.membre.pk]),
+            {"usable_password": "false", "unset-password": ""},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.membre.refresh_from_db()
+        self.assertFalse(self.membre.has_usable_password())
+        self.assertEqual(rafraichir(self.client, self.refresh).status_code, 401)
+
     def test_changepassword_coupe_les_sessions(self):
         with patch.object(changepassword.Command, "_get_pass", return_value=self.NOUVEAU):
             call_command("changepassword", self.membre.email, stdout=StringIO())
