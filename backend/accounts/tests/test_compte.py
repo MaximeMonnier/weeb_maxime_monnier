@@ -13,7 +13,7 @@ from django.urls import reverse
 from rest_framework.throttling import ScopedRateThrottle
 
 from articles.models import Article
-from config.outils_de_test import MOT_DE_PASSE, compte
+from config.outils_de_test import MOT_DE_PASSE, compte, superutilisateur
 
 from ..models import CustomUser
 from ..views import REGISTER_RESPONSE
@@ -62,7 +62,7 @@ class RegisterTests(TestCase):
         self.assertEqual(verbes.count("UPDATE"), 0, verbes)
 
     def test_la_reponse_ne_rend_ni_mot_de_passe_ni_id(self):
-        """write_only retiré, le ModelSerializer rendrait le hash ; `id` dans fields, un numéro séquentiel."""
+        """La vue rend un corps fixe, jamais serializer.data : ni hash ni `id` séquentiel."""
         response = self.inscrire()
 
         self.assertEqual(response.status_code, 201)
@@ -213,10 +213,7 @@ class CustomUserAdminTests(TestCase):
     PASSWORD = "MotDePasseValide123"
 
     def setUp(self):
-        self.admin = CustomUser.objects.create_superuser(
-            email="admin@example.com", first_name="Ad", last_name="Min",
-            password=self.PASSWORD,
-        )
+        self.admin = superutilisateur()
         self.client.force_login(self.admin)
 
     def test_un_compte_cree_depuis_l_admin_peut_se_connecter(self):
@@ -298,6 +295,15 @@ class CustomUserAdminTests(TestCase):
         self.assertEqual(response.status_code, 302)
         membre.refresh_from_db()
         self.assertTrue(membre.is_active)
+
+
+class EmailEnMinusculesAuModeleTests(TestCase):
+    """save() minuscule l'email que create_user ne voit pas : un objects.create() ou un shell."""
+
+    def test_un_compte_ecrit_sans_create_user_est_en_minuscules(self):
+        CustomUser.objects.create(email="Code@Example.COM", first_name="C", last_name="Ode")
+
+        self.assertTrue(CustomUser.objects.filter(email="code@example.com").exists())
 
 
 class EmailEnMinusculesMigrationTests(TestCase):

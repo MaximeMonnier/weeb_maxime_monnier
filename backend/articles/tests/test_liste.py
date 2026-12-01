@@ -8,8 +8,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
-from accounts.models import CustomUser
-from config.outils_de_test import compte, porteur
+from config.outils_de_test import compte, porteur, superutilisateur
 
 from ..models import LONGUEUR_CONTENU_MIN, Article
 from ..serializers import LONGUEUR_CONTENU_MAX
@@ -238,7 +237,7 @@ class ArticleDatesImposeesTests(TestCase):
 
 
 class ArticleLongueurTests(TestCase):
-    """Les bornes du titre et du contenu : le maximum au serializer, le minimum au modèle."""
+    """Les bornes : maximum du titre au modèle ; du contenu, maximum au serializer et minimum au modèle."""
 
     def setUp(self):
         self.auteur = compte("auteur@example.com")
@@ -295,10 +294,7 @@ class ArticleCoutDesListesTests(TestCase):
     def setUp(self):
         # Plusieurs auteurs comme une liste réelle ; un seul ferait tomber le test tout autant.
         self.auteurs = [compte(f"auteur{rang}@example.com") for rang in range(3)]
-        self.admin = CustomUser.objects.create_superuser(
-            email="admin@example.com", first_name="A", last_name="Dmin",
-            password="MotDePasseValide123",
-        )
+        self.admin = superutilisateur()
 
     def publier(self, nombre):
         """Ajoute `nombre` articles, répartis entre les auteurs."""
