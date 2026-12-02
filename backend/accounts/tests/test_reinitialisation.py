@@ -11,7 +11,7 @@ from rest_framework.throttling import ScopedRateThrottle
 
 from config.outils_de_test import compte, lien_de_reinitialisation, rafraichir
 
-from ..views import INVALID_LINK_RESPONSE, NEUTRAL_RESPONSE
+from ..views import INVALID_LINK_RESPONSE, MAIL_RETRY_WINDOW, NEUTRAL_RESPONSE
 
 
 class PasswordResetRequestTests(TestCase):
@@ -19,6 +19,8 @@ class PasswordResetRequestTests(TestCase):
 
     def setUp(self):
         self.url = reverse("password-reset")
+        # La borne des envois vit dans le cache, que TestCase ne remet pas à zéro.
+        cache.clear()
         self.active_user = compte("actif@example.com", first_name="A", last_name="Actif")
         self.inactive_user = compte(
             "inactif@example.com", first_name="I", last_name="Inactif", is_active=False,
@@ -60,6 +62,18 @@ class PasswordResetRequestTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), NEUTRAL_RESPONSE)
 
+    def test_un_envoi_perdu_raccourcit_la_fenetre(self):
+        """Sans quoi le membre qui redemande son lien n'en recevrait aucun pendant toute la fenêtre."""
+        with patch("accounts.views.send_mail", side_effect=SMTPException), \
+                self.assertLogs("accounts.views", "ERROR"), \
+                patch("accounts.views.cache.set", wraps=cache.set) as pose:
+            self.request_reset("actif@example.com")
+
+        pose.assert_called_once_with(f"lien-reinitialisation:{self.active_user.pk}", True, MAIL_RETRY_WINDOW)
+        # La borne tient pendant la fenêtre courte : un relais en panne ne la lève pas.
+        self.request_reset("actif@example.com")
+        self.assertEqual(mail.outbox, [])
+
     def test_email_inconnu_repond_exactement_pareil(self):
         known = self.request_reset("actif@example.com")
         mail.outbox.clear()
@@ -68,6 +82,18 @@ class PasswordResetRequestTests(TestCase):
         self.assertEqual(unknown.status_code, known.status_code)
         self.assertEqual(unknown.json(), known.json())
         self.assertEqual(mail.outbox, [])
+
+    def test_un_seul_lien_par_compte_et_par_fenetre(self):
+        """Le quota se compte par adresse IP : sans borne, une boîte recevrait un lien par IP changée."""
+        reponses = [self.request_reset("actif@example.com") for _ in range(3)]
+
+        self.assertEqual([r.json() for r in reponses], [NEUTRAL_RESPONSE] * 3)
+        self.assertEqual(len(mail.outbox), 1)
+
+        # Un autre compte garde son lien : une clé sans le compte les bornerait tous ensemble.
+        compte("autre@example.com")
+        self.request_reset("autre@example.com")
+        self.assertEqual([m.to for m in mail.outbox], [["actif@example.com"], ["autre@example.com"]])
 
     def test_compte_inactif_repond_pareil_mais_ne_recoit_rien(self):
         response = self.request_reset("inactif@example.com")

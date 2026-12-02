@@ -39,12 +39,20 @@ INVALID_LINK_RESPONSE = {"detail": "Lien invalide ou expiré."}
 
 REGISTER_RESPONSE = {"detail": "Inscription reçue."}
 
-# Sans borne, n'importe qui ferait recevoir à une adresse autant d'avis qu'il le veut.
+# Sans borne, n'importe qui ferait recevoir à une adresse autant d'emails qu'il le veut :
+# les quotas se comptent par adresse IP, pas par destinataire.
 REGISTRATION_NOTICE_WINDOW = 60 * 60
+# Plus courte : un membre qui n'a pas reçu son lien le redemande.
+PASSWORD_RESET_LINK_WINDOW = 15 * 60
+MAIL_RETRY_WINDOW = 60
 
 
-def send_account_mail(user, subject, message, failure):
-    """Écrit au titulaire du compte ; un échec se journalise sous `failure`, sans jamais lever."""
+def send_account_mail(user, kind, window, subject, message, failure):
+    """Écrit au titulaire, un `kind` au plus par fenêtre ; un échec se journalise sous `failure`, sans lever."""
+    # Clé sur l'id : le cache de production garde les clés expirées, l'email y survivrait au compte.
+    cle = f"{kind}:{user.pk}"
+    if not cache.add(cle, True, window):
+        return
     try:
         send_mail(
             subject=subject,
@@ -53,6 +61,9 @@ def send_account_mail(user, subject, message, failure):
             recipient_list=[user.email],
         )
     except Exception:
+        # Fenêtre raccourcie, pas rouverte : le relais a pu livrer avant d'échouer, et un relais
+        # en panne ne doit pas lever la borne.
+        cache.set(cle, True, MAIL_RETRY_WINDOW)
         # Seul un compte existant atteint le SMTP : un 500 trahirait l'inscription.
         logger.exception(failure)
 
@@ -74,6 +85,8 @@ def send_password_reset_link(user):
 
     send_account_mail(
         user,
+        "lien-reinitialisation",
+        PASSWORD_RESET_LINK_WINDOW,
         "Réinitialisation de votre mot de passe — Weeb",
         message,
         "Échec de l'envoi du lien de réinitialisation",
@@ -81,11 +94,7 @@ def send_password_reset_link(user):
 
 
 def send_registration_attempt_notice(user):
-    """Prévient le titulaire qu'on a voulu créer un compte à son adresse, au plus une fois par fenêtre."""
-    # Clé sur l'id : le cache de production garde les clés expirées, l'email y survivrait au compte.
-    if not cache.add(f"avis-inscription:{user.pk}", True, REGISTRATION_NOTICE_WINDOW):
-        return
-
+    """Prévient le titulaire qu'on a voulu créer un compte à son adresse, déjà inscrite."""
     if user.is_active:
         suite = (
             "Si c'est vous et que vous avez oublié votre mot de passe, choisissez-en un nouveau ici :\n\n"
@@ -107,6 +116,8 @@ def send_registration_attempt_notice(user):
 
     send_account_mail(
         user,
+        "avis-inscription",
+        REGISTRATION_NOTICE_WINDOW,
         "Tentative d'inscription — Weeb",
         message,
         "Échec de l'envoi de l'avis de tentative d'inscription",
@@ -116,7 +127,8 @@ def send_registration_attempt_notice(user):
 def set_password_and_revoke(user, password):
     """Change le mot de passe sous verrou ; CustomUser.save() révoque chaque refresh du compte."""
     with transaction.atomic():
-        # Verrou partagé avec RefreshSerializer : une rotation concurrente attend la fin du bloc.
+        # Verrou partagé avec la connexion, le refresh et la vérification du mot de passe. Les vues
+        # le tiennent déjà ; repris ici pour qu'un appel isolé ne s'en passe pas.
         CustomUser.objects.select_for_update().get(pk=user.pk)
         user.set_password(password)
         user.save(update_fields=["password"])

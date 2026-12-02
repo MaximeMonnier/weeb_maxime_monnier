@@ -1,12 +1,14 @@
 from io import StringIO
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from django.contrib.auth.hashers import PBKDF2PasswordHasher
 from django.contrib.auth.management.commands import changepassword
 from django.core.cache import cache
 from django.core.management import call_command
+from django.db import transaction
 from django.test import TestCase
 from django.urls import reverse
+from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -20,6 +22,7 @@ from config.outils_de_test import (
 )
 
 from ..models import CustomUser
+from ..serializers import PasswordChangeSerializer
 from ..validators import PasswordComplexityValidator
 from ..views import set_password_and_revoke
 
@@ -242,6 +245,18 @@ class PasswordChangeTests(TestCase):
         relu = CustomUser.objects.get(pk=self.membre.pk)
         self.assertFalse(relu.is_active)
         self.assertTrue(relu.check_password(self.NOUVEAU))
+
+    def test_un_compte_desactive_avant_le_verrou_est_refuse_en_401(self):
+        """L'authentification a lu le compte actif ; la relecture sous verrou le trouve désactivé."""
+        requete = Mock(user=CustomUser.objects.get(pk=self.membre.pk))
+        CustomUser.objects.filter(pk=self.membre.pk).update(is_active=False)
+        serializer = PasswordChangeSerializer(
+            data={"current_password": self.PASSWORD, "new_password": self.NOUVEAU},
+            context={"request": requete},
+        )
+
+        with transaction.atomic(), self.assertRaises(AuthenticationFailed):
+            serializer.is_valid()
 
     def test_le_jeton_seul_ne_suffit_pas(self):
         for corps in (
