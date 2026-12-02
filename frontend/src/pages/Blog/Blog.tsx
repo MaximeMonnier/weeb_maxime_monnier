@@ -90,7 +90,11 @@ const Blog = () => {
           <Button
             variant="primary"
             className="ml-4"
-            onClick={() => setIsModalOpen(true)}
+            // Vidé aussi à l'ouverture : Chrome laisse un second Échap fermer pendant l'envoi.
+            onClick={() => {
+              formulaire.current?.effacerLesErreurs();
+              setIsModalOpen(true);
+            }}
           >
             Créer un article
           </Button>

@@ -217,6 +217,30 @@ describe("Blog — message d'ensemble de la fenêtre rouverte", () => {
     expect(await screen.findByText(SERVICE_INDISPONIBLE)).toBeInTheDocument();
     expect(fenetre).toHaveAttribute("open");
   });
+
+  it("le refus arrivé après une fermeture forcée disparaît à la réouverture", async () => {
+    let livrerLaReponse: (reponseHttp: unknown) => void = () => {};
+    appelReseau
+      .mockResolvedValueOnce(reponsePage([ARTICLE]))
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          livrerLaReponse = resolve;
+        }),
+      );
+    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    await afficherLeBlog();
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+    await publierUnArticle();
+
+    // Le second Échap de Chrome, qui passe outre le refus de `cancel`.
+    act(() => document.querySelector("dialog")?.close());
+    livrerLaReponse(reponse(500));
+    expect(await screen.findByText(SERVICE_INDISPONIBLE)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+
+    expect(screen.queryByText(SERVICE_INDISPONIBLE)).not.toBeInTheDocument();
+  });
 });
 
 describe("Blog — pages suivantes", () => {
