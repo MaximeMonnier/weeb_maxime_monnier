@@ -19,7 +19,8 @@ export default function ActionsDeLAuteur({
   article,
   onUpdated,
 }: ActionsDeLAuteurProps) {
-  const [isEditing, setIsEditing] = useState(false);
+  // Un objet neuf par ouverture : la réponse d'une fenêtre fermée de force ne referme pas la suivante.
+  const [edition, setEdition] = useState<object | null>(null);
   const formulaire = useRef<PoigneeFormArticle>(null);
   const navigate = useNavigate();
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
@@ -52,7 +53,7 @@ export default function ActionsDeLAuteur({
   return (
     <>
       <div className="mt-8 flex gap-4">
-        <Button variant="outline" onClick={() => setIsEditing(true)}>
+        <Button variant="outline" onClick={() => setEdition({})}>
           Modifier
         </Button>
         <Button variant="outline" onClick={ouvrirLaConfirmation}>
@@ -60,21 +61,21 @@ export default function ActionsDeLAuteur({
         </Button>
       </div>
       <Modal
-        open={isEditing}
+        open={edition !== null}
         title="Modifier l'article"
-        onClose={() => setIsEditing(false)}
+        onClose={() => setEdition(null)}
         // Fermée en plein envoi, la fenêtre perdrait le refus, ou se refermerait rouverte au succès.
         onCancel={(e) => {
           if (formulaire.current?.envoiEnCours()) e.preventDefault();
         }}
       >
         {/* Remonté à chaque ouverture : un brouillon abandonné ne revient pas. */}
-        {isEditing && (
+        {edition && (
           <FormArticle
             ref={formulaire}
             article={article}
             onUpdated={(modifie) => {
-              setIsEditing(false);
+              setEdition((courante) => (courante === edition ? null : courante));
               onUpdated(modifie);
             }}
           />
