@@ -339,6 +339,38 @@ describe("ArticleDetails — modification par l'auteur", () => {
     ).not.toBeInTheDocument();
     expect(appelReseau).toHaveBeenCalledTimes(2);
   });
+
+  it("garde la fenêtre ouverte tant que l'enregistrement est en cours", async () => {
+    const enregistre = { ...ARTICLE_DE_L_AUTEUR, title: "Titre corrigé" };
+    let livrer: (reponse: unknown) => void = () => {};
+    appelReseau
+      .mockResolvedValueOnce(reponseArticle(ARTICLE_DE_L_AUTEUR))
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          livrer = resolve;
+        }),
+      );
+    rendreLeDetail();
+
+    await userEvent.click(await screen.findByRole("button", BOUTON_MODIFIER));
+    const fenetre = within(screen.getByRole("dialog"));
+    await userEvent.click(
+      fenetre.getByRole("button", { name: "Enregistrer les modifications" }),
+    );
+    await userEvent.click(fenetre.getByRole("button", { name: "Fermer" }));
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+    livrer(reponse(200, enregistre));
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: enregistre.title }),
+    ).toBeInTheDocument();
+    // La fenêtre se ferme dans un effet, après le rendu du nouveau titre.
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+  });
 });
 
 describe("ArticleDetails — suppression par l'auteur", () => {
