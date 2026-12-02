@@ -64,7 +64,7 @@ export default function ActionsDeLAuteur({
         open={edition !== null}
         title="Modifier l'article"
         onClose={() => setEdition(null)}
-        // Fermée en plein envoi, la fenêtre perdrait le refus, ou se refermerait rouverte au succès.
+        // Fermée en plein envoi, la fenêtre perdrait le refus.
         onCancel={(e) => {
           if (formulaire.current?.envoiEnCours()) e.preventDefault();
         }}
