@@ -39,8 +39,17 @@ INVALID_LINK_RESPONSE = {"detail": "Lien invalide ou expiré."}
 
 REGISTER_RESPONSE = {"detail": "Inscription reçue."}
 
-# Sans borne, n'importe qui ferait recevoir à une adresse autant d'avis qu'il le veut.
+# Sans borne, n'importe qui ferait recevoir à une adresse autant d'emails qu'il le veut :
+# les quotas se comptent par adresse IP, pas par destinataire.
 REGISTRATION_NOTICE_WINDOW = 60 * 60
+# Plus courte : un membre qui n'a pas reçu son lien le redemande.
+PASSWORD_RESET_LINK_WINDOW = 15 * 60
+
+
+def first_mail_of_window(kind, user, window):
+    """Vrai au premier envoi de `kind` à ce compte dans la fenêtre, faux ensuite."""
+    # Clé sur l'id : le cache de production garde les clés expirées, l'email y survivrait au compte.
+    return cache.add(f"{kind}:{user.pk}", True, window)
 
 
 def send_account_mail(user, subject, message, failure):
@@ -58,7 +67,10 @@ def send_account_mail(user, subject, message, failure):
 
 
 def send_password_reset_link(user):
-    """Adresse à l'utilisateur un lien vers le front, portant son uid et son token."""
+    """Adresse à l'utilisateur un lien vers le front, portant son uid et son token, au plus une fois par fenêtre."""
+    if not first_mail_of_window("lien-reinitialisation", user, PASSWORD_RESET_LINK_WINDOW):
+        return
+
     uid = urlsafe_base64_encode(force_bytes(user.pk))
     token = default_token_generator.make_token(user)
     link = f"{settings.FRONTEND_URL}/reset-password?uid={uid}&token={token}"
@@ -82,8 +94,7 @@ def send_password_reset_link(user):
 
 def send_registration_attempt_notice(user):
     """Prévient le titulaire qu'on a voulu créer un compte à son adresse, au plus une fois par fenêtre."""
-    # Clé sur l'id : le cache de production garde les clés expirées, l'email y survivrait au compte.
-    if not cache.add(f"avis-inscription:{user.pk}", True, REGISTRATION_NOTICE_WINDOW):
+    if not first_mail_of_window("avis-inscription", user, REGISTRATION_NOTICE_WINDOW):
         return
 
     if user.is_active:
@@ -116,7 +127,8 @@ def send_registration_attempt_notice(user):
 def set_password_and_revoke(user, password):
     """Change le mot de passe sous verrou ; CustomUser.save() révoque chaque refresh du compte."""
     with transaction.atomic():
-        # Verrou partagé avec RefreshSerializer : une rotation concurrente attend la fin du bloc.
+        # Verrou partagé avec la connexion, le refresh et la vérification du mot de passe. Les vues
+        # le tiennent déjà ; repris ici pour qu'un appel isolé ne s'en passe pas.
         CustomUser.objects.select_for_update().get(pk=user.pk)
         user.set_password(password)
         user.save(update_fields=["password"])

@@ -28,7 +28,7 @@ DATABASES = postgres_database()
 # setdefault : une affectation effacerait les OPTIONS de postgres_database().
 DATABASES['default'].setdefault('OPTIONS', {})['sslmode'] = env_str('POSTGRES_SSLMODE', 'require')
 
-# Compteurs des quotas et borne des avis d'inscription, partagés par les workers Gunicorn :
+# Compteurs des quotas et bornes d'envoi d'email, partagés par les workers Gunicorn :
 # en mémoire, chacun tiendrait les siens.
 # La table vient de `createcachetable`, pas d'une migration (docker-entrypoint.sh).
 CACHES = {
@@ -36,7 +36,8 @@ CACHES = {
         'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
         'LOCATION': 'cache_quotas',
         # Une clé par scope et par adresse : ~200 adresses atteignent 1000. Django purge alors les
-        # expirés, puis un tiers par ordre alphabétique (avis puis `login` en tête). Plus haut, le COUNT(*) grossit.
+        # expirés, puis un tiers par ordre alphabétique : les bornes d'envoi d'email d'abord, puis les
+        # compteurs par scope (`account_delete` en tête). Plus haut, le COUNT(*) grossit.
         'OPTIONS': {'MAX_ENTRIES': 1000},
     }
 }
