@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiFetch } from "../../../lib/api";
 import { statutDe, toFormErrors } from "../../../lib/apiErrors";
@@ -7,7 +7,7 @@ import type { Article } from "../../../types/article";
 import ErrorAlert from "../../ui/Alert/ErrorAlert";
 import Button from "../../ui/Button/Button";
 import Modal from "../../ui/Modal/Modal";
-import FormArticle from "./FormArticle";
+import FormArticle, { type PoigneeFormArticle } from "./FormArticle";
 import { ARTICLE_SUPPRIME } from "./messages";
 
 type ActionsDeLAuteurProps = {
@@ -20,6 +20,7 @@ export default function ActionsDeLAuteur({
   onUpdated,
 }: ActionsDeLAuteurProps) {
   const [isEditing, setIsEditing] = useState(false);
+  const formulaire = useRef<PoigneeFormArticle>(null);
   const navigate = useNavigate();
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -62,10 +63,15 @@ export default function ActionsDeLAuteur({
         open={isEditing}
         title="Modifier l'article"
         onClose={() => setIsEditing(false)}
+        // Fermée en plein envoi, la fenêtre perdrait le refus, ou se refermerait rouverte au succès.
+        onCancel={(e) => {
+          if (formulaire.current?.envoiEnCours()) e.preventDefault();
+        }}
       >
         {/* Remonté à chaque ouverture : un brouillon abandonné ne revient pas. */}
         {isEditing && (
           <FormArticle
+            ref={formulaire}
             article={article}
             onUpdated={(modifie) => {
               setIsEditing(false);
