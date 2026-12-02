@@ -28,7 +28,7 @@ const variants: Record<ButtonVariant, string> = {
   primary:
     "font-medium transition-all duration-200 text-on-accent " +
     "bg-accent hover:bg-accent-hover " +
-    "hover:-translate-y-[1px] hover:shadow-[var(--shadow-glow-primary)] active:translate-y-0 " +
+    "hover:-translate-y-[1px] hover:shadow-glow-primary active:translate-y-0 " +
     "focus-visible:outline-accent",
 
   outline:
@@ -61,7 +61,7 @@ export function buttonClasses({
     sizes[size],
     variants[variant],
     fullWidth && "w-full",
-    rond ? "rounded-full" : "rounded-[var(--radius-button)]",
+    rond ? "rounded-full" : "rounded-button",
     className,
   );
 }
