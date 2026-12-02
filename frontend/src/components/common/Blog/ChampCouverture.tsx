@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Input } from "../../ui/Input";
 import Button from "../../ui/Button/Button";
-import { TYPES_IMAGE, type ChoixDeCouverture } from "./couverture";
+import { TEXTE_AIDE_COUVERTURE, TYPES_IMAGE, type ChoixDeCouverture } from "./couverture";
 
 type ChampCouvertureProps = {
   ref: React.Ref<HTMLInputElement>;
@@ -40,7 +40,7 @@ const ChampCouverture = ({
         accept={TYPES_IMAGE.join(",")}
         onChange={onChange}
         error={error}
-        helperText="JPEG, PNG ou WebP, 5 Mo au plus."
+        helperText={TEXTE_AIDE_COUVERTURE}
         fullWidth
       />
 

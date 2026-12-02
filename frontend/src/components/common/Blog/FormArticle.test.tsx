@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 
 import FormArticle from "./FormArticle";
+import { TAILLE_IMAGE_MAX, TEXTE_AIDE_COUVERTURE } from "./couverture";
 import {
   appelReseau,
   champsMultipart,
@@ -182,7 +183,15 @@ describe("FormArticle — image de couverture", () => {
     await remplirEtEnvoyer(TITRE, CONTENU);
     await utilisateur().upload(champImage(), PHOTO);
 
-    expect(champImage()).toHaveAccessibleDescription("JPEG, PNG ou WebP, 5 Mo au plus.");
+    expect(champImage()).toHaveAccessibleDescription(TEXTE_AIDE_COUVERTURE);
+  });
+
+  it("donne en texte d'aide la limite et les formats que le front applique", () => {
+    afficherFormulaire();
+
+    const mo = TAILLE_IMAGE_MAX / (1024 * 1024);
+    expect(TEXTE_AIDE_COUVERTURE).toBe(`JPEG, PNG ou WebP, ${mo} Mo au plus.`);
+    expect(champImage()).toHaveAccessibleDescription(TEXTE_AIDE_COUVERTURE);
   });
 
   it("range sous le champ le refus que l'API adresse à l'image", async () => {
