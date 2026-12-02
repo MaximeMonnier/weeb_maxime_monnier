@@ -62,6 +62,16 @@ class PasswordResetRequestTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), NEUTRAL_RESPONSE)
 
+    def test_un_envoi_perdu_ne_consomme_pas_la_fenetre(self):
+        """Sans quoi le membre qui redemande son lien n'en recevrait aucun pendant la fenêtre."""
+        with patch("accounts.views.send_mail", side_effect=SMTPException), \
+                self.assertLogs("accounts.views", "ERROR"):
+            self.request_reset("actif@example.com")
+
+        self.request_reset("actif@example.com")
+
+        self.assertEqual(len(mail.outbox), 1)
+
     def test_email_inconnu_repond_exactement_pareil(self):
         known = self.request_reset("actif@example.com")
         mail.outbox.clear()

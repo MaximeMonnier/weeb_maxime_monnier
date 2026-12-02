@@ -35,7 +35,7 @@ CACHES = {
     'default': {
         'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
         'LOCATION': 'cache_quotas',
-        # Une clé par scope et par adresse : ~200 adresses atteignent 1000. Django purge alors les
+        # Une clé par scope et par adresse, une par compte et par email borné : ~200 adresses atteignent 1000. Django purge alors les
         # expirés, puis un tiers par ordre alphabétique : les bornes d'envoi d'email d'abord, puis les
         # compteurs par scope (`account_delete` en tête). Plus haut, le COUNT(*) grossit.
         'OPTIONS': {'MAX_ENTRIES': 1000},

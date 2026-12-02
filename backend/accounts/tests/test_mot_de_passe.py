@@ -246,7 +246,7 @@ class PasswordChangeTests(TestCase):
         self.assertFalse(relu.is_active)
         self.assertTrue(relu.check_password(self.NOUVEAU))
 
-    def test_un_compte_desactive_avant_le_verrou_ne_change_rien(self):
+    def test_un_compte_desactive_avant_le_verrou_est_refuse_en_401(self):
         """L'authentification a lu le compte actif ; la relecture sous verrou le trouve désactivé."""
         requete = Mock(user=CustomUser.objects.get(pk=self.membre.pk))
         CustomUser.objects.filter(pk=self.membre.pk).update(is_active=False)

@@ -46,14 +46,12 @@ REGISTRATION_NOTICE_WINDOW = 60 * 60
 PASSWORD_RESET_LINK_WINDOW = 15 * 60
 
 
-def first_mail_of_window(kind, user, window):
-    """Vrai au premier envoi de `kind` à ce compte dans la fenêtre, faux ensuite."""
+def send_account_mail(user, kind, window, subject, message, failure):
+    """Écrit au titulaire, un `kind` au plus par fenêtre ; un échec se journalise sous `failure`, sans lever."""
     # Clé sur l'id : le cache de production garde les clés expirées, l'email y survivrait au compte.
-    return cache.add(f"{kind}:{user.pk}", True, window)
-
-
-def send_account_mail(user, subject, message, failure):
-    """Écrit au titulaire du compte ; un échec se journalise sous `failure`, sans jamais lever."""
+    cle = f"{kind}:{user.pk}"
+    if not cache.add(cle, True, window):
+        return
     try:
         send_mail(
             subject=subject,
@@ -62,15 +60,14 @@ def send_account_mail(user, subject, message, failure):
             recipient_list=[user.email],
         )
     except Exception:
+        # Envoi perdu : la fenêtre se rouvre, sans quoi une nouvelle demande n'enverrait rien.
+        cache.delete(cle)
         # Seul un compte existant atteint le SMTP : un 500 trahirait l'inscription.
         logger.exception(failure)
 
 
 def send_password_reset_link(user):
-    """Adresse à l'utilisateur un lien vers le front, portant son uid et son token, au plus une fois par fenêtre."""
-    if not first_mail_of_window("lien-reinitialisation", user, PASSWORD_RESET_LINK_WINDOW):
-        return
-
+    """Adresse à l'utilisateur un lien vers le front, portant son uid et son token."""
     uid = urlsafe_base64_encode(force_bytes(user.pk))
     token = default_token_generator.make_token(user)
     link = f"{settings.FRONTEND_URL}/reset-password?uid={uid}&token={token}"
@@ -86,6 +83,8 @@ def send_password_reset_link(user):
 
     send_account_mail(
         user,
+        "lien-reinitialisation",
+        PASSWORD_RESET_LINK_WINDOW,
         "Réinitialisation de votre mot de passe — Weeb",
         message,
         "Échec de l'envoi du lien de réinitialisation",
@@ -93,10 +92,7 @@ def send_password_reset_link(user):
 
 
 def send_registration_attempt_notice(user):
-    """Prévient le titulaire qu'on a voulu créer un compte à son adresse, au plus une fois par fenêtre."""
-    if not first_mail_of_window("avis-inscription", user, REGISTRATION_NOTICE_WINDOW):
-        return
-
+    """Prévient le titulaire qu'on a voulu créer un compte à son adresse, déjà inscrite."""
     if user.is_active:
         suite = (
             "Si c'est vous et que vous avez oublié votre mot de passe, choisissez-en un nouveau ici :\n\n"
@@ -118,6 +114,8 @@ def send_registration_attempt_notice(user):
 
     send_account_mail(
         user,
+        "avis-inscription",
+        REGISTRATION_NOTICE_WINDOW,
         "Tentative d'inscription — Weeb",
         message,
         "Échec de l'envoi de l'avis de tentative d'inscription",
