@@ -26,6 +26,8 @@ class RegisterTests(TestCase):
 
     def setUp(self):
         self.url = reverse("register")
+        # La borne des avis vit dans le cache, que TestCase ne remet pas à zéro.
+        cache.clear()
 
     def inscrire(self, email="nouveau@example.com"):
         return self.client.post(
@@ -77,6 +79,7 @@ class RegisterTests(TestCase):
         for email in ("nouveau@example.com", "Nouveau@Example.com"):
             with self.subTest(email=email):
                 mail.outbox.clear()
+                cache.clear()
 
                 prise = self.inscrire(email)
 
@@ -139,6 +142,30 @@ class RegisterTests(TestCase):
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn("attend sa validation par un administrateur", mail.outbox[0].body)
         self.assertNotIn("/forgot-password", mail.outbox[0].body)
+
+    def test_un_seul_avis_par_adresse_et_par_fenetre(self):
+        """Sans borne, chaque essai sur une adresse prise lui enverrait un avis de plus."""
+        self.inscrire()
+        mail.outbox.clear()
+
+        reponses = [self.inscrire() for _ in range(3)]
+
+        self.assertEqual([r.status_code for r in reponses], [201] * 3)
+        self.assertEqual(len(mail.outbox), 1)
+
+        # Une autre adresse garde son avis : une clé sans l'adresse les bornerait toutes ensemble.
+        self.inscrire("autre@example.com")
+        self.inscrire("autre@example.com")
+        self.assertEqual([m.to for m in mail.outbox], [["nouveau@example.com"], ["autre@example.com"]])
+
+    def test_une_adresse_prise_paie_le_hachage_d_une_neuve(self):
+        """Sans hachage, la durée de la réponse dirait que l'adresse a déjà un compte."""
+        self.inscrire()
+
+        with patch("accounts.views.make_password") as hachage:
+            self.inscrire()
+
+        hachage.assert_called_once_with(self.PASSWORD)
 
 
 class AccountDeleteTests(TestCase):
