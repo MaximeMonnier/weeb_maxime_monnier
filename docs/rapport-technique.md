@@ -355,14 +355,14 @@ Ces points sont connus.
   l'autre partent pendant la requête. L'égaliser demanderait une file de tâches.
 - **Le mot de passe de réinitialisation n'est pas comparé à l'email du compte**, alors qu'il l'est
   à l'inscription.
-- **`/admin/` n'a aucune limite de débit ni restriction d'adresse** devant lui : à régler au nginx
-  du serveur.
-- **HSTS est réglé à une heure** : le navigateur oublie vite qu'il doit rester en HTTPS.
+- **`/admin/` n'a aucune limite de débit ni restriction d'adresse** devant lui, et **HSTS est
+  réglé à une heure**. Prévu : limite et filtre d'adresse au nginx du serveur, HSTS à un jour
+  (`docs/deploiement.md`, § « Mesures prévues »).
 
 **RGPD et exploitation**
 
-- **Aucune sauvegarde de la base ni des images.** Une perte du disque du serveur emporte comptes,
-  articles, messages et images de couverture.
+- **Seul l'hébergeur sauvegarde le serveur.** Une sauvegarde nocturne propre à la base et aux
+  images est prévue (`docs/deploiement.md`, § « Mesures prévues »).
 - **Les inscriptions jamais validées sont gardées sans limite**, aucune purge ne les supprime.
 - **Pas d'export des données ni de modification du profil** : l'accès et la rectification passent
   par un message à l'équipe, traité à la main.

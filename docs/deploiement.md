@@ -5,6 +5,7 @@
 - [Sur le VPS](#sur-le-vps)
 - [Surveillance](#surveillance)
 - [Déploiement automatique](#déploiement-automatique)
+- [Mesures prévues](#mesures-prévues)
 
 Front et API ne sont publiés que sur `127.0.0.1` ; TLS et ouverture au réseau reviennent au nginx
 **du serveur**, hors Compose. Jamais sur `0.0.0.0` : n'importe qui pourrait forger
@@ -201,3 +202,30 @@ Pièges :
 - une migration n'est jamais défaite par le retour arrière : chaque migration doit rester
   compatible avec l'image précédente (ajouter avant de retirer, en deux déploiements) ;
 - relancer le job d'un ancien commit remet ses images, pas ses fichiers Compose.
+
+## Mesures prévues
+
+Pas encore en place ; le choix est fait, la mise en œuvre viendra plus tard.
+
+- **Sauvegarde chaque nuit, en plus de celle de l'hébergeur.** L'hébergeur copie le serveur
+  entier, sans garantir un état cohérent de la base. Un service `sauvegarde` dans
+  `compose.prod.yaml`, en boucle comme `purge` (un service qui sortirait ferait échouer
+  `deployer-vps.sh`), écrira chaque nuit un `pg_dump` et une archive du volume `media_data`,
+  monté en lecture seule, dans un dossier du clone, sept jours gardés. Le réseau `interne` étant
+  fermé, la copie hors du VPS se **tire** depuis un poste (`rsync` par SSH) : aucun secret de
+  stockage sur le serveur. SELinux est actif : le montage du dossier demande `:z`. Restauration :
+  `pg_restore --clean --if-exists --no-owner` dans le conteneur `db`, puis l'archive détarée
+  dans `weeb-prod_media_data`. Le procédé a été essayé sur des données factices : lignes et
+  image reviennent identiques.
+- **Façade du nginx du VPS** (`/home/apps/nginx/conf.d/weeb.conf`, hors dépôt) :
+  `limit_req_zone` sur `/api/auth/login/` et `/api/auth/password-reset/`, qui garde l'abus hors
+  de Python ; `allow` de l'adresse de l'administrateur puis `deny all` sur `/admin/`, que le
+  throttling de DRF ne voit pas.
+- **HSTS monté à un jour** (`86400`), au nginx et dans `DJANGO_HSTS_SECONDS` ensemble. Le palier
+  d'un an, qui éteindrait W021, attend : il ne se révoque pas.
+- **Clé de déploiement restreinte.** Sa ligne dans `/home/apps/.ssh/authorized_keys` sera préfixée
+  de `restrict,command="/home/apps/docker/apps/weeb/scripts/deployer-vps.sh ${SSH_ORIGINAL_COMMAND##* }"` :
+  seul le SHA, dernier mot envoyé par la CI, passe au script, qui le valide. Volée, la clé
+  n'ouvrira plus de shell.
+- **Images de couverture jusqu'à 6 Mo** : `client_max_body_size 6m;` dans `location /api/`
+  (§ « Sur le VPS »), contrôlé par un envoi de 5 Mo (`201`) puis de 7 Mo (`413`).
