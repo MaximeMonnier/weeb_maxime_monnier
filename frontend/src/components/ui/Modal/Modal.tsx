@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef } from "react";
 import { cx } from "../../../lib/cx";
+import { buttonClasses } from "../Button/buttonClasses";
 
 type ModalProps = Omit<
   React.DialogHTMLAttributes<HTMLDialogElement>,
@@ -7,13 +8,10 @@ type ModalProps = Omit<
 > & {
   open: boolean;
   title: string;
-  /** Appelé à chaque fermeture, Échap comprise : le parent y repasse `open` à faux. */
+  // Appelé une fois la fenêtre fermée, croix ou Échap : le parent doit y repasser `open` à faux.
   onClose: () => void;
 };
 
-/**
- * Fenêtre modale : titre, bouton « Fermer » et contenu, ouverte tant que `open` est vrai.
- */
 export default function Modal({
   open,
   title,
@@ -25,14 +23,22 @@ export default function Modal({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
-  // Échap ferme le dialog sans passer par `open` : l'effet compare donc à
-  // l'état réel de la fenêtre, et `showModal()` lève sur une fenêtre déjà ouverte.
+  // Échap ferme le dialog sans passer par `open`, et `showModal()` lève s'il est déjà ouvert.
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (open && !dialog.open) dialog.showModal();
     else if (!open && dialog.open) dialog.close();
   }, [open]);
+
+  function fermer() {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    // Comme Échap : un refus du parent (`onCancel`) garde la fenêtre ouverte.
+    if (dialog.dispatchEvent(new Event("cancel", { cancelable: true }))) {
+      dialog.close();
+    }
+  }
 
   return (
     <dialog
@@ -50,8 +56,13 @@ export default function Modal({
           {title}
         </h3>
         <button
-          className="text-ink cursor-pointer text-2xl font-bold hover:text-error transition-colors"
-          onClick={onClose}
+          className={buttonClasses({
+            variant: "ghost",
+            size: "icon",
+            rond: true,
+            className: "text-2xl font-bold hover:text-error",
+          })}
+          onClick={fermer}
           aria-label="Fermer"
         >
           ✕

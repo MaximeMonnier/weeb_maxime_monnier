@@ -1,7 +1,3 @@
-# Construit les deux images à chaque intégration, depuis une machine vierge, et
-# ne les publie sur GHCR qu'au push sur main : voir « Intégration continue »
-# dans le README.
-
 name: Images Docker
 
 on:
@@ -10,9 +6,7 @@ on:
   pull_request:
     branches: [preprod, main]
 
-# Un nouveau push rend l'exécution en cours caduque : deux constructions
-# complètes pour un résultat que plus personne ne lira. Sauf sur main, où
-# l'annulation couperait un déploiement au milieu.
+# Pas d'annulation sur main : elle couperait un déploiement en cours.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
@@ -22,13 +16,10 @@ permissions:
 
 jobs:
   construire:
-    # Le nom du job nomme l'image : un journal rouge désigne la construction en
-    # cause sans qu'il faille l'ouvrir.
-    name: ${{ matrix.image }}
+    name: image ${{ matrix.image }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Accordé aussi aux PR, faute de permissions conditionnelles : c'est la
-    # condition `publier` qui les empêche de pousser.
+    # Accordé aussi aux PR : seule la condition `publier` les empêche de pousser.
     permissions:
       contents: read
       packages: write
@@ -40,8 +31,6 @@ jobs:
       depot: ghcr.io/maximemonnier/weeb-${{ matrix.image }}
 
     strategy:
-      # Les deux vont au bout même si l'une casse : une seule exécution suffit
-      # alors à connaître l'état des deux.
       fail-fast: false
       matrix:
         include:
@@ -50,27 +39,56 @@ jobs:
 
           - image: frontend
             contexte: ./frontend
-            # La cible dev est hors périmètre : elle ne sert qu'au poste.
             cible: prod
-            # Écrite DANS le bundle à la construction, pas lue au démarrage, et
-            # le build s'interrompt si elle manque. Relative : même origine.
+            # Relative : même origine que le site.
             arguments: VITE_API_URL=/api
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # buildx pour le cache : le démon Docker ne garde rien d'une machine
-      # jetable à la suivante.
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - if: env.publier == 'true'
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: docker/build-push-action@v7
+      # Chargée dans le démon pour être contrôlée : rien ne part sur GHCR avant les deux pas suivants.
+      - name: Construction locale
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.contexte }}
+          target: ${{ matrix.cible }}
+          build-args: ${{ matrix.arguments }}
+          load: true
+          push: false
+          tags: weeb-${{ matrix.image }}:ci
+          cache-from: type=gha,scope=${{ matrix.image }}
+
+      - name: Configuration de nginx
+        if: matrix.image == 'frontend'
+        run: docker run --rm weeb-frontend:ci nginx -t
+
+      # Valeurs factices : `check --deploy` ne joint ni la base ni le relais SMTP.
+      - name: Réglages de production
+        if: matrix.image == 'backend'
+        run: >-
+          docker run --rm
+          -e DJANGO_SETTINGS_MODULE=config.settings.production
+          -e DJANGO_SECRET_KEY=cle-factice-de-ci-assez-longue-pour-le-controle-de-django-0123456789
+          -e DJANGO_ALLOWED_HOSTS=weeb.example
+          -e DJANGO_ADMINS=admin@weeb.example
+          -e EMAIL_HOST=smtp.weeb.example
+          -e FRONTEND_URL=https://weeb.example
+          -e POSTGRES_DB=weeb
+          -e POSTGRES_USER=weeb
+          -e POSTGRES_PASSWORD=factice
+          weeb-backend:ci python manage.py check --deploy
+
+      - name: Construction et publication
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ${{ matrix.contexte }}
           target: ${{ matrix.cible }}
@@ -81,8 +99,7 @@ jobs:
             ${{ env.depot }}:latest
           # Rattache le paquet au dépôt : il en hérite les droits, pas la visibilité.
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-          # Une portée par image, sinon les deux écrasent tour à tour la même
-          # et le passage suivant repart de zéro.
+          # Une portée par image, sinon les deux s'écrasent tour à tour.
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
 
@@ -108,7 +125,6 @@ jobs:
           printf '%s\n' "$CLE" > ~/.ssh/deploiement
           printf '%s\n' "$EMPREINTE" > ~/.ssh/known_hosts
 
-      # StrictHostKeyChecking=yes : une empreinte modifiée coupe la connexion.
       - name: Déploiement de ${{ github.sha }}
         env:
           HOTE: ${{ secrets.VPS_HOST }}

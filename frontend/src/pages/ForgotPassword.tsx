@@ -1,27 +1,31 @@
 import { useState } from "react";
 import { apiFetch } from "../lib/api";
+import { erreursDe, regleEmail } from "../lib/validationRules";
 import { useForm } from "../hooks/useForm";
+import type { FormErrors } from "../hooks/useForm";
 import { Input } from "../components/ui/Input";
 import Button from "../components/ui/Button/Button";
+import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import ErrorAlert from "../components/ui/Alert/ErrorAlert";
+import SuccessAlert from "../components/ui/Alert/SuccessAlert";
 
-// Un seul champ, mais la même forme que les autres formulaires : le hook indexe les
-// erreurs sur les clés de l'état.
 type FormData = { email: string };
 
 const VALEURS_INITIALES: FormData = { email: "" };
 
+const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
+  erreursDe({ email: regleEmail(formData.email) });
+
 const ForgotPassword = () => {
-  // L'API répond la même chose que le compte existe ou non : on affiche son message tel quel.
   const [confirmation, setConfirmation] = useState<string | null>(null);
 
   const { formData, errors, formError, isSubmitting, handleChange, submit } =
     useForm<FormData>(VALEURS_INITIALES);
 
-  // Pas de règles : l'API juge l'adresse.
   const handleSubmit = (e: React.FormEvent) =>
     submit(e, {
+      rules: reglesDeSaisie,
       fields: ["email"],
       send: async (values) => {
         const data = await apiFetch<{ detail: string }>("/auth/password-reset/", {
@@ -33,21 +37,17 @@ const ForgotPassword = () => {
     });
 
   return (
-    <div className="container-custom mt-32">
+    <div className="container-custom">
       <div className="flex flex-col items-center justify-center">
         <HeroTitle
           line1={<>Mot de passe oublié</>}
           line2="Entrez votre email pour réinitialiser"
         />
 
-        <div className="w-full max-w-md my-8 border border-line p-6 rounded-lg">
-          {/* Monté en permanence : une région live apparue avec son texte n'est
-              pas annoncée de façon fiable. */}
-          <p role="status" className="text-center">
-            {confirmation}
-          </p>
+        <Cadre>
+          <SuccessAlert message={confirmation} />
           {confirmation ? null : (
-            <form onSubmit={handleSubmit}>
+            <form onSubmit={handleSubmit} noValidate>
               <ErrorAlert message={formError} />
 
               <div className="space-y-6">
@@ -55,6 +55,7 @@ const ForgotPassword = () => {
                   label="Adresse email"
                   name="email"
                   type="email"
+                  autoComplete="email"
                   placeholder="jean.dupont@example.com"
                   value={formData.email}
                   onChange={handleChange}
@@ -79,7 +80,7 @@ const ForgotPassword = () => {
               </div>
             </form>
           )}
-        </div>
+        </Cadre>
       </div>
     </div>
   );

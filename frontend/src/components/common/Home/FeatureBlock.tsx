@@ -9,11 +9,9 @@ type FeatureBlockProps = {
   description?: string;
   ctaLabel: string;
   ctaHref: string;
-  ctaExternal?: boolean;
   imageSrc: string;
   imageAlt: string;
   reverse?: boolean;
-  className?: string;
 };
 
 export default function FeatureBlock({
@@ -23,14 +21,12 @@ export default function FeatureBlock({
   description,
   ctaLabel,
   ctaHref,
-  ctaExternal = false,
   imageSrc,
   imageAlt,
   reverse = false,
-  className,
 }: FeatureBlockProps) {
   return (
-    <section className={cx("py-12 md:py-16", className)}>
+    <section className="py-12 md:py-16">
       <div className="container-custom">
         <div className="grid items-center gap-10 md:grid-cols-2">
           <div className={reverse ? "md:order-2" : "md:order-1"}>
@@ -56,7 +52,7 @@ export default function FeatureBlock({
             ) : null}
 
             <div className="mt-6">
-              <TextCtaLink href={ctaHref} external={ctaExternal} hoverAccent>
+              <TextCtaLink href={ctaHref} hoverAccent>
                 {ctaLabel}
               </TextCtaLink>
             </div>

@@ -1,18 +1,23 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { Input } from "../../ui/Input";
 import Button from "../../ui/Button/Button";
+import TextLink from "../Navigation/TextLink";
 import { apiFetch } from "../../../lib/api";
+import { CHEMINS, LIEN_CONNEXION } from "../../../lib/navigation";
 import {
-  PASSWORD_MIN_LENGTH,
-  isComplexPassword,
-  isConfirmedPassword,
-  isLongEnoughPassword,
-  isValidEmail,
+  NOM_REQUIS,
+  PRENOM_REQUIS,
+  erreursDe,
+  regleConfirmation,
+  regleEmail,
+  regleNouveauMotDePasse,
+  regleRequise,
 } from "../../../lib/validationRules";
 import { useForm } from "../../../hooks/useForm";
 import type { FormErrors } from "../../../hooks/useForm";
 import ErrorAlert from "../../ui/Alert/ErrorAlert";
+import SuccessAlert from "../../ui/Alert/SuccessAlert";
+import ChampsNouveauMotDePasse from "../Compte/ChampsNouveauMotDePasse";
 
 type FormData = {
   first_name: string;
@@ -22,13 +27,7 @@ type FormData = {
   confirmPassword: string;
 };
 
-// `confirmPassword` n'est pas envoyé : l'API ne le connaît pas et ne peut rien en dire.
 const CHAMPS = ["first_name", "last_name", "email", "password"] as const;
-
-// L'API nomme l'adresse déjà inscrite (AMELIORATIONS.md).
-// Relayer son message ferait du formulaire un test d'existence de compte.
-const REFUS_NEUTRE =
-  "Impossible de créer un compte avec ces informations. Si vous avez déjà un compte, connectez-vous.";
 
 const VALEURS_INITIALES: FormData = {
   first_name: "",
@@ -38,40 +37,14 @@ const VALEURS_INITIALES: FormData = {
   confirmPassword: "",
 };
 
-const reglesDeSaisie = (formData: FormData): FormErrors<FormData> => {
-  const newErrors: FormErrors<FormData> = {};
-
-  if (!formData.first_name.trim()) {
-    newErrors.first_name = "Le prénom est requis";
-  }
-
-  if (!formData.last_name.trim()) {
-    newErrors.last_name = "Le nom est requis";
-  }
-
-  if (!formData.email.trim()) {
-    newErrors.email = "L'email est requis";
-  } else if (!isValidEmail(formData.email)) {
-    newErrors.email = "L'email n'est pas valide";
-  }
-
-  if (!formData.password.trim()) {
-    newErrors.password = "Le mot de passe est requis";
-  } else if (!isLongEnoughPassword(formData.password)) {
-    newErrors.password = `Le mot de passe doit contenir au moins ${PASSWORD_MIN_LENGTH} caractères`;
-  } else if (!isComplexPassword(formData.password)) {
-    newErrors.password =
-      "Le mot de passe doit contenir au moins une majuscule, une minuscule et un chiffre";
-  }
-
-  if (!formData.confirmPassword.trim()) {
-    newErrors.confirmPassword = "La confirmation du mot de passe est requise";
-  } else if (!isConfirmedPassword(formData.password, formData.confirmPassword)) {
-    newErrors.confirmPassword = "Les mots de passe ne correspondent pas";
-  }
-
-  return newErrors;
-};
+const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
+  erreursDe({
+    first_name: regleRequise(formData.first_name, PRENOM_REQUIS),
+    last_name: regleRequise(formData.last_name, NOM_REQUIS),
+    email: regleEmail(formData.email),
+    password: regleNouveauMotDePasse(formData.password),
+    confirmPassword: regleConfirmation(formData.password, formData.confirmPassword),
+  });
 
 const FormSubscribe = () => {
   const [confirmation, setConfirmation] = useState<string | null>(null);
@@ -85,8 +58,6 @@ const FormSubscribe = () => {
     handleChange,
     submit,
   } = useForm<FormData>(VALEURS_INITIALES, {
-    // La confirmation parle du compte créé : la première frappe de l'inscription
-    // suivante la périme.
     onChange: () => setConfirmation(null),
   });
 
@@ -95,7 +66,6 @@ const FormSubscribe = () => {
       rules: reglesDeSaisie,
       fields: CHAMPS,
       send: async (values) => {
-        setConfirmation(null);
         await apiFetch("/auth/register/", {
           method: "POST",
           body: JSON.stringify({
@@ -106,31 +76,17 @@ const FormSubscribe = () => {
           }),
         });
         setFormData(VALEURS_INITIALES);
-        // Le compte est créé INACTIF : sans ce message, la connexion qui suit
-        // renverrait un refus que rien n'explique.
+        // Le même texte que l'adresse soit neuve ou déjà prise : l'API ne les distingue pas non plus.
         setConfirmation(
-          "Votre compte est créé. Un administrateur doit l'activer avant votre première connexion.",
+          "Inscription reçue. Si l'adresse est nouvelle, un administrateur doit activer le compte avant votre première connexion ; sinon, un email vient d'y être envoyé.",
         );
       },
-      // Le message part sous le formulaire et non sous le champ : le seul fait de
-      // pointer l'adresse dirait déjà qu'elle est prise.
-      translate: ({ fieldErrors: { email, ...autres }, formError }) => ({
-        fieldErrors: autres,
-        formError: email ? REFUS_NEUTRE : formError,
-      }),
     });
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="w-full max-w-2xl my-8 border border-line p-6 rounded-lg"
-    >
+    <form onSubmit={handleSubmit} noValidate>
       <ErrorAlert message={formError} />
-      {/* Monté en permanence : une région live apparue avec son texte n'est pas
-          annoncée de façon fiable. */}
-      <p role="status" className="form-alert-success">
-        {confirmation}
-      </p>
+      <SuccessAlert message={confirmation} />
 
       <div className="space-y-6">
         <div className="flex gap-4">
@@ -138,6 +94,7 @@ const FormSubscribe = () => {
             label="Prénom"
             name="first_name"
             type="text"
+            autoComplete="given-name"
             placeholder="Jean"
             value={formData.first_name}
             onChange={handleChange}
@@ -149,6 +106,7 @@ const FormSubscribe = () => {
             label="Nom"
             name="last_name"
             type="text"
+            autoComplete="family-name"
             placeholder="Dupont"
             value={formData.last_name}
             onChange={handleChange}
@@ -162,6 +120,7 @@ const FormSubscribe = () => {
           label="Adresse email"
           name="email"
           type="email"
+          autoComplete="email"
           placeholder="jean.dupont@example.com"
           value={formData.email}
           onChange={handleChange}
@@ -171,46 +130,24 @@ const FormSubscribe = () => {
           fullWidth
         />
 
-        <Input
-          label="Mot de passe"
+        <ChampsNouveauMotDePasse
           name="password"
-          type="password"
-          placeholder="••••••••"
+          label="Mot de passe"
+          confirmationLabel="Confirmer le mot de passe"
           value={formData.password}
-          onChange={handleChange}
+          confirmation={formData.confirmPassword}
           error={errors.password}
-          helperText={`Au moins ${PASSWORD_MIN_LENGTH} caractères avec majuscule, minuscule et chiffre`}
-          required
-          fullWidth
-        />
-
-        <Input
-          label="Confirmer le mot de passe"
-          name="confirmPassword"
-          type="password"
-          placeholder="••••••••"
-          value={formData.confirmPassword}
+          confirmationError={errors.confirmPassword}
           onChange={handleChange}
-          error={errors.confirmPassword}
-          required
-          fullWidth
         />
 
         <div className="text-sm text-ink-soft">
           En vous inscrivant, vous acceptez nos{" "}
-          <Link
-            to="/terms"
-            className="text-accent hover:underline focus-ring-primary rounded"
-          >
-            conditions d'utilisation
-          </Link>{" "}
+          <TextLink to={CHEMINS.conditions}>conditions d'utilisation</TextLink>{" "}
           et notre{" "}
-          <Link
-            to="/privacy"
-            className="text-accent hover:underline focus-ring-primary rounded"
-          >
+          <TextLink to={CHEMINS.confidentialite}>
             politique de confidentialité
-          </Link>
+          </TextLink>
           .
         </div>
 
@@ -228,12 +165,7 @@ const FormSubscribe = () => {
 
         <div className="text-center text-sm text-ink-soft">
           Vous avez déjà un compte ?{" "}
-          <Link
-            to="/login"
-            className="text-accent hover:underline focus-ring-primary rounded"
-          >
-            Se connecter
-          </Link>
+          <TextLink to={LIEN_CONNEXION.to}>{LIEN_CONNEXION.label}</TextLink>
         </div>
       </div>
     </form>

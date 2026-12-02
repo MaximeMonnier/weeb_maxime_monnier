@@ -4,13 +4,14 @@ from rest_framework import generics, status
 from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from django.conf import settings
+from django.contrib.auth.hashers import make_password
+from django.core.cache import cache
 from django.core.mail import send_mail
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.contrib.auth.tokens import default_token_generator
 from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
 from django.utils.encoding import force_bytes, force_str
@@ -29,13 +30,42 @@ from .serializers import (
 
 logger = logging.getLogger(__name__)
 
-# La première répond à tous les cas de sa vue, la seconde à tous ses échecs : deux
-# libellés diraient qui est inscrit. Rendues par copie, ces dicts étant partagés.
+# Un seul libellé par vue, sinon on devine qui est inscrit ; rendus par copie, ces dicts étant partagés.
 NEUTRAL_RESPONSE = {
     "detail": "Si un compte existe pour cet email, un lien de réinitialisation vient d'être envoyé."
 }
 
 INVALID_LINK_RESPONSE = {"detail": "Lien invalide ou expiré."}
+
+REGISTER_RESPONSE = {"detail": "Inscription reçue."}
+
+# Sans borne, n'importe qui ferait recevoir à une adresse autant d'emails qu'il le veut :
+# les quotas se comptent par adresse IP, pas par destinataire.
+REGISTRATION_NOTICE_WINDOW = 60 * 60
+# Plus courte : un membre qui n'a pas reçu son lien le redemande.
+PASSWORD_RESET_LINK_WINDOW = 15 * 60
+MAIL_RETRY_WINDOW = 60
+
+
+def send_account_mail(user, kind, window, subject, message, failure):
+    """Écrit au titulaire, un `kind` au plus par fenêtre ; un échec se journalise sous `failure`, sans lever."""
+    # Clé sur l'id : le cache de production garde les clés expirées, l'email y survivrait au compte.
+    cle = f"{kind}:{user.pk}"
+    if not cache.add(cle, True, window):
+        return
+    try:
+        send_mail(
+            subject=subject,
+            message=message,
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[user.email],
+        )
+    except Exception:
+        # Fenêtre raccourcie, pas rouverte : le relais a pu livrer avant d'échouer, et un relais
+        # en panne ne doit pas lever la borne.
+        cache.set(cle, True, MAIL_RETRY_WINDOW)
+        # Seul un compte existant atteint le SMTP : un 500 trahirait l'inscription.
+        logger.exception(failure)
 
 
 def send_password_reset_link(user):
@@ -49,48 +79,66 @@ def send_password_reset_link(user):
         "Vous avez demandé la réinitialisation de votre mot de passe.\n"
         "Choisissez-en un nouveau en suivant ce lien :\n\n"
         f"{link}\n\n"
-        "Ce lien est à usage unique et devient caduc dès le mot de passe changé.\n"
+        f"Ce lien est valable {settings.PASSWORD_RESET_TIMEOUT // 60} minutes, à usage unique, et devient caduc dès le mot de passe changé.\n"
         "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.\n"
     )
 
-    try:
-        send_mail(
-            subject="Réinitialisation de votre mot de passe — Weeb",
-            message=message,
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[user.email],
+    send_account_mail(
+        user,
+        "lien-reinitialisation",
+        PASSWORD_RESET_LINK_WINDOW,
+        "Réinitialisation de votre mot de passe — Weeb",
+        message,
+        "Échec de l'envoi du lien de réinitialisation",
+    )
+
+
+def send_registration_attempt_notice(user):
+    """Prévient le titulaire qu'on a voulu créer un compte à son adresse, déjà inscrite."""
+    if user.is_active:
+        suite = (
+            "Si c'est vous et que vous avez oublié votre mot de passe, choisissez-en un nouveau ici :\n\n"
+            f"{settings.FRONTEND_URL}/forgot-password\n\n"
         )
-    except Exception:
-        # Une panne SMTP ne survient que pour un compte existant : la laisser remonter
-        # en 500 rendrait la réponse distinguable et trahirait l'inscription.
-        logger.exception("Échec de l'envoi du lien de réinitialisation")
+    else:
+        # La réinitialisation ignore les comptes inactifs : son lien n'enverrait rien.
+        suite = (
+            "Ce compte attend sa validation par un administrateur : "
+            "vous pourrez vous connecter dès qu'il l'aura activé.\n\n"
+        )
+
+    message = (
+        "Bonjour,\n\n"
+        "Quelqu'un vient de demander la création d'un compte Weeb avec cette adresse, qui en a déjà un.\n"
+        f"{suite}"
+        "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre compte n'a pas changé.\n"
+    )
+
+    send_account_mail(
+        user,
+        "avis-inscription",
+        REGISTRATION_NOTICE_WINDOW,
+        "Tentative d'inscription — Weeb",
+        message,
+        "Échec de l'envoi de l'avis de tentative d'inscription",
+    )
 
 
 def set_password_and_revoke(user, password):
-    """Change le mot de passe et met en liste noire chaque refresh encore valable du compte."""
-    # D'un bloc : sans quoi une révocation en échec garderait le nouveau mot de passe et
-    # les sessions volées. Les jetons d'accès vivent leurs 15 minutes, voir base.py.
+    """Change le mot de passe sous verrou ; CustomUser.save() révoque chaque refresh du compte."""
     with transaction.atomic():
-        # Le verrou que prend aussi RefreshSerializer : une rotation lancée pendant ce bloc
-        # attend sa fin, celle qui l'a précédé a déjà inscrit son refresh neuf.
+        # Verrou partagé avec la connexion, le refresh et la vérification du mot de passe. Les vues
+        # le tiennent déjà ; repris ici pour qu'un appel isolé ne s'en passe pas.
         CustomUser.objects.select_for_update().get(pk=user.pk)
         user.set_password(password)
-        user.save()
-        BlacklistedToken.objects.bulk_create(
-            [BlacklistedToken(token=token) for token in
-             OutstandingToken.objects.filter(user=user, blacklistedtoken__isnull=True)],
-            # Une déconnexion, qui ne prend pas le verrou, peut inscrire l'un d'eux entre-temps.
-            ignore_conflicts=True,
-        )
+        user.save(update_fields=["password"])
 
 
 class LoginView(TokenObtainPairView):
-    """Connexion : délivre les tokens JWT. Endpoint PUBLIC (pas besoin d'être connecté)."""
-    # Redit alors que simplejwt le pose déjà : la convention du dépôt veut qu'une
-    # vue publique le déclare, une vue muette étant fermée par défaut.
+    """Connexion : délivre les jetons JWT. Endpoint PUBLIC."""
+    # Déjà posé par simplejwt, mais toute vue publique le déclare.
     permission_classes = [AllowAny]
-    # Sous-classée pour deux attributs que la vue de simplejwt, importée, ne porte pas.
-    # Le compteur compte les appels, pas les échecs.
+    # Sous-classée pour le quota et le serializer ; le quota compte les appels, pas les échecs.
     throttle_scope = "login"
     serializer_class = LoginSerializer
 
@@ -102,26 +150,46 @@ class LoginRefreshView(TokenRefreshView):
 
 
 class RegisterView(generics.CreateAPIView):
-    """Inscription d'un nouvel utilisateur. Endpoint PUBLIC (pas besoin d'être connecté)."""
+    """Inscription d'un nouvel utilisateur. Endpoint PUBLIC."""
     serializer_class = RegisterSerializer
     permission_classes = [AllowAny]
     throttle_scope = "register"
 
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data["email"]
+
+        existant = CustomUser.objects.filter(email=email).first()
+        if existant is None:
+            try:
+                # Savepoint : l'inscription concurrente de la même adresse lève ici, pas plus haut.
+                with transaction.atomic():
+                    serializer.save()
+            except IntegrityError:
+                existant = CustomUser.objects.get(email=email)
+        else:
+            # Hachage jeté : sans lui, une adresse prise répondrait plus vite qu'une neuve.
+            make_password(serializer.validated_data["password"])
+        if existant is not None:
+            send_registration_attempt_notice(existant)
+
+        # Même réponse qu'une adresse soit prise ou non : la différence ne part que par email, à son titulaire.
+        return Response(dict(REGISTER_RESPONSE), status=status.HTTP_201_CREATED)
+
 
 class PasswordResetRequestView(APIView):
-    """Étape 1 : envoie par email un lien de réinitialisation. Endpoint PUBLIC (pas besoin d'être connecté)."""
+    """Étape 1 : envoie par email un lien de réinitialisation. Endpoint PUBLIC."""
     permission_classes = [AllowAny]
-    # Le quota le plus bas des six : chaque appel envoie un email réel, donc
-    # sans lui l'endpoint est un envoyeur gratuit qui fait blacklister le relais.
+    # Quota le plus bas : chaque appel envoie un vrai email, le relais finirait sur liste noire.
     throttle_scope = "password_reset"
 
     def post(self, request):
         serializer = PasswordResetRequestSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)          # 400 auto si email manquant/invalide
-        email = serializer.validated_data["email"]
+        serializer.is_valid(raise_exception=True)
+        email = CustomUser.objects.normalize_email(serializer.validated_data["email"])
 
-        # is_active : un compte créé mais pas encore validé par un administrateur
-        # choisirait un mot de passe pour se heurter ensuite au login.
+        # is_active : un compte pas encore validé choisirait un mot de passe pour buter au login.
         try:
             user = CustomUser.objects.get(email=email, is_active=True)
         except CustomUser.DoesNotExist:
@@ -134,11 +202,10 @@ class PasswordResetRequestView(APIView):
 
 
 class PasswordResetConfirmView(APIView):
-    """Étape 2 : vérifie le token et applique le nouveau mot de passe. Endpoint PUBLIC (pas besoin d'être connecté)."""
+    """Étape 2 : vérifie le token et applique le nouveau mot de passe. Endpoint PUBLIC."""
     permission_classes = [AllowAny]
-    # Le token HMAC ne se devine pas : c'est le coût qu'on borne, chaque appel passant
-    # un mot de passe aux validateurs puis à PBKDF2. Scope à part : la demande et la
-    # confirmation ne doivent pas se consommer leur quota l'une l'autre.
+    # Le token ne se devine pas : le quota borne le coût des validateurs et de PBKDF2.
+    # Scope à part : demande et confirmation ne se consomment pas leur quota.
     throttle_scope = "password_reset_confirm"
 
     def post(self, request):
@@ -146,21 +213,22 @@ class PasswordResetConfirmView(APIView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
-        # Message unique aux deux échecs : les distinguer dirait, un uid étant
-        # base64(pk), quels identifiants correspondent à un compte actif.
-        try:
-            user_id = force_str(urlsafe_base64_decode(data["uid"]))
-            # Même filtre qu'à la demande : un compte désactivé entre-temps ne doit
-            # pas pouvoir consommer le lien qu'il a reçu.
-            user = CustomUser.objects.get(pk=user_id, is_active=True)
-        except (CustomUser.DoesNotExist, ValueError, TypeError):
-            return Response(dict(INVALID_LINK_RESPONSE), status=status.HTTP_400_BAD_REQUEST)
+        # Message unique : l'uid valant base64(pk), deux messages diraient quels comptes sont actifs.
+        with transaction.atomic():
+            try:
+                user_id = force_str(urlsafe_base64_decode(data["uid"]))
+                # Un compte désactivé entre-temps ne consomme pas le lien reçu.
+                user = CustomUser.objects.select_for_update().get(pk=user_id, is_active=True)
+            except (CustomUser.DoesNotExist, ValueError, TypeError):
+                return Response(dict(INVALID_LINK_RESPONSE), status=status.HTTP_400_BAD_REQUEST)
 
-        if not default_token_generator.check_token(user, data["token"]):
-            return Response(dict(INVALID_LINK_RESPONSE), status=status.HTTP_400_BAD_REQUEST)
+            # Jeton vérifié sous verrou : une seconde confirmation du même lien voit le mot de passe changé.
+            if not default_token_generator.check_token(user, data["token"]):
+                return Response(dict(INVALID_LINK_RESPONSE), status=status.HTTP_400_BAD_REQUEST)
 
-        # On réinitialise quand on croit sa session volée : celle de l'attaquant tombe avec.
-        set_password_and_revoke(user, data["new_password"])
+            # On réinitialise quand on croit sa session volée : celle de l'attaquant tombe avec.
+            set_password_and_revoke(user, data["new_password"])
+
         return Response({"detail": "Mot de passe réinitialisé avec succès."},
                         status=status.HTTP_200_OK)
 
@@ -172,12 +240,12 @@ class PasswordChangeView(APIView):
 
     def post(self, request):
         serializer = PasswordChangeSerializer(data=request.data, context={"request": request})
-        serializer.is_valid(raise_exception=True)
-
         user = request.user
-        # Chaque refresh émis passe en liste noire, celui de cet appareil compris : qui
-        # change un mot de passe compromis veut couper la session volée.
-        set_password_and_revoke(user, serializer.validated_data["new_password"])
+        # Verrou pris à la vérification, gardé jusqu'à l'écriture : deux changements ne valident pas le même ancien.
+        with transaction.atomic():
+            serializer.is_valid(raise_exception=True)
+            # Celui de cet appareil compris : qui change un mot de passe compromis coupe la session volée.
+            set_password_and_revoke(user, serializer.validated_data["new_password"])
         # Émis après la révocation, sans quoi il y passerait avec les autres.
         refresh = RefreshToken.for_user(user)
         return Response(
@@ -192,12 +260,13 @@ class PasswordChangeView(APIView):
 
 class AccountDeleteView(APIView):
     """Supprime le compte du membre connecté, ses articles avec, sur son mot de passe redonné."""
-    # Le mot de passe se teste ici : sans quota, un jeton d'accès volé suffirait à le deviner.
+    # Quota : même raison que PasswordChangeView.
     throttle_scope = "account_delete"
 
     def delete(self, request):
         serializer = AccountDeleteSerializer(data=request.data, context={"request": request})
-        serializer.is_valid(raise_exception=True)
-
-        request.user.delete()
+        # Même verrou que le changement : sinon l'ancien mot de passe supprimerait le compte en plein changement.
+        with transaction.atomic():
+            serializer.is_valid(raise_exception=True)
+            request.user.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)

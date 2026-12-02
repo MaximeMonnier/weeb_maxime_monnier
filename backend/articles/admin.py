@@ -1,15 +1,38 @@
+from django import forms
 from django.contrib import admin
+from django.core.files.uploadedfile import UploadedFile
+
+from .couverture import MESSAGES_COUVERTURE, CouvertureRefusee, preparer_couverture
 from .models import Article
+
+
+class ArticleAdminForm(forms.ModelForm):
+    """Le formulaire de l'admin : une couverture subit les mêmes contrôles que par l'API."""
+
+    class Meta:
+        model = Article
+        fields = ("title", "content", "cover", "author")
+
+    def clean_cover(self):
+        fichier = self.cleaned_data["cover"]
+        # Une image gardée ou retirée n'est pas un envoi : rien à contrôler.
+        if not isinstance(fichier, UploadedFile):
+            return fichier
+        # La taille se juge après Pillow, que le champ de Django impose : l'admin est réservé au personnel.
+        try:
+            return preparer_couverture(fichier)
+        except CouvertureRefusee as refus:
+            message = MESSAGES_COUVERTURE.get(refus.code) or self.fields["cover"].error_messages[refus.code]
+            raise forms.ValidationError(message, code=refus.code)
 
 
 @admin.register(Article)
 class ArticleAdmin(admin.ModelAdmin):
     """Gestion des articles dans l'admin Django."""
 
-    list_display = ("title", "author", "created_at", "updated_at")
-    # Sans elle, ChangeList joindrait quand même : une relation dans list_display
-    # lui suffit. Elle borne la jointure à author, là où ce défaut — select_related()
-    # nu — prendrait aussi toute clé étrangère non nulle ajoutée depuis.
+    form = ArticleAdminForm
+    list_display = ("title", "author", "cover", "created_at", "updated_at")
+    # Sinon ChangeList fait un select_related() nu, qui joindrait toute clé étrangère non nulle.
     list_select_related = ("author",)
     list_filter = ("created_at", "author")
     search_fields = ("title", "content")

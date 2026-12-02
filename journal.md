@@ -1288,3 +1288,189 @@ Le lot pèse **522 insertions pour 43 suppressions** sur 12 fichiers, hors `corr
 - Back : `manage.py test` passe ses 119 tests, et `makemigrations --check` ne détecte rien.
 - Front : `npm run lint` ne rend rien, `npm test` rend `Tests  174 passed (174)` sur 20
   fichiers, `npm run build` aboutit, et `npm audit` ne trouve aucune vulnérabilité.
+
+## Lot 19 — Déploiement : mise en ligne et surveillance
+
+Clos le 2026-10-29 · Epic #312 · Alimente : Bloc 2 — déploiement
+
+**Constat mesuré** — l'audit du 2026-10-05, points 36, 38 et 39 : rien n'était en ligne.
+`docker-images.yml` construisait les deux images sans les publier, `compose.prod.yaml` se
+lançait à la main, HSTS restait à 0. Le backend n'avait ni `LOGGING` ni destinataire pour ses
+erreurs `500`, et rien ne lançait `flushexpiredtokens`. Un conteneur tombé était relancé, mais
+personne n'était prévenu. Le lot 20, la surveillance, a été fusionné dans celui-ci le
+2026-10-06 : elle se règle sur le même serveur, au même moment.
+
+**Décision et justification** :
+
+- la cible est un VPS, où `compose.prod.yaml` tourne tel que le README le décrivait, plutôt
+  qu'une plateforme qui aurait tout fait réécrire. Son nginx vit dans un conteneur, sur le
+  réseau `web` : `compose.vps.yaml` retire les ports publiés et branche le front et l'API sur
+  ce réseau (#324) ;
+- les images partent sur GHCR au seul push sur `main`, étiquetées par SHA et `latest` (#314),
+  et la production les tire sans construire (#323). Un job `déploiement` lance ensuite
+  `scripts/deployer-vps.sh <sha>` en SSH et échoue si la pile n'est pas `healthy` en 60 s
+  (#326) ;
+- journaux horodatés au niveau réglable (#318), puis rapport des `500` par `mail_admins`
+  plutôt que Sentry : le relais SMTP existait, et le rapport sort filtré, sans mot de passe,
+  jeton, email ni IP (#319). Le relais réel est Brevo (#325) ;
+- la sonde est l'Uptime Kuma déjà installé sur le VPS, avec une alerte Telegram (#327) : pas
+  de seconde machine, et une panne du VPS entier n'est donc pas vue ;
+- la purge de nuit est un service `purge` de `compose.prod.yaml`, sur l'image du backend
+  (#328) : il part avec chaque déploiement, sans rien installer sur le serveur.
+
+**Ce qui a surpris** — quatre constats.
+
+**Le plan comptait huit tâches, il a fallu dix sous-issues.** 19.2 a été coupée entre la
+publication et le tirage des images, 19.4 entre la mise en ligne et le relais SMTP.
+
+**Le VPS bloquait l'email sortant.** Après la mise en ligne, aucun email ne partait :
+l'hébergeur ferme 25, 465 et 587. Le relais Brevo passe par 2525, toujours en STARTTLS, et
+l'expéditeur doit rester sur `kickster.fr` : Brevo rejette un autre domaine dans ses propres
+journaux, sans erreur côté Django.
+
+**Le déploiement a été simplifié le jour même.** La première version passait par un compte
+`deploy`, une règle sudo et une clé limitée à une commande forcée. Trop d'étapes pour le
+besoin : la PR #346 l'a ramenée à une clé du compte `apps`, avec le même script.
+
+**L'epic portait un critère sans tâche.** « La base de production est sauvegardée chaque nuit »
+figurait dans ses critères, mais dans aucune tâche du plan ni aucune sous-issue. Le lot est
+clos sans elle, et la sauvegarde va à `AMELIORATIONS.md`, avec les paliers HSTS suivants.
+
+Le lot pèse **674 insertions pour 109 suppressions** sur 14 fichiers, hors `correction.md` et
+`journal.md`, en 44 commits.
+
+**Preuve de la correction** — rejouée sur `preprod` à `a3814c6`, et sur le site en ligne.
+- `https://weeb.kickster.fr/` répond `200` avec `strict-transport-security: max-age=3600`,
+  `http://` répond `301` vers `https://`, et `/api/articles/` répond `200`.
+- `compose.prod.yaml` publie 2 ports, et 0 une fois `compose.vps.yaml` ajouté. Ses services
+  sont `db backend frontend purge`.
+- Le dernier push sur `main`, le 2026-10-06, a publié les deux images et déployé (jobs
+  `backend`, `frontend` et `déploiement` en succès). `preprod` a 15 commits d'avance, la
+  sonde et la purge comprises : elles partiront en production au prochain merge vers `main`.
+- Back : `manage.py test` passe ses 126 tests.
+- Front : `npm run lint` ne rend rien, et `npm test` rend `Tests  174 passed (174)` sur 20
+  fichiers. `npm audit` et `pip-audit` échouent sur des failles publiées depuis, suivies par
+  #352 et #353.
+
+## Lot 22 — Image de couverture des articles
+
+Clos le 2026-10-31 · Epic #330 · Alimente : Bloc 1 + 2 — qualité et déploiement
+
+**Constat mesuré** — `Article` n'avait que titre, texte, auteur et dates : aucun champ image, et
+`AMELIORATIONS.md` rangeait les couvertures parmi les fonctionnalités écartées depuis #175. Le
+lot n'est pas issu de l'audit : c'est une fonctionnalité, découpée par `/plan-chapitre`. Au
+départ, la suite backend comptait 126 tests et Vitest 174.
+
+**Décision et justification** :
+
+- un `ImageField` sur le disque du serveur, dans le volume `media_data`, servi par le nginx du
+  conteneur du front comme `/static/` : aucun stockage externe. nginx ne sert sous `/media/` que
+  quatre extensions d'image, le reste répond `404` (#332) : les fichiers viennent d'inconnus et
+  partent sur l'origine du site ;
+- chaque contrôle porte sur le contenu, pas sur le nom : Pillow lit le fichier, 5 Mo et
+  40 mégapixels au plus, JPEG, PNG ou WebP, nom tiré au hasard. Les écritures d'article sont
+  bornées à 20 par heure et par compte (#335) ;
+- toute image reçue est redressée, ramenée à 1600 px sur son plus grand côté et réenregistrée
+  en WebP sans EXIF ni XMP (#336). Le profil de couleur est gardé : il ne dit rien de l'auteur,
+  et une photo Display P3 ternirait sans lui ;
+- l'effacement passe par des signaux, pas par `Article.delete()` : la suppression d'un compte
+  emporte ses articles en cascade sans jamais appeler leur `delete()`. Il attend la validation
+  de la transaction : annulée, elle garde l'article et son image (#335, #337) ;
+- le formulaire n'envoie du multipart que si l'image est jointe ou retirée, du JSON sinon
+  (#338).
+
+**Ce qui a surpris** — cinq constats.
+
+**Le critère des 1600 px était faux pour un portrait.** L'epic disait « de large ». Une photo
+4000 × 3000 tournée par son EXIF fait 3000 × 4000 : bornée en largeur, elle restait trop
+haute. La limite porte sur le plus grand côté. La conversion en WebP n'était pas prévue non plus.
+
+**Le contrôle de Django ne décode pas l'image.** Un JPEG tronqué, ou un PNG au bloc de texte
+piégé, passait son `verify()` et faisait répondre `500` au réencodage. Ils sont refusés en `400`.
+Un JPEG à plusieurs images (MPO, celui de certains téléphones) est refusé comme « format » :
+consigné dans `AMELIORATIONS.md`.
+
+**L'effacement est arrivé un ticket trop tôt.** Il fallait l'écrire avec l'envoi (#335), sans
+quoi chaque remplacement laissait un orphelin. #337 n'a ajouté que ses preuves, par l'API.
+
+**Le nginx du VPS est hors du dépôt.** Il refuse par défaut tout corps de plus de 1 Mo, quand
+l'API en admet 5 : sans `client_max_body_size 6m;`, une grande photo prendrait un `413` en
+production. Suivi par #360, qui attend la publication sur `main`.
+
+**La CI du front est tombée en route.** Une alerte d'audit sur `minimatch` et des tests trop
+lents sous charge l'ont rendue rouge sans lien avec le lot. Réparée à part (#365, PR #366).
+
+Le lot pèse **1 429 insertions pour 554 suppressions** sur ses 9 PR, en 32 commits ; 434 de ces
+suppressions viennent de #361, qui a aussi compacté le README de 35 à 24 Ko.
+
+**Preuve de la correction** — rejouée sur `preprod` à `c7ec2d2`.
+- `GET /api/articles/` sur la pile de développement : 32 articles, les 12 de la première page
+  ont un `cover`, en URL absolue sous `/media/articles/`.
+- Back : `manage.py test` passe ses 158 tests, et `makemigrations --check` ne propose rien.
+- Front : `npm run lint` ne rend rien, `npm test` rend `Tests  190 passed (190)`, et
+  `npm run build` aboutit.
+- CI : `Tests` et `Images Docker` en succès sur `c7ec2d2`. Rien n'est encore en production :
+  le lot partira au prochain merge vers `main`, avec #360.
+
+## Lot 23 — Audit du dépôt complet
+
+Clos le 2026-12-01 · Epic #377 · Alimente : Bloc 1 + 2 — qualité, sécurité et déploiement
+
+**Constat mesuré** — l'audit du 2026-11-30 (`docs/audits/2026-11-30-depot-complet.md`) relit
+186 fichiers, 14 379 lignes, au commit `8059d6a` : **1 critique, 11 majeurs, 86 mineurs**.
+Le critique : une règle de saisie recopiée dans plusieurs formulaires, et aucun minimum côté
+serveur, si bien qu'un script publiait un article d'un caractère. Au départ, la suite backend
+comptait 158 tests, Vitest 190 ; `accounts/tests.py` faisait 980 lignes, `articles/tests.py`
+1 046.
+
+**Décision et justification** :
+
+- un ticket par zone, 28 en tout, dont 22 enchaînés en boucle (#382 à #403) ; deux revues
+  d'ensemble ajoutées en route, sur chaque moitié de la boucle (#428, #447) ;
+- la révocation des sessions descend de la vue au modèle (`CustomUser.save()`) : un mot de passe
+  changé par l'admin ou par `changepassword` ne coupait aucune session (#429) ;
+- l'inscription d'une adresse déjà prise rend le même `201` qu'une adresse libre, et prévient le
+  titulaire par email (#384) : l'énumération des comptes disparaît, le temps de réponse reste,
+  écrit au rapport technique ;
+- `MAX_ENTRIES` du cache des quotas reste à 1 000 malgré une alerte de sécurité moyenne : une
+  valeur plus haute ne protège de rien, un bloc IPv6 /64 fournit des milliers d'adresses ; le
+  rempart est le quota par adresse (#411) ;
+- l'API navigable de DRF est coupée en production plutôt que d'assouplir la CSP pour ses styles
+  en ligne (#408) ;
+- écartés avec leur raison au rapport technique : l'index sur l'ordre des articles (sans enjeu à
+  ce volume) et le cache de couches du job e2e. La sauvegarde des images et la clé de déploiement
+  restreinte vont au serveur, avec #374 ;
+- `AMELIORATIONS.md` est retiré : chaque piste est devenue une issue ou une limite du rapport
+  technique (#405).
+
+**Ce qui a surpris** — quatre constats.
+
+**Ranger les tests a fait perdre des tests, et c'était voulu.** Couper les deux gros fichiers par
+sujet (#407) a montré neuf tests recouverts par d'autres et deux paires à fusionner : la suite
+est passée de 158 à 147 tests, le plus long module à 340 lignes.
+
+**Les revues par ticket ne voient pas tout.** Les deux revues d'ensemble ont trouvé 2 majeurs et
+32 mineurs que chaque revue de ticket avait laissés passer, dont la session gardée après un
+changement de mot de passe par l'admin (#428 → #429, #447 → #448). Un commentaire posé dans la
+boucle (« il faut 1 000 adresses ») s'y est révélé faux : une entrée vaut un couple scope-client.
+
+**Les rouges annoncés ne tombent pas toujours juste.** Plusieurs mesures ont rendu un compte
+différent de l'annoncé, presque toujours parce qu'un autre test lisait le même texte (#414 :
+3 rouges au lieu de 1 ; #438 : 3 au lieu de 2). Une mutation est restée verte (#450) : le bloc
+`/static/` de nginx héritait déjà des en-têtes, il n'y avait rien à garder. Un test du retour
+après connexion était vert avant comme après (#437) ; la faille `/\` qu'il ne voyait pas a été
+fermée à part (#448), avec des tabulations et sauts de ligne qui passaient aussi.
+
+**Une migration peut bloquer la production.** Ranger les emails en minuscules (#414) échoue si
+deux comptes ne diffèrent que par la casse : à contrôler sur le VPS avant le merge vers `main`.
+
+Le lot pèse **6 109 insertions pour 4 236 suppressions** sur 29 PR, en 148 commits ; #407, simple
+déplacement de tests, en porte 1 955 et 1 960.
+
+**Preuve de la correction** — rejouée sur la branche de #405, partie de `preprod` à `dd61bbf`.
+- Vérification complète : documentation, `eslint`, Vitest, build, `manage.py check`, migrations
+  à jour et tests Django passent ; « Tout passe ».
+- Back : `manage.py test` passe ses **188 tests** (158 avant le lot, 147 après le rangement).
+- Front : `npm test` rend `Tests  238 passed (238)` (190 avant le lot).
+- Restent ouverts, au serveur : #374 (sauvegarde, durcissement du VPS) et #360. Rien n'est encore
+  en production : le lot partira au prochain merge vers `main`.

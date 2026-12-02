@@ -1,12 +1,22 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { Input, Textarea } from "../../ui/Input";
 import Button from "../../ui/Button/Button";
+import TextLink from "../Navigation/TextLink";
 import { apiFetch } from "../../../lib/api";
-import { isValidEmail } from "../../../lib/validationRules";
+import { CHEMINS } from "../../../lib/navigation";
+import {
+  MESSAGE_LONGUEUR_MAX,
+  NOM_REQUIS,
+  PRENOM_REQUIS,
+  erreursDe,
+  regleEmail,
+  regleRequise,
+  regleTexte,
+} from "../../../lib/validationRules";
 import { useForm } from "../../../hooks/useForm";
 import type { FormErrors } from "../../../hooks/useForm";
 import ErrorAlert from "../../ui/Alert/ErrorAlert";
+import SuccessAlert from "../../ui/Alert/SuccessAlert";
 
 type FormData = {
   first_name: string;
@@ -32,35 +42,14 @@ const VALEURS_INITIALES: FormData = {
   message: "",
 };
 
-const reglesDeSaisie = (formData: FormData): FormErrors<FormData> => {
-  const newErrors: FormErrors<FormData> = {};
-
-  if (!formData.first_name.trim()) {
-    newErrors.first_name = "Le prénom est requis";
-  }
-
-  if (!formData.last_name.trim()) {
-    newErrors.last_name = "Le nom est requis";
-  }
-
-  if (!formData.email.trim()) {
-    newErrors.email = "L'email est requis";
-  } else if (!isValidEmail(formData.email)) {
-    newErrors.email = "L'email n'est pas valide";
-  }
-
-  if (!formData.subject.trim()) {
-    newErrors.subject = "Le sujet est requis";
-  }
-
-  if (!formData.message.trim()) {
-    newErrors.message = "Le message est requis";
-  } else if (formData.message.trim().length < 10) {
-    newErrors.message = "Le message doit contenir au moins 10 caractères";
-  }
-
-  return newErrors;
-};
+const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
+  erreursDe({
+    first_name: regleRequise(formData.first_name, PRENOM_REQUIS),
+    last_name: regleRequise(formData.last_name, NOM_REQUIS),
+    email: regleEmail(formData.email),
+    subject: regleRequise(formData.subject, "Le sujet est requis"),
+    message: regleTexte(formData.message, "Le message", MESSAGE_LONGUEUR_MAX),
+  });
 
 const FormContact = () => {
   const [confirmation, setConfirmation] = useState<string | null>(null);
@@ -74,7 +63,6 @@ const FormContact = () => {
     handleChange,
     submit,
   } = useForm<FormData>(VALEURS_INITIALES, {
-    // La confirmation parle du message parti : la première frappe du suivant la périme.
     onChange: () => setConfirmation(null),
   });
 
@@ -83,7 +71,6 @@ const FormContact = () => {
       rules: reglesDeSaisie,
       fields: CHAMPS,
       send: async (values) => {
-        setConfirmation(null);
         await apiFetch("/contact/", {
           method: "POST",
           body: JSON.stringify({
@@ -95,23 +82,15 @@ const FormContact = () => {
           }),
         });
         setFormData(VALEURS_INITIALES);
-        // Le formulaire se vide au succès : sans ce message, rien ne le distinguerait
-        // d'un échec.
         setConfirmation("Votre message est parti. Nous vous répondrons par email.");
       },
     });
 
+  // noValidate : la bulle du navigateur sur type="email" passerait avant la règle, son message et le focus.
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="w-full max-w-2xl my-8 border border-line p-6 rounded-lg"
-    >
+    <form onSubmit={handleSubmit} noValidate>
       <ErrorAlert message={formError} />
-      {/* Monté en permanence : une région live apparue avec son texte n'est pas
-          annoncée de façon fiable. */}
-      <p role="status" className="form-alert-success">
-        {confirmation}
-      </p>
+      <SuccessAlert message={confirmation} />
 
       <div className="space-y-6">
         <div className="flex gap-4">
@@ -119,6 +98,7 @@ const FormContact = () => {
             label="Prénom"
             name="first_name"
             type="text"
+            autoComplete="given-name"
             placeholder="Jean"
             value={formData.first_name}
             onChange={handleChange}
@@ -130,6 +110,7 @@ const FormContact = () => {
             label="Nom"
             name="last_name"
             type="text"
+            autoComplete="family-name"
             placeholder="Dupont"
             value={formData.last_name}
             onChange={handleChange}
@@ -143,6 +124,7 @@ const FormContact = () => {
           label="Adresse email"
           name="email"
           type="email"
+          autoComplete="email"
           placeholder="jean.dupont@example.com"
           value={formData.email}
           onChange={handleChange}
@@ -171,7 +153,6 @@ const FormContact = () => {
           value={formData.message}
           onChange={handleChange}
           error={errors.message}
-          minRows={5}
           required
           fullWidth
         />
@@ -179,12 +160,7 @@ const FormContact = () => {
         <div className="text-sm text-ink-soft">
           Vos données servent uniquement à répondre à votre message. En savoir
           plus dans notre{" "}
-          <Link
-            to="/privacy"
-            className="text-accent hover:underline focus-ring-primary rounded"
-          >
-            politique de confidentialité
-          </Link>
+          <TextLink to={CHEMINS.confidentialite}>politique de confidentialité</TextLink>
           .
         </div>
 
@@ -193,7 +169,7 @@ const FormContact = () => {
             type="submit"
             variant="primary"
             size="lg"
-            // Sans ce verrou, un double clic entame un quota de cinq messages par heure.
+            // Sans verrou, un double clic entame le quota de cinq messages par heure.
             disabled={isSubmitting}
           >
             {isSubmitting ? "Envoi en cours..." : "Envoyer le message"}

@@ -16,8 +16,23 @@ export default defineConfig([
       reactRefresh.configs.vite,
     ],
     languageOptions: {
-      ecmaVersion: 2020,
+      ecmaVersion: 'latest',
       globals: globals.browser,
+    },
+  },
+  {
+    // Un chemin écrit en dur échappe à navigation.test.ts, qui ne compare que CHEMINS et LIEN_* aux routes.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/**/*.test.{ts,tsx}', 'src/routes.tsx'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "JSXAttribute[name.name='to'] Literal[value=/^\\u002F/], CallExpression[callee.name='navigate'] > Literal[value=/^\\u002F/]",
+          message: 'Chemin interne écrit en dur : le lire dans CHEMINS ou un LIEN_* de lib/navigation.ts.',
+        },
+      ],
     },
   },
 ])

@@ -1,34 +1,98 @@
-/** Règles de saisie partagées par plusieurs formulaires ; celles qui n'en servent
- *  qu'un restent chez lui. */
+// Compte comme le serveur : DRF retire les espaces des bords, Python compte des caractères
+// et non des unités UTF-16 (un emoji en vaut deux pour `length`).
+function longueur(value: string): number {
+  return [...value.trim()].length;
+}
 
-// Aucune expression ne valide vraiment une adresse : celle-ci n'écarte que la faute de
-// frappe évidente, et l'API tranche le reste.
+// N'écarte que la faute de frappe évidente : l'API tranche le reste.
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** Dit si une adresse a la forme `nom@domaine.ext`. */
 export function isValidEmail(value: string): boolean {
   return EMAIL.test(value);
 }
 
-// Copie de PasswordComplexityValidator côté API : les deux doivent accepter les mêmes
-// mots de passe, sinon le front refuse ce que l'API admettrait.
+// Copie de PasswordComplexityValidator : les deux doivent accepter les mêmes mots de passe.
 const COMPLEXITE = /(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/;
 
-/** Dit si un mot de passe porte une minuscule, une majuscule et un chiffre. */
 export function isComplexPassword(value: string): boolean {
   return COMPLEXITE.test(value);
 }
 
-// Seuil par défaut de MinimumLengthValidator, que `base.py` ne règle pas : s'il y prend
-// un `min_length`, cette valeur le suit.
+// Défaut de MinimumLengthValidator : à aligner si `base.py` lui donne un `min_length`.
 export const PASSWORD_MIN_LENGTH = 8;
 
-/** Dit si un mot de passe atteint la longueur que l'API exige à la création. */
 export function isLongEnoughPassword(value: string): boolean {
-  return value.length >= PASSWORD_MIN_LENGTH;
+  return longueur(value) >= PASSWORD_MIN_LENGTH;
 }
 
-/** Dit si la confirmation reprend le mot de passe à l'identique. */
 export function isConfirmedPassword(password: string, confirmation: string): boolean {
   return password === confirmation;
+}
+
+export const TEXTE_LONGUEUR_MIN = 10;
+export const CONTENU_LONGUEUR_MAX = 20000;
+export const MESSAGE_LONGUEUR_MAX = 5000;
+
+// Borne de MAX_PASSWORD_LENGTH (accounts/serializers.py) : au-delà, l'API refuse.
+export const PASSWORD_MAX_LENGTH = 128;
+
+export function isShortEnoughPassword(value: string): boolean {
+  return longueur(value) <= PASSWORD_MAX_LENGTH;
+}
+
+export const EMAIL_REQUIS = "L'email est requis";
+export const EMAIL_INVALIDE = "L'email n'est pas valide";
+export const PRENOM_REQUIS = "Le prénom est requis";
+export const NOM_REQUIS = "Le nom est requis";
+export const MOT_DE_PASSE_REQUIS = "Le mot de passe est requis";
+export const MOT_DE_PASSE_ACTUEL_REQUIS = "Le mot de passe actuel est requis";
+export const MOT_DE_PASSE_TROP_COURT = `Le mot de passe doit contenir au moins ${PASSWORD_MIN_LENGTH} caractères`;
+export const MOT_DE_PASSE_TROP_LONG = `Le mot de passe doit contenir au plus ${PASSWORD_MAX_LENGTH} caractères`;
+export const MOT_DE_PASSE_SIMPLE =
+  "Le mot de passe doit contenir au moins une majuscule, une minuscule et un chiffre";
+export const CONFIRMATION_REQUISE = "La confirmation du mot de passe est requise";
+export const CONFIRMATION_DIFFERENTE = "Les mots de passe ne correspondent pas";
+export const AIDE_MOT_DE_PASSE = `Au moins ${PASSWORD_MIN_LENGTH} caractères avec majuscule, minuscule et chiffre`;
+
+type Regle = string | undefined;
+
+// useForm tient toute clé présente pour un refus : les règles muettes ne doivent pas en laisser.
+export function erreursDe<K extends string>(
+  regles: Partial<Record<NoInfer<K>, Regle>>,
+): Partial<Record<K, string>> {
+  return Object.fromEntries(
+    Object.entries(regles).filter(([, message]) => message !== undefined),
+  ) as Partial<Record<K, string>>;
+}
+
+export function regleRequise(value: string, message: string): Regle {
+  return value.trim() ? undefined : message;
+}
+
+export function regleEmail(value: string): Regle {
+  if (!value.trim()) return EMAIL_REQUIS;
+  return isValidEmail(value) ? undefined : EMAIL_INVALIDE;
+}
+
+// `sujet` ouvre la phrase : « Le message », « Le contenu ».
+export function regleTexte(value: string, sujet: string, maximum: number): Regle {
+  if (!value.trim()) return `${sujet} est requis`;
+  if (longueur(value) < TEXTE_LONGUEUR_MIN) {
+    return `${sujet} doit contenir au moins ${TEXTE_LONGUEUR_MIN} caractères`;
+  }
+  return longueur(value) > maximum
+    ? `${sujet} doit contenir au plus ${maximum} caractères`
+    : undefined;
+}
+
+export function regleNouveauMotDePasse(value: string): Regle {
+  if (!value.trim()) return MOT_DE_PASSE_REQUIS;
+  if (!isLongEnoughPassword(value)) return MOT_DE_PASSE_TROP_COURT;
+  if (!isShortEnoughPassword(value)) return MOT_DE_PASSE_TROP_LONG;
+  return isComplexPassword(value) ? undefined : MOT_DE_PASSE_SIMPLE;
+}
+
+export function regleConfirmation(password: string, confirmation: string): Regle {
+  if (!confirmation.trim()) return CONFIRMATION_REQUISE;
+  return isConfirmedPassword(password, confirmation) ? undefined : CONFIRMATION_DIFFERENTE;
 }

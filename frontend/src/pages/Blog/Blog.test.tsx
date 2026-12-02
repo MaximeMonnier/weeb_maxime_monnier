@@ -1,51 +1,54 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import Blog from "./Blog";
 import { saveTokens } from "../../lib/tokens";
+import type { ArticleListItem } from "../../types/article";
 import {
   appelReseau,
   couperLeReseau,
   reponse,
   retablirLeReseau,
 } from "../../test/reseau";
+import { ouvrirFenetre, simulerLesDialogues } from "../../test/modale";
 
-// Ce que la liste rend, et rien de plus : l'API y coupe le texte en `excerpt`
-// et garde `content` pour le détail.
-const ARTICLE = {
+const ARTICLE: ArticleListItem = {
   id: 1,
   title: "Premier article",
   excerpt: "Un extrait de test.",
   excerpt_truncated: false,
+  cover: null,
   author: "Jean Dupont",
   created_at: "2026-09-01T10:00:00Z",
 };
 
 const ARTICLE_PLUS_ANCIEN = { ...ARTICLE, id: 2, title: "Article plus ancien" };
 
-// Une page de la liste telle que l'API la rend. Le blog ne lit de `next` que
-// sa présence, et jamais `count` ni `previous`.
 function reponsePage(results: (typeof ARTICLE)[], next: string | null = null) {
   return reponse(200, { count: results.length, next, previous: null, results });
 }
 
 const PAGE_2 = "http://localhost:8000/api/articles/?page=2";
 
-// jsdom n'implémente pas `showModal` : le doublon ne prouve que l'appel,
-// l'ouverture réelle de la fenêtre ne se voit que dans un navigateur.
-const ouvrirFenetre = vi.fn();
+function PageDeConnexion() {
+  const { state } = useLocation() as { state: { depuis?: string } | null };
+  return (
+    <>
+      <p>Page de connexion</p>
+      <p>Origine : {state?.depuis}</p>
+    </>
+  );
+}
 
-// La route de connexion porte un repère : c'est par ce qu'elle affiche que le
-// lien se révèle mener au bon endroit, et non par son seul attribut.
 function rendreLeBlog() {
   render(
     <MemoryRouter initialEntries={["/blog"]}>
       <Routes>
         <Route path="/blog" element={<Blog />} />
-        <Route path="/login" element={<p>Page de connexion</p>} />
+        <Route path="/login" element={<PageDeConnexion />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -53,13 +56,25 @@ function rendreLeBlog() {
 
 async function afficherLeBlog() {
   rendreLeBlog();
-  // La liste chargée, aucun rendu ne tombe plus après le cas.
+  // Attendre la liste : sinon un rendu tombe après le cas.
   expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
 }
 
-// Une erreur de l'API telle que `fetch` la livre, corps compris.
-function reponseRefusee(status: number, corps: unknown = {}) {
-  return reponse(status, corps);
+const ARTICLE_PUBLIE = { ...ARTICLE, id: 3, title: "Article tout juste publié" };
+
+// Dans la fenêtre de création déjà ouverte.
+async function publierUnArticle() {
+  await userEvent.type(
+    screen.getByLabelText("Titre de l'article"),
+    ARTICLE_PUBLIE.title,
+  );
+  await userEvent.type(
+    screen.getByLabelText("Description de votre article"),
+    "Un contenu assez long pour être publié.",
+  );
+  await userEvent.click(
+    screen.getByRole("button", { name: "Publier l'article" }),
+  );
 }
 
 const BOUTON_DE_CREATION = { name: "Créer un article" };
@@ -72,19 +87,14 @@ const SERVEUR_INJOIGNABLE =
 const SERVICE_INDISPONIBLE =
   "Le service est momentanément indisponible. Réessayez dans un instant.";
 
-// Rendue vide dès l'affichage : c'est son texte, et non sa présence, qui dit
-// l'échec.
 const alerte = () => screen.getByRole("alert");
 
 beforeEach(() => {
   couperLeReseau();
   appelReseau.mockResolvedValue(reponsePage([ARTICLE]));
-  ouvrirFenetre.mockReset();
-  HTMLDialogElement.prototype.showModal = ouvrirFenetre;
+  simulerLesDialogues();
 });
 
-// Le nettoyage est explicite : Testing Library ne l'inscrit lui-même que s'il
-// trouve un afterEach global, et `globals: false` n'en pose aucun.
 afterEach(() => {
   cleanup();
   retablirLeReseau();
@@ -102,6 +112,8 @@ describe("Blog — création d'article", () => {
     await userEvent.click(screen.getByRole("link", LIEN_DE_CONNEXION));
 
     expect(screen.getByText("Page de connexion")).toBeInTheDocument();
+    // La connexion doit pouvoir ramener ici.
+    expect(screen.getByText("Origine : /blog")).toBeInTheDocument();
   });
 
   it("ouvre la fenêtre de création à l'utilisateur connecté", async () => {
@@ -115,6 +127,119 @@ describe("Blog — création d'article", () => {
     await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
 
     expect(ouvrirFenetre).toHaveBeenCalledOnce();
+  });
+
+  it("publication ferme la modale et recharge la liste", async () => {
+    appelReseau
+      .mockResolvedValueOnce(reponsePage([ARTICLE]))
+      .mockResolvedValueOnce(reponse(201))
+      .mockResolvedValueOnce(reponsePage([ARTICLE_PUBLIE, ARTICLE]));
+    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    await afficherLeBlog();
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+    const fenetre = document.querySelector("dialog");
+    expect(fenetre).toHaveAttribute("open");
+
+    await publierUnArticle();
+
+    expect(
+      await screen.findByText(ARTICLE_PUBLIE.title, { selector: "h3" }),
+    ).toBeInTheDocument();
+    expect(fenetre).not.toHaveAttribute("open");
+    expect(appelReseau).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("Blog — fenêtre de création rouverte", () => {
+  it("le refus disparaît à la réouverture", async () => {
+    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    await afficherLeBlog();
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+    await userEvent.type(screen.getByLabelText("Titre de l'article"), "   ");
+    await userEvent.type(
+      screen.getByLabelText("Description de votre article"),
+      "Un contenu assez long pour être publié.",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Publier l'article" }),
+    );
+    expect(screen.getByText("Le titre est requis")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("✕"));
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+
+    expect(screen.queryByText("Le titre est requis")).not.toBeInTheDocument();
+    // Seul le refus part : le texte saisi reste, pour qui doit le copier.
+    expect(screen.getByLabelText("Description de votre article")).toHaveValue(
+      "Un contenu assez long pour être publié.",
+    );
+  });
+});
+
+describe("Blog — message d'ensemble de la fenêtre rouverte", () => {
+  it("le refus de l'API disparaît à la réouverture", async () => {
+    appelReseau
+      .mockResolvedValueOnce(reponsePage([ARTICLE]))
+      .mockResolvedValueOnce(reponse(500));
+    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    await afficherLeBlog();
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+    await publierUnArticle();
+    expect(await screen.findByText(SERVICE_INDISPONIBLE)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("✕"));
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+
+    expect(screen.queryByText(SERVICE_INDISPONIBLE)).not.toBeInTheDocument();
+  });
+
+  it("refuse la fenêtre fermée avant la réponse de l'envoi", async () => {
+    let livrerLaReponse: (reponseHttp: unknown) => void = () => {};
+    appelReseau
+      .mockResolvedValueOnce(reponsePage([ARTICLE]))
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          livrerLaReponse = resolve;
+        }),
+      );
+    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    await afficherLeBlog();
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+    const fenetre = document.querySelector("dialog");
+    await publierUnArticle();
+
+    await userEvent.click(screen.getByText("✕"));
+
+    expect(fenetre).toHaveAttribute("open");
+
+    livrerLaReponse(reponse(500));
+
+    expect(await screen.findByText(SERVICE_INDISPONIBLE)).toBeInTheDocument();
+    expect(fenetre).toHaveAttribute("open");
+  });
+
+  it("le refus arrivé après une fermeture forcée disparaît à la réouverture", async () => {
+    let livrerLaReponse: (reponseHttp: unknown) => void = () => {};
+    appelReseau
+      .mockResolvedValueOnce(reponsePage([ARTICLE]))
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          livrerLaReponse = resolve;
+        }),
+      );
+    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    await afficherLeBlog();
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+    await publierUnArticle();
+
+    // Le second Échap de Chrome, qui passe outre le refus de `cancel`.
+    act(() => document.querySelector("dialog")?.close());
+    livrerLaReponse(reponse(500));
+    expect(await screen.findByText(SERVICE_INDISPONIBLE)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+
+    expect(screen.queryByText(SERVICE_INDISPONIBLE)).not.toBeInTheDocument();
   });
 });
 
@@ -138,7 +263,7 @@ describe("Blog — pages suivantes", () => {
     expect(
       await screen.findByText(ARTICLE_PLUS_ANCIEN.title),
     ).toBeInTheDocument();
-    // L'adresse entière : suivre `next`, absolue, doublerait le préfixe de l'API.
+    // `next` est absolue : la suivre doublerait le préfixe de l'API.
     expect(appelReseau).toHaveBeenLastCalledWith(
       `${import.meta.env.VITE_API_URL}/articles/?page=2`,
       expect.anything(),
@@ -165,11 +290,54 @@ describe("Blog — pages suivantes", () => {
     expect(screen.getAllByText(ARTICLE.title)).toHaveLength(1);
   });
 
+  it("ignore une page arrivée après la publication", async () => {
+    const page2 = reponsePage([ARTICLE_PLUS_ANCIEN]);
+    let livrerPage2: (reponseHttp: unknown) => void = () => {};
+    appelReseau
+      .mockResolvedValueOnce(reponsePage([ARTICLE], PAGE_2))
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          livrerPage2 = resolve;
+        }),
+      )
+      .mockResolvedValueOnce(reponse(201))
+      .mockResolvedValueOnce(reponsePage([ARTICLE_PUBLIE, ARTICLE]));
+    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    await afficherLeBlog();
+    await userEvent.click(screen.getByRole("button", BOUTON_PAGE_SUIVANTE));
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+    await publierUnArticle();
+    expect(
+      await screen.findByText(ARTICLE_PUBLIE.title, { selector: "h3" }),
+    ).toBeInTheDocument();
+
+    livrerPage2(page2);
+    await waitFor(() => expect(page2.json).toHaveBeenCalled());
+    await act(async () => {});
+
+    expect(screen.queryByText(ARTICLE_PLUS_ANCIEN.title)).not.toBeInTheDocument();
+  });
+
+  it("bloque la page suivante pendant le rechargement d'après publication", async () => {
+    appelReseau
+      .mockResolvedValueOnce(reponsePage([ARTICLE], PAGE_2))
+      .mockResolvedValueOnce(reponse(201))
+      .mockReturnValueOnce(new Promise(() => {}));
+    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    await afficherLeBlog();
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+    await publierUnArticle();
+
+    await waitFor(() =>
+      expect(screen.getByRole("button", BOUTON_PAGE_SUIVANTE)).toBeDisabled(),
+    );
+  });
+
   it("retire le bouton quand la page suivante a disparu", async () => {
     appelReseau
       .mockResolvedValueOnce(reponsePage([ARTICLE], PAGE_2))
       .mockResolvedValueOnce(
-        reponseRefusee(404, { detail: "Page non valide." }),
+        reponse(404, { detail: "Page non valide." }),
       );
     await afficherLeBlog();
 
@@ -187,9 +355,9 @@ describe("Blog — pages suivantes", () => {
   it("retire le message d'un échec avec le bouton quand la page a disparu", async () => {
     appelReseau
       .mockResolvedValueOnce(reponsePage([ARTICLE], PAGE_2))
-      .mockResolvedValueOnce(reponseRefusee(500))
+      .mockResolvedValueOnce(reponse(500))
       .mockResolvedValueOnce(
-        reponseRefusee(404, { detail: "Page non valide." }),
+        reponse(404, { detail: "Page non valide." }),
       );
     await afficherLeBlog();
 
@@ -210,7 +378,7 @@ describe("Blog — pages suivantes", () => {
   it("garde la liste et le bouton quand une page suivante échoue", async () => {
     appelReseau
       .mockResolvedValueOnce(reponsePage([ARTICLE], PAGE_2))
-      .mockResolvedValueOnce(reponseRefusee(500));
+      .mockResolvedValueOnce(reponse(500));
     await afficherLeBlog();
 
     await userEvent.click(screen.getByRole("button", BOUTON_PAGE_SUIVANTE));
@@ -251,16 +419,6 @@ describe("Blog — titre de la page", () => {
 });
 
 describe("Blog — premier chargement", () => {
-  it("affiche sous le titre l'extrait que l'API a taillé", async () => {
-    await afficherLeBlog();
-
-    // Le texte entier n'arrive plus jusqu'ici : la carte ne coupe plus rien
-    // elle-même, elle rend ce que la liste lui donne.
-    expect(
-      screen.getByText(ARTICLE.excerpt, { exact: false }),
-    ).toBeInTheDocument();
-  });
-
   it("ne suspend que l'extrait que l'API dit coupé", async () => {
     const ARTICLE_COUPE = {
       ...ARTICLE_PLUS_ANCIEN,
@@ -270,7 +428,6 @@ describe("Blog — premier chargement", () => {
     appelReseau.mockResolvedValueOnce(reponsePage([ARTICLE, ARTICLE_COUPE]));
     await afficherLeBlog();
 
-    // Textes exacts : c'est la fin du paragraphe, et non sa présence, qui change.
     expect(screen.getByText(ARTICLE.excerpt)).toBeInTheDocument();
     expect(
       screen.queryByText(`${ARTICLE.excerpt}...`),
@@ -278,6 +435,28 @@ describe("Blog — premier chargement", () => {
     expect(
       screen.getByText(`${ARTICLE_COUPE.excerpt}...`),
     ).toBeInTheDocument();
+  });
+
+  it("montre l'image d'un article, et un cadre de même ratio à celui qui n'en a pas", async () => {
+    const ARTICLE_ILLUSTRE = {
+      ...ARTICLE_PLUS_ANCIEN,
+      cover: "http://localhost:8000/media/articles/couverture.jpg",
+    };
+    appelReseau.mockResolvedValueOnce(reponsePage([ARTICLE, ARTICLE_ILLUSTRE]));
+    await afficherLeBlog();
+
+    const enTete = (titre: string) =>
+      screen.getByText(titre).closest("a")?.firstElementChild?.firstElementChild;
+
+    const image = enTete(ARTICLE_ILLUSTRE.title);
+    expect(image?.tagName).toBe("IMG");
+    expect(image).toHaveAttribute("src", ARTICLE_ILLUSTRE.cover);
+    expect(image).toHaveAttribute("loading", "lazy");
+    expect(image).toHaveClass("aspect-video");
+
+    const cadre = enTete(ARTICLE.title);
+    expect(cadre?.tagName).toBe("DIV");
+    expect(cadre).toHaveClass("aspect-video");
   });
 
   it("n'annonce la liste vide qu'une fois la première page arrivée", async () => {
@@ -298,7 +477,6 @@ describe("Blog — premier chargement", () => {
   });
 
   it("signale un serveur injoignable plutôt qu'un blog vide", async () => {
-    // `fetch` rejette sans réponse quand la requête n'atteint pas le serveur.
     appelReseau.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     rendreLeBlog();
 
@@ -309,7 +487,6 @@ describe("Blog — premier chargement", () => {
   });
 
   it("signale une panne du serveur plutôt qu'un blog vide", async () => {
-    // Le corps d'un 500 est souvent une page HTML, illisible en JSON.
     appelReseau.mockResolvedValueOnce({
       ok: false,
       status: 500,
@@ -327,7 +504,7 @@ describe("Blog — premier chargement", () => {
 
   it("signale un 404, qu'aucune suppression n'explique sur la première page", async () => {
     appelReseau.mockResolvedValueOnce(
-      reponseRefusee(404, { detail: "Introuvable." }),
+      reponse(404, { detail: "Introuvable." }),
     );
     rendreLeBlog();
 

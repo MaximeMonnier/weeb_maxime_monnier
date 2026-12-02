@@ -1,13 +1,17 @@
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { apiFetch } from "../lib/api";
 import { clearTokens } from "../lib/tokens";
+import { CHEMINS } from "../lib/navigation";
+import { MOT_DE_PASSE_REQUIS, erreursDe, regleRequise } from "../lib/validationRules";
 import { useForm } from "../hooks/useForm";
 import type { FormErrors } from "../hooks/useForm";
 import { useIsAuthenticated } from "../hooks/useIsAuthenticated";
 import { Input } from "../components/ui/Input";
 import Button from "../components/ui/Button/Button";
+import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import ErrorAlert from "../components/ui/Alert/ErrorAlert";
+import ReserveAuxMembres from "../components/common/Compte/ReserveAuxMembres";
 
 type FormData = { password: string };
 
@@ -16,7 +20,7 @@ const CHAMPS = ["password"] as const;
 const VALEURS_INITIALES: FormData = { password: "" };
 
 const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
-  formData.password ? {} : { password: "Le mot de passe est requis" };
+  erreursDe({ password: regleRequise(formData.password, MOT_DE_PASSE_REQUIS) });
 
 const DeleteAccount = () => {
   const isAuthenticated = useIsAuthenticated();
@@ -34,32 +38,23 @@ const DeleteAccount = () => {
           method: "DELETE",
           body: JSON.stringify({ password: values.password }),
         });
-        // Pas `logout()` : le compte supprimé, l'API n'a plus de refresh à révoquer.
+        // Pas `logout()` : le compte supprimé n'a plus de refresh à révoquer.
         clearTokens();
-        navigate("/", { replace: true });
+        navigate(CHEMINS.accueil, { replace: true });
       },
     });
 
   return (
-    <div className="container-custom mt-32">
+    <div className="container-custom">
       <div className="flex flex-col items-center justify-center">
         <HeroTitle
           line1={<>Supprimer mon compte</>}
           line2="Une suppression définitive, sans retour possible"
         />
 
-        <div className="w-full max-w-md my-8 border border-line p-6 rounded-lg">
+        <Cadre>
           {!isAuthenticated ? (
-            <p className="text-center">
-              Cette page est réservée aux membres.{" "}
-              <Link
-                to="/login"
-                className="text-accent hover:underline focus-ring-primary rounded"
-              >
-                Connectez-vous
-              </Link>{" "}
-              pour supprimer votre compte.
-            </p>
+            <ReserveAuxMembres action="pour supprimer votre compte" />
           ) : (
             <form onSubmit={handleSubmit}>
               <p className="mb-6">
@@ -98,7 +93,7 @@ const DeleteAccount = () => {
               </div>
             </form>
           )}
-        </div>
+        </Cadre>
       </div>
     </div>
   );

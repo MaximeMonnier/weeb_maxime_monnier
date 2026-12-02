@@ -1,13 +1,23 @@
-import { Link } from "react-router-dom";
 import { Input } from "../../ui/Input";
 import Button from "../../ui/Button/Button";
+import TextLink from "../Navigation/TextLink";
 import { apiFetch } from "../../../lib/api";
-import { isValidEmail } from "../../../lib/validationRules";
+import {
+  CHEMINS,
+  LIEN_INSCRIPTION,
+  cheminDOrigine,
+} from "../../../lib/navigation";
+import {
+  MOT_DE_PASSE_REQUIS,
+  erreursDe,
+  regleEmail,
+  regleRequise,
+} from "../../../lib/validationRules";
 import { saveTokens } from "../../../lib/tokens";
 import { useForm } from "../../../hooks/useForm";
 import type { FormErrors } from "../../../hooks/useForm";
 import ErrorAlert from "../../ui/Alert/ErrorAlert";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 type FormData = {
   email: string;
@@ -21,24 +31,15 @@ const VALEURS_INITIALES: FormData = {
   password: "",
 };
 
-const reglesDeSaisie = (formData: FormData): FormErrors<FormData> => {
-  const newErrors: FormErrors<FormData> = {};
-
-  if (!formData.email.trim()) {
-    newErrors.email = "L'email est requis";
-  } else if (!isValidEmail(formData.email)) {
-    newErrors.email = "L'email n'est pas valide";
-  }
-
-  if (!formData.password.trim()) {
-    newErrors.password = "Le mot de passe est requis";
-  }
-
-  return newErrors;
-};
+const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
+  erreursDe({
+    email: regleEmail(formData.email),
+    password: regleRequise(formData.password, MOT_DE_PASSE_REQUIS),
+  });
 
 const FormLogin = () => {
   const navigate = useNavigate();
+  const { state } = useLocation();
 
   const { formData, errors, formError, isSubmitting, handleChange, submit } =
     useForm<FormData>(VALEURS_INITIALES);
@@ -47,8 +48,7 @@ const FormLogin = () => {
     submit(e, {
       rules: reglesDeSaisie,
       fields: CHAMPS,
-      // Un mot de passe faux et un compte pas encore validé donnent le même 401 : les
-      // distinguer dirait à un inconnu quelles adresses sont inscrites.
+      // Mot de passe faux et compte inactif donnent le même 401, exprès : pas d'énumération.
       unauthorized:
         "Connexion impossible. Vérifiez votre email et votre mot de passe ; un compte tout juste créé doit d'abord être validé par un administrateur.",
       send: async (values) => {
@@ -63,15 +63,12 @@ const FormLogin = () => {
           },
         );
         saveTokens(data);
-        navigate("/");
+        navigate(cheminDOrigine(state) ?? CHEMINS.accueil);
       },
     });
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="w-full max-w-md my-8 border border-line p-6 rounded-lg"
-    >
+    <form onSubmit={handleSubmit} noValidate>
       <ErrorAlert message={formError} />
 
       <div className="space-y-6">
@@ -79,6 +76,7 @@ const FormLogin = () => {
           label="Adresse email"
           name="email"
           type="email"
+          autoComplete="email"
           placeholder="jean.dupont@example.com"
           value={formData.email}
           onChange={handleChange}
@@ -91,6 +89,7 @@ const FormLogin = () => {
           label="Mot de passe"
           name="password"
           type="password"
+          autoComplete="current-password"
           placeholder="••••••••"
           value={formData.password}
           onChange={handleChange}
@@ -100,12 +99,9 @@ const FormLogin = () => {
         />
 
         <div className="flex justify-end">
-          <Link
-            to="/forgot-password"
-            className="text-sm text-accent hover:underline focus-ring-primary rounded"
-          >
+          <TextLink to={CHEMINS.motDePasseOublie} className="text-sm">
             Mot de passe oublié ?
-          </Link>
+          </TextLink>
         </div>
 
         <div className="flex justify-center">
@@ -122,12 +118,7 @@ const FormLogin = () => {
 
         <div className="text-center text-sm text-ink-soft">
           Pas encore de compte ?{" "}
-          <Link
-            to="/subscribe"
-            className="text-accent hover:underline focus-ring-primary rounded"
-          >
-            Nous rejoindre
-          </Link>
+          <TextLink to={LIEN_INSCRIPTION.to}>{LIEN_INSCRIPTION.label}</TextLink>
         </div>
       </div>
     </form>

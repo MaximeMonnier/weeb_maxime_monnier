@@ -19,12 +19,14 @@ import {
   reponse,
   retablirLeReseau,
 } from "../../test/reseau";
+import { simulerLesDialogues } from "../../test/modale";
+import type { Article } from "../../types/article";
 
-// Ce que rend le détail, et non la liste : `content` entier, pas d'`excerpt`.
-const ARTICLE = {
+const ARTICLE: Article = {
   id: 1,
   title: "Premier article",
   content: "Le texte entier de l'article.",
+  cover: null,
   author: "Jean Dupont",
   is_author: false,
   created_at: "2026-09-01T10:00:00Z",
@@ -42,10 +44,6 @@ function reponseArticle(article: typeof ARTICLE) {
   return reponse(200, article);
 }
 
-function reponseRefusee(status: number, corps: unknown = {}) {
-  return reponse(status, corps);
-}
-
 const CHARGEMENT = "Chargement…";
 const INTROUVABLE = "Article introuvable";
 const SERVEUR_INJOIGNABLE =
@@ -55,21 +53,14 @@ const SERVICE_INDISPONIBLE =
 
 const RETOUR_AUX_ARTICLES = { name: "Retour aux articles" };
 
-// Rendue à tous les écrans, vide ou non : c'est son texte, et non sa présence,
-// qui dit l'échec.
 const alerte = () => screen.getByRole("alert");
 
-// La route du blog porte un repère : c'est ce qu'elle affiche qui prouve que le
-// lien de retour mène au bon endroit, et non son seul attribut.
 function rendreLeDetail(chemin = "/articles/1") {
   render(
     <MemoryRouter initialEntries={[chemin]}>
-      {/* Hors des routes : la page de détail ne propose elle-même aucun voisin,
-          et le passage d'un article à l'autre est ce qui met la course à nu. */}
       <Link to={`/articles/${ARTICLE_SUIVANT.id}`}>Article suivant</Link>
       <Routes>
         <Route path="/articles/:id" element={<ArticleDetails />} />
-        {/* Sans `:id` : la forme que `useParams` rend `undefined`. */}
         <Route path="/articles" element={<ArticleDetails />} />
         <Route path="/blog" element={<p>Liste des articles</p>} />
       </Routes>
@@ -78,27 +69,18 @@ function rendreLeDetail(chemin = "/articles/1") {
 }
 
 beforeEach(() => {
-  // jsdom n'implémente ni `showModal` ni `close` : ces doublons ne posent que
-  // l'attribut, sans quoi le contenu de la fenêtre resterait hors de l'arbre.
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.setAttribute("open", "");
-  };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    this.removeAttribute("open");
-  };
+  simulerLesDialogues();
   couperLeReseau();
   appelReseau.mockResolvedValue(reponseArticle(ARTICLE));
 });
 
-// Le nettoyage est explicite : Testing Library ne l'inscrit lui-même que s'il
-// trouve un afterEach global, et `globals: false` n'en pose aucun.
 afterEach(() => {
   cleanup();
   retablirLeReseau();
 });
 
 describe("ArticleDetails — article reçu", () => {
-  it("affiche le titre, l'auteur, la date et le texte", async () => {
+  it("affiche le titre, l'auteur et le texte", async () => {
     rendreLeDetail();
 
     expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
@@ -106,19 +88,40 @@ describe("ArticleDetails — article reçu", () => {
     expect(
       screen.getByText(ARTICLE.author, { exact: false }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(new Date(ARTICLE.created_at).toLocaleDateString(), {
-        exact: false,
-      }),
-    ).toBeInTheDocument();
     expect(screen.queryByText(CHARGEMENT)).not.toBeInTheDocument();
     expect(alerte()).toBeEmptyDOMElement();
-    // L'adresse entière : une barre oblique finale perdue vaut une redirection
-    // 301 en production, et un identifiant en dur passerait tous les autres cas.
+    // L'adresse entière : sans barre finale, la production répond 301.
     expect(appelReseau).toHaveBeenCalledWith(
       `${import.meta.env.VITE_API_URL}/articles/1/`,
       expect.anything(),
     );
+  });
+
+  it("écrit la date en français", async () => {
+    rendreLeDetail();
+
+    // En dur : recalculée par le même toLocaleDateString, l'attente recopierait le code testé.
+    expect(
+      await screen.findByText("01/09/2026", { exact: false }),
+    ).toBeInTheDocument();
+  });
+
+  it("affiche l'image au-dessus du titre", async () => {
+    const COVER = "http://localhost:8000/media/articles/couverture.jpg";
+    appelReseau.mockResolvedValueOnce(reponseArticle({ ...ARTICLE, cover: COVER }));
+    rendreLeDetail();
+
+    const titre = await screen.findByRole("heading", { level: 1 });
+    const image = document.querySelector("img");
+    expect(image).toHaveAttribute("src", COVER);
+    expect(titre.previousElementSibling).toBe(image);
+  });
+
+  it("n'affiche aucune image quand l'article n'en a pas", async () => {
+    rendreLeDetail();
+
+    expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
+    expect(document.querySelector("img")).toBeNull();
   });
 
   it("garde les paragraphes distincts, et une ligne simple dans le sien", async () => {
@@ -131,7 +134,6 @@ describe("ArticleDetails — article reçu", () => {
     rendreLeDetail();
 
     const second = await screen.findByText("Second.");
-    // `getByText` ramène les retours à la ligne à des espaces avant de comparer.
     const premier = screen.getByText("Premier. Suite du premier.");
 
     expect(premier.tagName).toBe("P");
@@ -171,7 +173,7 @@ describe("ArticleDetails — article reçu", () => {
 describe("ArticleDetails — article absent", () => {
   it("propose le retour au blog plutôt qu'un chargement sans fin", async () => {
     appelReseau.mockResolvedValueOnce(
-      reponseRefusee(404, { detail: "Pas trouvé." }),
+      reponse(404, { detail: "Pas trouvé." }),
     );
     rendreLeDetail("/articles/999999");
 
@@ -194,7 +196,6 @@ describe("ArticleDetails — article absent", () => {
 
 describe("ArticleDetails — refus de l'API", () => {
   it("signale un serveur injoignable plutôt qu'un chargement figé", async () => {
-    // `fetch` rejette sans réponse quand la requête n'atteint pas le serveur.
     appelReseau.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     rendreLeDetail();
 
@@ -206,14 +207,12 @@ describe("ArticleDetails — refus de l'API", () => {
   });
 
   it("distingue la panne du serveur de l'article supprimé", async () => {
-    appelReseau.mockResolvedValueOnce(reponseRefusee(500));
+    appelReseau.mockResolvedValueOnce(reponse(500));
     rendreLeDetail();
 
     await waitFor(() =>
       expect(alerte()).toHaveTextContent(SERVICE_INDISPONIBLE),
     );
-    // La page garde une issue, sans pour autant annoncer une suppression que
-    // rien ne prouve.
     expect(screen.getByRole("link", RETOUR_AUX_ARTICLES)).toBeInTheDocument();
     expect(screen.queryByText(INTROUVABLE)).not.toBeInTheDocument();
   });
@@ -234,7 +233,6 @@ describe("ArticleDetails — changement d'article en cours de route", () => {
 
     await userEvent.click(screen.getByRole("link", { name: "Article suivant" }));
 
-    // Laisser le précédent à l'écran ferait lire un article pour un autre.
     expect(screen.getByText(CHARGEMENT)).toBeInTheDocument();
     expect(screen.queryByText(ARTICLE.title)).not.toBeInTheDocument();
 
@@ -257,8 +255,7 @@ describe("ArticleDetails — changement d'article en cours de route", () => {
     await userEvent.click(screen.getByRole("link", { name: "Article suivant" }));
     expect(await screen.findByText(ARTICLE_SUIVANT.title)).toBeInTheDocument();
 
-    // La réponse périmée traverse ses `then` en microtâches : sans ce tour, le
-    // test conclurait avant qu'elle ait eu l'occasion d'écraser l'affichage.
+    // Laisse la réponse périmée traverser ses `then` avant de conclure.
     await act(async () => {
       livrerLePremier(reponseArticle(ARTICLE));
     });
@@ -281,10 +278,8 @@ describe("ArticleDetails — changement d'article en cours de route", () => {
     await userEvent.click(screen.getByRole("link", { name: "Article suivant" }));
     expect(await screen.findByText(ARTICLE_SUIVANT.title)).toBeInTheDocument();
 
-    // L'article quitté a pu disparaître entre-temps : son 404 ne concerne plus
-    // la page affichée, et l'annoncer effacerait un article bien présent.
     await act(async () => {
-      livrerLePremier(reponseRefusee(404, { detail: "Pas trouvé." }));
+      livrerLePremier(reponse(404, { detail: "Pas trouvé." }));
     });
 
     expect(screen.getByText(ARTICLE_SUIVANT.content)).toBeInTheDocument();
@@ -342,8 +337,77 @@ describe("ArticleDetails — modification par l'auteur", () => {
     expect(
       screen.queryByLabelText("Titre de l'article"),
     ).not.toBeInTheDocument();
-    // Le chargement initial et le PATCH, rien de plus : aucun rechargement.
     expect(appelReseau).toHaveBeenCalledTimes(2);
+  });
+
+  it("garde la fenêtre ouverte tant que l'enregistrement est en cours", async () => {
+    const enregistre = { ...ARTICLE_DE_L_AUTEUR, title: "Titre corrigé" };
+    let livrer: (reponse: unknown) => void = () => {};
+    appelReseau
+      .mockResolvedValueOnce(reponseArticle(ARTICLE_DE_L_AUTEUR))
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          livrer = resolve;
+        }),
+      );
+    rendreLeDetail();
+
+    await userEvent.click(await screen.findByRole("button", BOUTON_MODIFIER));
+    const fenetre = within(screen.getByRole("dialog"));
+    await userEvent.click(
+      fenetre.getByRole("button", { name: "Enregistrer les modifications" }),
+    );
+    await userEvent.click(fenetre.getByRole("button", { name: "Fermer" }));
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+    livrer(reponse(200, enregistre));
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: enregistre.title }),
+    ).toBeInTheDocument();
+    // La fenêtre se ferme dans un effet, après le rendu du nouveau titre.
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+  });
+
+  it("garde ouverte la fenêtre rouverte quand l'envoi d'avant une fermeture forcée aboutit", async () => {
+    const enregistre = {
+      ...ARTICLE_DE_L_AUTEUR,
+      title: "Titre corrigé",
+      updated_at: "2026-09-02T10:00:00Z",
+    };
+    let livrer: (reponse: unknown) => void = () => {};
+    appelReseau
+      .mockResolvedValueOnce(reponseArticle(ARTICLE_DE_L_AUTEUR))
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          livrer = resolve;
+        }),
+      );
+    rendreLeDetail();
+
+    await userEvent.click(await screen.findByRole("button", BOUTON_MODIFIER));
+    await userEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Enregistrer les modifications",
+      }),
+    );
+    // Le second Échap de Chrome, qui passe outre le refus de `cancel`.
+    const fenetre = screen.getByRole("dialog") as HTMLDialogElement;
+    act(() => fenetre.close());
+    await userEvent.click(screen.getByRole("button", BOUTON_MODIFIER));
+
+    livrer(reponse(200, enregistre));
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: enregistre.title }),
+    ).toBeInTheDocument();
+    // Rouverte sur l'ancien texte, elle effacerait l'enregistrement au suivant.
+    expect(
+      within(screen.getByRole("dialog")).getByLabelText("Titre de l'article"),
+    ).toHaveValue(enregistre.title);
   });
 });
 
@@ -351,8 +415,7 @@ describe("ArticleDetails — suppression par l'auteur", () => {
   const ARTICLE_DE_L_AUTEUR = { ...ARTICLE, is_author: true };
   const SUPPRIMER = { name: "Supprimer" };
 
-  // Le bouton de la page et celui de la fenêtre portent le même nom : la
-  // confirmation se cherche dans la fenêtre seule.
+  // Page et fenêtre ont un bouton du même nom : chercher dans la fenêtre.
   async function ouvrirLaConfirmation() {
     appelReseau.mockResolvedValueOnce(reponseArticle(ARTICLE_DE_L_AUTEUR));
     rendreLeDetail();
@@ -366,7 +429,6 @@ describe("ArticleDetails — suppression par l'auteur", () => {
     await userEvent.click(fenetre.getByRole("button", { name: "Annuler" }));
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    // Le seul chargement de l'article.
     expect(appelReseau).toHaveBeenCalledTimes(1);
   });
 
@@ -395,7 +457,7 @@ describe("ArticleDetails — suppression par l'auteur", () => {
 
     expect(fenetre.getByRole("button", SUPPRIMER)).toBeDisabled();
     expect(fenetre.getByRole("button", { name: "Annuler" })).toBeDisabled();
-    // Échap n'atteint le dialog que par cet événement : refusé, il ne ferme rien.
+    // Échap n'atteint le dialog que par cet événement.
     const echap = new Event("cancel", { cancelable: true });
     screen.getByRole("dialog").dispatchEvent(echap);
     expect(echap.defaultPrevented).toBe(true);
@@ -407,11 +469,11 @@ describe("ArticleDetails — suppression par l'auteur", () => {
 
   it.each([
     [403, "Vous n'avez pas les droits nécessaires pour cette action."],
-    [404, "Cet article n'existe plus : il a déjà été supprimé."],
+    [404, "Cet article n'existe plus : il a été supprimé entre-temps."],
   ])("traduit un refus %i dans la fenêtre", async (status, message) => {
     const fenetre = await ouvrirLaConfirmation();
     appelReseau.mockResolvedValueOnce(
-      reponseRefusee(status, { detail: "Refus en anglais." }),
+      reponse(status, { detail: "Refus en anglais." }),
     );
 
     await userEvent.click(fenetre.getByRole("button", SUPPRIMER));
@@ -419,7 +481,6 @@ describe("ArticleDetails — suppression par l'auteur", () => {
     await waitFor(() =>
       expect(fenetre.getByRole("alert")).toHaveTextContent(message),
     );
-    // La fenêtre reste ouverte, prête pour un nouvel essai.
     expect(fenetre.getByRole("button", SUPPRIMER)).toBeEnabled();
     expect(screen.queryByText("Liste des articles")).not.toBeInTheDocument();
   });

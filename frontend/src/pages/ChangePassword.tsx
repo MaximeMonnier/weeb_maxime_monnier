@@ -1,20 +1,24 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { apiFetch } from "../lib/api";
 import { saveTokens } from "../lib/tokens";
 import {
-  PASSWORD_MIN_LENGTH,
-  isComplexPassword,
-  isConfirmedPassword,
-  isLongEnoughPassword,
+  MOT_DE_PASSE_ACTUEL_REQUIS,
+  erreursDe,
+  regleConfirmation,
+  regleNouveauMotDePasse,
+  regleRequise,
 } from "../lib/validationRules";
 import { useForm } from "../hooks/useForm";
 import type { FormErrors } from "../hooks/useForm";
 import { useIsAuthenticated } from "../hooks/useIsAuthenticated";
 import { Input } from "../components/ui/Input";
 import Button from "../components/ui/Button/Button";
+import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import ErrorAlert from "../components/ui/Alert/ErrorAlert";
+import SuccessAlert from "../components/ui/Alert/SuccessAlert";
+import ChampsNouveauMotDePasse from "../components/common/Compte/ChampsNouveauMotDePasse";
+import ReserveAuxMembres from "../components/common/Compte/ReserveAuxMembres";
 
 type FormData = {
   current_password: string;
@@ -22,7 +26,6 @@ type FormData = {
   confirmPassword: string;
 };
 
-// `confirmPassword` n'est pas envoyé : l'API ne le connaît pas et ne peut rien en dire.
 const CHAMPS = ["current_password", "new_password"] as const;
 
 const VALEURS_INITIALES: FormData = {
@@ -31,26 +34,12 @@ const VALEURS_INITIALES: FormData = {
   confirmPassword: "",
 };
 
-const reglesDeSaisie = (formData: FormData): FormErrors<FormData> => {
-  const newErrors: FormErrors<FormData> = {};
-
-  if (!formData.current_password) {
-    newErrors.current_password = "Le mot de passe actuel est requis";
-  }
-
-  if (!isLongEnoughPassword(formData.new_password)) {
-    newErrors.new_password = `Le mot de passe doit contenir au moins ${PASSWORD_MIN_LENGTH} caractères`;
-  } else if (!isComplexPassword(formData.new_password)) {
-    newErrors.new_password =
-      "Le mot de passe doit contenir au moins une majuscule, une minuscule et un chiffre";
-  }
-
-  if (!isConfirmedPassword(formData.new_password, formData.confirmPassword)) {
-    newErrors.confirmPassword = "Les mots de passe ne correspondent pas";
-  }
-
-  return newErrors;
-};
+const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
+  erreursDe({
+    current_password: regleRequise(formData.current_password, MOT_DE_PASSE_ACTUEL_REQUIS),
+    new_password: regleNouveauMotDePasse(formData.new_password),
+    confirmPassword: regleConfirmation(formData.new_password, formData.confirmPassword),
+  });
 
 const ChangePassword = () => {
   const isAuthenticated = useIsAuthenticated();
@@ -73,7 +62,6 @@ const ChangePassword = () => {
       rules: reglesDeSaisie,
       fields: CHAMPS,
       send: async (values) => {
-        setConfirmation(null);
         const reponse = await apiFetch<{ access: string; refresh: string }>(
           "/auth/password-change/",
           {
@@ -84,8 +72,7 @@ const ChangePassword = () => {
             }),
           },
         );
-        // L'API a révoqué tous les refresh du compte, celui-ci compris : sans les
-        // jetons neufs, la session s'éteindrait au prochain renouvellement.
+        // L'API a révoqué tous les refresh du compte : sans ces jetons, la session meurt.
         saveTokens(reponse);
         setFormData(VALEURS_INITIALES);
         setConfirmation(
@@ -95,33 +82,20 @@ const ChangePassword = () => {
     });
 
   return (
-    <div className="container-custom mt-32">
+    <div className="container-custom">
       <div className="flex flex-col items-center justify-center">
         <HeroTitle
           line1={<>Changer de mot de passe</>}
           line2="Sans vous déconnecter ni attendre d'email"
         />
 
-        <div className="w-full max-w-md my-8 border border-line p-6 rounded-lg">
+        <Cadre>
           {!isAuthenticated ? (
-            <p className="text-center">
-              Cette page est réservée aux membres.{" "}
-              <Link
-                to="/login"
-                className="text-accent hover:underline focus-ring-primary rounded"
-              >
-                Connectez-vous
-              </Link>{" "}
-              pour changer votre mot de passe.
-            </p>
+            <ReserveAuxMembres action="pour changer votre mot de passe" />
           ) : (
             <form onSubmit={handleSubmit}>
               <ErrorAlert message={formError} />
-              {/* Monté en permanence : une région live apparue avec son texte n'est pas
-                  annoncée de façon fiable. */}
-              <p role="status" className="form-alert-success">
-                {confirmation}
-              </p>
+              <SuccessAlert message={confirmation} />
 
               <div className="space-y-6">
                 <Input
@@ -137,31 +111,15 @@ const ChangePassword = () => {
                   fullWidth
                 />
 
-                <Input
-                  label="Nouveau mot de passe"
+                <ChampsNouveauMotDePasse
                   name="new_password"
-                  type="password"
-                  autoComplete="new-password"
-                  placeholder="••••••••"
+                  label="Nouveau mot de passe"
+                  confirmationLabel="Confirmer le nouveau mot de passe"
                   value={formData.new_password}
-                  onChange={handleChange}
-                  helperText={`Au moins ${PASSWORD_MIN_LENGTH} caractères avec majuscule, minuscule et chiffre`}
+                  confirmation={formData.confirmPassword}
                   error={errors.new_password}
-                  required
-                  fullWidth
-                />
-
-                <Input
-                  label="Confirmer le nouveau mot de passe"
-                  name="confirmPassword"
-                  type="password"
-                  autoComplete="new-password"
-                  placeholder="••••••••"
-                  value={formData.confirmPassword}
+                  confirmationError={errors.confirmPassword}
                   onChange={handleChange}
-                  error={errors.confirmPassword}
-                  required
-                  fullWidth
                 />
 
                 <div className="flex justify-center">
@@ -178,7 +136,7 @@ const ChangePassword = () => {
               </div>
             </form>
           )}
-        </div>
+        </Cadre>
       </div>
     </div>
   );

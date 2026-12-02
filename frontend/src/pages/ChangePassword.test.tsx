@@ -74,8 +74,6 @@ describe("ChangePassword — membre connecté", () => {
       current_password: "AncienSecret123",
       new_password: "NouveauSecret456",
     });
-    // L'API a révoqué le refresh d'avant : le garder éteindrait la session à
-    // son prochain renouvellement.
     expect(localStorage.getItem("access")).toBe("acces-neuf");
     expect(localStorage.getItem("refresh")).toBe("refresh-neuf");
     expect(screen.getByRole("status")).toHaveTextContent("mot de passe est modifié");
@@ -93,6 +91,18 @@ describe("ChangePassword — membre connecté", () => {
       "Le mot de passe actuel est incorrect.",
     );
     expect(localStorage.getItem("refresh")).toBe("refresh-avant");
+  });
+
+  it("refuse un nouveau mot de passe vide sans appeler l'API", async () => {
+    afficherPage();
+
+    await userEvent.type(screen.getByLabelText("Mot de passe actuel"), "AncienSecret123");
+    await userEvent.click(screen.getByRole("button"));
+
+    expect(appelReseau).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Nouveau mot de passe")).toHaveAccessibleDescription(
+      "Le mot de passe est requis",
+    );
   });
 
   it("n'appelle pas l'API quand la confirmation diffère", async () => {

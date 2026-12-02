@@ -8,12 +8,11 @@ import ThemeToggle from "../ThemeToggle";
 import DesktopNav from "./DesktopNav";
 import MobileMenu from "./MobileMenu";
 import { useTheme } from "../../../hooks/useTheme";
-import {
-  logout,
-  useIsAuthenticated,
-} from "../../../hooks/useIsAuthenticated";
+import { useIsAuthenticated } from "../../../hooks/useIsAuthenticated";
+import { logout } from "../../../lib/session";
 import { cx } from "../../../lib/cx";
 import {
+  CHEMINS,
   LIEN_A_PROPOS,
   LIEN_BLOG,
   LIEN_CONNEXION,
@@ -30,7 +29,6 @@ function NavBar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  // Détection du scroll pour effet sticky
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 10);
     window.addEventListener("scroll", handleScroll);
@@ -44,7 +42,7 @@ function NavBar() {
   const handleLogout = async () => {
     await logout();
     closeMobileMenu();
-    navigate("/");
+    navigate(CHEMINS.accueil);
   };
 
   const navItems: NavItem[] = [LIEN_BLOG, LIEN_A_PROPOS, LIEN_CONTACT];
@@ -52,8 +50,7 @@ function NavBar() {
   return (
     <>
       <nav
-        // Deux navigations sur la page depuis que le pied de page porte la
-        // sienne : sans nom, ni un lecteur d'écran ni `e2e/` ne les départagent.
+        // Le pied de page a aussi son `nav` : sans nom, `e2e/` ne les départage pas.
         aria-label="Navigation principale"
         className={cx(
           "fixed top-0 left-0 right-0 z-50 transition-all duration-300",
@@ -66,8 +63,8 @@ function NavBar() {
           <div className="flex items-center justify-between rounded-2xl bg-surface-alt p-4">
             <div className="flex items-center gap-6">
               <Link
-                to="/"
-                className="focus-ring-primary rounded inline-flex items-center"
+                to={CHEMINS.accueil}
+                className="rounded inline-flex items-center"
                 aria-label="Retour à l'accueil"
                 onClick={closeMobileMenu}
               >
@@ -107,18 +104,14 @@ function NavBar() {
             </div>
 
             <div className="flex md:hidden items-center gap-2">
-              <ThemeToggle
-                isDark={isDark}
-                onToggle={toggleTheme}
-                isMobile={true}
-              />
+              <ThemeToggle isDark={isDark} onToggle={toggleTheme} />
 
               <button
                 onClick={toggleMobileMenu}
                 className={buttonClasses({
                   variant: "ghost",
-                  size: "none",
-                  className: "touch-target p-2",
+                  size: "icon",
+                  rond: true,
                 })}
                 aria-label={
                   isMobileMenuOpen ? "Fermer le menu" : "Ouvrir le menu"
@@ -144,7 +137,6 @@ function NavBar() {
         />
       </nav>
 
-      {/* Compense la hauteur du `nav` fixé : sinon la page démarre sous la barre. */}
       <div className="h-16 md:h-20" />
     </>
   );

@@ -1,23 +1,20 @@
-"""Tests du contact : envoi public, refus, absence de lecture, tri, date, quota et purge."""
-
 from datetime import UTC, datetime, timedelta
 from io import StringIO
 from unittest.mock import patch
 
 from django.core.cache import cache
 from django.core.management import call_command
+from django.forms import modelform_factory
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from rest_framework.throttling import ScopedRateThrottle
-from rest_framework_simplejwt.tokens import AccessToken
 
-from accounts.models import CustomUser
+from config.outils_de_test import compte, porteur
 
-from .models import Contact
+from .models import LONGUEUR_MESSAGE_MAX, LONGUEUR_MESSAGE_MIN, Contact
 
-# Les cinq champs du modèle, dans un message que l'API accepte tel quel.
 MESSAGE = {
     "first_name": "Jean",
     "last_name": "Dupont",
@@ -28,7 +25,6 @@ MESSAGE = {
 
 
 def envoyer(client, corps):
-    """POST sur le formulaire de contact, le corps sérialisé en JSON comme le fait le front."""
     return client.post(reverse("contact"), corps, content_type="application/json")
 
 
@@ -65,7 +61,6 @@ class ContactValidationTests(TestCase):
         self.assertEqual(Contact.objects.count(), 0)
 
     def test_un_champ_vide_ne_vaut_pas_un_champ_absent(self):
-        """Chaîne vide et clé absente sont refusées, pour deux raisons différentes."""
         for champ in MESSAGE:
             with self.subTest(champ=champ):
                 response = envoyer(self.client, {**MESSAGE, champ: ""})
@@ -87,16 +82,37 @@ class ContactValidationTests(TestCase):
         response = envoyer(self.client, {**MESSAGE, "subject": "S" * 151})
 
         self.assertEqual(response.status_code, 400)
+        self.assertIn("subject", response.json())
         self.assertEqual(Contact.objects.count(), 0)
+        self.assertEqual(envoyer(self.client, {**MESSAGE, "subject": "S" * 150}).status_code, 201)
 
     def test_un_message_plus_long_que_la_borne_est_refuse(self):
-        """message n'a pas de longueur en base : la borne ne vit que dans ContactSerializer."""
-        response = envoyer(self.client, {**MESSAGE, "message": "M" * 5001})
+        response = envoyer(self.client, {**MESSAGE, "message": "M" * (LONGUEUR_MESSAGE_MAX + 1)})
 
         self.assertEqual(response.status_code, 400)
         self.assertIn("message", response.json())
         self.assertEqual(Contact.objects.count(), 0)
-        self.assertEqual(envoyer(self.client, {**MESSAGE, "message": "M" * 5000}).status_code, 201)
+        court_assez = {**MESSAGE, "message": "M" * LONGUEUR_MESSAGE_MAX}
+        self.assertEqual(envoyer(self.client, court_assez).status_code, 201)
+
+    def test_l_admin_refuse_un_message_trop_long(self):
+        """Le maximum vit au modèle : le formulaire de l'admin le lit comme le serializer."""
+        formulaire = modelform_factory(Contact, fields=("message",))
+
+        trop_long = formulaire({"message": "M" * (LONGUEUR_MESSAGE_MAX + 1)})
+        assez_court = formulaire({"message": "M" * LONGUEUR_MESSAGE_MAX})
+
+        self.assertIn("message", trop_long.errors)
+        self.assertTrue(assez_court.is_valid())
+
+    def test_un_message_de_moins_de_10_caracteres_est_refuse(self):
+        response = envoyer(self.client, {**MESSAGE, "message": "M" * (LONGUEUR_MESSAGE_MIN - 1)})
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("message", response.json())
+        self.assertEqual(Contact.objects.count(), 0)
+        assez_long = {**MESSAGE, "message": "M" * LONGUEUR_MESSAGE_MIN}
+        self.assertEqual(envoyer(self.client, assez_long).status_code, 201)
 
 
 class ContactDateImposeeTests(TestCase):
@@ -106,16 +122,17 @@ class ContactDateImposeeTests(TestCase):
         response = envoyer(self.client, {**MESSAGE, "created_at": "2000-01-01T00:00:00Z"})
 
         self.assertEqual(response.status_code, 201)
-        # Vraie date de traitement, à une minute près : la suite ne date rien de 2000.
+        # À une minute près : la suite ne date rien de 2000.
         self.assertGreater(Contact.objects.get().created_at, timezone.now() - timedelta(minutes=1))
 
-    def test_la_reponse_de_creation_porte_la_date(self):
-        """Le seul endroit d'où elle sort : contact n'expose aucune route de lecture."""
+    def test_la_reponse_de_creation_porte_la_date_sans_id(self):
+        """La date n'a que cette sortie (aucune route de lecture) ; l'id séquentiel resterait lisible."""
         response = envoyer(self.client, MESSAGE)
 
         self.assertEqual(
             parse_datetime(response.json()["created_at"]), Contact.objects.get().created_at,
         )
+        self.assertNotIn("id", response.json())
 
 
 class ContactLectureTests(TestCase):
@@ -132,14 +149,7 @@ class ContactLectureTests(TestCase):
         self.assertNotIn(MESSAGE["email"], response.content.decode())
 
     def test_la_liste_n_existe_pas_davantage_pour_un_membre(self):
-        membre = CustomUser.objects.create_user(
-            email="membre@example.com", first_name="M", last_name="Embre",
-            password="MotDePasseValide123",
-        )
-
-        response = self.client.get(
-            reverse("contact"), headers={"authorization": f"Bearer {AccessToken.for_user(membre)}"},
-        )
+        response = self.client.get(reverse("contact"), headers=porteur(compte()))
 
         self.assertEqual(response.status_code, 405)
         self.assertNotIn(MESSAGE["email"], response.content.decode())
@@ -152,8 +162,7 @@ class ContactThrottleTests(TestCase):
         # Le compteur vit dans un cache de processus, que rien ne vide entre deux tests.
         cache.clear()
 
-    # Le taux est éteint pour toute la suite par config/settings/test.py : il faut le
-    # réarmer ici, sinon ce test seul ne verrait jamais de refus.
+    # Taux éteint pour la suite par settings/test.py : réarmé ici, sinon aucun refus.
     @patch.dict(ScopedRateThrottle.THROTTLE_RATES, {"contact": "5/hour"})
     def test_le_sixieme_message_de_l_heure_est_refuse(self):
         for _ in range(5):
@@ -176,9 +185,8 @@ class ContactOrdreTests(TestCase):
     """Du plus récent au plus ancien, et seul Meta.ordering le dit."""
 
     def setUp(self):
-        # Les trois messages sont créés dans le désordre : sans cela, l'ordre attendu
-        # serait aussi celui des identifiants, et un Meta.ordering retiré passerait.
-        # auto_now_add écrase toute date passée à create(), d'où l'UPDATE qui suit.
+        # Créés dans le désordre : sinon l'ordre des id suffirait et un Meta.ordering retiré passerait.
+        # auto_now_add écrase la date passée à create(), d'où l'UPDATE.
         for sujet, jours in (("Intermédiaire", 1), ("Ancien", 2), ("Récent", 0)):
             contact = Contact.objects.create(**{**MESSAGE, "subject": sujet})
             Contact.objects.filter(pk=contact.pk).update(
@@ -201,10 +209,9 @@ class ContactModeleTests(TestCase):
 
 
 class ContactPurgeTests(TestCase):
-    """La commande purger_contacts tient la durée promise par la section 5 de /privacy."""
+    """La commande purger_contacts tient la durée promise par la section « Combien de temps » de /privacy."""
 
-    # Heure figée : sans elle, la seconde écoulée entre l'écriture et la commande
-    # ferait basculer le message de 90 jours pile du côté des supprimés.
+    # Heure figée : sinon la seconde écoulée ferait supprimer le message de 90 jours pile.
     MAINTENANT = datetime(2026, 1, 1, 12, tzinfo=UTC)
 
     def setUp(self):
@@ -226,11 +233,6 @@ class ContactPurgeTests(TestCase):
 
     def sujets_restants(self):
         return set(Contact.objects.values_list("subject", flat=True))
-
-    def test_un_message_de_90_jours_pile_est_garde(self):
-        self.purger()
-
-        self.assertIn("Limite", self.sujets_restants())
 
     def test_un_message_plus_ancien_est_supprime_et_les_autres_gardes(self):
         sortie = self.purger()

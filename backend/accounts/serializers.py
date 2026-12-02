@@ -17,17 +17,20 @@ MAX_PASSWORD_LENGTH = 128
 class RegisterSerializer(serializers.ModelSerializer):
     """Valide les données d'inscription et crée l'utilisateur (mot de passe hashé, compte inactif)."""
 
-    # write_only : le mot de passe peut ENTRER (inscription) mais ne RESSORT jamais dans la réponse JSON
     password = serializers.CharField(write_only=True, max_length=MAX_PASSWORD_LENGTH)
 
     class Meta:
         model = CustomUser
-        fields = ("id", "email", "first_name", "last_name", "password")
+        fields = ("email", "first_name", "last_name", "password")
+        # Sans UniqueValidator : son 400 nommerait l'adresse déjà inscrite, la vue répond pareil.
+        extra_kwargs = {"email": {"validators": []}}
+
+    def validate_email(self, value):
+        return CustomUser.objects.normalize_email(value)
 
     def validate(self, attrs):
         """Vérifie le mot de passe contre AUTH_PASSWORD_VALIDATORS, l'identité en main."""
-        # Instance non enregistrée : elle ne sert qu'à donner ses attributs au
-        # validateur de similarité, qui refuse un mot de passe tiré de l'email ou du nom.
+        # Instance non enregistrée, pour le validateur de similarité (email, nom).
         user = CustomUser(
             email=attrs["email"], first_name=attrs["first_name"], last_name=attrs["last_name"],
         )
@@ -35,28 +38,40 @@ class RegisterSerializer(serializers.ModelSerializer):
         return attrs
 
     def create(self, validated_data):
-        # On passe par create_user (notre manager) → le mot de passe est HASHÉ.
-        # is_active dès l'appel : le désactiver après coup laisserait le compte
-        # ouvert entre l'INSERT et l'UPDATE, le temps qu'une connexion s'y glisse.
+        # is_active dès l'appel : désactivé après coup, le compte serait ouvert entre INSERT et UPDATE.
         return CustomUser.objects.create_user(**validated_data, is_active=False)
 
 class PasswordResetRequestSerializer(serializers.Serializer):
-    """Valide la demande : on a juste besoin de l'email."""
+    """Demande de réinitialisation : l'email seul."""
     email = serializers.EmailField()
 
 
 class PasswordResetConfirmSerializer(serializers.Serializer):
-    """Valide la confirmation : uid + token + nouveau mot de passe."""
+    """Confirmation de réinitialisation : uid, token et nouveau mot de passe."""
     uid = serializers.CharField()
     token = serializers.CharField()
     new_password = serializers.CharField(write_only=True, max_length=MAX_PASSWORD_LENGTH)
 
     def validate(self, attrs):
         """Vérifie le mot de passe contre AUTH_PASSWORD_VALIDATORS, sans connaître le titulaire."""
-        # Sans user : l'uid ne se décode qu'après ce serializer, dans la vue. Le
-        # validateur de similarité reste donc muet ici — consigné dans AMELIORATIONS.md.
+        # Sans user : l'uid ne se décode que dans la vue, la similarité reste muette.
         validate_password_strength(attrs["new_password"], "new_password")
         return attrs
+
+
+def verifier_mot_de_passe_du_membre(serializer, value, message):
+    """Refuse en 400 le mot de passe redonné qui n'est pas celui du membre, relu sous verrou."""
+    # Hachage relu : celui de request.user date d'avant un changement concurrent. Hors transaction, lève.
+    membre = CustomUser.objects.select_for_update().filter(
+        pk=serializer.context["request"].user.pk, is_active=True,
+    ).first()
+    if membre is None:
+        # Supprimé ou désactivé pendant l'attente du verrou : 401, comme RefreshSerializer, et non un 500.
+        raise AuthenticationFailed("Ce compte n'est plus actif.", code="no_active_account")
+    # 400 et non 401 : apiFetch prendrait un 401 pour un jeton périmé et le renouvellerait.
+    if not membre.check_password(value):
+        raise serializers.ValidationError(message)
+    return value
 
 
 class PasswordChangeSerializer(serializers.Serializer):
@@ -65,10 +80,7 @@ class PasswordChangeSerializer(serializers.Serializer):
     new_password = serializers.CharField(write_only=True, max_length=MAX_PASSWORD_LENGTH)
 
     def validate_current_password(self, value):
-        # 400 et non 401 : apiFetch prendrait un 401 pour un jeton périmé et le renouvellerait.
-        if not self.context["request"].user.check_password(value):
-            raise serializers.ValidationError("Le mot de passe actuel est incorrect.")
-        return value
+        return verifier_mot_de_passe_du_membre(self, value, "Le mot de passe actuel est incorrect.")
 
     def validate(self, attrs):
         """Vérifie le nouveau mot de passe contre AUTH_PASSWORD_VALIDATORS, le titulaire en main."""
@@ -83,20 +95,25 @@ class AccountDeleteSerializer(serializers.Serializer):
     password = serializers.CharField(write_only=True, max_length=MAX_PASSWORD_LENGTH)
 
     def validate_password(self, value):
-        # 400 et non 401, comme au changement de mot de passe : apiFetch renouvellerait le jeton.
-        if not self.context["request"].user.check_password(value):
-            raise serializers.ValidationError("Le mot de passe est incorrect.")
-        return value
+        return verifier_mot_de_passe_du_membre(self, value, "Le mot de passe est incorrect.")
 
 
 class LoginSerializer(TokenObtainPairSerializer):
-    """Délivre les jetons, le mot de passe borné comme partout ailleurs."""
+    """Délivre les jetons sous le verrou du compte, le mot de passe borné comme partout ailleurs."""
 
     def __init__(self, *args, **kwargs):
-        # simplejwt crée ses champs dans __init__, et non en attributs de classe :
-        # une déclaration au niveau de la classe serait écrasée.
+        # simplejwt crée ses champs dans __init__ : un attribut de classe serait écrasé.
         super().__init__(*args, **kwargs)
         self.fields["password"] = PasswordField(max_length=MAX_PASSWORD_LENGTH)
+
+    def validate(self, attrs):
+        with transaction.atomic():
+            # Verrou partagé avec set_password_and_revoke : une connexion pendant un changement lit le nouveau hachage.
+            # Pris avant l'authentification, un anonyme le tient le temps d'un hachage : le quota `login` le borne.
+            CustomUser.objects.select_for_update().filter(
+                email=CustomUser.objects.normalize_email(attrs.get(self.username_field, ""))
+            ).first()
+            return super().validate(attrs)
 
 
 class RefreshSerializer(TokenRefreshSerializer):
@@ -105,13 +122,11 @@ class RefreshSerializer(TokenRefreshSerializer):
     def validate(self, attrs):
         user_id = self.token_class(attrs["refresh"]).payload.get(api_settings.USER_ID_CLAIM)
         with transaction.atomic():
-            # Pris avant que super() relise le jeton et sa liste noire : vérifiée avant le
-            # verrou, elle ignorerait une révocation de set_password_and_revoke en cours.
+            # Verrou avant que super() lise la liste noire : sinon une révocation en cours passerait.
             CustomUser.objects.select_for_update().filter(
                 **{api_settings.USER_ID_FIELD: user_id}
             ).first()
-            # simplejwt relit le titulaire par objects.get() sans intercepter son absence :
-            # le 500 qui en sortait, apiFetch le prend pour une panne et garde les jetons.
+            # simplejwt n'intercepte pas l'absence du titulaire : apiFetch prendrait son 500 pour une panne.
             try:
                 return super().validate(attrs)
             except CustomUser.DoesNotExist:

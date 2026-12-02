@@ -99,6 +99,8 @@ Ces règles sont reprises en tête de chaque prompt. Elles ne se négocient pas.
 | 19 | Déploiement : mise en ligne et surveillance | 8 | Rien n'est en ligne, et une panne ne préviendrait personne : condition du lot 21 |
 | 20 | — | — | Fusionné dans le lot 19 le 2026-10-06 ; ses tâches gardent leur numéro |
 | 21 | Finitions et clôture de l'audit | 2 | Vérifie que chaque écart de l'audit est fermé ou consigné |
+| 22 | Image de couverture des articles | 5 | Hors audit : une fonctionnalité, après le formulaire de modification du lot 18 |
+| 23 | Audit du dépôt complet | 28 | Après la mise en ligne : l'audit relit tout le dépôt, le lot corrige ce qu'il a trouvé |
 
 ---
 
@@ -365,6 +367,8 @@ plus le mot de passe.
   attribut de vue et celle de simplejwt étant importée. Quatre tests.
 - [x] **Fichiers** : `backend/config/settings/base.py`, `backend/accounts/views.py`,
   `backend/contact/views.py`, `backend/config/settings/test.py`, `.env.example`
+- [x] **Rendue effective en production par #38 (PR #368)** : les quotas n'y tenaient pas, voir
+  21.1.
 - **Constat** : aucun `DEFAULT_THROTTLE_CLASSES` dans `base.py:231`. `/api/auth/login/` accepte
   une infinité de tentatives → bruteforce du mot de passe. `/api/contact/` est public et sans
   quota → spam illimité, table qui grossit sans borne. `/api/auth/password-reset/` devient un
@@ -2883,7 +2887,7 @@ Consulte `inventaire-avant-dev` et `frontend-react-ts`.
 
 | État | Epic | Journal | Alimente |
 |---|---|---|---|
-| En cours — fusionné avec le lot 20 le 2026-10-06 ; 19.1 et 19.2 livrées, mise en ligne manuelle sur `weeb.kickster.fr` par #324 (19.4 en partie) ; restent 19.3, la fin de 19.4, 20.1 à 20.4 | #312 | — | Bloc 2 — déploiement |
+| Clos le 2026-10-29 — fusionné avec le lot 20 le 2026-10-06 ; 8 tâches prévues, 10 sous-issues livrées (19.2 coupée en publication et tirage, 19.4 en mise en ligne et relais SMTP) ; la sauvegarde de la base, critère de l'epic sans tâche, et les paliers HSTS suivants renvoyés à `AMELIORATIONS.md` | #312 | Lot 19 | Bloc 2 — déploiement |
 
 **Origine** : audit du 2026-10-05, points 36 et 38. L'intégration continue existe :
 - `tests.yml` lance la suite Django sur un service PostgreSQL, puis lint, Vitest et build ;
@@ -2949,7 +2953,8 @@ Consulte `conventions-docker`.
 
 ## 19.3 — Déployer automatiquement sur `main`
 
-- [ ] **Fichiers** : un job de déploiement dans `.github/workflows/`, le README (§ « Déployer »)
+- [x] **Fichiers** : un job de déploiement dans `.github/workflows/`, le README (§ « Déployer »)
+  — livré par #326 (PR #344, simplifié par la PR #346)
 - **Constat** : la mise en production se fait à la main, commande par commande, depuis le
   README. Rien ne garantit que `main` est ce qui tourne.
 - **Attendu** : après la publication de 19.2, un job déploie la nouvelle version et attend
@@ -2968,11 +2973,11 @@ Consulte `conventions-docker` et `workflow-git`.
 
 ## 19.4 — Domaine, TLS et HSTS
 
-- [ ] **Fichiers** : `.env.prod` (non versionné), `.env.prod.example`, la configuration du nginx du serveur
-  (hors dépôt), le README si une étape change — domaine, TLS et HSTS à 3600 livrés par #324,
-  avec `compose.vps.yaml`. Restent le lien de réinitialisation reçu par email (le VPS bloque
-  tout SMTP sortant, 25, 465, 587 et 2525) et les paliers HSTS ; `check --deploy` garde W021
-  (préchargement) jusqu'au palier 31536000
+- [x] **Fichiers** : `.env.prod` (non versionné), `.env.prod.example`, la configuration du nginx du serveur
+  (hors dépôt), le README si une étape change — domaine, TLS et HSTS à 3600 livrés par #324
+  (PR #342), avec `compose.vps.yaml` ; le lien de réinitialisation reçu par email par #325
+  (PR #343, relais Brevo sur le port 2525). Les paliers HSTS suivants vont à `AMELIORATIONS.md` :
+  `check --deploy` garde W021 (préchargement) jusqu'au palier 31536000
 - **Constat** : `DJANGO_HSTS_SECONDS=0` (`.env.prod:70`) tant que la pile est jointe sur
   `localhost`, ce qui laisse l'avertissement W004 de `check --deploy`. `AMELIORATIONS.md`
   (« Durcir la façade du serveur ») attend Let's Encrypt et un HSTS monté par paliers.
@@ -3001,7 +3006,7 @@ un site en ligne (19.3).
 
 ## 20.1 — Configurer les journaux du backend
 
-- [ ] **Fichiers** : `backend/config/settings/base.py`, `.env.example`
+- [x] **Fichiers** : `backend/config/settings/base.py`, `.env.example` — livré par #318 (PR #320)
 - **Constat** : aucun `LOGGING` dans `config/settings/`. Le `logger.exception` de
   `send_password_reset_link`, seule trace d'une panne SMTP, sort par le handler de dernier
   recours de Python, sans horodatage ni niveau.
@@ -3019,8 +3024,9 @@ Consulte `backend-django-drf`. Lis l'environnement par les helpers env_*, jamais
 
 ## 20.2 — Être prévenu quand le site tombe
 
-- [ ] **Fichiers** : selon le plan, la configuration du nginx du serveur ; un service de
-  surveillance externe (hors dépôt)
+- [x] **Fichiers** : selon le plan, la configuration du nginx du serveur ; un service de
+  surveillance externe (hors dépôt) — livré par #327 (PR #349) : Uptime Kuma du VPS, alerte
+  par Telegram
 - **Constat** : `/health/` vérifie la base en un `SELECT 1`, mais le nginx du serveur ne relaie
   vers le backend que `/api/` et `/admin/` : aucune sonde extérieure ne peut l'interroger. Une panne se découvre
   en visitant le site.
@@ -3039,7 +3045,8 @@ Consulte `conventions-docker`.
 
 ## 20.3 — Recevoir les erreurs du serveur
 
-- [ ] **Fichiers** : `backend/config/settings/production.py`, `.env.prod.example`
+- [x] **Fichiers** : `backend/config/settings/production.py`, `.env.prod.example` — livré par
+  #319 (PR #321)
 - **Constat** : avec `DEBUG = False`, une erreur `500` laisse au mieux une trace dans les
   journaux, que personne ne lit. Le relais SMTP de production existe déjà
   (`production.py:40-52`).
@@ -3063,8 +3070,8 @@ Consulte `backend-django-drf`.
 
 ## 20.4 — Planifier les tâches d'entretien
 
-- [ ] **Fichiers** : selon le plan, un service dans `compose.prod.yaml` ou la crontab du serveur
-  (hors dépôt), le README (§ « Déployer »)
+- [x] **Fichiers** : selon le plan, un service dans `compose.prod.yaml` ou la crontab du serveur
+  (hors dépôt), le README (§ « Déployer ») — livré par #328 (PR #350) : service `purge`
 - **Constat** : rien ne lance `flushexpiredtokens` (`AMELIORATIONS.md`, « Rien ne purge les
   tables de `token_blacklist` »), ni la purge des messages de 16.3. Les conteneurs n'ont ni
   cron ni planificateur.
@@ -3108,6 +3115,19 @@ contrôle que les 39 points sont fermés ou consignés.
     ouverte.
 - **Attendu** : une seule version de Python partout, le statut de `correction.md` tranché,
   #38 fermée ou rattachée à un lot.
+- [x] **#38 livrée par la PR #368** (2026-10-31) : `docs/rapport-technique.md`, commentaires
+  réduits au minimum (backend 389 → 189 lignes, frontend ≈ 620 → ≈ 160, Docker/CI 357 → 133),
+  README du front 418 → 127 lignes. Sa revue a trouvé trois défauts des quotas en production,
+  corrigés dans la même PR, chacun mesuré avant/après sur Gunicorn à 3 workers :
+
+  | Défaut | Correction | Avant → après (12 connexions) |
+  |---|---|---|
+  | Compteurs en mémoire, un jeu par worker | `DatabaseCache` (`cache_quotas`), table créée par l'entrypoint | 12 acceptées → 5 |
+  | `NUM_PROXIES` absent : tout `X-Forwarded-For` faisait l'identité, réécrit par le client | `NUM_PROXIES` suit `DJANGO_BEHIND_PROXY` (1 ou 0) | 12 acceptées → 5 |
+  | 300 entrées au plus, un tiers effacé au-delà | `MAX_ENTRIES` à 100 000 | — |
+
+  Reste à vérifier à la main avant la remontée dans `main` : `conf.d/weeb.conf` du VPS doit
+  poser `X-Forwarded-For`, sans quoi tous les visiteurs partagent un compteur (avec #360).
 
 ```
 1. Aligne le prérequis du README sur 3.13 ; dis-moi la commande pour recréer mon venv, sans
@@ -3120,8 +3140,8 @@ contrôle que les 39 points sont fermés ou consignés.
 
 - [ ] **Fichiers** : l'ensemble du dépôt, puis une PR `preprod` → `main`
 - **Attendu** : les 39 points de l'audit du 2026-10-05 rejoués avec la même méthode. Chaque
-  point est ✅, ou renvoyé à `AMELIORATIONS.md` avec sa raison en une ligne. Puis un verdict
-  `OK` de `revue-avant-push` et la remontée dans `main`.
+  point est ✅, ou renvoyé au § « Limites actuelles » du rapport technique avec sa raison en une
+  ligne. Puis un verdict `OK` de `revue-avant-push` et la remontée dans `main`.
 
 ```
 Rejoue l'audit du 2026-10-05 point par point, en lecture seule : mêmes commandes (tests,
@@ -3131,6 +3151,67 @@ gh pr list --json). Rends le même tableau, avec une colonne « avant / après �
 Ensuite seulement, déroule `revue-avant-push`, puis `workflow-git` pour la PR vers main.
 Ferme les issues à la main : Closes #N ne les ferme pas au merge dans preprod.
 ```
+
+---
+
+# Lot 22 — Image de couverture des articles
+
+| État | Epic | Journal | Alimente |
+|---|---|---|---|
+| Clos le 2026-10-31 — 9 sous-issues livrées ; le réglage du nginx du VPS, hors dépôt, suivi par #360 | #330 | Lot 22 | Bloc 1 + 2 — qualité et déploiement |
+
+**Origine** : pas l'audit, une fonctionnalité découpée par `/plan-chapitre` le 2026-10-06.
+`AMELIORATIONS.md` rangeait les images de couverture parmi les fonctionnalités écartées depuis
+l'issue #175 : le blog n'était qu'un mur de texte.
+
+**Grain de ticket** : epic + 9 sous-issues, en quatre groupes : la lecture d'abord, l'écriture
+ensuite, ses règles avant le formulaire qui l'expose.
+
+> **Dépendances : lot 18** (le formulaire de modification que 22.5 étend).
+
+## 22.1 — Lire l'image par l'API
+
+- [x] **Fichiers** : `backend/articles/`, `backend/config/settings/` — livré par #331 (PR #354)
+
+## 22.2 — Servir et afficher l'image, en donner une aux articles factices
+
+- [x] **Fichiers** : `compose.prod.yaml`, `frontend/nginx.conf`, les pages du blog,
+  `peupler_articles` — livré par #332 (PR #357), #333 (PR #358) et #334 (PR #359)
+
+## 22.3 — Recevoir l'image par l'API
+
+- [x] **Fichiers** : `backend/articles/serializers.py`, `signals.py`, `views.py` — livré par
+  #335 (PR #361)
+
+## 22.4 — Nettoyer l'image reçue, effacer celle qui ne sert plus
+
+- [x] **Fichiers** : `backend/articles/serializers.py`, `backend/articles/tests.py` — livré
+  par #336 (PR #362) et #337 (PR #363)
+
+## 22.5 — Joindre l'image depuis le formulaire, la déclarer aux pages légales
+
+- [x] **Fichiers** : `FormArticle.tsx`, `lib/api.ts`, `hooks/useForm.ts`, `Privacy.tsx`,
+  `Terms.tsx` — livré par #338 (PR #364) et #339 (PR #367)
+
+---
+
+# Lot 23 — Audit du dépôt complet
+
+| État | Epic | Journal | Alimente |
+|---|---|---|---|
+| Clos le 2026-12-01 — 29 sous-issues livrées (28 tickets du plan, 1 revue d'ensemble) ; #374 et #360, au serveur, restent ouvertes | #377 | Lot 23 | Bloc 1 + 2 — qualité, sécurité et déploiement |
+
+**Origine** : l'audit du dépôt complet du 2026-11-30 (`docs/audits/2026-11-30-depot-complet.md`) :
+1 critique, 11 majeurs et 86 mineurs.
+
+**Grain de ticket** : epic + 28 tickets du plan, dont 22 enchaînés en boucle, et la revue
+d'ensemble #428.
+
+> **Dépendances : lot 22** (l'audit relit le dépôt après la mise en ligne et les couvertures).
+
+## 23 — Corriger les constats de l'audit
+
+- [x] **Fichiers** : l'ensemble du dépôt — livré par l'epic #377 (#378 à #405)
 
 ---
 
@@ -3222,6 +3303,12 @@ Ferme les issues à la main : Closes #N ne les ferme pas au merge dans preprod.
 | 20.4 | Aucune tâche d'entretien planifiée | Faible | 16.3, 19.3, 20.1 | Bloc 2 — déploiement |
 | 21.1 | Version de Python, statut de ce fichier, issue #38 | Faible | 15-20 | Bloc 1 + 2 — documentation |
 | 21.2 | Audit rejoué et remontée dans `main` | Clôture | tout | Bloc 1 + 2 — documentation |
+| 22.1 | Aucune image d'article dans l'API | Fonctionnel | 18 | Bloc 1 — qualité |
+| 22.2 | Images ni servies, ni affichées, ni fournies aux factices | Fonctionnel | 22.1 | Bloc 1 + 2 — qualité et déploiement |
+| 22.3 | Aucun envoi d'image par l'API | Fonctionnel | 22.1 | Bloc 1 — sécurité |
+| 22.4 | Métadonnées publiées, fichiers orphelins | Moyen (RGPD) | 22.3 | Bloc 1 — sécurité |
+| 22.5 | Formulaire sans image, pages légales muettes | Fonctionnel | 22.4 | Bloc 1 — qualité |
+| 23 | Audit du dépôt complet : 98 constats | Audit | 22 | Bloc 1 + 2 — qualité, sécurité et déploiement |
 
 Cinq tâches ne portent pas le bloc de leur lot : **0.2** est une remédiation de vulnérabilités
 avec preuve avant/après ; **3.3** et **3.4** relèvent de la qualité dans un lot classé

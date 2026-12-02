@@ -1,4 +1,4 @@
-import LogoBanner from "../../ui/Logo/LogoBanner";
+import LogoBanner from "./LogoBanner";
 import SectionTitle from "../../ui/Title/SectionTitle";
 const BrandBanner = () => {
   return (

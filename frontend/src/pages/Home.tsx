@@ -1,9 +1,9 @@
 import HeroBanner from "../components/common/Home/HeroBanner";
 import BrandBanner from "../components/common/Home/BrandBanner";
 import FeatureBlock from "../components/common/Home/FeatureBlock";
-import Image4 from "../assets/img/img4.jpg";
-import Image2 from "../assets/img/img2.png";
+import { IMAGES_VITRINE } from "../components/common/Vitrine/images";
 import Slider from "../components/common/Home/Slider";
+import { LIEN_BLOG } from "../lib/navigation";
 
 const Home = () => {
   return (
@@ -27,9 +27,9 @@ const Home = () => {
             titleLine2="progressez"
             description="Que vous débutiez en développement web ou que vous soyez un expert cherchant à approfondir vos connaissances, nous vous proposons des tutoriels, guides et bonnes pratiques pour apprendre efficacement."
             ctaLabel="Explorer les ressources"
-            ctaHref="/blog"
-            imageSrc={Image4}
-            imageAlt="Vagues abstraites aux teintes violettes, bleues et orangées"
+            ctaHref={LIEN_BLOG.to}
+            imageSrc={IMAGES_VITRINE.vagues.src}
+            imageAlt={IMAGES_VITRINE.vagues.alt}
             reverse={false}
           />
 
@@ -43,9 +43,9 @@ const Home = () => {
             }
             description="Chaque semaine, nous analysons les nouveautés du web — frameworks, outils et standards — pour vous dire ce qui mérite votre attention et ce qui peut attendre."
             ctaLabel="Lire les articles récents"
-            ctaHref="/blog"
-            imageSrc={Image2}
-            imageAlt="Composition graphique de carrés violets superposés autour d'un carré rose"
+            ctaHref={LIEN_BLOG.to}
+            imageSrc={IMAGES_VITRINE.carres.src}
+            imageAlt={IMAGES_VITRINE.carres.alt}
             reverse={true}
           />
         </div>

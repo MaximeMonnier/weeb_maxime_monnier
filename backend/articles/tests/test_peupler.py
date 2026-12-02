@@ -1,0 +1,135 @@
+from io import StringIO
+from unittest.mock import patch
+
+from django.core.management import CommandError, call_command
+from django.test import TestCase, override_settings
+
+from accounts.models import CustomUser
+from config.outils_de_test import compte
+
+from ..management.commands.peupler_articles import DEMO_AUTHOR_EMAIL
+from ..models import Article
+from ..views import LONGUEUR_EXTRAIT
+from .outils import fichiers_de_couverture
+
+
+@override_settings(DEBUG=True)
+class PeuplerArticlesTests(TestCase):
+    """La commande peuple la base une fois ; DEBUG forcé, test.py et le runner le figeant."""
+
+    def peupler(self):
+        call_command("peupler_articles", stdout=StringIO())
+
+    def demonstration(self):
+        return Article.objects.filter(author__email=DEMO_AUTHOR_EMAIL)
+
+    def test_la_commande_publie_30_articles_plus_longs_que_le_resume(self):
+        """Plus longs que l'extrait : c'est la coupure que la commande sert à montrer."""
+        self.peupler()
+
+        self.assertEqual(self.demonstration().count(), 30)
+        self.assertEqual(self.demonstration().values("title").distinct().count(), 30)
+        for article in self.demonstration():
+            self.assertGreater(len(article.content), LONGUEUR_EXTRAIT)
+
+    def test_un_article_de_demonstration_supprime_est_republie(self):
+        """Un article se reconnaît à son auteur puis à son titre, pas au titre seul."""
+        self.peupler()
+        disparu = self.demonstration().first()
+        disparu.delete()
+        Article.objects.create(
+            title=disparu.title, content="Contenu.", author=compte("membre@example.com"),
+        )
+
+        self.peupler()
+
+        self.assertEqual(self.demonstration().count(), 30)
+        self.assertTrue(self.demonstration().filter(title=disparu.title).exists())
+
+    def test_chaque_article_de_demonstration_a_sa_propre_image(self):
+        """Une copie par article : en supprimer un ne prive pas les autres de leur image."""
+        avant = fichiers_de_couverture()
+
+        self.peupler()
+
+        couvertures = [article.cover for article in self.demonstration()]
+        self.assertTrue(all(couvertures))
+        self.assertEqual(len({couverture.name for couverture in couvertures}), 30)
+        # MEDIA_ROOT sert à toute la suite : seuls comptent les fichiers de ce lancement.
+        self.assertEqual(len(fichiers_de_couverture()) - len(avant), 30)
+
+    def test_les_articles_publies_sans_image_en_recoivent_une(self):
+        self.peupler()
+        self.demonstration().update(cover="")
+        sortie = StringIO()
+
+        call_command("peupler_articles", stdout=sortie)
+
+        self.assertEqual(Article.objects.count(), 30)
+        self.assertFalse(self.demonstration().filter(cover="").exists())
+        self.assertIn("0 article(s) publié(s)", sortie.getvalue())
+        self.assertIn("30 image(s) posée(s)", sortie.getvalue())
+
+    def test_une_transaction_annulee_ne_laisse_aucun_fichier(self):
+        avant = fichiers_de_couverture()
+
+        with (
+            patch.object(Article.objects, "bulk_create", side_effect=RuntimeError),
+            self.assertRaises(RuntimeError),
+        ):
+            self.peupler()
+
+        self.assertFalse(Article.objects.exists())
+        self.assertEqual(fichiers_de_couverture(), avant)
+
+    def test_un_second_lancement_ne_pose_aucune_image(self):
+        self.peupler()
+        avant = fichiers_de_couverture()
+        sortie = StringIO()
+
+        call_command("peupler_articles", stdout=sortie)
+
+        self.assertEqual(fichiers_de_couverture(), avant)
+        self.assertIn("0 image(s) posée(s)", sortie.getvalue())
+        self.assertEqual(Article.objects.count(), 30)
+        self.assertEqual(CustomUser.objects.filter(email=DEMO_AUTHOR_EMAIL).count(), 1)
+
+    def test_une_image_deja_posee_est_gardee(self):
+        self.peupler()
+        illustre = self.demonstration().first()
+        illustre.cover = "articles/choisie-par-l-auteur.jpg"
+        illustre.save()
+
+        self.peupler()
+
+        illustre.refresh_from_db()
+        self.assertEqual(illustre.cover.name, "articles/choisie-par-l-auteur.jpg")
+
+    def test_l_article_d_un_autre_auteur_reste_sans_image(self):
+        """Même titre qu'un article de la démo : c'est l'auteur qui décide, pas le titre."""
+        self.peupler()
+        autre = Article.objects.create(
+            title=self.demonstration().first().title,
+            content="Contenu.",
+            author=compte("membre@example.com"),
+        )
+
+        self.peupler()
+
+        autre.refresh_from_db()
+        self.assertFalse(autre.cover)
+
+    def test_l_auteur_de_demonstration_ne_peut_pas_se_connecter(self):
+        self.peupler()
+
+        auteur = CustomUser.objects.get(email=DEMO_AUTHOR_EMAIL)
+        self.assertFalse(auteur.is_active)
+        self.assertFalse(auteur.has_usable_password())
+
+    @override_settings(DEBUG=False)
+    def test_la_commande_refuse_quand_debug_vaut_false(self):
+        with self.assertRaises(CommandError):
+            self.peupler()
+
+        self.assertFalse(Article.objects.exists())
+        self.assertFalse(CustomUser.objects.filter(email=DEMO_AUTHOR_EMAIL).exists())

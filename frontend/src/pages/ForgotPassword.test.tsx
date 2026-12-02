@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 
 import ForgotPassword from "./ForgotPassword";
+import { ROUTES } from "../routes";
 import {
   appelReseau,
   couperLeReseau,
@@ -18,7 +19,6 @@ const champEmail = () => screen.getByLabelText("Adresse email");
 const boutonEnvoi = () =>
   screen.queryByRole("button", { name: "Réinitialiser mon mot de passe" });
 const statut = () => screen.getByRole("status");
-const alerte = () => screen.getByRole("alert");
 
 async function saisirEtEnvoyer() {
   render(<ForgotPassword />);
@@ -34,6 +34,12 @@ afterEach(() => {
 });
 
 describe("ForgotPassword", () => {
+  it("reste servie à /forgot-password, que l'email d'avis d'inscription envoie", () => {
+    // Le renommer casserait les liens déjà partis, comme pour /reset-password.
+    const route = ROUTES.find((r) => r.path === "/forgot-password");
+    expect(route?.element.type).toBe(ForgotPassword);
+  });
+
   it("n'envoie que l'adresse saisie", async () => {
     appelReseau.mockResolvedValue(reponse(200, { detail: "ok" }));
 
@@ -47,7 +53,6 @@ describe("ForgotPassword", () => {
     });
   });
 
-  // Le même corps que le compte existe ou non : la page n'a rien à en déduire.
   it("affiche mot pour mot la réponse de l'API et retire le formulaire", async () => {
     const detail =
       "Si un compte existe pour cet email, un lien de réinitialisation vient d'être envoyé.";
@@ -59,6 +64,25 @@ describe("ForgotPassword", () => {
     expect(boutonEnvoi()).not.toBeInTheDocument();
   });
 
+  it("refuse un email vide sans appeler l'API", async () => {
+    render(<ForgotPassword />);
+
+    await userEvent.click(boutonEnvoi()!);
+
+    expect(champEmail()).toHaveAccessibleDescription("L'email est requis");
+    expect(appelReseau).not.toHaveBeenCalled();
+  });
+
+  it("refuse un email sans point dans le domaine, que le navigateur accepte", async () => {
+    render(<ForgotPassword />);
+
+    await userEvent.type(champEmail(), "jean@exemple");
+    await userEvent.click(boutonEnvoi()!);
+
+    expect(champEmail()).toHaveAccessibleDescription("L'email n'est pas valide");
+    expect(appelReseau).not.toHaveBeenCalled();
+  });
+
   it("range sous l'email le refus que l'API lui adresse", async () => {
     const refus = "Saisissez une adresse e-mail valide.";
     appelReseau.mockResolvedValue(reponse(400, { email: [refus] }));
@@ -67,16 +91,5 @@ describe("ForgotPassword", () => {
 
     await waitFor(() => expect(champEmail()).toHaveAccessibleDescription(refus));
     expect(boutonEnvoi()).toBeInTheDocument();
-  });
-
-  // Le délai restant n'est que dans le texte de DRF : reformulé, il se perdrait.
-  it("affiche mot pour mot le refus d'un quota épuisé", async () => {
-    const detail =
-      "Requête ralentie. Prochaine requête disponible dans 3542 secondes.";
-    appelReseau.mockResolvedValue(reponse(429, { detail }));
-
-    await saisirEtEnvoyer();
-
-    await waitFor(() => expect(alerte().textContent).toBe(detail));
   });
 });

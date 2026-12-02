@@ -7,12 +7,13 @@ export default function Button({
   variant,
   size,
   fullWidth,
+  rond,
   className,
   ...props
 }: ButtonProps) {
   return (
     <button
-      className={buttonClasses({ variant, size, fullWidth, className })}
+      className={buttonClasses({ variant, size, fullWidth, rond, className })}
       {...props}
     />
   );

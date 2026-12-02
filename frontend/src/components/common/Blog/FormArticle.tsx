@@ -1,43 +1,59 @@
+import { useImperativeHandle, useRef, useState } from "react";
 import { Input, Textarea } from "../../ui/Input";
 import Button from "../../ui/Button/Button";
-import { apiFetch, type ApiError } from "../../../lib/api";
-import type { FormApiErrors } from "../../../lib/apiErrors";
+import { apiFetch } from "../../../lib/api";
+import { statutDe, type FormApiErrors } from "../../../lib/apiErrors";
+import {
+  CONTENU_LONGUEUR_MAX,
+  erreursDe,
+  regleRequise,
+  regleTexte,
+} from "../../../lib/validationRules";
 import { useForm } from "../../../hooks/useForm";
 import type { FormErrors } from "../../../hooks/useForm";
 import ErrorAlert from "../../ui/Alert/ErrorAlert";
 import type { Article } from "../../../types/article";
+import { ARTICLE_SUPPRIME } from "./messages";
+import ChampCouverture from "./ChampCouverture";
+import { regleImage, type ChoixDeCouverture } from "./couverture";
 
-type FormData = {
+// Pas `FormData` : le nom masquerait celui du navigateur, qui porte l'image.
+type Saisie = {
   title: string;
   content: string;
 };
 
-const CHAMPS = ["title", "content"] as const;
+const CHAMPS = ["title", "content", "cover"] as const;
 
-const VALEURS_INITIALES: FormData = {
+const VALEURS_INITIALES: Saisie = {
   title: "",
   content: "",
 };
 
-const reglesDeSaisie = (formData: FormData): FormErrors<FormData> => {
-  const newErrors: FormErrors<FormData> = {};
+const reglesDeSaisie = (
+  formData: Saisie,
+  image: ChoixDeCouverture,
+): FormErrors<Saisie, "cover"> =>
+  erreursDe({
+    title: regleRequise(formData.title, "Le titre est requis"),
+    content: regleTexte(formData.content, "Le contenu", CONTENU_LONGUEUR_MAX),
+    cover: regleImage(image),
+  });
 
-  if (!formData.title.trim()) {
-    newErrors.title = "Le titre est requis";
+// Multipart seulement quand l'image change : le JSON ne la touche pas.
+function corpsDeLEnvoi(values: Saisie, image: ChoixDeCouverture): BodyInit {
+  if (image === null) {
+    return JSON.stringify({ title: values.title, content: values.content });
   }
+  const corps = new FormData();
+  corps.append("title", values.title);
+  corps.append("content", values.content);
+  // Vide : l'API reçoit None et retire l'image.
+  corps.append("cover", image === "retiree" ? "" : image.fichier);
+  return corps;
+}
 
-  if (!formData.content.trim()) {
-    newErrors.content = "Le contenu est requis";
-  } else if (formData.content.trim().length < 10) {
-    newErrors.content = "Le contenu doit contenir au moins 10 caractères";
-  }
-
-  return newErrors;
-};
-
-// apiFetch renouvelle le jeton d'accès : ce 401 ne vient plus de ses quinze minutes,
-// mais d'une session finie ou d'un renouvellement en panne. Le formulaire vit dans une
-// modale, donc aller se reconnecter emporte le texte saisi.
+// Ce 401 suit un renouvellement échoué ; se reconnecter ferme la modale et perd le texte.
 const LIBELLES = {
   creation: {
     bouton: "Publier l'article",
@@ -53,27 +69,34 @@ const LIBELLES = {
   },
 };
 
-const ARTICLE_SUPPRIME =
-  "Cet article n'existe plus : il a été supprimé entre-temps.";
-
 function traduireRefusEdition(
   refus: FormApiErrors<(typeof CHAMPS)[number]>,
   err: unknown,
 ) {
-  return (err as Partial<ApiError>).status === 404
+  return statutDe(err) === 404
     ? { ...refus, formError: ARTICLE_SUPPRIME }
     : refus;
 }
 
-type FormArticleProps = {
-  /** Article à modifier ; absent, le formulaire en crée un. */
-  article?: Article;
-  onCreated?: () => void;
-  /** Reçoit l'article tel que l'API l'a enregistré. */
-  onUpdated?: (article: Article) => void;
+// Ce que le parent peut demander au formulaire sans le remonter : la saisie reste.
+export type PoigneeFormArticle = {
+  effacerLesErreurs: () => void;
+  envoiEnCours: () => boolean;
 };
 
-const FormArticle = ({ article, onCreated, onUpdated }: FormArticleProps) => {
+type FormArticleProps = {
+  article?: Article;
+  onCreated?: () => void;
+  onUpdated?: (article: Article) => void;
+  ref?: React.Ref<PoigneeFormArticle>;
+};
+
+const FormArticle = ({
+  article,
+  onCreated,
+  onUpdated,
+  ref,
+}: FormArticleProps) => {
   const libelles = article ? LIBELLES.edition : LIBELLES.creation;
   const {
     formData,
@@ -83,25 +106,41 @@ const FormArticle = ({ article, onCreated, onUpdated }: FormArticleProps) => {
     isSubmitting,
     handleChange,
     submit,
-  } = useForm<FormData>(
+    markChanged,
+    clearErrors,
+  } = useForm<Saisie, "cover">(
     article
       ? { title: article.title, content: article.content }
       : VALEURS_INITIALES,
   );
+  useImperativeHandle(ref, () => ({
+    effacerLesErreurs: clearErrors,
+    envoiEnCours: () => isSubmitting,
+  }));
+  const [image, setImage] = useState<ChoixDeCouverture>(null);
+  const champImage = useRef<HTMLInputElement>(null);
+
+  function choisirImage(e: React.ChangeEvent<HTMLInputElement>) {
+    const fichier = e.target.files?.[0];
+    setImage(fichier ? { fichier, apercu: URL.createObjectURL(fichier) } : null);
+    markChanged("cover");
+  }
+
+  function retirerImage() {
+    setImage(article?.cover ? "retiree" : null);
+    if (champImage.current) champImage.current.value = "";
+    markChanged("cover");
+  }
 
   const handleSubmit = (e: React.FormEvent) =>
     submit(e, {
-      rules: reglesDeSaisie,
+      rules: (values) => reglesDeSaisie(values, image),
       fields: CHAMPS,
       unauthorized: libelles.unauthorized,
       translate: article ? traduireRefusEdition : undefined,
       send: async (values) => {
-        // Le token (utilisateur connecté) est ajouté automatiquement par apiFetch.
-        // L'auteur est défini côté serveur (perform_create) → on n'envoie que titre + contenu.
-        const body = JSON.stringify({
-          title: values.title,
-          content: values.content,
-        });
+        // L'auteur est posé par l'API (perform_create), jamais envoyé d'ici.
+        const body = corpsDeLEnvoi(values, image);
         if (article) {
           const enregistre = await apiFetch<Article>(`/articles/${article.id}/`, {
             method: "PATCH",
@@ -112,15 +151,13 @@ const FormArticle = ({ article, onCreated, onUpdated }: FormArticleProps) => {
         }
         await apiFetch("/articles/", { method: "POST", body });
         setFormData(VALEURS_INITIALES);
+        retirerImage();
         onCreated?.();
       },
     });
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="w-full max-w-2xl my-8 border border-line p-6 rounded-lg"
-    >
+    <form onSubmit={handleSubmit}>
       <ErrorAlert message={formError} />
 
       <div className="space-y-6">
@@ -135,8 +172,6 @@ const FormArticle = ({ article, onCreated, onUpdated }: FormArticleProps) => {
           required
           fullWidth
         />
-        {/* Pas de champ "Auteur" : l'auteur = l'utilisateur connecté (défini côté serveur) */}
-
         <Textarea
           label="Description de votre article"
           name="content"
@@ -144,9 +179,17 @@ const FormArticle = ({ article, onCreated, onUpdated }: FormArticleProps) => {
           value={formData.content}
           onChange={handleChange}
           error={errors.content}
-          minRows={5}
           required
           fullWidth
+        />
+
+        <ChampCouverture
+          ref={champImage}
+          image={image}
+          apercuDeLArticle={article?.cover ?? null}
+          error={errors.cover}
+          onChange={choisirImage}
+          onRetirer={retirerImage}
         />
 
         <div className="flex justify-center">

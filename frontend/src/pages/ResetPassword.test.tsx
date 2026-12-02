@@ -1,17 +1,27 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
-import ResetPassword from "./ResetPassword";
-import { appelReseau, couperLeReseau, reponse, retablirLeReseau } from "../test/reseau";
+import { ROUTES } from "../routes";
+import {
+  appelReseau,
+  couperLeReseau,
+  reponse,
+  requeteEnvoyee,
+  retablirLeReseau,
+} from "../test/reseau";
 
-function afficherPage() {
+// Chemin du lien que l'API envoie par email : le renommer casse les liens déjà partis.
+const ROUTE = ROUTES.find((route) => route.path === "/reset-password");
+
+function afficherPage(adresse = "/reset-password?uid=x&token=y") {
+  if (!ROUTE) throw new Error("/reset-password a quitté ROUTES : les liens envoyés par email sont morts.");
   render(
-    <MemoryRouter initialEntries={["/reset-password?uid=x&token=y"]}>
+    <MemoryRouter initialEntries={[adresse]}>
       <Routes>
-        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path={ROUTE.path} element={ROUTE.element} />
         <Route path="/login" element={<p>Page de connexion</p>} />
       </Routes>
     </MemoryRouter>,
@@ -46,6 +56,17 @@ describe("ResetPassword", () => {
     );
   });
 
+  it("refuse un nouveau mot de passe vide sans appeler l'API", async () => {
+    afficherPage();
+
+    await userEvent.click(screen.getByRole("button"));
+
+    expect(appelReseau).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Nouveau mot de passe")).toHaveAccessibleDescription(
+      "Le mot de passe est requis",
+    );
+  });
+
   it("n'appelle pas l'API quand la confirmation diffère", async () => {
     afficherPage();
 
@@ -63,13 +84,50 @@ describe("ResetPassword", () => {
 
     await remplirEtEnvoyer("NouveauSecret456");
 
-    const [url, options] = appelReseau.mock.calls.at(-1) as [string, RequestInit];
+    const { url, corps } = requeteEnvoyee();
     expect(url).toMatch(/\/auth\/password-reset\/confirm\/$/);
-    expect(JSON.parse(options.body as string)).toEqual({
+    expect(corps).toEqual({
       uid: "x",
       token: "y",
       new_password: "NouveauSecret456",
     });
     expect(await screen.findByText("Page de connexion")).toBeInTheDocument();
+  });
+
+  it("annonce un lien mort sur un 400 sans refus du mot de passe", async () => {
+    appelReseau.mockResolvedValue(reponse(400, { detail: "Lien invalide." }));
+    afficherPage();
+
+    await remplirEtEnvoyer("NouveauSecret456");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Ce lien est invalide ou a déjà servi. Demandez-en un nouveau.",
+    );
+  });
+
+  it("garde le refus sous le champ quand l'API refuse le mot de passe", async () => {
+    appelReseau.mockResolvedValue(
+      reponse(400, { new_password: ["Ce mot de passe est trop courant."] }),
+    );
+    afficherPage();
+
+    await remplirEtEnvoyer("NouveauSecret456");
+
+    await waitFor(() =>
+      expect(screen.getByLabelText("Nouveau mot de passe")).toHaveAccessibleDescription(
+        "Ce mot de passe est trop courant.",
+      ),
+    );
+    expect(screen.getByRole("alert")).toBeEmptyDOMElement();
+  });
+
+  it("annonce un lien incomplet sans uid ni jeton", () => {
+    afficherPage("/reset-password");
+
+    expect(screen.getByText(/Ce lien est incomplet/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "demande de réinitialisation" }),
+    ).toHaveAttribute("href", "/forgot-password");
+    expect(screen.queryByLabelText("Nouveau mot de passe")).not.toBeInTheDocument();
   });
 });

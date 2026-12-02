@@ -5,52 +5,25 @@ import { cx } from "../../../lib/cx";
 type TextCtaLinkProps = {
   href: string;
   children: React.ReactNode;
-  external?: boolean;
   hoverAccent?: boolean;
-  className?: string;
 };
 
 export default function TextCtaLink({
   href,
   children,
-  external = false,
   hoverAccent = false,
-  className,
 }: TextCtaLinkProps) {
   const classes = cx(
-    "group inline-flex items-center gap-2 text-lg font-medium focus-ring-primary",
-    hoverAccent &&
-      "hover:text-accent",
-    className,
+    "group inline-flex items-center gap-2 text-lg font-medium",
+    hoverAccent && "hover:text-accent",
   );
 
-  const contenu = (
-    <>
+  // Un `<a>` vers un chemin interne rechargerait tout le bundle : d'où le routeur dans `ui/`.
+  return (
+    <Link to={href} className={classes}>
       <span>{children}</span>
 
       <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
-    </>
-  );
-
-  // Seul composant de `ui/` à connaître le routeur : un `<a>` vers un chemin de
-  // l'application rechargerait tout le bundle au lieu de changer de vue. Les
-  // ancres de défilement et les liens externes gardent le leur.
-  if (external || href.startsWith("#")) {
-    return (
-      <a
-        href={href}
-        className={classes}
-        target={external ? "_blank" : undefined}
-        rel={external ? "noreferrer" : undefined}
-      >
-        {contenu}
-      </a>
-    );
-  }
-
-  return (
-    <Link to={href} className={classes}>
-      {contenu}
     </Link>
   );
 }
