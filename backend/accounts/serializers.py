@@ -62,7 +62,10 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
 def verifier_mot_de_passe_du_membre(serializer, value, message):
     """Refuse en 400 le mot de passe redonné qui n'est pas celui du membre, relu sous verrou."""
     # Hachage relu : celui de request.user date d'avant un changement concurrent. Hors transaction, lève.
-    membre = CustomUser.objects.select_for_update().get(pk=serializer.context["request"].user.pk)
+    membre = CustomUser.objects.select_for_update().filter(pk=serializer.context["request"].user.pk).first()
+    if membre is None:
+        # Supprimé pendant l'attente du verrou : 401, comme RefreshSerializer, et non un 500.
+        raise AuthenticationFailed("Ce compte n'existe plus.", code="user_not_found")
     # 400 et non 401 : apiFetch prendrait un 401 pour un jeton périmé et le renouvellerait.
     if not membre.check_password(value):
         raise serializers.ValidationError(message)

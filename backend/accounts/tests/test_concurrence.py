@@ -12,6 +12,7 @@ from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
 import accounts.views
+from accounts.models import CustomUser
 from config.outils_de_test import MOT_DE_PASSE, compte, rafraichir
 
 
@@ -133,21 +134,31 @@ class RotationConcurrenteTests(TransactionTestCase):
         self.assertEqual(premier.status_code, 200)
         self.assertEqual(second.status_code, 400)
 
-    def test_une_suppression_pendant_le_changement_est_refusee(self):
-        def supprimer():
-            return Client().delete(
-                reverse("account-delete"),
-                {"password": self.PASSWORD},
-                content_type="application/json",
-                HTTP_AUTHORIZATION=f"Bearer {self.access}",
-            )
+    def supprimer(self):
+        return Client().delete(
+            reverse("account-delete"),
+            {"password": self.PASSWORD},
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.access}",
+        )
 
+    def test_une_suppression_pendant_le_changement_est_refusee(self):
+        # Tombe sans le verrou : l'ancien mot de passe supprimerait le compte en plein changement.
         changement, suppression = self.course(
-            self.changer, supprimer, accounts.views, "set_password_and_revoke",
+            self.changer, self.supprimer, accounts.views, "set_password_and_revoke",
         )
 
         self.assertEqual(changement.status_code, 200)
         self.assertEqual(suppression.status_code, 400)
+
+    def test_deux_suppressions_concurrentes_ne_rendent_pas_de_500(self):
+        # Tombe si la relecture sous verrou exige la ligne : la seconde ne la trouverait plus.
+        premiere, seconde = self.course(
+            self.supprimer, self.supprimer, CustomUser, "delete",
+        )
+
+        self.assertEqual(premiere.status_code, 204)
+        self.assertEqual(seconde.status_code, 401)
 
     def test_une_connexion_pendant_le_changement_est_refusee(self):
         # Tombe si login/ ne prend pas le verrou : elle lirait l'ancien hachage et son refresh survivrait.
