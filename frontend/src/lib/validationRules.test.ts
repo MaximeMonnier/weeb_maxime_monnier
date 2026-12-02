@@ -10,15 +10,22 @@ import {
   isShortEnoughPassword,
   regleConfirmation,
   regleNouveauMotDePasse,
-  regleTexteMinimal,
+  regleTexte,
 } from "./validationRules";
 
-describe("regleTexteMinimal", () => {
+describe("regleTexte", () => {
   it("rogne la saisie avant de compter les caractères", () => {
-    expect(regleTexteMinimal("  123456789  ", "Le message")).toBe(
+    expect(regleTexte("  123456789  ", "Le message", 20)).toBe(
       "Le message doit contenir au moins 10 caractères",
     );
-    expect(regleTexteMinimal("1234567890", "Le message")).toBeUndefined();
+    expect(regleTexte("1234567890", "Le message", 20)).toBeUndefined();
+  });
+
+  it("accepte le maximum et refuse le caractère suivant", () => {
+    expect(regleTexte("x".repeat(20), "Le message", 20)).toBeUndefined();
+    expect(regleTexte("x".repeat(21), "Le message", 20)).toBe(
+      "Le message doit contenir au plus 20 caractères",
+    );
   });
 });
 

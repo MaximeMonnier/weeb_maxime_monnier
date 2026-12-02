@@ -5,12 +5,13 @@ import TextLink from "../Navigation/TextLink";
 import { apiFetch } from "../../../lib/api";
 import { CHEMINS } from "../../../lib/navigation";
 import {
+  MESSAGE_LONGUEUR_MAX,
   NOM_REQUIS,
   PRENOM_REQUIS,
   erreursDe,
   regleEmail,
   regleRequise,
-  regleTexteMinimal,
+  regleTexte,
 } from "../../../lib/validationRules";
 import { useForm } from "../../../hooks/useForm";
 import type { FormErrors } from "../../../hooks/useForm";
@@ -47,7 +48,7 @@ const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
     last_name: regleRequise(formData.last_name, NOM_REQUIS),
     email: regleEmail(formData.email),
     subject: regleRequise(formData.subject, "Le sujet est requis"),
-    message: regleTexteMinimal(formData.message, "Le message"),
+    message: regleTexte(formData.message, "Le message", MESSAGE_LONGUEUR_MAX),
   });
 
 const FormContact = () => {

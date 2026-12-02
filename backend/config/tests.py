@@ -26,11 +26,11 @@ from rest_framework_simplejwt.tokens import AccessToken
 
 from accounts.serializers import MAX_PASSWORD_LENGTH
 from accounts.views import PasswordChangeView
-from articles.models import LONGUEUR_CONTENU_MIN, Article
+from articles.models import LONGUEUR_CONTENU_MAX, LONGUEUR_CONTENU_MIN, Article
 from articles.couverture import FORMATS_COUVERTURE, TAILLE_COUVERTURE_MAX
 from articles.views import ArticleViewSet
 from contact.management.commands.purger_contacts import RETENTION
-from contact.models import LONGUEUR_MESSAGE_MIN
+from contact.models import LONGUEUR_MESSAGE_MAX, LONGUEUR_MESSAGE_MIN
 
 from .outils_de_test import MOT_DE_PASSE, compte, porteur
 from .settings import base
@@ -356,6 +356,10 @@ class ReglesJumellesTests(SimpleTestCase):
 
         self.assertEqual(minimum, LONGUEUR_CONTENU_MIN)
         self.assertEqual(minimum, LONGUEUR_MESSAGE_MIN)
+
+    def test_le_maximum_de_l_article_et_du_message(self):
+        self.assertEqual(self.entier(self.VALIDATION, "CONTENU_LONGUEUR_MAX"), LONGUEUR_CONTENU_MAX)
+        self.assertEqual(self.entier(self.VALIDATION, "MESSAGE_LONGUEUR_MAX"), LONGUEUR_MESSAGE_MAX)
 
     def test_les_longueurs_du_mot_de_passe(self):
         validateur = next(
