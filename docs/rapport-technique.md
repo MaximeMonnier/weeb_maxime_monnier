@@ -1,8 +1,9 @@
 # Rapport technique — Weeb
 
 Weeb est un site vitrine avec un blog et un espace membre. Ce rapport décrit le code tel qu'il
-est sur la branche `preprod` au 31 octobre 2026 : comment le prendre en main, comment il est
-découpé, quelles dépendances il utilise et comment il protège les comptes et les données.
+est sur la branche `preprod` à la clôture du dernier lot de `journal.md` : comment le prendre en
+main, comment il est découpé, quelles dépendances il utilise et comment il protège les comptes et
+les données.
 
 ## 1. Prise en main du code
 
@@ -240,7 +241,7 @@ dépendances de celles-ci, figées pour que chaque installation soit identique.
 | PostgreSQL | 17 (image `postgres:17-alpine`) | base relationnelle robuste, la même en développement et en production |
 | Mailpit | 1.31 | reçoit les emails du développement et les affiche sans les envoyer |
 | nginx | 1.30 | sert le site construit, les images et les fichiers statiques en production |
-| GitHub Actions | — | lance les tests et contrôle les images à chaque push ; sur `main`, publie les images sur GHCR puis déploie sur le serveur en SSH (`docs/deploiement.md`) |
+| GitHub Actions | — | lance les tests et contrôle les images sur `preprod`, `main` et leurs PR ; sur `main`, publie les images sur GHCR puis déploie sur le serveur en SSH (`docs/deploiement.md`) |
 
 ## 5. Authentification et sécurisation
 
@@ -282,7 +283,7 @@ l'article visé. Un test (`backend/config/tests.py`) rejoue chaque profil sur ch
 | `POST` | `/api/articles/` | connecté | `content` : de 10 à 20 000 caractères. `cover` facultative, en multipart : JPEG, PNG ou WebP lu dans le contenu, 5 Mo et 40 mégapixels au plus |
 | `PUT` `PATCH` `DELETE` | `/api/articles/{id}/` | auteur | `cover` vide, ou `null` en JSON, retire l'image |
 | `POST` | `/api/contact/` | public | `message` : de 10 à 5 000 caractères |
-| `GET` | `/api/` | connecté | Index navigable du routeur DRF |
+| `GET` | `/api/` | connecté | Index du routeur DRF : navigable en développement, JSON seul en production |
 
 L'auteur d'un article est toujours le compte connecté, fixé par le serveur : le client ne peut
 pas publier au nom d'un autre.

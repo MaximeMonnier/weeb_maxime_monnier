@@ -110,7 +110,7 @@ Tailwind n'y décline **aucune variante** : `hover:nav-link` ne produit rien, et
 
 Valeur claire dans `@theme`, redéfinie sous `.dark`. Une couleur absente de `.dark` garderait
 sa valeur claire sans que le navigateur le signale : `index.css.test.ts` le refuse. On lit les utilitaires (`bg-surface-alt`, `text-ink-soft`,
-`border-line`), jamais de paire `dark:` ni de `bg-[var(…)]`.
+`border-line`), jamais de paire `dark:` ni de classe à valeur arbitraire sur une variable de rôle.
 
 ```css
 --color-surface --color-surface-alt --color-surface-hover   /* fonds */
