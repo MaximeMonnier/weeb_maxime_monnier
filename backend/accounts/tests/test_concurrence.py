@@ -124,6 +124,31 @@ class RotationConcurrenteTests(TransactionTestCase):
 
         self.assertEqual(sorted([premiere.status_code, seconde.status_code]), [200, 400])
 
+    def test_deux_changements_concurrents_n_en_valident_qu_un(self):
+        # Tombe si l'ancien mot de passe est vérifié hors du verrou : les deux le trouveraient bon.
+        premier, second = self.course(
+            self.changer, self.changer, accounts.views, "set_password_and_revoke",
+        )
+
+        self.assertEqual(premier.status_code, 200)
+        self.assertEqual(second.status_code, 400)
+
+    def test_une_suppression_pendant_le_changement_est_refusee(self):
+        def supprimer():
+            return Client().delete(
+                reverse("account-delete"),
+                {"password": self.PASSWORD},
+                content_type="application/json",
+                HTTP_AUTHORIZATION=f"Bearer {self.access}",
+            )
+
+        changement, suppression = self.course(
+            self.changer, supprimer, accounts.views, "set_password_and_revoke",
+        )
+
+        self.assertEqual(changement.status_code, 200)
+        self.assertEqual(suppression.status_code, 400)
+
     def test_une_connexion_pendant_le_changement_est_refusee(self):
         # Tombe si login/ ne prend pas le verrou : elle lirait l'ancien hachage et son refresh survivrait.
         def se_connecter():

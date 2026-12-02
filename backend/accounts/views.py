@@ -228,11 +228,12 @@ class PasswordChangeView(APIView):
 
     def post(self, request):
         serializer = PasswordChangeSerializer(data=request.data, context={"request": request})
-        serializer.is_valid(raise_exception=True)
-
         user = request.user
-        # Celui de cet appareil compris : qui change un mot de passe compromis coupe la session volée.
-        set_password_and_revoke(user, serializer.validated_data["new_password"])
+        # Verrou pris à la vérification, gardé jusqu'à l'écriture : deux changements ne valident pas le même ancien.
+        with transaction.atomic():
+            serializer.is_valid(raise_exception=True)
+            # Celui de cet appareil compris : qui change un mot de passe compromis coupe la session volée.
+            set_password_and_revoke(user, serializer.validated_data["new_password"])
         # Émis après la révocation, sans quoi il y passerait avec les autres.
         refresh = RefreshToken.for_user(user)
         return Response(
@@ -252,7 +253,8 @@ class AccountDeleteView(APIView):
 
     def delete(self, request):
         serializer = AccountDeleteSerializer(data=request.data, context={"request": request})
-        serializer.is_valid(raise_exception=True)
-
-        request.user.delete()
+        # Même verrou que le changement : sinon l'ancien mot de passe supprimerait le compte en plein changement.
+        with transaction.atomic():
+            serializer.is_valid(raise_exception=True)
+            request.user.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)

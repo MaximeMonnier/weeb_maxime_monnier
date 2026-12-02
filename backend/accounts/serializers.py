@@ -60,9 +60,11 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
 
 
 def verifier_mot_de_passe_du_membre(serializer, value, message):
-    """Refuse en 400 le mot de passe redonné qui n'est pas celui du membre connecté."""
+    """Refuse en 400 le mot de passe redonné qui n'est pas celui du membre, relu sous verrou."""
+    # Hachage relu : celui de request.user date d'avant un changement concurrent. Hors transaction, lève.
+    membre = CustomUser.objects.select_for_update().get(pk=serializer.context["request"].user.pk)
     # 400 et non 401 : apiFetch prendrait un 401 pour un jeton périmé et le renouvellerait.
-    if not serializer.context["request"].user.check_password(value):
+    if not membre.check_password(value):
         raise serializers.ValidationError(message)
     return value
 
