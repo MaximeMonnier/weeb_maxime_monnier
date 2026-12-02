@@ -350,7 +350,7 @@ Ces points sont connus.
   du navigateur. La CSP bloque les scripts injectés, mais une faille qui la contournerait
   emporterait le jeton de rafraîchissement, valable un jour. Piste : un cookie `httpOnly`.
 - **L'envoi d'un email se mesure encore au temps de réponse.** L'inscription d'une adresse déjà
-  prise hache le mot de passe reçu comme une neuve, et n'envoie qu'un avis par heure ; mais cet
+  prise hache le mot de passe reçu comme une neuve, et n'envoie qu'un avis par adresse et par heure ; mais cet
   avis, comme le lien de réinitialisation, part pendant la requête. Les quotas limitent l'abus
   sans le supprimer ; l'égaliser demanderait une file de tâches.
 - **Le mot de passe de réinitialisation n'est pas comparé à l'email du compte**, alors qu'il l'est
