@@ -1,14 +1,13 @@
 import { cx } from "../../../lib/cx";
+import { classesAlignement, type Alignement } from "./alignement";
 
 type SectionTitleSize = "md" | "lg";
 
 type SectionTitleProps = {
   line1: React.ReactNode;
   line2?: React.ReactNode;
-  as?: "h2" | "h3";
-  align?: "center" | "left";
+  align?: Alignement;
   size?: SectionTitleSize;
-  className?: string;
 };
 
 const sizeClasses: Record<SectionTitleSize, string> = {
@@ -19,24 +18,19 @@ const sizeClasses: Record<SectionTitleSize, string> = {
 export default function SectionTitle({
   line1,
   line2,
-  as = "h2",
   align = "center",
   size = "md",
-  className,
 }: SectionTitleProps) {
-  const Comp = as;
-
   return (
-    <Comp
+    <h2
       className={cx(
         "text-ink font-bold tracking-tight leading-[1.1]",
         sizeClasses[size],
-        align === "center" ? "text-center" : "text-left",
-        className,
+        classesAlignement[align],
       )}
     >
       <span className="block">{line1}</span>
       {line2 ? <span className="mt-2 block">{line2}</span> : null}
-    </Comp>
+    </h2>
   );
 }
