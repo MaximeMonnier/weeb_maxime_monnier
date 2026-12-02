@@ -90,7 +90,11 @@ const Blog = () => {
           <Button
             variant="primary"
             className="ml-4"
-            onClick={() => setIsModalOpen(true)}
+            // Vidé aussi à l'ouverture : Chrome laisse un second Échap fermer pendant l'envoi.
+            onClick={() => {
+              formulaire.current?.effacerLesErreurs();
+              setIsModalOpen(true);
+            }}
           >
             Créer un article
           </Button>
@@ -142,6 +146,10 @@ const Blog = () => {
         onClose={() => {
           setIsModalOpen(false);
           formulaire.current?.effacerLesErreurs();
+        }}
+        // Fermée en plein envoi, la fenêtre recevrait le refus à retardement, à sa réouverture.
+        onCancel={(e) => {
+          if (formulaire.current?.envoiEnCours()) e.preventDefault();
         }}
       >
         <FormArticle
