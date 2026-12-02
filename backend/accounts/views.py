@@ -44,6 +44,7 @@ REGISTER_RESPONSE = {"detail": "Inscription reçue."}
 REGISTRATION_NOTICE_WINDOW = 60 * 60
 # Plus courte : un membre qui n'a pas reçu son lien le redemande.
 PASSWORD_RESET_LINK_WINDOW = 15 * 60
+MAIL_RETRY_WINDOW = 60
 
 
 def send_account_mail(user, kind, window, subject, message, failure):
@@ -60,8 +61,9 @@ def send_account_mail(user, kind, window, subject, message, failure):
             recipient_list=[user.email],
         )
     except Exception:
-        # Envoi perdu : la fenêtre se rouvre, sans quoi une nouvelle demande n'enverrait rien.
-        cache.delete(cle)
+        # Fenêtre raccourcie, pas rouverte : le relais a pu livrer avant d'échouer, et un relais
+        # en panne ne doit pas lever la borne.
+        cache.set(cle, True, MAIL_RETRY_WINDOW)
         # Seul un compte existant atteint le SMTP : un 500 trahirait l'inscription.
         logger.exception(failure)
 

@@ -11,7 +11,7 @@ from rest_framework.throttling import ScopedRateThrottle
 
 from config.outils_de_test import compte, lien_de_reinitialisation, rafraichir
 
-from ..views import INVALID_LINK_RESPONSE, NEUTRAL_RESPONSE
+from ..views import INVALID_LINK_RESPONSE, MAIL_RETRY_WINDOW, NEUTRAL_RESPONSE
 
 
 class PasswordResetRequestTests(TestCase):
@@ -62,15 +62,17 @@ class PasswordResetRequestTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), NEUTRAL_RESPONSE)
 
-    def test_un_envoi_perdu_ne_consomme_pas_la_fenetre(self):
-        """Sans quoi le membre qui redemande son lien n'en recevrait aucun pendant la fenêtre."""
+    def test_un_envoi_perdu_raccourcit_la_fenetre(self):
+        """Sans quoi le membre qui redemande son lien n'en recevrait aucun pendant toute la fenêtre."""
         with patch("accounts.views.send_mail", side_effect=SMTPException), \
-                self.assertLogs("accounts.views", "ERROR"):
+                self.assertLogs("accounts.views", "ERROR"), \
+                patch("accounts.views.cache.set", wraps=cache.set) as pose:
             self.request_reset("actif@example.com")
 
+        pose.assert_called_once_with(f"lien-reinitialisation:{self.active_user.pk}", True, MAIL_RETRY_WINDOW)
+        # La borne tient pendant la fenêtre courte : un relais en panne ne la lève pas.
         self.request_reset("actif@example.com")
-
-        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox, [])
 
     def test_email_inconnu_repond_exactement_pareil(self):
         known = self.request_reset("actif@example.com")
