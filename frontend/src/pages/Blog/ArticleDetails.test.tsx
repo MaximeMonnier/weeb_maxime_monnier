@@ -371,6 +371,44 @@ describe("ArticleDetails — modification par l'auteur", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
   });
+
+  it("garde ouverte la fenêtre rouverte quand l'envoi d'avant une fermeture forcée aboutit", async () => {
+    const enregistre = {
+      ...ARTICLE_DE_L_AUTEUR,
+      title: "Titre corrigé",
+      updated_at: "2026-09-02T10:00:00Z",
+    };
+    let livrer: (reponse: unknown) => void = () => {};
+    appelReseau
+      .mockResolvedValueOnce(reponseArticle(ARTICLE_DE_L_AUTEUR))
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          livrer = resolve;
+        }),
+      );
+    rendreLeDetail();
+
+    await userEvent.click(await screen.findByRole("button", BOUTON_MODIFIER));
+    await userEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Enregistrer les modifications",
+      }),
+    );
+    // Le second Échap de Chrome, qui passe outre le refus de `cancel`.
+    const fenetre = screen.getByRole("dialog") as HTMLDialogElement;
+    act(() => fenetre.close());
+    await userEvent.click(screen.getByRole("button", BOUTON_MODIFIER));
+
+    livrer(reponse(200, enregistre));
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: enregistre.title }),
+    ).toBeInTheDocument();
+    // Rouverte sur l'ancien texte, elle effacerait l'enregistrement au suivant.
+    expect(
+      within(screen.getByRole("dialog")).getByLabelText("Titre de l'article"),
+    ).toHaveValue(enregistre.title);
+  });
 });
 
 describe("ArticleDetails — suppression par l'auteur", () => {
