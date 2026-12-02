@@ -373,7 +373,11 @@ describe("ArticleDetails — modification par l'auteur", () => {
   });
 
   it("garde ouverte la fenêtre rouverte quand l'envoi d'avant une fermeture forcée aboutit", async () => {
-    const enregistre = { ...ARTICLE_DE_L_AUTEUR, title: "Titre corrigé" };
+    const enregistre = {
+      ...ARTICLE_DE_L_AUTEUR,
+      title: "Titre corrigé",
+      updated_at: "2026-09-02T10:00:00Z",
+    };
     let livrer: (reponse: unknown) => void = () => {};
     appelReseau
       .mockResolvedValueOnce(reponseArticle(ARTICLE_DE_L_AUTEUR))
@@ -400,7 +404,10 @@ describe("ArticleDetails — modification par l'auteur", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: enregistre.title }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    // Rouverte sur l'ancien texte, elle effacerait l'enregistrement au suivant.
+    expect(
+      within(screen.getByRole("dialog")).getByLabelText("Titre de l'article"),
+    ).toHaveValue(enregistre.title);
   });
 });
 

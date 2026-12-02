@@ -72,6 +72,8 @@ export default function ActionsDeLAuteur({
         {/* Remonté à chaque ouverture : un brouillon abandonné ne revient pas. */}
         {edition && (
           <FormArticle
+            // Un enregistrement venu d'une fenêtre fermée de force remonte la rouverte sur l'article à jour.
+            key={article.updated_at}
             ref={formulaire}
             article={article}
             onUpdated={(modifie) => {
