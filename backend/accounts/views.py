@@ -82,7 +82,8 @@ def send_password_reset_link(user):
 
 def send_registration_attempt_notice(user):
     """Prévient le titulaire qu'on a voulu créer un compte à son adresse, au plus une fois par fenêtre."""
-    if not cache.add(f"avis-inscription:{user.email}", True, REGISTRATION_NOTICE_WINDOW):
+    # Clé sur l'id : le cache de production garde les clés expirées, l'email y survivrait au compte.
+    if not cache.add(f"avis-inscription:{user.pk}", True, REGISTRATION_NOTICE_WINDOW):
         return
 
     if user.is_active:

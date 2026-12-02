@@ -153,6 +153,11 @@ class RegisterTests(TestCase):
         self.assertEqual([r.status_code for r in reponses], [201] * 3)
         self.assertEqual(len(mail.outbox), 1)
 
+        # Une autre adresse garde son avis : une clé sans l'adresse les bornerait toutes ensemble.
+        self.inscrire("autre@example.com")
+        self.inscrire("autre@example.com")
+        self.assertEqual([m.to for m in mail.outbox], [["nouveau@example.com"], ["autre@example.com"]])
+
     def test_une_adresse_prise_paie_le_hachage_d_une_neuve(self):
         """Sans hachage, la durée de la réponse dirait que l'adresse a déjà un compte."""
         self.inscrire()
