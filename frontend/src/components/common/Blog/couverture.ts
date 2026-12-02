@@ -3,9 +3,9 @@ export type ChoixDeCouverture = { fichier: File; apercu: string } | "retiree" | 
 
 // Limites de articles/couverture.py, qui juge aussi le contenu réel.
 export const TAILLE_IMAGE_MAX = 5 * 1024 * 1024;
-export const TYPES_IMAGE = ["image/jpeg", "image/png", "image/webp"];
+export const TYPES_IMAGE = ["image/jpeg", "image/png", "image/webp"] as const;
 
-const NOMS_DES_FORMATS: Record<string, string> = {
+const NOMS_DES_FORMATS: Record<(typeof TYPES_IMAGE)[number], string> = {
   "image/jpeg": "JPEG",
   "image/png": "PNG",
   "image/webp": "WebP",
@@ -25,7 +25,7 @@ export function regleImage(image: ChoixDeCouverture): string | undefined {
   if (image.fichier.size > TAILLE_IMAGE_MAX) {
     return `L'image dépasse ${TAILLE_EN_MO} Mo.`;
   }
-  if (!TYPES_IMAGE.includes(image.fichier.type)) {
+  if (!TYPES_IMAGE.some((type) => type === image.fichier.type)) {
     return `Formats acceptés : ${formatsAcceptes("et")}.`;
   }
   return undefined;

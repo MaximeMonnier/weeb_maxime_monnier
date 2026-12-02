@@ -7,15 +7,20 @@ from django.core.files.base import ContentFile
 from PIL import Image, ImageOps
 
 TAILLE_COUVERTURE_MAX = 5 * 1024 * 1024
+# Format lu par Pillow → nom montré, dans l'ordre du message.
+NOMS_DES_FORMATS = {"JPEG": "JPEG", "PNG": "PNG", "WEBP": "WebP"}
 # MPO : un JPEG à plusieurs images (photos HDR de téléphone) ; le WebP n'en garde que la première.
-FORMATS_COUVERTURE = {"JPEG", "MPO", "PNG", "WEBP"}
+FORMATS_COUVERTURE = {*NOMS_DES_FORMATS, "MPO"}
 # 40 mégapixels : une photo d'appareil passe, une bombe de décompression non.
 PIXELS_COUVERTURE_MAX = 40_000_000
 COTE_COUVERTURE_MAX = 1600
 
+*_premiers_noms, _dernier_nom = NOMS_DES_FORMATS.values()
+
 MESSAGES_COUVERTURE = {
-    "trop_lourde": f"L'image dépasse {TAILLE_COUVERTURE_MAX // (1024 * 1024)} Mo.",
-    "format": "Formats acceptés : JPEG, PNG et WebP.",
+    # `:g` écrit 5 et 2.5 comme le front, là où `//` arrondirait 2,5 Mo à 2.
+    "trop_lourde": f"L'image dépasse {TAILLE_COUVERTURE_MAX / (1024 * 1024):g} Mo.",
+    "format": f"Formats acceptés : {', '.join(_premiers_noms)} et {_dernier_nom}.",
     "trop_grande": (
         f"L'image est trop grande : {PIXELS_COUVERTURE_MAX // 1_000_000} mégapixels au plus."
     ),
