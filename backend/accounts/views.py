@@ -8,6 +8,8 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from django.conf import settings
+from django.contrib.auth.hashers import make_password
+from django.core.cache import cache
 from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
 from django.contrib.auth.tokens import default_token_generator
@@ -36,6 +38,9 @@ NEUTRAL_RESPONSE = {
 INVALID_LINK_RESPONSE = {"detail": "Lien invalide ou expiré."}
 
 REGISTER_RESPONSE = {"detail": "Inscription reçue."}
+
+# Sans borne, n'importe qui ferait recevoir à une adresse autant d'avis qu'il le veut.
+REGISTRATION_NOTICE_WINDOW = 60 * 60
 
 
 def send_account_mail(user, subject, message, failure):
@@ -76,7 +81,10 @@ def send_password_reset_link(user):
 
 
 def send_registration_attempt_notice(user):
-    """Prévient le titulaire qu'on a voulu créer un compte à son adresse, déjà inscrite."""
+    """Prévient le titulaire qu'on a voulu créer un compte à son adresse, au plus une fois par fenêtre."""
+    if not cache.add(f"avis-inscription:{user.email}", True, REGISTRATION_NOTICE_WINDOW):
+        return
+
     if user.is_active:
         suite = (
             "Si c'est vous et que vous avez oublié votre mot de passe, choisissez-en un nouveau ici :\n\n"
@@ -147,6 +155,9 @@ class RegisterView(generics.CreateAPIView):
                     serializer.save()
             except IntegrityError:
                 existant = CustomUser.objects.get(email=email)
+        else:
+            # Hachage jeté : sans lui, une adresse prise répondrait plus vite qu'une neuve.
+            make_password(serializer.validated_data["password"])
         if existant is not None:
             send_registration_attempt_notice(existant)
 
