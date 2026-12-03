@@ -9,7 +9,7 @@ Site vitrine et blog en React/TypeScript. Installation complète, API, Docker et
 
 ## Technologies
 
-React 19.2 · TypeScript 5.9 · Vite 7.3 · React Router DOM 7.12 · Tailwind CSS 4.1 (config dans
+React 19.2 · TypeScript 5.9 · Vite 7.3 · React Router DOM 7.12 · react-error-boundary 6.1 · Tailwind CSS 4.1 (config dans
 `index.css`, aucun `tailwind.config.js`) · Lucide React · Embla Carousel 8.6 · react-markdown 10 + @tailwindcss/typography 0.5 (texte des articles) · Vitest 5 +
 Testing Library (`jsdom`) · Playwright 1.63.
 
@@ -53,8 +53,8 @@ npm run dev
 src/
 ├── components/
 │   ├── common/      # métier, par domaine : Blog, Compte, Contact, Home, Legal, Login, Navigation, Subscribe, Vitrine, Footer, SocialLinks, ThemeToggle
-│   └── ui/          # générique, sans métier : Alert, Button, Cadre, Input, Logo, Modal, Title
-├── pages/           # une page par route
+│   └── ui/          # générique, sans métier : Alert, Button, Cadre, Input, Logo, Modal, PageDeMessage, Title
+├── pages/           # une page par route, plus PageEnErreur (repli de rendu)
 ├── layouts/         # MainLayout
 ├── hooks/           # useForm, useIsAuthenticated, useTheme
 ├── lib/
