@@ -2,13 +2,19 @@ import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useIsAuthenticated } from "../../hooks/useIsAuthenticated";
 import { useListePaginee } from "../../hooks/useListePaginee";
-import { LIEN_BLOG, LIEN_CONNEXION, etatDOrigine } from "../../lib/navigation";
+import {
+  LIEN_BLOG,
+  LIEN_CONNEXION,
+  LIEN_MES_ARTICLES,
+  etatDOrigine,
+} from "../../lib/navigation";
 import type { ArticleListItem } from "../../types/article";
 import Button from "../../components/ui/Button/Button";
 import { buttonClasses } from "../../components/ui/Button/buttonClasses";
 import HeroTitle from "../../components/ui/Title/HeroTitle";
 import TitreDOnglet from "../../components/ui/Title/TitreDOnglet";
 import Modal from "../../components/ui/Modal/Modal";
+import SuccessAlert from "../../components/ui/Alert/SuccessAlert";
 import FormArticle, {
   type PoigneeFormArticle,
 } from "../../components/common/Blog/FormArticle";
@@ -16,6 +22,7 @@ import ListeDArticles from "../../components/common/Blog/ListeDArticles";
 
 const Blog = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [brouillonEnregistre, setBrouillonEnregistre] = useState(false);
   const formulaire = useRef<PoigneeFormArticle>(null);
   const isAuthenticated = useIsAuthenticated();
 
@@ -65,6 +72,19 @@ const Blog = () => {
           </Link>
         )}
       </div>
+      <SuccessAlert
+        message={
+          brouillonEnregistre && (
+            <>
+              Brouillon enregistré, visible de vous seul dans{" "}
+              <Link to={LIEN_MES_ARTICLES.to} className="underline">
+                {LIEN_MES_ARTICLES.label}
+              </Link>
+              .
+            </>
+          )
+        }
+      />
       <div className="mt-6 mb-16">
         <ListeDArticles
           articles={articles}
@@ -90,9 +110,12 @@ const Blog = () => {
       >
         <FormArticle
           ref={formulaire}
-          onCreated={() => {
+          onCreated={(article) => {
             setIsModalOpen(false);
-            recharger();
+            // La liste publique ne rend pas les brouillons : la recharger ne le montrerait pas.
+            const estBrouillon = article.status === "draft";
+            setBrouillonEnregistre(estBrouillon);
+            if (!estBrouillon) recharger();
           }}
         />
       </Modal>

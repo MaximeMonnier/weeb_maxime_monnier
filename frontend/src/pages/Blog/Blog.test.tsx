@@ -149,6 +149,26 @@ describe("Blog — création d'article", () => {
     expect(fenetre).not.toHaveAttribute("open");
     expect(appelReseau).toHaveBeenCalledTimes(3);
   });
+
+  it("un brouillon enregistré renvoie vers Mes articles, sans recharger la liste publique", async () => {
+    appelReseau
+      .mockResolvedValueOnce(reponsePage([ARTICLE]))
+      .mockResolvedValueOnce(reponse(201, { ...ARTICLE_PUBLIE, status: "draft" }));
+    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    await afficherLeBlog();
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+    await userEvent.click(screen.getByLabelText("Enregistrer comme brouillon"));
+
+    await publierUnArticle();
+
+    expect(await screen.findByText(/Brouillon enregistré/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Mes articles" })).toHaveAttribute(
+      "href",
+      "/mes-articles",
+    );
+    expect(document.querySelector("dialog")).not.toHaveAttribute("open");
+    expect(appelReseau).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe("Blog — fenêtre de création rouverte", () => {
@@ -470,10 +490,12 @@ describe("Blog — premier chargement", () => {
     rendreLeBlog();
 
     expect(screen.queryByText(LISTE_VIDE)).not.toBeInTheDocument();
+    expect(screen.getByText("Chargement…")).toBeInTheDocument();
 
     livrer(reponsePage([]));
 
     expect(await screen.findByText(LISTE_VIDE)).toBeInTheDocument();
+    expect(screen.queryByText("Chargement…")).not.toBeInTheDocument();
     expect(alerte()).toBeEmptyDOMElement();
   });
 

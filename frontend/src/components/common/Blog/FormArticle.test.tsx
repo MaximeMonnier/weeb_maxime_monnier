@@ -137,6 +137,16 @@ describe("FormArticle — réponse de l'API", () => {
 });
 
 describe("FormArticle — statut de l'article", () => {
+  it("range sous la case le refus que l'API adresse au statut", async () => {
+    const refus = "« archive » n'est pas un choix valide.";
+    appelReseau.mockResolvedValue(reponse(400, { status: [refus] }));
+    afficherFormulaire();
+
+    await remplirEtEnvoyer(TITRE, CONTENU);
+
+    await waitFor(() => expect(caseBrouillon()).toHaveAccessibleDescription(refus));
+  });
+
   it("laisse la case décochée à la création et la relie à son aide", () => {
     afficherFormulaire();
 

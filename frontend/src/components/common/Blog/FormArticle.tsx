@@ -98,7 +98,7 @@ export type PoigneeFormArticle = {
 
 type FormArticleProps = {
   article?: Article;
-  onCreated?: () => void;
+  onCreated?: (article: Article) => void;
   onUpdated?: (article: Article) => void;
   ref?: React.Ref<PoigneeFormArticle>;
 };
@@ -171,11 +171,11 @@ const FormArticle = ({
           onUpdated?.(enregistre);
           return;
         }
-        await apiFetch("/articles/", { method: "POST", body });
+        const cree = await apiFetch<Article>("/articles/", { method: "POST", body });
         setFormData(VALEURS_INITIALES);
         retirerImage();
         setBrouillon(false);
-        onCreated?.();
+        onCreated?.(cree);
       },
     });
 

@@ -19,11 +19,11 @@ const etatVide = <T,>(url: string): Etat<T> => ({
   url,
   elements: null,
   pageSuivante: null,
-  chargement: false,
+  // La première page part dès le montage, et à chaque nouvelle adresse.
+  chargement: true,
   erreur: null,
 });
 
-// Un état venu d'une autre adresse est caduc : on repart d'un état vide.
 const etatDe = <T,>(etat: Etat<T>, url: string): Etat<T> =>
   etat.url === url ? etat : etatVide<T>(url);
 
