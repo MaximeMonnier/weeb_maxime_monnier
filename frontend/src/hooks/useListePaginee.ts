@@ -15,15 +15,17 @@ type Etat<T> = {
 const adressePage = (url: string, numero: number) =>
   `${url}${url.includes("?") ? "&" : "?"}${new URLSearchParams({ page: String(numero) })}`;
 
+const etatVide = <T,>(url: string): Etat<T> => ({
+  url,
+  elements: null,
+  pageSuivante: null,
+  chargement: false,
+  erreur: null,
+});
+
 // `url` : la première page, sans `page=`.
 export function useListePaginee<T extends { id: number }>(url: string) {
-  const [etat, setEtat] = useState<Etat<T>>({
-    url,
-    elements: null,
-    pageSuivante: null,
-    chargement: false,
-    erreur: null,
-  });
+  const [etat, setEtat] = useState<Etat<T>>(() => etatVide(url));
 
   // Compte les rechargements : une réponse partie avant le dernier n'est plus celle de la liste.
   const rechargements = useRef(0);
@@ -60,7 +62,7 @@ export function useListePaginee<T extends { id: number }>(url: string) {
         .catch((err: unknown) => {
           if (!estAJour()) return;
           setEtat((avant) => {
-            const base = avant.url === url ? avant : { ...avant, url, elements: null };
+            const base = avant.url === url ? avant : etatVide<T>(url);
             // Un 404 au-delà de la page 1 : une suppression a raccourci la liste.
             return numero > 1 && statutDe(err) === 404
               ? { ...base, pageSuivante: null, chargement: false, erreur: null }
@@ -77,14 +79,14 @@ export function useListePaginee<T extends { id: number }>(url: string) {
 
   // Au clic, hors de l'effet : un setState synchrone y relancerait un rendu.
   const demarrer = (numero: number) => {
-    setEtat((avant) => ({ ...avant, chargement: true }));
+    setEtat((avant) => ({
+      ...(avant.url === url ? avant : etatVide<T>(url)),
+      chargement: true,
+    }));
     charger(numero);
   };
 
-  const courant: Etat<T> =
-    etat.url === url
-      ? etat
-      : { url, elements: null, pageSuivante: null, chargement: false, erreur: null };
+  const courant = etat.url === url ? etat : etatVide<T>(url);
 
   return {
     elements: courant.elements,
