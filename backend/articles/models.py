@@ -45,7 +45,7 @@ class Article(models.Model):
 
     # Publié par défaut : un article créé sans statut (API, démonstration) reste public.
     status = models.CharField(max_length=10, choices=Statut.choices, default=Statut.PUBLIE)
-    # Posé par save(), jamais reçu du client ; repasser en brouillon ne l'efface pas.
+    # Posé par le serveur, jamais reçu du client ; repasser en brouillon ne l'efface pas.
     published_at = models.DateTimeField(null=True, blank=True, editable=False)
 
     created_at = models.DateTimeField(auto_now_add=True)
@@ -54,6 +54,13 @@ class Article(models.Model):
     class Meta:
         # L'id départage deux dates égales : sinon la pagination peut montrer un article deux fois.
         ordering = ["-created_at", "-id"]
+        # bulk_create et update() passent à côté de save() : la base refuse un publié sans date.
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(status="draft") | models.Q(published_at__isnull=False),
+                name="article_publie_date",
+            ),
+        ]
 
     def __str__(self):
         return self.title

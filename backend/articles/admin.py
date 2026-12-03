@@ -31,7 +31,8 @@ class ArticleAdmin(admin.ModelAdmin):
     """Gestion des articles dans l'admin Django."""
 
     form = ArticleAdminForm
-    list_display = ("title", "author", "status", "cover", "created_at", "updated_at")
+    list_display = ("title", "author", "status", "published_at", "cover", "created_at", "updated_at")
+    readonly_fields = ("published_at",)
     # Sinon ChangeList fait un select_related() nu, qui joindrait toute clé étrangère non nulle.
     list_select_related = ("author",)
     list_filter = ("status", "created_at", "author")

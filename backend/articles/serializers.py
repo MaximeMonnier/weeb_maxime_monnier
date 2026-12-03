@@ -58,6 +58,5 @@ class ArticleListSerializer(serializers.ModelSerializer):
     class Meta:
         model = Article
         fields = (
-            "id", "title", "excerpt", "excerpt_truncated", "cover", "author", "status",
-            "published_at", "created_at",
+            "id", "title", "excerpt", "excerpt_truncated", "cover", "author", "status", "created_at",
         )
