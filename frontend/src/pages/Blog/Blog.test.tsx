@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import {
+  Link,
+  MemoryRouter,
+  Route,
+  Routes,
+  useLocation,
+} from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import Blog from "./Blog";
@@ -10,6 +16,7 @@ import type { ArticleListItem } from "../../types/article";
 import {
   appelReseau,
   couperLeReseau,
+  dernierAppel,
   reponse,
   retablirLeReseau,
 } from "../../test/reseau";
@@ -44,13 +51,24 @@ function PageDeConnexion() {
   );
 }
 
-function rendreLeBlog() {
+function SondeDAdresse() {
+  const { pathname, search } = useLocation();
+  return (
+    <>
+      <p data-testid="adresse">{`${pathname}${search}`}</p>
+      <Link to="/blog?q=autre">Autre adresse</Link>
+    </>
+  );
+}
+
+function rendreLeBlog(entree = "/blog") {
   render(
-    <MemoryRouter initialEntries={["/blog"]}>
+    <MemoryRouter initialEntries={[entree]}>
       <Routes>
         <Route path="/blog" element={<Blog />} />
         <Route path="/login" element={<PageDeConnexion />} />
       </Routes>
+      <SondeDAdresse />
     </MemoryRouter>,
   );
 }
@@ -428,6 +446,87 @@ describe("Blog — pages suivantes", () => {
       await screen.findByText(ARTICLE_PLUS_ANCIEN.title),
     ).toBeInTheDocument();
     expect(alerte()).toBeEmptyDOMElement();
+  });
+});
+
+describe("Blog — recherche", () => {
+  const CHAMP_DE_RECHERCHE = "Rechercher un article";
+  const BOUTON_DE_RECHERCHE = { name: "Rechercher" };
+
+  // L'adresse d'un appel se lit par ses paramètres : `page=` s'ajoute en fin d'URL.
+  const parametres = (url: string) => new URL(url).searchParams;
+  const adresse = () => screen.getByTestId("adresse");
+
+  it("la recherche validée interroge l'API et s'inscrit dans l'adresse", async () => {
+    await afficherLeBlog();
+
+    const champ = screen.getByLabelText(CHAMP_DE_RECHERCHE);
+    // Entrée valide, les espaces de bord partent, et le focus reste dans le champ.
+    await userEvent.type(champ, "  formulaires {Enter}");
+
+    await waitFor(() =>
+      expect(parametres(dernierAppel().url).get("q")).toBe("formulaires"),
+    );
+    expect(adresse()).toHaveTextContent("/blog?q=formulaires");
+    expect(champ).toHaveFocus();
+  });
+
+  it("une adresse avec q ouvre la page déjà filtrée", async () => {
+    rendreLeBlog("/blog?q=mode%20sombre");
+    expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
+
+    expect(parametres(appelReseau.mock.calls[0][0]).get("q")).toBe(
+      "mode sombre",
+    );
+    expect(screen.getByLabelText(CHAMP_DE_RECHERCHE)).toHaveValue("mode sombre");
+
+    // Le retour arrière change l'adresse sans toucher au champ : il doit la suivre.
+    await userEvent.click(screen.getByRole("link", { name: "Autre adresse" }));
+
+    await waitFor(() =>
+      expect(screen.getByLabelText(CHAMP_DE_RECHERCHE)).toHaveValue("autre"),
+    );
+  });
+
+  it("la page suivante garde la recherche", async () => {
+    appelReseau.mockResolvedValueOnce(reponsePage([ARTICLE], PAGE_2));
+    rendreLeBlog("/blog?q=article");
+    expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", BOUTON_PAGE_SUIVANTE));
+
+    await waitFor(() =>
+      expect(parametres(dernierAppel().url).get("page")).toBe("2"),
+    );
+    expect(parametres(dernierAppel().url).get("q")).toBe("article");
+  });
+
+  it("une recherche sans résultat le dit", async () => {
+    appelReseau
+      .mockResolvedValueOnce(reponsePage([ARTICLE]))
+      .mockResolvedValueOnce(reponsePage([]));
+    await afficherLeBlog();
+
+    await userEvent.type(screen.getByLabelText(CHAMP_DE_RECHERCHE), "zzz");
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_RECHERCHE));
+
+    expect(
+      await screen.findByText("Aucun article ne correspond à « zzz »."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(LISTE_VIDE)).not.toBeInTheDocument();
+  });
+
+  it("un champ vidé rend la liste complète", async () => {
+    rendreLeBlog("/blog?q=x");
+    expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
+
+    await userEvent.clear(screen.getByLabelText(CHAMP_DE_RECHERCHE));
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_RECHERCHE));
+
+    await waitFor(() =>
+      expect(parametres(dernierAppel().url).has("q")).toBe(false),
+    );
+    expect(adresse()).toHaveTextContent(/^\/blog$/);
   });
 });
 

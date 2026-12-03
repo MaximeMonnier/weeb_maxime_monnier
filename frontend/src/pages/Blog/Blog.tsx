@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useIsAuthenticated } from "../../hooks/useIsAuthenticated";
 import { useListePaginee } from "../../hooks/useListePaginee";
 import {
@@ -19,8 +19,13 @@ import FormArticle, {
   type PoigneeFormArticle,
 } from "../../components/common/Blog/FormArticle";
 import ListeDArticles from "../../components/common/Blog/ListeDArticles";
+import RechercheArticles from "../../components/common/Blog/RechercheArticles";
 
 const Blog = () => {
+  const [params, setParams] = useSearchParams();
+  // L'adresse est la seule source de la recherche : le retour arrière la restitue.
+  // Une recherche d'espaces n'en est pas une, comme pour l'API.
+  const q = (params.get("q") ?? "").trim();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [brouillonEnregistre, setBrouillonEnregistre] = useState(false);
   const formulaire = useRef<PoigneeFormArticle>(null);
@@ -33,7 +38,17 @@ const Blog = () => {
     erreur,
     voirPlus,
     recharger,
-  } = useListePaginee<ArticleListItem>("/articles/");
+  } = useListePaginee<ArticleListItem>(
+    q ? `/articles/?${new URLSearchParams({ q })}` : "/articles/",
+  );
+
+  const rechercher = (terme: string) =>
+    setParams((avant) => {
+      const suivants = new URLSearchParams(avant);
+      if (terme) suivants.set("q", terme);
+      else suivants.delete("q");
+      return suivants;
+    });
 
   return (
     <div className="container-custom">
@@ -85,10 +100,15 @@ const Blog = () => {
           )
         }
       />
+      <RechercheArticles valeur={q} onRechercher={rechercher} />
       <div className="mt-6 mb-16">
         <ListeDArticles
           articles={articles}
-          messageSiVide="Aucun article n'a encore été publié."
+          messageSiVide={
+            q
+              ? `Aucun article ne correspond à « ${q} ».`
+              : "Aucun article n'a encore été publié."
+          }
           erreur={erreur}
           pageSuivante={pageSuivante}
           chargement={isLoading}
