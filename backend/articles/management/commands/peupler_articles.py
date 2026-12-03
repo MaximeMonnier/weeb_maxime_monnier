@@ -185,8 +185,9 @@ class Command(BaseCommand):
                 # Un titre retiré de la liste n'est ni réécrit ni illustré.
                 published = list(author.articles.filter(title__in=photo_of))
                 already_published = {a.title for a in published}
+                # bulk_create ne passe pas par save() : la date de publication se pose ici.
                 missing = [
-                    Article(title=title, content=content, author=author)
+                    Article(title=title, content=content, author=author, published_at=timezone.now())
                     for title, content, _ in expected
                     if title not in already_published
                 ]

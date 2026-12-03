@@ -263,6 +263,7 @@ class ArticleAdminCouvertureTests(TestCase):
                 "title": "Depuis l'admin",
                 "content": "Contenu d'essai.",
                 "author": self.superutilisateur.pk,
+                "status": Article.Statut.PUBLIE,
                 "cover": cover,
             },
         )
@@ -327,6 +328,7 @@ class ArticleAdminModificationTests(TestCase):
                 "title": "Retitré",
                 "content": "Contenu d'essai.",
                 "author": self.superutilisateur.pk,
+                "status": Article.Statut.PUBLIE,
                 **champs,
             },
         )

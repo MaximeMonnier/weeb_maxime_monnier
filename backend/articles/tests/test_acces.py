@@ -5,7 +5,7 @@ from django.test import TestCase
 from django.urls import reverse
 from rest_framework.throttling import ScopedRateThrottle
 
-from config.outils_de_test import compte, porteur
+from config.outils_de_test import compte, porteur, superutilisateur
 
 from ..models import Article
 
@@ -40,6 +40,73 @@ class ArticleLecturePubliqueTests(TestCase):
 
         self.assertEqual(response.status_code, 401)
         self.assertEqual(Article.objects.count(), 1)
+
+
+class ArticleBrouillonTests(TestCase):
+    """Un brouillon n'est pas daté ; la date se pose à la première publication, une fois."""
+
+    def setUp(self):
+        self.auteur = compte("auteur@example.com")
+
+    def creer(self, statut):
+        return Article.objects.create(
+            title="Article", content="Contenu.", author=self.auteur, status=statut,
+        )
+
+    def test_un_article_publie_a_la_creation_est_date(self):
+        article = self.creer(Article.Statut.PUBLIE)
+
+        self.assertIsNotNone(article.published_at)
+
+    def test_un_article_sans_statut_est_publie(self):
+        article = Article.objects.create(title="Article", content="Contenu.", author=self.auteur)
+
+        self.assertEqual(article.status, Article.Statut.PUBLIE)
+        self.assertIsNotNone(article.published_at)
+
+    def test_un_brouillon_n_est_pas_date(self):
+        self.assertIsNone(self.creer(Article.Statut.BROUILLON).published_at)
+
+    def test_la_publication_d_un_brouillon_pose_la_date(self):
+        article = self.creer(Article.Statut.BROUILLON)
+
+        article.status = Article.Statut.PUBLIE
+        article.save()
+
+        article.refresh_from_db()
+        self.assertIsNotNone(article.published_at)
+
+    def test_le_retour_en_brouillon_garde_la_date(self):
+        article = self.creer(Article.Statut.PUBLIE)
+        date = article.published_at
+
+        article.status = Article.Statut.BROUILLON
+        article.save()
+        article.status = Article.Statut.PUBLIE
+        article.save()
+
+        article.refresh_from_db()
+        self.assertEqual(article.published_at, date)
+
+    def test_la_date_envoyee_par_le_client_est_ignoree(self):
+        response = self.client.post(
+            reverse("article-list"),
+            {"title": "Article", "content": "Contenu d'essai.",
+             "published_at": "2001-01-01T00:00:00Z"},
+            content_type="application/json",
+            headers=porteur(self.auteur),
+        )
+
+        self.assertEqual(response.status_code, 201)
+        article = Article.objects.get(pk=response.json()["id"])
+        self.assertGreater(article.published_at.year, 2001)
+
+    def test_l_admin_propose_le_statut(self):
+        self.client.force_login(superutilisateur())
+
+        response = self.client.get(reverse("admin:articles_article_add"))
+
+        self.assertContains(response, 'name="status"')
 
 
 class ArticleProprieteTests(TestCase):
