@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -16,16 +17,20 @@ import {
 // Chemin du lien que l'API envoie par email : le renommer casse les liens déjà partis.
 const ROUTE = ROUTES.find((route) => route.path === "/reset-password");
 
-function afficherPage(adresse = "/reset-password?uid=x&token=y") {
+async function afficherPage(adresse = "/reset-password?uid=x&token=y") {
   if (!ROUTE) throw new Error("/reset-password a quitté ROUTES : les liens envoyés par email sont morts.");
   render(
     <MemoryRouter initialEntries={[adresse]}>
-      <Routes>
-        <Route path={ROUTE.path} element={ROUTE.element} />
-        <Route path="/login" element={<p>Page de connexion</p>} />
-      </Routes>
+      <Suspense>
+        <Routes>
+          <Route path={ROUTE.path} element={ROUTE.element} />
+          <Route path="/login" element={<p>Page de connexion</p>} />
+        </Routes>
+      </Suspense>
     </MemoryRouter>,
   );
+  // La page se charge à la demande : on attend son contenu, quel que soit le cas testé.
+  await screen.findAllByText(/Nouveau mot de passe|Ce lien est incomplet/);
 }
 
 async function remplirEtEnvoyer(nouveau: string, confirmation = nouveau) {
@@ -46,7 +51,7 @@ afterEach(() => {
 
 describe("ResetPassword", () => {
   it("refuse un mot de passe sans majuscule ni chiffre sans appeler l'API", async () => {
-    afficherPage();
+    await afficherPage();
 
     await remplirEtEnvoyer("motdepasse");
 
@@ -57,7 +62,7 @@ describe("ResetPassword", () => {
   });
 
   it("refuse un nouveau mot de passe vide sans appeler l'API", async () => {
-    afficherPage();
+    await afficherPage();
 
     await userEvent.click(screen.getByRole("button"));
 
@@ -68,7 +73,7 @@ describe("ResetPassword", () => {
   });
 
   it("n'appelle pas l'API quand la confirmation diffère", async () => {
-    afficherPage();
+    await afficherPage();
 
     await remplirEtEnvoyer("NouveauSecret456", "NouveauSecret457");
 
@@ -80,7 +85,7 @@ describe("ResetPassword", () => {
 
   it("n'envoie que l'uid, le jeton et le mot de passe, puis renvoie à la connexion", async () => {
     appelReseau.mockResolvedValue(reponse(200, { detail: "ok" }));
-    afficherPage();
+    await afficherPage();
 
     await remplirEtEnvoyer("NouveauSecret456");
 
@@ -96,7 +101,7 @@ describe("ResetPassword", () => {
 
   it("annonce un lien mort sur un 400 sans refus du mot de passe", async () => {
     appelReseau.mockResolvedValue(reponse(400, { detail: "Lien invalide." }));
-    afficherPage();
+    await afficherPage();
 
     await remplirEtEnvoyer("NouveauSecret456");
 
@@ -109,7 +114,7 @@ describe("ResetPassword", () => {
     appelReseau.mockResolvedValue(
       reponse(400, { new_password: ["Ce mot de passe est trop courant."] }),
     );
-    afficherPage();
+    await afficherPage();
 
     await remplirEtEnvoyer("NouveauSecret456");
 
@@ -121,8 +126,8 @@ describe("ResetPassword", () => {
     expect(screen.getByRole("alert")).toBeEmptyDOMElement();
   });
 
-  it("annonce un lien incomplet sans uid ni jeton", () => {
-    afficherPage("/reset-password");
+  it("annonce un lien incomplet sans uid ni jeton", async () => {
+    await afficherPage("/reset-password");
 
     expect(screen.getByText(/Ce lien est incomplet/)).toBeInTheDocument();
     expect(

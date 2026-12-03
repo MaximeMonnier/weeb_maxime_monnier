@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import ForgotPassword from "./ForgotPassword";
@@ -34,10 +36,21 @@ afterEach(() => {
 });
 
 describe("ForgotPassword", () => {
-  it("reste servie à /forgot-password, que l'email d'avis d'inscription envoie", () => {
+  it("reste servie à /forgot-password, que l'email d'avis d'inscription envoie", async () => {
     // Le renommer casserait les liens déjà partis, comme pour /reset-password.
     const route = ROUTES.find((r) => r.path === "/forgot-password");
-    expect(route?.element.type).toBe(ForgotPassword);
+    if (!route) throw new Error("/forgot-password a quitté ROUTES : les liens envoyés par email sont morts.");
+    render(
+      <MemoryRouter initialEntries={["/forgot-password"]}>
+        <Suspense>
+          <Routes>
+            <Route path={route.path} element={route.element} />
+          </Routes>
+        </Suspense>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByLabelText("Adresse email")).toBeInTheDocument();
   });
 
   it("n'envoie que l'adresse saisie", async () => {
