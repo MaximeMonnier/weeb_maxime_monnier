@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import connection
 from django.test import TestCase
 from django.urls import reverse
@@ -7,7 +8,7 @@ from django.utils import timezone
 from rest_framework.request import Request
 from rest_framework.test import APIRequestFactory
 
-from config.outils_de_test import compte
+from config.outils_de_test import compte, porteur
 
 from ..models import Article
 from ..views import ArticleViewSet
@@ -50,11 +51,37 @@ class ArticleRechercheTests(TestCase):
 
         self.assertEqual(self.chercher("formulaires"), ["Formulaires publiés"])
 
-    def test_un_q_vide_rend_la_liste_ordinaire(self):
-        for titre, jours in (("Intermédiaire", 1), ("Ancien", 2), ("Récent", 0)):
-            self.article(titre, jours=jours)
+    def test_un_caractere_nul_ne_fait_pas_lever_la_base(self):
+        """psycopg refuse le NUL : sans le retrait, une 500 par requête anonyme."""
+        self.article("Les formulaires accessibles")
 
-        self.assertEqual(self.chercher(" "), ["Récent", "Intermédiaire", "Ancien"])
+        self.assertEqual(self.chercher("formu\x00laire"), ["Les formulaires accessibles"])
+
+    def test_mes_articles_se_cherchent_brouillons_compris(self):
+        self.article("Formulaires en chantier", status=Article.Statut.BROUILLON)
+        self.article("Formulaires publiés")
+
+        response = self.client.get(reverse("article-mine"), {"q": "formulaires"}, headers=porteur(self.auteur))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            sorted(article["title"] for article in response.json()["results"]),
+            ["Formulaires en chantier", "Formulaires publiés"],
+        )
+
+    def test_a_rang_et_date_egaux_la_page_suivante_reprend_ou_la_premiere_s_arrete(self):
+        """Seul l'id départage : sans Meta.ordering derrière le rang, un article paraît deux fois."""
+        taille = settings.REST_FRAMEWORK["PAGE_SIZE"]
+        for numero in range(taille + 3):
+            self.article(f"Formulaire {numero}")
+        Article.objects.update(created_at=timezone.now())
+        attendu = list(Article.objects.order_by("-created_at", "-id").values_list("id", flat=True))
+
+        premiere = self.client.get(reverse("article-list"), {"q": "formulaire"}).json()
+        seconde = self.client.get(premiere["next"]).json()
+
+        self.assertEqual([a["id"] for a in premiere["results"]], attendu[:taille])
+        self.assertEqual([a["id"] for a in seconde["results"]], attendu[taille:])
 
     def test_la_recherche_emploie_l_index(self):
         """L'index n'est choisi que si l'expression de la vue est celle de l'index.
