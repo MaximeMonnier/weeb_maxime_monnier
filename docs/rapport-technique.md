@@ -124,6 +124,8 @@ Les listes sont paginées par 12 et ont toujours la même forme :
 En production, le site et l'API sont servis sur le même domaine : le front appelle `/api/`, et
 le nginx du serveur envoie ces adresses au conteneur Django.
 
+Le site ne télécharge d'abord que la page d'accueil : chaque autre page, avec ce qu'elle emploie (rendu Markdown, formulaires), est un fichier JavaScript à part, chargé à sa première visite.
+
 ### Flux d'authentification JWT
 
 Un JWT (JSON Web Token) est un jeton signé par le serveur, que le navigateur renvoie à chaque
