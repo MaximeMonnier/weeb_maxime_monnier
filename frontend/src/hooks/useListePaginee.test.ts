@@ -63,6 +63,23 @@ describe("useListePaginee", () => {
     expect(ids(result.current.elements)).toEqual([2]);
   });
 
+  it("ne garde rien de l'ancienne adresse quand la première page de la nouvelle échoue", async () => {
+    appelReseau
+      .mockResolvedValueOnce(reponsePage([1], `${BASE}/articles/?page=2`))
+      .mockResolvedValueOnce(reponse(500));
+    const { result, rerender } = renderHook(
+      ({ url }) => useListePaginee<Element>(url),
+      { initialProps: { url: "/articles/" } },
+    );
+    await waitFor(() => expect(result.current.pageSuivante).toBe(2));
+
+    rerender({ url: "/articles/?q=x" });
+    await waitFor(() => expect(result.current.erreur).not.toBeNull());
+
+    expect(result.current.elements).toBeNull();
+    expect(result.current.pageSuivante).toBeNull();
+  });
+
   it("repart de la page 1 sur recharger()", async () => {
     appelReseau
       .mockResolvedValueOnce(reponsePage([1], `${BASE}/articles/?page=2`))
