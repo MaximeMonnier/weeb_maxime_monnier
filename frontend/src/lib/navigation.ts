@@ -37,6 +37,11 @@ export const LIEN_INSCRIPTION: NavItem = {
   label: "Nous rejoindre",
 };
 
+export const LIEN_MES_ARTICLES: NavItem = {
+  to: "/mes-articles",
+  label: "Mes articles",
+};
+
 // L'analyseur d'adresses lit `/\x` comme `//x` et retire tabulations et sauts de ligne :
 // seule l'origine qu'il calcule dit si le chemin reste sur le site.
 function estUnCheminInterne(chemin: string): boolean {

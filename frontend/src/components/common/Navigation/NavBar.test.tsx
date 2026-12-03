@@ -85,6 +85,12 @@ describe("NavBar — visiteur", () => {
 
     expect(screen.queryAllByText("Se déconnecter")).toHaveLength(0);
   });
+
+  it("ne propose pas Mes articles", () => {
+    rendreLaBarre();
+
+    expect(screen.queryAllByText("Mes articles")).toHaveLength(0);
+  });
 });
 
 describe("NavBar — menu mobile", () => {
@@ -120,5 +126,17 @@ describe("NavBar — membre connecté", () => {
     expect(screen.getAllByText("Se déconnecter")).toHaveLength(2);
     expect(screen.queryAllByText("Se connecter")).toHaveLength(0);
     expect(screen.queryAllByText("Nous rejoindre")).toHaveLength(0);
+  });
+
+  it("propose Mes articles, vers une route que l'application déclare", () => {
+    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    rendreLaBarre();
+
+    // Bloc desktop et menu mobile : un lien de chaque côté, même destination.
+    expect(destinationsParLibelle().get("Mes articles")).toEqual([
+      "/mes-articles",
+      "/mes-articles",
+    ]);
+    expect(routesDeLApp()).toContain("/mes-articles");
   });
 });

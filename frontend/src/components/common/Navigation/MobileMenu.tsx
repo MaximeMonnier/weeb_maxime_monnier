@@ -2,7 +2,11 @@ import { Link, NavLink as RRNavLink } from "react-router-dom";
 import Button from "../../ui/Button/Button";
 import { buttonClasses } from "../../ui/Button/buttonClasses";
 import { cx } from "../../../lib/cx";
-import { LIEN_CONNEXION, LIEN_INSCRIPTION } from "../../../lib/navigation";
+import {
+  LIEN_CONNEXION,
+  LIEN_INSCRIPTION,
+  LIEN_MES_ARTICLES,
+} from "../../../lib/navigation";
 import type { NavItem } from "../../../types/navigation";
 
 type MobileMenuProps = {
@@ -49,15 +53,30 @@ export default function MobileMenu({
             ))}
 
             {isAuthenticated ? (
-              <Button
-                type="button"
-                variant="outline"
-                fullWidth
-                className="mt-4"
-                onClick={onLogout}
-              >
-                Se déconnecter
-              </Button>
+              <>
+                <RRNavLink
+                  to={LIEN_MES_ARTICLES.to}
+                  onClick={onClose}
+                  className={({ isActive }) =>
+                    cx(
+                      "nav-link block py-3 px-4 rounded-lg hover:bg-surface-hover",
+                      isActive && "active",
+                    )
+                  }
+                >
+                  {LIEN_MES_ARTICLES.label}
+                </RRNavLink>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  fullWidth
+                  className="mt-4"
+                  onClick={onLogout}
+                >
+                  Se déconnecter
+                </Button>
+              </>
             ) : (
               <>
                 <RRNavLink
