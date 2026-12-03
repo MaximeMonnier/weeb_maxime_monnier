@@ -15,7 +15,7 @@ from ..views import ArticleViewSet
 
 
 class ArticleRechercheTests(TestCase):
-    """`?q=` filtre la liste publique par plein texte français, du plus pertinent au moins pertinent."""
+    """`?q=` filtre les listes par plein texte français, du plus pertinent au moins pertinent."""
 
     def setUp(self):
         self.auteur = compte("auteur@example.com")
@@ -60,6 +60,7 @@ class ArticleRechercheTests(TestCase):
     def test_mes_articles_se_cherchent_brouillons_compris(self):
         self.article("Formulaires en chantier", status=Article.Statut.BROUILLON)
         self.article("Formulaires publiés")
+        self.article("Typographie du web")
 
         response = self.client.get(reverse("article-mine"), {"q": "formulaires"}, headers=porteur(self.auteur))
 
@@ -93,6 +94,9 @@ class ArticleRechercheTests(TestCase):
 
         with connection.cursor() as curseur:
             curseur.execute("SET LOCAL enable_seqscan = off")
-        plan = vue.get_queryset().select_related(None).explain()
+        requete = vue.get_queryset().select_related(None)
+        plan = requete.explain()
 
         self.assertIn("article_recherche_idx", plan)
+        # Le vecteur sert au filtre et au tri : le renvoyer ferait voyager les mots de chaque article.
+        self.assertEqual(set(requete.query.annotation_select), {"excerpt", "excerpt_truncated"})
