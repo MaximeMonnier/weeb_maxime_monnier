@@ -11,7 +11,7 @@ export const CHEMINS = {
   article: (id: number) => `/articles/${id}`,
 } as const;
 
-// Partagés par l'en-tête, le menu mobile et le pied de page : recopiés, ils divergent.
+// Partagés par l'en-tête, le menu mobile ou le pied de page : recopiés, ils divergent.
 export const LIEN_BLOG: NavItem = {
   to: "/blog",
   label: "Blog",
