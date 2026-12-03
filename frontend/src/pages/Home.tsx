@@ -3,11 +3,13 @@ import BrandBanner from "../components/common/Home/BrandBanner";
 import FeatureBlock from "../components/common/Home/FeatureBlock";
 import { IMAGES_VITRINE } from "../components/common/Vitrine/images";
 import Slider from "../components/common/Home/Slider";
+import TitreDOnglet from "../components/ui/Title/TitreDOnglet";
 import { LIEN_BLOG } from "../lib/navigation";
 
 const Home = () => {
   return (
     <>
+      <TitreDOnglet>Accueil</TitreDOnglet>
       <header>
         <HeroBanner />
       </header>

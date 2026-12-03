@@ -15,6 +15,7 @@ import { Input } from "../components/ui/Input";
 import Button from "../components/ui/Button/Button";
 import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
+import TitreDOnglet from "../components/ui/Title/TitreDOnglet";
 import ErrorAlert from "../components/ui/Alert/ErrorAlert";
 import SuccessAlert from "../components/ui/Alert/SuccessAlert";
 import ChampsNouveauMotDePasse from "../components/common/Compte/ChampsNouveauMotDePasse";
@@ -83,6 +84,7 @@ const ChangePassword = () => {
 
   return (
     <div className="container-custom">
+      <TitreDOnglet>Changer de mot de passe</TitreDOnglet>
       <div className="flex flex-col items-center justify-center">
         <HeroTitle
           line1={<>Changer de mot de passe</>}

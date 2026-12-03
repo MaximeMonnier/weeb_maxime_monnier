@@ -71,6 +71,15 @@ describe("NavBar — visiteur", () => {
     }
   });
 
+  it("nomme le lien du logo par le texte qu'il affiche", () => {
+    rendreLaBarre();
+
+    expect(screen.getByRole("link", { name: /^weeb/ })).toHaveAttribute(
+      "href",
+      "/",
+    );
+  });
+
   it("ne propose pas de déconnexion", () => {
     rendreLaBarre();
 

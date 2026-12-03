@@ -7,6 +7,7 @@ import { Input } from "../components/ui/Input";
 import Button from "../components/ui/Button/Button";
 import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
+import TitreDOnglet from "../components/ui/Title/TitreDOnglet";
 import ErrorAlert from "../components/ui/Alert/ErrorAlert";
 import SuccessAlert from "../components/ui/Alert/SuccessAlert";
 
@@ -38,6 +39,7 @@ const ForgotPassword = () => {
 
   return (
     <div className="container-custom">
+      <TitreDOnglet>Mot de passe oublié</TitreDOnglet>
       <div className="flex flex-col items-center justify-center">
         <HeroTitle
           line1={<>Mot de passe oublié</>}

@@ -1,10 +1,12 @@
 import Form from "../components/common/Contact/FormContact";
 import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
+import TitreDOnglet from "../components/ui/Title/TitreDOnglet";
 
 const Contact = () => {
   return (
     <div className="container-custom">
+      <TitreDOnglet>Contact</TitreDOnglet>
       <div className="flex flex-col items-center justify-center">
         <div>
           <HeroTitle line1={<>Votre avis compte !</>} />
