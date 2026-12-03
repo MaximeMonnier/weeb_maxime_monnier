@@ -34,7 +34,7 @@ class PeuplerArticlesTests(TestCase):
             self.assertGreater(len(ouverture), LONGUEUR_EXTRAIT)
             for syntaxe in ("#", "*", "["):
                 self.assertNotIn(syntaxe, ouverture)
-            self.assertGreaterEqual(article.content.count("\n## "), 3)
+            self.assertEqual(article.content.count("\n## "), 4)
             self.assertGreaterEqual(len(article.content), 1500)
 
     def test_un_article_deja_publie_est_reecrit_sur_place(self):
@@ -53,6 +53,7 @@ class PeuplerArticlesTests(TestCase):
         self.assertEqual(reecrit.pk, existant.pk)
         self.assertEqual(reecrit.cover.name, "articles/choisie-par-l-auteur.jpg")
         self.assertIn("\n## ", reecrit.content)
+        self.assertGreater(reecrit.updated_at, existant.updated_at)
         self.assertEqual(self.demonstration().count(), 30)
 
     def test_un_article_de_demonstration_supprime_est_republie(self):
@@ -118,6 +119,7 @@ class PeuplerArticlesTests(TestCase):
 
         self.assertEqual(fichiers_de_couverture(), avant)
         self.assertIn("0 image(s) posée(s)", sortie.getvalue())
+        self.assertIn("0 réécrit(s)", sortie.getvalue())
         self.assertEqual(Article.objects.count(), 30)
         self.assertEqual(CustomUser.objects.filter(email=DEMO_AUTHOR_EMAIL).count(), 1)
 

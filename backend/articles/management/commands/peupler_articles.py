@@ -5,6 +5,7 @@ from django.core.files import File
 from django.core.files.storage import default_storage
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.utils import timezone
 
 from accounts.models import CustomUser
 from articles.models import Article
@@ -199,7 +200,11 @@ class Command(BaseCommand):
                     posees.append(article.cover.name)
                 Article.objects.bulk_create(missing)
                 # Même objet dans les deux listes : un article à réécrire et sans image n'y est qu'une fois.
-                Article.objects.bulk_update(set(rewritten + uncovered), ["content", "cover"])
+                changed = set(rewritten + uncovered)
+                # bulk_update ne passe pas par pre_save : auto_now ne s'applique pas.
+                for article in changed:
+                    article.updated_at = timezone.now()
+                Article.objects.bulk_update(changed, ["content", "cover", "updated_at"])
         except Exception:
             # Annulée, la transaction laisserait sur le disque les copies qu'aucun article ne désigne.
             for nom in posees:
