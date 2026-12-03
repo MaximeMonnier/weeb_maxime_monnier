@@ -23,6 +23,10 @@ const etatVide = <T,>(url: string): Etat<T> => ({
   erreur: null,
 });
 
+// Un état venu d'une autre adresse est caduc : on repart d'un état vide.
+const etatDe = <T,>(etat: Etat<T>, url: string): Etat<T> =>
+  etat.url === url ? etat : etatVide<T>(url);
+
 // `url` : la première page, sans `page=`.
 export function useListePaginee<T extends { id: number }>(url: string) {
   const [etat, setEtat] = useState<Etat<T>>(() => etatVide(url));
@@ -41,7 +45,7 @@ export function useListePaginee<T extends { id: number }>(url: string) {
         .then((page) => {
           if (!estAJour()) return;
           setEtat((avant) => {
-            const dejaAffiches = avant.url === url ? avant.elements : null;
+            const dejaAffiches = etatDe(avant, url).elements;
             const ids = new Set(dejaAffiches?.map((element) => element.id));
             return {
               url,
@@ -62,7 +66,7 @@ export function useListePaginee<T extends { id: number }>(url: string) {
         .catch((err: unknown) => {
           if (!estAJour()) return;
           setEtat((avant) => {
-            const base = avant.url === url ? avant : etatVide<T>(url);
+            const base = etatDe(avant, url);
             // Un 404 au-delà de la page 1 : une suppression a raccourci la liste.
             return numero > 1 && statutDe(err) === 404
               ? { ...base, pageSuivante: null, chargement: false, erreur: null }
@@ -80,13 +84,13 @@ export function useListePaginee<T extends { id: number }>(url: string) {
   // Au clic, hors de l'effet : un setState synchrone y relancerait un rendu.
   const demarrer = (numero: number) => {
     setEtat((avant) => ({
-      ...(avant.url === url ? avant : etatVide<T>(url)),
+      ...etatDe(avant, url),
       chargement: true,
     }));
     charger(numero);
   };
 
-  const courant = etat.url === url ? etat : etatVide<T>(url);
+  const courant = etatDe(etat, url);
 
   return {
     elements: courant.elements,
@@ -94,7 +98,9 @@ export function useListePaginee<T extends { id: number }>(url: string) {
     chargement: courant.chargement,
     erreur: courant.erreur,
     voirPlus: () => {
-      if (courant.pageSuivante !== null) demarrer(courant.pageSuivante);
+      if (courant.pageSuivante !== null && !courant.chargement) {
+        demarrer(courant.pageSuivante);
+      }
     },
     // Sans verrou, « voir plus » partirait au rang du rechargement et serait cru à jour.
     recharger: () => demarrer(1),
