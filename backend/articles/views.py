@@ -1,9 +1,10 @@
+from django.contrib.postgres.search import SearchQuery, SearchRank
 from django.db.models.functions import Left, Length
 from django.db.models.lookups import GreaterThan
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated, IsAuthenticatedOrReadOnly
-from .models import Article
+from .models import VECTEUR_DE_RECHERCHE, Article
 from .serializers import ArticleListSerializer, ArticleSerializer
 from .permissions import IsOwnerOrReadOnly
 
@@ -44,6 +45,14 @@ class ArticleViewSet(viewsets.ModelViewSet):
             # Un brouillon d'un autre répond 404 : sa seule existence ne se révèle pas.
             queryset = queryset.visibles_par(user)
         if self.action in ACTIONS_DE_LISTE:
+            recherche = self.request.query_params.get("q", "").strip()
+            if recherche:
+                requete = SearchQuery(recherche, config="french", search_type="websearch")
+                # Le rang départage la pertinence, l'ordre du modèle le reste : sans lui la pagination double un article.
+                queryset = queryset.annotate(
+                    document=VECTEUR_DE_RECHERCHE,
+                    rang=SearchRank(VECTEUR_DE_RECHERCHE, requete),
+                ).filter(document=requete).order_by("-rang", *Article._meta.ordering)
             # Sans l'annotate, content serait rechargé ligne par ligne ; sans le defer, il voyagerait entier.
             # La coupure se mesure ici : au front, il faudrait recopier LONGUEUR_EXTRAIT.
             return queryset.defer("content").annotate(

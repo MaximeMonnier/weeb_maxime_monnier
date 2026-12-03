@@ -1,3 +1,5 @@
+from django.contrib.postgres.indexes import GinIndex
+from django.contrib.postgres.search import SearchVector
 from django.core.validators import MaxLengthValidator, MinLengthValidator
 from django.db import models
 from django.conf import settings
@@ -7,6 +9,12 @@ from django.utils import timezone
 # Un TextField n'a pas de longueur en base : le maximum n'existe que par son validateur.
 LONGUEUR_CONTENU_MIN = 10
 LONGUEUR_CONTENU_MAX = 20000
+
+# Lu par l'index et par la vue : PostgreSQL n'emploie l'index que si les deux expressions sont identiques.
+VECTEUR_DE_RECHERCHE = (
+    SearchVector("title", weight="A", config="french")
+    + SearchVector("content", weight="B", config="french")
+)
 
 
 class ArticleQuerySet(models.QuerySet):
@@ -61,6 +69,7 @@ class Article(models.Model):
                 name="article_publie_date",
             ),
         ]
+        indexes = [GinIndex(VECTEUR_DE_RECHERCHE, name="article_recherche_idx")]
 
     def __str__(self):
         return self.title
