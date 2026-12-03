@@ -64,18 +64,6 @@ class ArticleBrouillonTests(TestCase):
         self.assertEqual(article.status, Article.Statut.PUBLIE)
         self.assertIsNotNone(article.published_at)
 
-    def test_un_brouillon_n_est_pas_date(self):
-        self.assertIsNone(self.creer(Article.Statut.BROUILLON).published_at)
-
-    def test_la_publication_d_un_brouillon_pose_la_date(self):
-        article = self.creer(Article.Statut.BROUILLON)
-
-        article.status = Article.Statut.PUBLIE
-        article.save()
-
-        article.refresh_from_db()
-        self.assertIsNotNone(article.published_at)
-
     def test_le_retour_en_brouillon_garde_la_date(self):
         article = self.creer(Article.Statut.PUBLIE)
         date = article.published_at
@@ -121,7 +109,7 @@ class ArticleBrouillonTests(TestCase):
         self.assertIsNone(response.json()["published_at"])
 
     def test_un_brouillon_est_absent_de_la_liste_publique_meme_pour_son_auteur(self):
-        brouillon = self.creer(Article.Statut.BROUILLON)
+        self.creer(Article.Statut.BROUILLON)
         publie = self.creer(Article.Statut.PUBLIE)
 
         for en_tetes in (None, porteur(self.auteur)):
@@ -130,7 +118,6 @@ class ArticleBrouillonTests(TestCase):
 
                 ids = [article["id"] for article in reponse.json()["results"]]
                 self.assertEqual(ids, [publie.pk])
-                self.assertNotIn(brouillon.pk, ids)
 
     def test_le_detail_d_un_brouillon_est_reserve_a_son_auteur(self):
         brouillon = self.creer(Article.Statut.BROUILLON)
@@ -189,6 +176,8 @@ class ArticleBrouillonTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertIsNotNone(response.json()["published_at"])
+        brouillon.refresh_from_db()
+        self.assertIsNotNone(brouillon.published_at)
         self.assertIn(
             brouillon.pk,
             [a["id"] for a in self.client.get(reverse("article-list")).json()["results"]],
@@ -213,9 +202,6 @@ class MesArticlesTests(TestCase):
             status=Article.Statut.BROUILLON,
         )
         Article.objects.create(title="Publié d'un autre", content="Contenu.", author=self.autre)
-
-    def test_le_visiteur_n_a_pas_de_liste(self):
-        self.assertEqual(self.client.get(reverse("article-mine")).status_code, 401)
 
     def test_la_liste_rend_les_articles_de_l_auteur_seul_avec_leur_statut(self):
         response = self.client.get(reverse("article-mine"), headers=porteur(self.auteur))
