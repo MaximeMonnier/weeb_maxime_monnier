@@ -91,6 +91,7 @@ describe("ArticleDetails — article reçu", () => {
       screen.getByText(ARTICLE.author, { exact: false }),
     ).toBeInTheDocument();
     expect(screen.queryByText(CHARGEMENT)).not.toBeInTheDocument();
+    expect(screen.queryByText("Brouillon")).not.toBeInTheDocument();
     expect(alerte()).toBeEmptyDOMElement();
     // L'adresse entière : sans barre finale, la production répond 301.
     expect(appelReseau).toHaveBeenCalledWith(
