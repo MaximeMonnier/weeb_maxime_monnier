@@ -4,7 +4,7 @@ import { buttonClasses } from "../components/ui/Button/buttonClasses";
 import PageDeMessage from "../components/ui/PageDeMessage/PageDeMessage";
 import { CHEMINS } from "../lib/navigation";
 
-// Le repli n'appelle pas resetErrorBoundary : seul un changement d'adresse remet la zone à zéro.
+// Le repli n'appelle pas resetErrorBoundary : seul un changement de chemin remet la zone à zéro.
 export default function PageEnErreur() {
   return (
     <PageDeMessage
