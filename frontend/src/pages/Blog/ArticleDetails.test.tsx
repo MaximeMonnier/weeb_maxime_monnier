@@ -117,28 +117,45 @@ describe("ArticleDetails — article reçu", () => {
     expect(titre.previousElementSibling).toBe(image);
   });
 
-  it("n'affiche aucune image quand l'article n'en a pas", async () => {
+  it("n'affiche aucune image quand l'article n'en a pas, ni celle écrite en Markdown", async () => {
+    appelReseau.mockResolvedValueOnce(
+      reponseArticle({ ...ARTICLE, content: "![x](https://example.com/x.jpg)" }),
+    );
     rendreLeDetail();
 
     expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
     expect(document.querySelector("img")).toBeNull();
   });
 
-  it("garde les paragraphes distincts, et une ligne simple dans le sien", async () => {
+  it("rend le contenu Markdown : un seul h1, sections, liste, gras et lien", async () => {
     appelReseau.mockResolvedValueOnce(
       reponseArticle({
         ...ARTICLE,
-        content: "Premier.\nSuite du premier.\n\nSecond.",
+        content:
+          "# Section\n\nPremier **gras**.\n\n- un\n- deux\n\n[Lien](https://example.com)",
       }),
     );
     rendreLeDetail();
 
-    const second = await screen.findByText("Second.");
-    const premier = screen.getByText("Premier. Suite du premier.");
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "Section" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.getByText("gras").tagName).toBe("STRONG");
+    const lien = screen.getByRole("link", { name: "Lien" });
+    expect(lien).toHaveAttribute("href", "https://example.com");
+    expect(lien).toHaveAttribute("rel", "nofollow ugc");
+  });
 
-    expect(premier.tagName).toBe("P");
-    expect(second.tagName).toBe("P");
-    expect(premier).not.toBe(second);
+  it("n'emmène jamais un lien du texte vers du javascript:", async () => {
+    appelReseau.mockResolvedValueOnce(
+      reponseArticle({ ...ARTICLE, content: "[Piège](javascript:alert(1))" }),
+    );
+    rendreLeDetail();
+
+    const lien = await screen.findByText("Piège");
+    expect(lien.getAttribute("href") ?? "").not.toMatch(/^\s*javascript:/i);
   });
 
   it("affiche une balise saisie dans le texte sans l'interpréter", async () => {

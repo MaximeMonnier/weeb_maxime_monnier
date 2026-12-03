@@ -195,7 +195,7 @@ dates. `ArticleViewSet` fournit les cinq opérations (lister, lire, créer, modi
 La liste rend un extrait du texte, calculé par la base, au lieu du texte entier.
 `permissions.py` contient `IsOwnerOrReadOnly` : tout le monde lit, seul l'auteur modifie ou
 supprime. `signals.py` efface du disque l'image d'un article remplacée ou supprimée. La commande
-`peupler_articles` crée des articles de démonstration.
+`peupler_articles` publie ou réécrit 30 articles de démonstration en sections Markdown ; `--production` l'ouvre à la base de production.
 
 **`contact`** — `Contact` enregistre prénom, nom, email, sujet et message. `ContactCreateView`
 reçoit le formulaire sans connexion. La commande `purger_contacts` supprime les messages de plus
@@ -228,11 +228,15 @@ dépendances de celles-ci, figées pour que chaque installation soit identique.
 | tailwindcss, @tailwindcss/vite | 4.1 | mise en forme par classes utilitaires, thème clair et sombre par variables |
 | lucide-react | 0.562 | icônes légères, importées une par une |
 | embla-carousel-react, -autoplay | 8.6 | carrousel de la page d'accueil, accessible et léger |
+| react-markdown | 10.1 | affiche le texte des articles écrit en Markdown, sans jamais interpréter de HTML brut |
+| @tailwindcss/typography | 0.5 | met en forme un texte long (titres, listes, citations), branché sur les couleurs du thème |
 | typescript | 5.9 | typage : une erreur de forme de données se voit à la compilation |
 | vite, @vitejs/plugin-react | 7.3, 5.1 | serveur de développement rapide et construction du site |
 | vitest, jsdom, @testing-library/react | 5.0, 30.0, 16.3 | tests des composants dans un faux navigateur |
 | @playwright/test | 1.63 | parcours de bout en bout dans un vrai Chromium |
 | eslint, typescript-eslint | 10.14, 8.72 | contrôle de style et d'erreurs courantes |
+
+Le bloc `overrides` de `package.json` impose une version corrigée à des dépendances indirectes : `postcss-selector-parser` (6.1.5 au moins) y remplace la version qu'épingle @tailwindcss/typography, touchée par une faille modérée que l'audit de la CI refuserait.
 
 ### Infrastructure
 

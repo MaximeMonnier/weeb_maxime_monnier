@@ -10,7 +10,7 @@ Site vitrine et blog en React/TypeScript. Installation complète, API, Docker et
 ## Technologies
 
 React 19.2 · TypeScript 5.9 · Vite 7.3 · React Router DOM 7.12 · Tailwind CSS 4.1 (config dans
-`index.css`, aucun `tailwind.config.js`) · Lucide React · Embla Carousel 8.6 · Vitest 5 +
+`index.css`, aucun `tailwind.config.js`) · Lucide React · Embla Carousel 8.6 · react-markdown 10 + @tailwindcss/typography 0.5 (texte des articles) · Vitest 5 +
 Testing Library (`jsdom`) · Playwright 1.63.
 
 ## Installation
@@ -111,6 +111,7 @@ Tailwind n'y décline **aucune variante** : `hover:nav-link` ne produit rien, et
 Valeur claire dans `@theme`, redéfinie sous `.dark`. Une couleur absente de `.dark` garderait
 sa valeur claire sans que le navigateur le signale : `index.css.test.ts` le refuse. On lit les utilitaires (`bg-surface-alt`, `text-ink-soft`,
 `border-line`), jamais de paire `dark:` ni de classe à valeur arbitraire sur une variable de rôle.
+Le texte d'un article porte `prose prose-theme` : `@utility prose-theme` branche les couleurs de @tailwindcss/typography sur ces variables.
 
 ```css
 --color-surface --color-surface-alt --color-surface-hover   /* fonds */

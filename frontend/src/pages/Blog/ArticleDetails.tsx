@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Markdown, { type Components } from "react-markdown";
 import { Link, useParams } from "react-router-dom";
 import { apiFetch } from "../../lib/api";
 import { statutDe, toFormErrors } from "../../lib/apiErrors";
@@ -16,12 +17,15 @@ type Resultat = { id: string } & (
   | { statut: "erreur"; message: string | null }
 );
 
-function paragraphes(texte: string): string[] {
-  return texte
-    .split(/\n\s*\n/)
-    .map((paragraphe) => paragraphe.trim())
-    .filter(Boolean);
-}
+// Le titre de la page est le seul h1 ; un lien posé par un membre n'engage pas le site.
+const RENDU_DU_TEXTE: Components = {
+  h1: "h2",
+  a: ({ href, title, children }) => (
+    <a href={href} title={title} rel="nofollow ugc">
+      {children}
+    </a>
+  ),
+};
 
 function RetourAuxArticles() {
   return (
@@ -99,18 +103,16 @@ const ArticleDetails = () => {
             className="aspect-video w-full object-cover rounded-lg mb-6"
           />
         )}
-        <h1 className="text-2xl font-bold mb-4">{recu.article.title}</h1>
+        <h1 className="text-3xl font-bold mb-4">{recu.article.title}</h1>
         <SignatureArticle
           auteur={recu.article.author}
           date={recu.article.created_at}
           className="text-ink-faint text-sm mb-4"
         />
-        <div className="text-ink-soft space-y-4">
-          {paragraphes(recu.article.content).map((paragraphe, index) => (
-            <p key={index} className="whitespace-pre-line">
-              {paragraphe}
-            </p>
-          ))}
+        <div className="prose prose-theme">
+          <Markdown disallowedElements={["img"]} components={RENDU_DU_TEXTE}>
+            {recu.article.content}
+          </Markdown>
         </div>
         {recu.article.is_author && (
           <ActionsDeLAuteur
