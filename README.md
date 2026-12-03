@@ -62,7 +62,7 @@ cd backend && source venv/bin/activate && python manage.py runserver   # termina
 cd frontend && npm run dev                                             # terminal 2
 ```
 
-Compte administrateur et 30 articles de démonstration (refusé si `DEBUG` vaut faux) :
+Compte administrateur et 30 articles de démonstration en sections Markdown ; relancée, la commande réécrit leur texte sur place (refusée si `DEBUG` vaut faux, sauf avec `--production`) :
 
 ```bash
 cd backend && python manage.py createsuperuser && python manage.py peupler_articles
@@ -118,6 +118,7 @@ Une image nouvelle sur GHCR est privée : la rendre publique à la main.
 |---|---|
 | `python manage.py makemigrations` / `migrate` | Crée / applique les migrations |
 | `python manage.py purger_contacts` | Supprime les messages de contact de plus de 90 jours (`--dry-run` : compte) |
+| `python manage.py peupler_articles --production` | Publie ou réécrit les 30 articles de démonstration sur une base de production ; sans l'option, la commande s'arrête si `DEBUG` vaut faux |
 | `python manage.py flushexpiredtokens` | Purge les jetons expirés de la liste noire |
 | `python manage.py check --deploy` | Contrôle la sécurité avant mise en ligne |
 
