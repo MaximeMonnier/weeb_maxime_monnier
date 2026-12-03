@@ -1,4 +1,5 @@
 import type { ArticleListItem } from "../../../types/article";
+import Markdown from "react-markdown";
 import { Link } from "react-router-dom";
 import { CHEMINS } from "../../../lib/navigation";
 import SignatureArticle from "./SignatureArticle";
@@ -30,7 +31,10 @@ export default function ArticleCard({ article }: ArticleCardProps) {
             className="text-ink-faint text-sm mb-4"
           />
           <p className="text-ink-soft">
-            {article.excerpt_truncated ? `${article.excerpt}...` : article.excerpt}
+            <Markdown allowedElements={[]} unwrapDisallowed>
+              {article.excerpt}
+            </Markdown>
+            {article.excerpt_truncated && "..."}
           </p>
         </div>
       </div>

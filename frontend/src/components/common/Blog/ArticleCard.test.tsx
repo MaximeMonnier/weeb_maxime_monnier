@@ -45,4 +45,18 @@ describe("ArticleCard", () => {
       await screen.findByText(`Page du détail ${ARTICLE.id}`),
     ).toBeInTheDocument();
   });
+
+  it("affiche l'extrait en texte simple", () => {
+    const extrait = "## Titre\n\nUn **mot** et - rien";
+    render(
+      <MemoryRouter>
+        <ArticleCard article={{ ...ARTICLE, excerpt: extrait }} />
+      </MemoryRouter>,
+    );
+
+    const paragraphe = screen.getByText("Titre", { exact: false });
+    expect(paragraphe).toHaveTextContent("Titre Un mot et - rien");
+    expect(screen.getAllByRole("heading")).toHaveLength(1);
+    expect(document.querySelector("strong")).toBeNull();
+  });
 });

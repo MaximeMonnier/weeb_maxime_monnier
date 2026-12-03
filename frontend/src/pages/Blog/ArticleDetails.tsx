@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Markdown from "react-markdown";
 import { Link, useParams } from "react-router-dom";
 import { apiFetch } from "../../lib/api";
 import { statutDe, toFormErrors } from "../../lib/apiErrors";
@@ -15,13 +16,6 @@ type Resultat = { id: string } & (
   | { statut: "introuvable" }
   | { statut: "erreur"; message: string | null }
 );
-
-function paragraphes(texte: string): string[] {
-  return texte
-    .split(/\n\s*\n/)
-    .map((paragraphe) => paragraphe.trim())
-    .filter(Boolean);
-}
 
 function RetourAuxArticles() {
   return (
@@ -105,12 +99,10 @@ const ArticleDetails = () => {
           date={recu.article.created_at}
           className="text-ink-faint text-sm mb-4"
         />
-        <div className="text-ink-soft space-y-4">
-          {paragraphes(recu.article.content).map((paragraphe, index) => (
-            <p key={index} className="whitespace-pre-line">
-              {paragraphe}
-            </p>
-          ))}
+        <div className="prose prose-theme">
+          <Markdown disallowedElements={["img"]} components={{ h1: "h2" }}>
+            {recu.article.content}
+          </Markdown>
         </div>
         {recu.article.is_author && (
           <ActionsDeLAuteur
