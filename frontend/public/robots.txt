@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /change-password
+Disallow: /delete-account
+Disallow: /reset-password
+
+Sitemap: https://weeb.kickster.fr/sitemap.xml
