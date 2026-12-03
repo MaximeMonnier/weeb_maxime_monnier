@@ -4,16 +4,15 @@ import { useIsAuthenticated } from "../../hooks/useIsAuthenticated";
 import { useListePaginee } from "../../hooks/useListePaginee";
 import { LIEN_BLOG, LIEN_CONNEXION, etatDOrigine } from "../../lib/navigation";
 import type { ArticleListItem } from "../../types/article";
-import ErrorAlert from "../../components/ui/Alert/ErrorAlert";
 import Button from "../../components/ui/Button/Button";
 import { buttonClasses } from "../../components/ui/Button/buttonClasses";
 import HeroTitle from "../../components/ui/Title/HeroTitle";
 import TitreDOnglet from "../../components/ui/Title/TitreDOnglet";
 import Modal from "../../components/ui/Modal/Modal";
-import ArticleCard from "../../components/common/Blog/ArticleCard";
 import FormArticle, {
   type PoigneeFormArticle,
 } from "../../components/common/Blog/FormArticle";
+import ListeDArticles from "../../components/common/Blog/ListeDArticles";
 
 const Blog = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -67,28 +66,14 @@ const Blog = () => {
         )}
       </div>
       <div className="mt-6 mb-16">
-        {articles?.length === 0 && (
-          <p className="text-ink-soft">Aucun article n'a encore été publié.</p>
-        )}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {articles?.map((article) => (
-            <ArticleCard key={article.id} article={article} />
-          ))}
-        </div>
-        <div className="mt-6">
-          <ErrorAlert message={erreur} />
-        </div>
-        {pageSuivante !== null && (
-          <div className="mt-8 flex justify-center">
-            <Button
-              variant="outline"
-              disabled={isLoading}
-              onClick={voirPlus}
-            >
-              Voir plus d'articles
-            </Button>
-          </div>
-        )}
+        <ListeDArticles
+          articles={articles}
+          messageSiVide="Aucun article n'a encore été publié."
+          erreur={erreur}
+          pageSuivante={pageSuivante}
+          chargement={isLoading}
+          onVoirPlus={voirPlus}
+        />
       </div>
 
       <Modal
