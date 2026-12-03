@@ -43,7 +43,7 @@ class Article(models.Model):
         BROUILLON = "draft", "Brouillon"
         PUBLIE = "published", "Publié"
 
-    # Publié par défaut : un article créé sans statut (admin, démonstration) reste public.
+    # Publié par défaut : un article créé sans statut (API, démonstration) reste public.
     status = models.CharField(max_length=10, choices=Statut.choices, default=Statut.PUBLIE)
     # Posé par save(), jamais reçu du client ; repasser en brouillon ne l'efface pas.
     published_at = models.DateTimeField(null=True, blank=True, editable=False)
