@@ -101,7 +101,8 @@ class ArticleExtraitDeListeTests(TestCase):
         # Le jeu entier : ArticleCard lit aussi id, author et created_at (« Par undefined le Invalid Date »).
         self.assertEqual(
             sorted(article),
-            ["author", "cover", "created_at", "excerpt", "excerpt_truncated", "id", "title"],
+            ["author", "cover", "created_at", "excerpt", "excerpt_truncated", "id",
+             "published_at", "status", "title"],
         )
         self.assertEqual(article["excerpt"], self.contenu[:LONGUEUR_EXTRAIT])
         self.assertEqual(len(article["excerpt"]), LONGUEUR_EXTRAIT)
@@ -327,10 +328,10 @@ class ArticleCoutDesListesTests(TestCase):
             for rang in range(nombre)
         ])
 
-    def compter(self, url):
+    def compter(self, url, en_tetes=None):
         """Le nombre de requêtes d'un GET, mesuré plutôt que supposé."""
         with CaptureQueriesContext(connection) as requetes:
-            reponse = self.client.get(url)
+            reponse = self.client.get(url, headers=en_tetes)
 
         self.assertEqual(reponse.status_code, 200)
         return len(requetes)
@@ -347,6 +348,29 @@ class ArticleCoutDesListesTests(TestCase):
         while suivante:
             with self.assertNumQueries(reference):
                 suivante = self.client.get(suivante).json()["next"]
+
+    def test_mes_articles_coutent_autant_a_30_articles_qu_a_3(self):
+        """Brouillons et publiés mêlés : le statut ne coûte rien de plus par ligne."""
+        url = reverse("article-mine")
+        auteur = self.auteurs[0]
+        en_tetes = porteur(auteur)
+
+        def ajouter(nombre):
+            Article.objects.bulk_create([
+                Article(title=f"Article {rang}", content="Contenu.", author=auteur,
+                        status=Article.Statut.BROUILLON if rang % 2 else Article.Statut.PUBLIE)
+                for rang in range(nombre)
+            ])
+
+        ajouter(3)
+        reference = self.compter(url, en_tetes)
+
+        ajouter(27)
+
+        suivante = url
+        while suivante:
+            with self.assertNumQueries(reference):
+                suivante = self.client.get(suivante, headers=en_tetes).json()["next"]
 
     def test_la_liste_de_l_admin_coute_autant_a_30_articles_qu_a_3(self):
         # force_login : l'admin n'ouvre ses pages qu'à une session, l'API qu'au JWT.

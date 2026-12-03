@@ -36,9 +36,10 @@ class ArticleSerializer(serializers.ModelSerializer):
     class Meta:
         model = Article
         fields = (
-            "id", "title", "content", "cover", "author", "is_author", "created_at", "updated_at",
+            "id", "title", "content", "cover", "author", "is_author", "status", "published_at",
+            "created_at", "updated_at",
         )
-        read_only_fields = ("author", "created_at", "updated_at")
+        read_only_fields = ("author", "published_at", "created_at", "updated_at")
 
     def get_is_author(self, article):
         """Vrai seulement si le lecteur connecté a écrit l'article."""
@@ -56,4 +57,8 @@ class ArticleListSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Article
-        fields = ("id", "title", "excerpt", "excerpt_truncated", "cover", "author", "created_at")
+        fields = (
+            "id", "title", "excerpt", "excerpt_truncated", "cover", "author", "status",
+            "published_at", "created_at",
+        )
+        read_only_fields = ("published_at",)

@@ -108,6 +108,139 @@ class ArticleBrouillonTests(TestCase):
 
         self.assertContains(response, 'name="status"')
 
+    def test_un_brouillon_est_cree_par_l_api(self):
+        response = self.client.post(
+            reverse("article-list"),
+            {"title": "Article", "content": "Contenu d'essai.", "status": "draft"},
+            content_type="application/json",
+            headers=porteur(self.auteur),
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["status"], "draft")
+        self.assertIsNone(response.json()["published_at"])
+
+    def test_un_brouillon_est_absent_de_la_liste_publique_meme_pour_son_auteur(self):
+        brouillon = self.creer(Article.Statut.BROUILLON)
+        publie = self.creer(Article.Statut.PUBLIE)
+
+        for en_tetes in (None, porteur(self.auteur)):
+            with self.subTest(connecte=en_tetes is not None):
+                reponse = self.client.get(reverse("article-list"), headers=en_tetes)
+
+                ids = [article["id"] for article in reponse.json()["results"]]
+                self.assertEqual(ids, [publie.pk])
+                self.assertNotIn(brouillon.pk, ids)
+
+    def test_le_detail_d_un_brouillon_est_reserve_a_son_auteur(self):
+        brouillon = self.creer(Article.Statut.BROUILLON)
+        url = reverse("article-detail", args=[brouillon.pk])
+
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(
+            self.client.get(url, headers=porteur(compte("autre@example.com"))).status_code, 404,
+        )
+        self.assertEqual(self.client.get(url, headers=porteur(self.auteur)).status_code, 200)
+
+    def test_un_autre_membre_ne_modifie_ni_ne_supprime_un_brouillon(self):
+        """404 et non 403 : la réponse ne dit pas qu'un brouillon existe."""
+        brouillon = self.creer(Article.Statut.BROUILLON)
+        url = reverse("article-detail", args=[brouillon.pk])
+        intrus = porteur(compte("autre@example.com"))
+
+        patch = self.client.patch(
+            url, {"title": "Détourné"}, content_type="application/json", headers=intrus,
+        )
+        suppression = self.client.delete(url, headers=intrus)
+
+        self.assertEqual((patch.status_code, suppression.status_code), (404, 404))
+        brouillon.refresh_from_db()
+        self.assertEqual(brouillon.title, "Article")
+
+    def test_le_visiteur_ne_modifie_ni_ne_supprime_un_brouillon(self):
+        """Le 401 du visiteur précède la recherche de l'article : rien ne se révèle non plus."""
+        url = reverse("article-detail", args=[self.creer(Article.Statut.BROUILLON).pk])
+
+        patch = self.client.patch(url, {"title": "Détourné"}, content_type="application/json")
+        suppression = self.client.delete(url)
+
+        self.assertEqual((patch.status_code, suppression.status_code), (401, 401))
+
+    def test_l_auteur_modifie_et_supprime_son_brouillon(self):
+        brouillon = self.creer(Article.Statut.BROUILLON)
+        url = reverse("article-detail", args=[brouillon.pk])
+
+        patch = self.client.patch(
+            url, {"title": "Retouché"}, content_type="application/json",
+            headers=porteur(self.auteur),
+        )
+        suppression = self.client.delete(url, headers=porteur(self.auteur))
+
+        self.assertEqual((patch.status_code, suppression.status_code), (200, 204))
+        self.assertFalse(Article.objects.filter(pk=brouillon.pk).exists())
+
+    def test_la_publication_par_l_api_pose_la_date(self):
+        brouillon = self.creer(Article.Statut.BROUILLON)
+
+        response = self.client.patch(
+            reverse("article-detail", args=[brouillon.pk]), {"status": "published"},
+            content_type="application/json", headers=porteur(self.auteur),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNotNone(response.json()["published_at"])
+        self.assertIn(
+            brouillon.pk,
+            [a["id"] for a in self.client.get(reverse("article-list")).json()["results"]],
+        )
+
+
+class MesArticlesTests(TestCase):
+    """mine/ : tous les articles de l'auteur connecté, brouillons compris, et aucun autre."""
+
+    def setUp(self):
+        self.auteur = compte("auteur@example.com")
+        self.autre = compte("autre@example.com")
+        self.brouillon = Article.objects.create(
+            title="Brouillon", content="Contenu du brouillon.", author=self.auteur,
+            status=Article.Statut.BROUILLON,
+        )
+        self.publie = Article.objects.create(
+            title="Publié", content="Contenu publié.", author=self.auteur,
+        )
+        Article.objects.create(
+            title="D'un autre", content="Contenu.", author=self.autre,
+            status=Article.Statut.BROUILLON,
+        )
+        Article.objects.create(title="Publié d'un autre", content="Contenu.", author=self.autre)
+
+    def test_le_visiteur_n_a_pas_de_liste(self):
+        self.assertEqual(self.client.get(reverse("article-mine")).status_code, 401)
+
+    def test_la_liste_rend_les_articles_de_l_auteur_seul_avec_leur_statut(self):
+        response = self.client.get(reverse("article-mine"), headers=porteur(self.auteur))
+
+        self.assertEqual(response.status_code, 200)
+        resultats = response.json()["results"]
+        self.assertEqual(response.json()["count"], 2)
+        self.assertEqual(
+            {(a["id"], a["status"]) for a in resultats},
+            {(self.brouillon.pk, "draft"), (self.publie.pk, "published")},
+        )
+        for article in resultats:
+            self.assertIn("excerpt", article)
+            self.assertNotIn("content", article)
+        brouillon = next(a for a in resultats if a["id"] == self.brouillon.pk)
+        self.assertEqual(brouillon["excerpt"], "Contenu du brouillon.")
+        self.assertIsNone(brouillon["published_at"])
+
+    def test_un_autre_membre_ne_voit_que_les_siens(self):
+        response = self.client.get(reverse("article-mine"), headers=porteur(self.autre))
+
+        self.assertEqual(
+            {a["title"] for a in response.json()["results"]}, {"D'un autre", "Publié d'un autre"},
+        )
+
 
 class ArticleProprieteTests(TestCase):
     """L'auteur vient du jeton et jamais du corps ; lui seul modifie et supprime."""

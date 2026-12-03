@@ -9,8 +9,23 @@ LONGUEUR_CONTENU_MIN = 10
 LONGUEUR_CONTENU_MAX = 20000
 
 
+class ArticleQuerySet(models.QuerySet):
+    """Qui voit quoi : la règle de visibilité des brouillons s'écrit ici, une fois."""
+
+    def publies(self):
+        return self.filter(status=Article.Statut.PUBLIE)
+
+    def visibles_par(self, user):
+        """Les articles publiés, plus les brouillons de `user` s'il est connecté."""
+        if not user.is_authenticated:
+            return self.publies()
+        return self.filter(models.Q(status=Article.Statut.PUBLIE) | models.Q(author=user))
+
+
 class Article(models.Model):
     """Un article de blog, rédigé par un utilisateur."""
+
+    objects = ArticleQuerySet.as_manager()
 
     title = models.CharField(max_length=200)
     content = models.TextField(

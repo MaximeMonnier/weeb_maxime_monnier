@@ -1,16 +1,20 @@
 from django.db.models.functions import Left, Length
 from django.db.models.lookups import GreaterThan
 from rest_framework import viewsets
-from rest_framework.permissions import IsAuthenticatedOrReadOnly
+from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticated, IsAuthenticatedOrReadOnly
 from .models import Article
 from .serializers import ArticleListSerializer, ArticleSerializer
 from .permissions import IsOwnerOrReadOnly
 
 LONGUEUR_EXTRAIT = 100
 
+# Les actions qui rendent des extraits : un seul endroit pour le serializer et la requête.
+ACTIONS_DE_LISTE = ("list", "mine")
+
 
 class ArticleViewSet(viewsets.ModelViewSet):
-    """CRUD des articles : lecture PUBLIQUE, écriture réservée à l'auteur."""
+    """CRUD des articles : lecture PUBLIQUE des articles publiés, écriture réservée à l'auteur."""
     # Sans jointure, la liste chercherait le public_name de l'auteur une fois par article.
     queryset = Article.objects.select_related("author")
     serializer_class = ArticleSerializer
@@ -24,14 +28,22 @@ class ArticleViewSet(viewsets.ModelViewSet):
         return []
 
     def get_serializer_class(self):
-        # La liste seule : le détail et l'écriture ont besoin du champ content.
-        if self.action == "list":
+        # Les listes seules : le détail et l'écriture ont besoin du champ content.
+        if self.action in ACTIONS_DE_LISTE:
             return ArticleListSerializer
         return super().get_serializer_class()
 
     def get_queryset(self):
         queryset = super().get_queryset()
+        user = self.request.user
         if self.action == "list":
+            queryset = queryset.publies()
+        elif self.action == "mine":
+            queryset = queryset.filter(author=user)
+        else:
+            # Un brouillon d'un autre répond 404 : sa seule existence ne se révèle pas.
+            queryset = queryset.visibles_par(user)
+        if self.action in ACTIONS_DE_LISTE:
             # Sans l'annotate, content serait rechargé ligne par ligne ; sans le defer, il voyagerait entier.
             # La coupure se mesure ici : au front, il faudrait recopier LONGUEUR_EXTRAIT.
             return queryset.defer("content").annotate(
@@ -39,6 +51,12 @@ class ArticleViewSet(viewsets.ModelViewSet):
                 excerpt_truncated=GreaterThan(Length("content"), LONGUEUR_EXTRAIT),
             )
         return queryset
+
+    @action(detail=False, methods=["get"], permission_classes=[IsAuthenticated])
+    def mine(self, request):
+        """Tous les articles de l'auteur connecté, brouillons compris, paginés."""
+        page = self.paginate_queryset(self.get_queryset())
+        return self.get_paginated_response(self.get_serializer(page, many=True).data)
 
     def perform_create(self, serializer):
         # L'auteur = l'utilisateur connecté. JAMAIS fourni par le client.
