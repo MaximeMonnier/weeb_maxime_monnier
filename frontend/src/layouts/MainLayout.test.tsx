@@ -36,7 +36,9 @@ describe("MainLayout — garde-fou de rendu", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     rendreLeGabarit("/casse");
 
-    expect(screen.getByText("Une erreur est survenue")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Une erreur est survenue" }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("navigation", { name: "Navigation principale" }),
     ).toBeInTheDocument();
