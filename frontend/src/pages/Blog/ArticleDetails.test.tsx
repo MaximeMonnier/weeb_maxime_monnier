@@ -29,6 +29,8 @@ const ARTICLE: Article = {
   cover: null,
   author: "Jean Dupont",
   is_author: false,
+  status: "published",
+  published_at: "2026-09-01T10:00:00Z",
   created_at: "2026-09-01T10:00:00Z",
   updated_at: "2026-09-01T10:00:00Z",
 };
@@ -89,12 +91,27 @@ describe("ArticleDetails — article reçu", () => {
       screen.getByText(ARTICLE.author, { exact: false }),
     ).toBeInTheDocument();
     expect(screen.queryByText(CHARGEMENT)).not.toBeInTheDocument();
+    expect(screen.queryByText("Brouillon")).not.toBeInTheDocument();
     expect(alerte()).toBeEmptyDOMElement();
     // L'adresse entière : sans barre finale, la production répond 301.
     expect(appelReseau).toHaveBeenCalledWith(
       `${import.meta.env.VITE_API_URL}/articles/1/`,
       expect.anything(),
     );
+  });
+
+  it("affiche Brouillon sur un brouillon de l'auteur", async () => {
+    appelReseau.mockResolvedValueOnce(
+      reponseArticle({
+        ...ARTICLE,
+        is_author: true,
+        status: "draft",
+        published_at: null,
+      }),
+    );
+    rendreLeDetail();
+
+    expect(await screen.findByText("Brouillon")).toBeInTheDocument();
   });
 
   it("écrit la date en français", async () => {

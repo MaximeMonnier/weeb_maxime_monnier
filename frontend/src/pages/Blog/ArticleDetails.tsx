@@ -9,6 +9,7 @@ import ErrorAlert from "../../components/ui/Alert/ErrorAlert";
 import TitreDOnglet from "../../components/ui/Title/TitreDOnglet";
 import { buttonClasses } from "../../components/ui/Button/buttonClasses";
 import ActionsDeLAuteur from "../../components/common/Blog/ActionsDeLAuteur";
+import MentionBrouillon from "../../components/common/Blog/MentionBrouillon";
 import SignatureArticle from "../../components/common/Blog/SignatureArticle";
 
 // L'id comparé à celui de l'URL évite de remettre l'état à zéro dans l'effet.
@@ -110,6 +111,7 @@ const ArticleDetails = () => {
           date={recu.article.created_at}
           className="text-ink-faint text-sm mb-4"
         />
+        {recu.article.status === "draft" && <MentionBrouillon className="mb-4" />}
         <div className="prose prose-theme">
           <Markdown disallowedElements={["img"]} components={RENDU_DU_TEXTE}>
             {recu.article.content}
