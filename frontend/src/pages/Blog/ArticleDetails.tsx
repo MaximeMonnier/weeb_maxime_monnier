@@ -6,6 +6,7 @@ import { statutDe, toFormErrors } from "../../lib/apiErrors";
 import { LIEN_BLOG } from "../../lib/navigation";
 import type { Article } from "../../types/article";
 import ErrorAlert from "../../components/ui/Alert/ErrorAlert";
+import TitreDOnglet from "../../components/ui/Title/TitreDOnglet";
 import { buttonClasses } from "../../components/ui/Button/buttonClasses";
 import ActionsDeLAuteur from "../../components/common/Blog/ActionsDeLAuteur";
 import SignatureArticle from "../../components/common/Blog/SignatureArticle";
@@ -124,8 +125,15 @@ const ArticleDetails = () => {
     );
   }
 
+  function titreDOnglet() {
+    if (recu?.statut === "article") return recu.article.title;
+    if (!id || recu?.statut === "introuvable") return "Article introuvable";
+    return "Article";
+  }
+
   return (
     <div className="container-custom">
+      <TitreDOnglet>{titreDOnglet()}</TitreDOnglet>
       <ErrorAlert message={recu?.statut === "erreur" ? recu.message : null} />
       {contenu()}
     </div>

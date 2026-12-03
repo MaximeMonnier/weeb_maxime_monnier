@@ -11,6 +11,7 @@ import type { FormErrors } from "../hooks/useForm";
 import Button from "../components/ui/Button/Button";
 import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
+import TitreDOnglet from "../components/ui/Title/TitreDOnglet";
 import ErrorAlert from "../components/ui/Alert/ErrorAlert";
 import ChampsNouveauMotDePasse from "../components/common/Compte/ChampsNouveauMotDePasse";
 import TextLink from "../components/common/Navigation/TextLink";
@@ -66,6 +67,7 @@ const ResetPassword = () => {
 
   return (
     <div className="container-custom">
+      <TitreDOnglet>Nouveau mot de passe</TitreDOnglet>
       <div className="flex flex-col items-center justify-center">
         <HeroTitle
           line1={<>Nouveau mot de passe</>}

@@ -1,11 +1,13 @@
 import { Link } from "react-router-dom";
 import { Home, Search } from "lucide-react";
 import { buttonClasses } from "../components/ui/Button/buttonClasses";
+import TitreDOnglet from "../components/ui/Title/TitreDOnglet";
 import { CHEMINS, LIEN_CONTACT } from "../lib/navigation";
 
 const NotFound = () => {
   return (
     <div className="container-custom min-h-screen flex items-center justify-center">
+      <TitreDOnglet>Page introuvable</TitreDOnglet>
       <div className="text-center max-w-2xl mx-auto px-4">
         <div className="mb-8">
           <h1 className="text-9xl font-bold text-accent mb-4">404</h1>

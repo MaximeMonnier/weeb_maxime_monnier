@@ -9,6 +9,7 @@ import ErrorAlert from "../../components/ui/Alert/ErrorAlert";
 import Button from "../../components/ui/Button/Button";
 import { buttonClasses } from "../../components/ui/Button/buttonClasses";
 import HeroTitle from "../../components/ui/Title/HeroTitle";
+import TitreDOnglet from "../../components/ui/Title/TitreDOnglet";
 import Modal from "../../components/ui/Modal/Modal";
 import ArticleCard from "../../components/common/Blog/ArticleCard";
 import FormArticle, {
@@ -77,6 +78,7 @@ const Blog = () => {
 
   return (
     <div className="container-custom">
+      <TitreDOnglet>Blog</TitreDOnglet>
       <HeroTitle
         align="left"
         line1={<>Nos articles vont vous plaire !</>}

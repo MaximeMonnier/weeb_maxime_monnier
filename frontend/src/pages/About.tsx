@@ -1,9 +1,11 @@
 import HeroTitle from "../components/ui/Title/HeroTitle";
+import TitreDOnglet from "../components/ui/Title/TitreDOnglet";
 import { IMAGES_VITRINE } from "../components/common/Vitrine/images";
 
 const About = () => {
   return (
     <div className="container-custom">
+      <TitreDOnglet>À propos</TitreDOnglet>
       <div className="flex flex-col items-center justify-center">
         <div className="mb-10">
           <HeroTitle line1={<>À propos de nous !</>} />
