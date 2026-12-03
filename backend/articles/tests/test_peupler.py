@@ -37,6 +37,13 @@ class PeuplerArticlesTests(TestCase):
             self.assertEqual(article.content.count("\n## "), 4)
             self.assertGreaterEqual(len(article.content), 1500)
 
+    def test_les_articles_de_demonstration_sont_publies_avec_leur_date(self):
+        """bulk_create ne passe pas par save() : sans la date posée par la commande, elle resterait nulle."""
+        self.peupler()
+
+        self.assertEqual(self.demonstration().filter(status=Article.Statut.PUBLIE).count(), 30)
+        self.assertFalse(self.demonstration().filter(published_at__isnull=True).exists())
+
     def test_un_article_deja_publie_est_reecrit_sur_place(self):
         """Même auteur et même titre : le texte change, l'identité et l'image restent."""
         titre = "Premiers pas : l'accessibilité"

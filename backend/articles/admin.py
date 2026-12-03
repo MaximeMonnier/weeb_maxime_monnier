@@ -11,7 +11,7 @@ class ArticleAdminForm(forms.ModelForm):
 
     class Meta:
         model = Article
-        fields = ("title", "content", "cover", "author")
+        fields = ("title", "content", "cover", "author", "status")
 
     def clean_cover(self):
         fichier = self.cleaned_data["cover"]
@@ -31,8 +31,8 @@ class ArticleAdmin(admin.ModelAdmin):
     """Gestion des articles dans l'admin Django."""
 
     form = ArticleAdminForm
-    list_display = ("title", "author", "cover", "created_at", "updated_at")
+    list_display = ("title", "author", "status", "cover", "created_at", "updated_at")
     # Sinon ChangeList fait un select_related() nu, qui joindrait toute clé étrangère non nulle.
     list_select_related = ("author",)
-    list_filter = ("created_at", "author")
+    list_filter = ("status", "created_at", "author")
     search_fields = ("title", "content")

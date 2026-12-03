@@ -232,6 +232,7 @@ MATRICE = [
     ("delete", "account-delete", CONNECTE),
     ("get", "article-list", PUBLIC),
     ("post", "article-list", CONNECTE),
+    ("get", "article-mine", CONNECTE),
     ("get", "article-detail", PUBLIC),
     ("put", "article-detail", AUTEUR),
     ("patch", "article-detail", AUTEUR),

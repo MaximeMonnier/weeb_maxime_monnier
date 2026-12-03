@@ -1,6 +1,7 @@
 from django.core.validators import MaxLengthValidator, MinLengthValidator
 from django.db import models
 from django.conf import settings
+from django.utils import timezone
 
 # Au modèle : l'API et l'admin le refusent de même, le ModelSerializer reprend les validateurs.
 # Un TextField n'a pas de longueur en base : le maximum n'existe que par son validateur.
@@ -8,8 +9,23 @@ LONGUEUR_CONTENU_MIN = 10
 LONGUEUR_CONTENU_MAX = 20000
 
 
+class ArticleQuerySet(models.QuerySet):
+    """Qui voit quoi : la règle de visibilité des brouillons s'écrit ici, une fois."""
+
+    def publies(self):
+        return self.filter(status=Article.Statut.PUBLIE)
+
+    def visibles_par(self, user):
+        """Les articles publiés, plus les brouillons de `user` s'il est connecté."""
+        if not user.is_authenticated:
+            return self.publies()
+        return self.publies() | self.filter(author=user)
+
+
 class Article(models.Model):
     """Un article de blog, rédigé par un utilisateur."""
+
+    objects = ArticleQuerySet.as_manager()
 
     title = models.CharField(max_length=200)
     content = models.TextField(
@@ -23,6 +39,15 @@ class Article(models.Model):
         related_name="articles",
     )
 
+    class Statut(models.TextChoices):
+        BROUILLON = "draft", "Brouillon"
+        PUBLIE = "published", "Publié"
+
+    # Publié par défaut : un article créé sans statut (API, démonstration) reste public.
+    status = models.CharField(max_length=10, choices=Statut.choices, default=Statut.PUBLIE)
+    # Posé par save(), jamais reçu du client ; repasser en brouillon ne l'efface pas.
+    published_at = models.DateTimeField(null=True, blank=True, editable=False)
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -32,6 +57,11 @@ class Article(models.Model):
 
     def __str__(self):
         return self.title
+
+    def save(self, *args, **kwargs):
+        if self.status == self.Statut.PUBLIE and self.published_at is None:
+            self.published_at = timezone.now()
+        super().save(*args, **kwargs)
 
     def est_ecrit_par(self, user):
         """Vrai si `user` est connecté et auteur de l'article."""
