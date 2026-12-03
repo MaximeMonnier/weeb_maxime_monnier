@@ -37,6 +37,10 @@ export const ROUTES: RouteDeLApp[] = [
     path: "/articles/:id",
     element: pageALaDemande(() => import("./pages/Blog/ArticleDetails")),
   },
+  {
+    path: "/mes-articles",
+    element: pageALaDemande(() => import("./pages/Blog/MesArticles")),
+  },
   { path: "/terms", element: pageALaDemande(() => import("./pages/Terms")) },
   { path: "/privacy", element: pageALaDemande(() => import("./pages/Privacy")) },
   { path: "*", element: pageALaDemande(() => import("./pages/NotFound")) },
