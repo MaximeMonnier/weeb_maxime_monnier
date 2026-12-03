@@ -229,6 +229,7 @@ dépendances de celles-ci, figées pour que chaque installation soit identique.
 | lucide-react | 0.562 | icônes légères, importées une par une |
 | embla-carousel-react, -autoplay | 8.6 | carrousel de la page d'accueil, accessible et léger |
 | react-markdown | 10.1 | affiche le texte des articles écrit en Markdown, sans jamais interpréter de HTML brut |
+| react-error-boundary | 6.1 | affiche une page d'erreur dans le gabarit, au lieu d'un écran blanc, quand une page plante à l'affichage |
 | @tailwindcss/typography | 0.5 | met en forme un texte long (titres, listes, citations), branché sur les couleurs du thème |
 | typescript | 5.9 | typage : une erreur de forme de données se voit à la compilation |
 | vite, @vitejs/plugin-react | 7.3, 5.1 | serveur de développement rapide et construction du site |
