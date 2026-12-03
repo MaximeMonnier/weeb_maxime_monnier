@@ -271,9 +271,10 @@ describe("palette de index.css", () => {
     );
     for (const [, nom, valeur] of declarations) {
       // Une couleur écrite en dur ne suivrait pas le mode sombre.
+      expect(valeur, nom).toMatch(/var\(--color-[\w-]+\)/);
       const reste = valeur
         .replace(/var\(--color-[\w-]+\)/g, "")
-        .replace(/color-mix\(in oklab,\s*,?\s*\d+%,\s*transparent\)/g, "")
+        .replace(/color-mix\(in oklab,\s*\d+%,\s*transparent\)/g, "")
         .trim();
       expect(reste, nom).toBe("");
       for (const [, variable] of valeur.matchAll(/var\((--color-[\w-]+)\)/g)) {
