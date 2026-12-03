@@ -62,5 +62,8 @@ describe("MainLayout — garde-fou de rendu", () => {
     rendreLeGabarit("/inconnue");
 
     expect(screen.getByText("Page introuvable")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "404" }),
+    ).toBeInTheDocument();
   });
 });
