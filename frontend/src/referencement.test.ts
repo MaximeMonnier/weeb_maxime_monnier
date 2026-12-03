@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import sourceDuHtml from "../index.html?raw";
+import sourceDeNginx from "../nginx.conf?raw";
 import sourceDesRobots from "../public/robots.txt?raw";
 import sourceDuSitemap from "../public/sitemap.xml?raw";
 import { routesDeLApp } from "./test/routes";
@@ -38,5 +39,20 @@ describe("référencement", () => {
       const chemin = adresse.slice(ORIGINE.length);
       expect(routesDeLApp()).toContain(chemin);
     }
+  });
+
+  // Sans `^~`, une `location` à expression régulière supplanterait ces préfixes.
+  it("les préfixes servis par nginx gardent leur bloc", () => {
+    const nginx = sourceDeNginx.replace(/^\s*#.*$/gm, "");
+    // Un `location` ne contient pas d'accolade imbriquée : `[^}]*` suffit.
+    const blocsRegex = [...nginx.matchAll(/location\s+~[^{]*\{([^}]*)\}/g)].map(
+      ([, corps]) => corps,
+    );
+
+    expect(nginx).toContain("location ^~ /assets/");
+    expect(nginx).toContain("location ^~ /static/");
+    expect(blocsRegex.some((corps) => corps.includes("try_files $uri =404"))).toBe(
+      true,
+    );
   });
 });
