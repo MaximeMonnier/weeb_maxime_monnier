@@ -71,6 +71,7 @@ src/
 ├── App.tsx          # routeur, sous MainLayout
 └── index.css        # thème et classes maison
 e2e/                 # parcours Playwright
+public/              # servi tel quel : favicon, robots.txt, sitemap.xml, og-image.jpg (origine https://weeb.kickster.fr écrite en dur, gardée par referencement.test.ts)
 ```
 
 Un test Vitest (`*.test.ts(x)`) vit à côté de sa source.
@@ -92,6 +93,7 @@ Un test Vitest (`*.test.ts(x)`) vit à côté de sa source.
 - **Tests** : aucune globale. Chaque fichier importe `describe`/`it`/`expect` de `vitest`, et un
   test rendu inscrit `afterEach(cleanup)`. Couper le réseau à `globalThis.fetch`, jamais à
   `apiFetch`.
+- **Pages** : chaque page pose son titre d'onglet par `TitreDOnglet` (« Blog · Weeb ») ; hors `Home`, elle est chargée à la demande (`lazy` dans `routes.tsx`), et un test qui rend son `element` l'enveloppe dans un `Suspense` et attend par `findBy…`.
 
 ## Design System
 
