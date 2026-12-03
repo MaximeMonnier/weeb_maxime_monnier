@@ -236,7 +236,7 @@
   }
 }
 
-/* Déclarée après la classe prose du plugin, elle l'emporte. Les variables de rôle suivent le mode sombre. */
+/* Tailwind trie cette classe de seules variables après celle du plugin : ses valeurs l'emportent. */
 @utility prose-theme {
   --tw-prose-body: var(--color-ink-soft);
   --tw-prose-headings: var(--color-ink);
