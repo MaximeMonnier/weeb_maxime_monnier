@@ -31,43 +31,107 @@ TOPICS = (
 ANGLES = (
     (
         "Premiers pas : {topic}",
-        "Ce billet s'adresse à qui découvre {topic} et ne sait pas par où commencer. "
-        "Plutôt qu'une liste exhaustive de règles, il propose trois habitudes simples à "
-        "prendre dès la première maquette, puis un exercice à refaire sur un projet "
-        "existant. L'objectif n'est pas la perfection, mais un premier pas mesurable, que "
-        "l'on pourra comparer au suivant.",
+        "\n\n".join((
+            "Ce billet s'adresse à qui découvre {topic} et ne sait pas par où commencer. "
+            "Plutôt qu'une liste exhaustive de règles, il propose trois habitudes simples à "
+            "prendre dès la première maquette, puis un exercice à refaire sur un projet "
+            "existant.",
+            "## Pourquoi s'y mettre tôt",
+            "Reporter un sujet comme {topic} en fin de projet coûte presque toujours plus cher "
+            "que de l'intégrer dès le départ. Les choix faits dans les premières maquettes se "
+            "retrouvent ensuite dans chaque écran : les corriger tard oblige à reprendre du "
+            "code déjà relu, testé et livré.",
+            "## Trois habitudes à prendre",
+            "Rien d'héroïque ici : trois réflexes qui tiennent en quelques minutes par jour.",
+            "- **Regarder avant d'écrire** : avant de coder un écran, prendre deux minutes "
+            "pour se demander ce qu'il change pour {topic}.\n"
+            "- **Noter ce qui coince** : une ligne dans le ticket suffit, elle évite de "
+            "redécouvrir le même problème un mois plus tard.\n"
+            "- **Montrer le résultat** : une capture ou une courte démonstration en revue de "
+            "code rend le sujet concret pour toute l'équipe.",
+            "## Un exercice pour commencer",
+            "Choisissez une page existante de votre projet, la plus visitée de préférence. "
+            "Relisez-la en gardant en tête {topic}, notez trois points à améliorer, puis "
+            "corrigez le plus simple des trois. L'objectif n'est pas la perfection, mais un "
+            "premier pas mesurable, que l'on pourra comparer au suivant.",
+            "## En résumé",
+            "Commencer petit, mais commencer tôt : c'est la seule règle à retenir de ce billet.",
+        )),
     ),
     (
         "Cinq idées reçues sur {topic}",
-        "Trop tôt, trop cher, trop technique : les objections contre {topic} reviennent "
-        "dans presque toutes les équipes. La plupart ne résistent pourtant pas à un examen "
-        "attentif. Nous en avons retenu cinq, entendues en réunion comme en revue de code, "
-        "et nous les reprenons une à une, exemples concrets à l'appui, pour montrer ce "
-        "qu'elles oublient.",
+        "\n\n".join((
+            "Trop tôt, trop cher, trop technique : les objections contre {topic} reviennent "
+            "dans presque toutes les équipes. La plupart ne résistent pourtant pas à un examen "
+            "attentif. Nous en avons retenu cinq, entendues en réunion comme en revue de code.",
+            "## Les cinq idées reçues",
+            "1. **« C'est pour plus tard »** : plus tard, le code est écrit, relu et livré ; "
+            "chaque correction coûte alors le double.\n"
+            "2. **« Personne ne le demande »** : les utilisateurs signalent rarement ce qui "
+            "leur manque, ils partent simplement.\n"
+            "3. **« C'est le travail d'un spécialiste »** : les bases s'apprennent en quelques "
+            "heures et couvrent l'essentiel des cas.\n"
+            "4. **« Ça ralentit l'équipe »** : une fois l'habitude prise, le surcoût disparaît "
+            "presque entièrement.\n"
+            "5. **« Nos outils le font pour nous »** : un outil signale des erreurs, il ne "
+            "prend aucune décision à notre place.",
+            "## Ce qu'elles oublient",
+            "Toutes ces objections traitent {topic} comme une option que l'on ajoute à la fin. "
+            "En pratique, c'est une qualité du produit au même titre que sa vitesse ou sa "
+            "clarté : elle se construit écran après écran, et se perd de la même façon.",
+            "## Comment en parler en équipe",
+            "Plutôt que de convaincre par principe, mieux vaut partir d'un exemple tiré du "
+            "projet lui-même. Un écran corrigé, avec un avant et un après, pèse plus lourd "
+            "qu'une présentation générale. C'est aussi l'occasion de fixer ensemble une règle "
+            "simple, écrite dans le guide de contribution.",
+            "## En résumé",
+            "Une idée reçue tient rarement face à un exemple concret : commencez par en "
+            "montrer un.",
+        )),
     ),
     (
         "Retour d'expérience : {topic}",
-        "Il y a six mois, notre équipe a choisi de traiter {topic} comme une priorité, et "
-        "non plus comme une case à cocher en fin de sprint. Voici ce que ce choix a changé "
-        "dans notre façon de travailler : les revues de code, les maquettes, le dialogue "
-        "avec les clients. Nous revenons aussi sur ce qui n'a pas marché, et sur ce que "
-        "nous ferions autrement.",
+        "\n\n".join((
+            "Il y a six mois, notre équipe a choisi de traiter {topic} comme une priorité, et "
+            "non plus comme une case à cocher en fin de sprint. Voici ce que ce choix a changé "
+            "dans notre façon de travailler, et ce que nous ferions autrement.",
+            "## Le point de départ",
+            "Avant ce changement, le sujet n'apparaissait qu'en fin de projet, sous forme "
+            "d'une liste de corrections faites dans l'urgence. Chacun savait qu'il aurait "
+            "fallu s'y prendre plus tôt, mais personne n'en avait la responsabilité.",
+            "## Ce qui a changé",
+            "- **Les revues de code** : chaque demande de fusion précise désormais son effet "
+            "sur {topic}.\n"
+            "- **Les maquettes** : les cas difficiles sont dessinés dès le départ, plus "
+            "seulement le cas idéal.\n"
+            "- **Le dialogue avec les clients** : nous montrons les progrès à chaque "
+            "démonstration, ce qui rend le sujet visible, donc défendable.",
+            "## Ce qui n'a pas marché",
+            "Notre première tentative reposait sur une longue liste de contrôle à cocher avant "
+            "chaque livraison. Trop lourde, elle a vite été ignorée. Nous l'avons remplacée "
+            "par trois questions courtes, posées en revue de code, qui suffisent à attraper "
+            "l'essentiel.",
+            "## Ce que nous ferions autrement",
+            "Nous commencerions plus petit : un seul écran, une seule règle, et une mesure "
+            "simple pour voir si la situation s'améliore. Le reste suit naturellement une "
+            "fois que l'équipe a constaté le bénéfice.",
+        )),
     ),
 )
 
 CLOSING = (
     "Cet article fait partie d'une série de démonstration, publiée pour remplir le blog "
     "pendant le développement du site Weeb. Son contenu est volontairement générique : il "
-    "sert à vérifier la mise en page, la coupure du résumé sur les cartes et la pagination "
-    "de la liste, pas à informer."
+    "sert à vérifier la mise en forme du texte, l'extrait affiché sur les cartes et la "
+    "pagination de la liste, pas à informer."
 )
 
 
 def demo_articles():
     """Les triplets (titre, contenu, photo), un par sujet et par angle, les sujets alternant."""
     return [
-        (title.format(topic=topic), f"{opening.format(topic=topic)}\n\n{CLOSING}", photo)
-        for title, opening in ANGLES
+        (title.format(topic=topic), f"{body.format(topic=topic)}\n\n{CLOSING}", photo)
+        for title, body in ANGLES
         for topic, photo in TOPICS
     ]
 
@@ -90,17 +154,29 @@ def demo_author():
 
 
 class Command(BaseCommand):
-    help = "Publie 30 articles de démonstration illustrés, sans doublon d'un lancement à l'autre."
+    help = (
+        "Publie ou réécrit les 30 articles de démonstration illustrés, sans doublon ; "
+        "--production l'ouvre à une base de production."
+    )
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--production",
+            action="store_true",
+            help="Autorise la commande quand DEBUG vaut False : base de production.",
+        )
 
     def handle(self, *args, **options):
-        # production.py fige DEBUG à False : c'est ce qui ferme la commande à sa base.
-        if not settings.DEBUG:
+        # production.py fige DEBUG à False : seule l'option --production ouvre la commande à cette base.
+        if not settings.DEBUG and not options["production"]:
             raise CommandError(
-                "DEBUG vaut False : cette commande ne peuple que la base de développement."
+                "DEBUG vaut False : sans --production, cette commande ne peuple que la base "
+                "de développement."
             )
 
         expected = demo_articles()
         photo_of = {title: photo for title, _, photo in expected}
+        content_of = {title: content for title, content, _ in expected}
         posees = []
         try:
             with transaction.atomic():
@@ -111,13 +187,19 @@ class Command(BaseCommand):
                     for title, content, _ in expected
                     if title not in already_published
                 ]
-                # Un article publié avant les images en reçoit une ; un titre retiré de la liste, non.
-                uncovered = list(author.articles.filter(cover="", title__in=photo_of))
+                # Un titre retiré de la liste n'est ni réécrit ni illustré.
+                published = list(author.articles.filter(title__in=photo_of))
+                rewritten = [a for a in published if a.content != content_of[a.title]]
+                for article in rewritten:
+                    article.content = content_of[article.title]
+                # Un article publié avant les images en reçoit une.
+                uncovered = [a for a in published if not a.cover]
                 for article in missing + uncovered:
                     attach_cover(article, photo_of[article.title])
                     posees.append(article.cover.name)
                 Article.objects.bulk_create(missing)
-                Article.objects.bulk_update(uncovered, ["cover"])
+                # Même objet dans les deux listes : un article à réécrire et sans image n'y est qu'une fois.
+                Article.objects.bulk_update(set(rewritten + uncovered), ["content", "cover"])
         except Exception:
             # Annulée, la transaction laisserait sur le disque les copies qu'aucun article ne désigne.
             for nom in posees:
@@ -125,6 +207,7 @@ class Command(BaseCommand):
             raise
 
         self.stdout.write(self.style.SUCCESS(
-            f"{len(missing)} article(s) publié(s), {len(expected) - len(missing)} déjà en base, "
+            f"{len(missing)} article(s) publié(s), {len(rewritten)} réécrit(s), "
+            f"{len(expected) - len(missing) - len(rewritten)} déjà à jour, "
             f"{len(missing) + len(uncovered)} image(s) posée(s)."
         ))
