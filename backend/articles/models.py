@@ -19,7 +19,7 @@ class ArticleQuerySet(models.QuerySet):
         """Les articles publiés, plus les brouillons de `user` s'il est connecté."""
         if not user.is_authenticated:
             return self.publies()
-        return self.filter(models.Q(status=Article.Statut.PUBLIE) | models.Q(author=user))
+        return self.publies() | self.filter(author=user)
 
 
 class Article(models.Model):

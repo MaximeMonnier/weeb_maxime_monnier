@@ -61,4 +61,3 @@ class ArticleListSerializer(serializers.ModelSerializer):
             "id", "title", "excerpt", "excerpt_truncated", "cover", "author", "status",
             "published_at", "created_at",
         )
-        read_only_fields = ("published_at",)

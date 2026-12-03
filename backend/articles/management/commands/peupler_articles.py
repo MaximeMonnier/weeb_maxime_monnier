@@ -185,9 +185,10 @@ class Command(BaseCommand):
                 # Un titre retiré de la liste n'est ni réécrit ni illustré.
                 published = list(author.articles.filter(title__in=photo_of))
                 already_published = {a.title for a in published}
+                maintenant = timezone.now()
                 # bulk_create ne passe pas par save() : la date de publication se pose ici.
                 missing = [
-                    Article(title=title, content=content, author=author, published_at=timezone.now())
+                    Article(title=title, content=content, author=author, published_at=maintenant)
                     for title, content, _ in expected
                     if title not in already_published
                 ]
@@ -203,7 +204,6 @@ class Command(BaseCommand):
                 # Même objet dans les deux listes : un article à réécrire et sans image n'y est qu'une fois.
                 changed = set(rewritten + uncovered)
                 # bulk_update ne passe pas par pre_save : auto_now ne s'applique pas.
-                maintenant = timezone.now()
                 for article in changed:
                     article.updated_at = maintenant
                 Article.objects.bulk_update(changed, ["content", "cover", "updated_at"])
