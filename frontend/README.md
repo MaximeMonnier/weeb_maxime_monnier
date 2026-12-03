@@ -40,10 +40,11 @@ npm run dev
 | `/about` | Présentation |
 | `/contact` | Formulaire de contact |
 | `/blog`, `/articles/:id` | Liste et détail des articles |
+| `/mes-articles` | Les articles du membre connecté, brouillons compris ; le visiteur est invité à se connecter |
 | `/login`, `/subscribe` | Connexion, inscription |
 | `/forgot-password` | Demande du lien de réinitialisation |
 | `/reset-password` | Nouveau mot de passe, depuis le lien du mail (`uid`, `token`). Ne pas renommer : les liens déjà envoyés casseraient |
-| `/change-password`, `/delete-account` | Membre connecté seulement ; le visiteur est renvoyé vers la connexion |
+| `/change-password`, `/delete-account` | Membre connecté seulement ; le visiteur est invité à se connecter |
 | `/terms`, `/privacy` | Conditions d'utilisation, confidentialité |
 | `/*` | 404 |
 
