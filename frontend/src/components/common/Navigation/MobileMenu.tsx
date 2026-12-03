@@ -36,7 +36,7 @@ export default function MobileMenu({
       <div className="bg-surface-alt border-t border-line">
         <div className="container-custom py-4">
           <div className="flex flex-col gap-2">
-            {navItems.map((item) => (
+            {(isAuthenticated ? [...navItems, LIEN_MES_ARTICLES] : navItems).map((item) => (
               <RRNavLink
                 key={item.to}
                 to={item.to}
@@ -53,30 +53,15 @@ export default function MobileMenu({
             ))}
 
             {isAuthenticated ? (
-              <>
-                <RRNavLink
-                  to={LIEN_MES_ARTICLES.to}
-                  onClick={onClose}
-                  className={({ isActive }) =>
-                    cx(
-                      "nav-link block py-3 px-4 rounded-lg hover:bg-surface-hover",
-                      isActive && "active",
-                    )
-                  }
-                >
-                  {LIEN_MES_ARTICLES.label}
-                </RRNavLink>
-
-                <Button
-                  type="button"
-                  variant="outline"
-                  fullWidth
-                  className="mt-4"
-                  onClick={onLogout}
-                >
-                  Se déconnecter
-                </Button>
-              </>
+              <Button
+                type="button"
+                variant="outline"
+                fullWidth
+                className="mt-4"
+                onClick={onLogout}
+              >
+                Se déconnecter
+              </Button>
             ) : (
               <>
                 <RRNavLink

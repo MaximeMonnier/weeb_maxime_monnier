@@ -102,7 +102,7 @@ class ArticleExtraitDeListeTests(TestCase):
         self.assertEqual(
             sorted(article),
             ["author", "cover", "created_at", "excerpt", "excerpt_truncated", "id",
-             "published_at", "status", "title"],
+             "status", "title"],
         )
         self.assertEqual(article["excerpt"], self.contenu[:LONGUEUR_EXTRAIT])
         self.assertEqual(len(article["excerpt"]), LONGUEUR_EXTRAIT)
@@ -323,7 +323,7 @@ class ArticleCoutDesListesTests(TestCase):
     def publier(self, nombre):
         """Ajoute `nombre` articles, répartis entre les auteurs."""
         Article.objects.bulk_create([
-            Article(title=f"Article {rang}", content="Contenu.",
+            Article(title=f"Article {rang}", content="Contenu.", published_at=timezone.now(),
                     author=self.auteurs[rang % len(self.auteurs)])
             for rang in range(nombre)
         ])
@@ -358,7 +358,8 @@ class ArticleCoutDesListesTests(TestCase):
         def ajouter(nombre):
             Article.objects.bulk_create([
                 Article(title=f"Article {rang}", content="Contenu.", author=auteur,
-                        status=Article.Statut.BROUILLON if rang % 2 else Article.Statut.PUBLIE)
+                        status=Article.Statut.BROUILLON if rang % 2 else Article.Statut.PUBLIE,
+                        published_at=None if rang % 2 else timezone.now())
                 for rang in range(nombre)
             ])
 

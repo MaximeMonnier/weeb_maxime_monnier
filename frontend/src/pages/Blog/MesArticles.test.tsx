@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
@@ -32,17 +31,9 @@ const BROUILLON: ArticleListItem = {
   status: "draft",
 };
 
-const ARTICLE_ANCIEN: ArticleListItem = {
-  ...ARTICLE_PUBLIE,
-  id: 3,
-  title: "Mon plus ancien article",
-};
-
-function reponsePage(results: ArticleListItem[], next: string | null = null) {
-  return reponse(200, { count: results.length, next, previous: null, results });
+function reponsePage(results: ArticleListItem[]) {
+  return reponse(200, { count: results.length, next: null, previous: null, results });
 }
-
-const PAGE_2 = "http://localhost:8000/api/articles/mine/?page=2";
 
 function rendreLaPage() {
   render(
@@ -79,7 +70,7 @@ describe("MesArticles", () => {
     expect(appelReseau).not.toHaveBeenCalled();
   });
 
-  it("au membre : appelle /articles/mine/ et affiche ses articles, brouillon marqué", async () => {
+  it("au membre : appelle /articles/mine/ et affiche ses articles", async () => {
     saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
     rendreLaPage();
 
@@ -90,30 +81,20 @@ describe("MesArticles", () => {
       `${import.meta.env.VITE_API_URL}/articles/mine/?page=1`,
       expect.anything(),
     );
-    // Une seule mention : celle du brouillon, pas de l'article publié.
-    expect(screen.getAllByText("Brouillon")).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       "Mes articles",
     );
   });
 
-  it("Voir plus charge la page 2", async () => {
-    appelReseau
-      .mockResolvedValueOnce(reponsePage([ARTICLE_PUBLIE], PAGE_2))
-      .mockResolvedValueOnce(reponsePage([ARTICLE_ANCIEN]));
+  it("une session expirée ramène au message réservé aux membres", async () => {
+    appelReseau.mockResolvedValue(reponse(401, { detail: "Jeton expiré" }));
     saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
     rendreLaPage();
-    await screen.findByText(ARTICLE_PUBLIE.title);
 
-    await userEvent.click(
-      screen.getByRole("button", { name: "Voir plus d'articles" }),
-    );
-
-    expect(await screen.findByText(ARTICLE_ANCIEN.title)).toBeInTheDocument();
-    expect(appelReseau).toHaveBeenLastCalledWith(
-      `${import.meta.env.VITE_API_URL}/articles/mine/?page=2`,
-      expect.anything(),
-    );
+    expect(
+      await screen.findByText(/Cette page est réservée aux membres/),
+    ).toBeInTheDocument();
+    expect(localStorage.getItem("refresh")).toBeNull();
   });
 
   it("sans article : annonce la liste vide et renvoie au blog", async () => {

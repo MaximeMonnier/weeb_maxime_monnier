@@ -1,6 +1,7 @@
 from unittest.mock import patch
 
 from django.core.cache import cache
+from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
 from rest_framework.throttling import ScopedRateThrottle
@@ -70,6 +71,11 @@ class ArticleBrouillonTests(TestCase):
 
         article.refresh_from_db()
         self.assertEqual(article.published_at, date)
+
+    def test_la_base_refuse_un_article_publie_sans_date(self):
+        """bulk_create passe à côté de save() : seule la contrainte retient l'oubli."""
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Article.objects.bulk_create([Article(title="Article", content="Contenu.", author=self.auteur)])
 
     def test_la_date_envoyee_par_le_client_est_ignoree(self):
         response = self.client.post(
@@ -213,7 +219,6 @@ class MesArticlesTests(TestCase):
             self.assertNotIn("content", article)
         brouillon = next(a for a in resultats if a["id"] == self.brouillon.pk)
         self.assertEqual(brouillon["excerpt"], "Contenu du brouillon.")
-        self.assertIsNone(brouillon["published_at"])
 
 
 class ArticleProprieteTests(TestCase):

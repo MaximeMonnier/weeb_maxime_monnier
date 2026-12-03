@@ -1,10 +1,13 @@
 import { cx } from "../../../lib/cx";
+import type { StatutArticle } from "../../../types/article";
 
 type MentionBrouillonProps = {
+  status: StatutArticle;
   className?: string;
 };
 
-export default function MentionBrouillon({ className }: MentionBrouillonProps) {
+export default function MentionBrouillon({ status, className }: MentionBrouillonProps) {
+  if (status !== "draft") return null;
   return (
     <span
       className={cx(
