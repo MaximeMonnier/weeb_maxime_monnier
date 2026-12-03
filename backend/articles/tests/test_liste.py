@@ -74,13 +74,16 @@ class ArticleOrdreTests(TestCase):
             )
 
     def test_la_liste_va_du_plus_recent_au_plus_ancien(self):
-        response = self.client.get(reverse("article-list"))
+        # Un ?q= blanc est une liste ordinaire : le filtre de recherche ne s'arme pas.
+        for parametres in ({}, {"q": " "}):
+            with self.subTest(parametres=parametres):
+                response = self.client.get(reverse("article-list"), parametres)
 
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            [article["title"] for article in response.json()["results"]],
-            ["Récent", "Intermédiaire", "Ancien"],
-        )
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(
+                    [article["title"] for article in response.json()["results"]],
+                    ["Récent", "Intermédiaire", "Ancien"],
+                )
 
 
 class ArticleExtraitDeListeTests(TestCase):

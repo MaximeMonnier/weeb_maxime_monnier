@@ -73,6 +73,8 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    # Exigée par GinIndex, qui porte l'index de recherche des articles.
+    'django.contrib.postgres',
 
     'rest_framework',
     'corsheaders',

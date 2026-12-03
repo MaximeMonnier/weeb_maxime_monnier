@@ -1,15 +1,16 @@
+from django.contrib.postgres.search import SearchQuery, SearchRank
 from django.db.models.functions import Left, Length
 from django.db.models.lookups import GreaterThan
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated, IsAuthenticatedOrReadOnly
-from .models import Article
+from .models import VECTEUR_DE_RECHERCHE, Article
 from .serializers import ArticleListSerializer, ArticleSerializer
 from .permissions import IsOwnerOrReadOnly
 
 LONGUEUR_EXTRAIT = 100
 
-# Les actions qui rendent des extraits : un seul endroit pour le serializer et la requête.
+# Les actions qui rendent des extraits et acceptent ?q= : un seul endroit pour le serializer et la requête.
 ACTIONS_DE_LISTE = ("list", "mine")
 
 
@@ -44,6 +45,16 @@ class ArticleViewSet(viewsets.ModelViewSet):
             # Un brouillon d'un autre répond 404 : sa seule existence ne se révèle pas.
             queryset = queryset.visibles_par(user)
         if self.action in ACTIONS_DE_LISTE:
+            # Un NUL fait lever psycopg : une 500 par requête anonyme, et un courriel aux admins.
+            recherche = self.request.query_params.get("q", "").replace("\x00", "").strip()
+            if recherche:
+                requete = SearchQuery(recherche, config="french", search_type="websearch")
+                # alias, pas annotate : le tsvector de chaque article ne doit pas voyager dans le SELECT.
+                # Le rang départage la pertinence, l'ordre du modèle le reste : sans lui la pagination double un article.
+                queryset = queryset.alias(
+                    document=VECTEUR_DE_RECHERCHE,
+                    rang=SearchRank(VECTEUR_DE_RECHERCHE, requete),
+                ).filter(document=requete).order_by("-rang", *Article._meta.ordering)
             # Sans l'annotate, content serait rechargé ligne par ligne ; sans le defer, il voyagerait entier.
             # La coupure se mesure ici : au front, il faudrait recopier LONGUEUR_EXTRAIT.
             return queryset.defer("content").annotate(
