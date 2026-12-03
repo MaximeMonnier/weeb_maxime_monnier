@@ -192,8 +192,9 @@ nom d'utilisateur. `public_name` rend « Prénom Nom » (ou « Auteur anonyme »
 connexion, le renouvellement des jetons, la réinitialisation et le changement du mot de passe,
 la suppression du compte.
 
-**`articles`** — `Article` porte un titre, un texte, une image facultative, un auteur et deux
-dates. `ArticleViewSet` fournit les cinq opérations (lister, lire, créer, modifier, supprimer).
+**`articles`** — `Article` porte un titre, un texte, une image facultative, un auteur, un statut
+(brouillon ou publié) et trois dates. `ArticleViewSet` fournit les cinq opérations (lister, lire,
+créer, modifier, supprimer) et une sixième, lister ses propres articles.
 La liste rend un extrait du texte, calculé par la base, au lieu du texte entier.
 `permissions.py` contient `IsOwnerOrReadOnly` : tout le monde lit, seul l'auteur modifie ou
 supprime. `signals.py` efface du disque l'image d'un article remplacée ou supprimée. La commande
@@ -296,7 +297,7 @@ l'article visé. Un test (`backend/config/tests.py`) rejoue chaque profil sur ch
 L'auteur d'un article est toujours le compte connecté, fixé par le serveur : le client ne peut
 pas publier au nom d'un autre.
 
-Un article porte un statut, `draft` (brouillon) ou `published` (publié, par défaut). Un brouillon n'existe que pour son auteur : absent de la liste publique, il répond `404` à toute autre personne, même sur sa modification. La date de publication (`published_at`) est posée par le serveur à la première publication.
+Un article porte un statut, `draft` (brouillon) ou `published` (publié, par défaut). Un brouillon n'existe que pour son auteur : absent de la liste publique, il répond `404` à tout autre membre, même sur sa modification ; le visiteur reçoit `401` avant toute recherche. La date de publication (`published_at`) est posée par le serveur à la première publication.
 
 ### Sécurité des routes
 
