@@ -98,6 +98,18 @@ class PeuplerArticlesTests(TestCase):
         self.assertIn("30 réécrit(s)", sortie.getvalue())
         self.assertIn("30 image(s) posée(s)", sortie.getvalue())
 
+    def test_un_article_sans_image_et_a_jour_recoit_son_image(self):
+        """Dans la seule liste des articles sans image : son image doit être enregistrée."""
+        self.peupler()
+        self.demonstration().update(cover="")
+        sortie = StringIO()
+
+        call_command("peupler_articles", stdout=sortie)
+
+        self.assertFalse(self.demonstration().filter(cover="").exists())
+        self.assertIn("0 réécrit(s)", sortie.getvalue())
+        self.assertIn("30 image(s) posée(s)", sortie.getvalue())
+
     def test_une_transaction_annulee_ne_laisse_aucun_fichier(self):
         avant = fichiers_de_couverture()
 
