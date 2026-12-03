@@ -35,9 +35,10 @@ afterEach(() => {
 });
 
 describe("useListePaginee", () => {
-  it("vide la liste à un changement d'adresse et ignore la réponse tardive de l'ancienne", async () => {
+  it("vide la liste à un changement d'adresse et ignore la page tardive de l'ancienne", async () => {
     let repondreALAncienne!: (valeur: unknown) => void;
     appelReseau
+      .mockResolvedValueOnce(reponsePage([1], `${BASE}/articles/?page=2`))
       .mockReturnValueOnce(
         new Promise((resoudre) => {
           repondreALAncienne = resoudre;
@@ -48,13 +49,16 @@ describe("useListePaginee", () => {
       ({ url }) => useListePaginee<Element>(url),
       { initialProps: { url: "/articles/" } },
     );
+    await waitFor(() => expect(ids(result.current.elements)).toEqual([1]));
+    act(() => result.current.voirPlus());
 
     rerender({ url: "/articles/?q=x" });
     expect(result.current.elements).toBeNull();
+    expect(result.current.pageSuivante).toBeNull();
     await waitFor(() => expect(ids(result.current.elements)).toEqual([2]));
 
     await act(async () => {
-      repondreALAncienne(reponsePage([1, 3]));
+      repondreALAncienne(reponsePage([3]));
     });
     expect(ids(result.current.elements)).toEqual([2]);
   });
