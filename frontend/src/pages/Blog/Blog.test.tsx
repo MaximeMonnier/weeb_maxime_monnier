@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import {
+  Link,
+  MemoryRouter,
+  Route,
+  Routes,
+  useLocation,
+} from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import Blog from "./Blog";
@@ -47,7 +53,12 @@ function PageDeConnexion() {
 
 function SondeDAdresse() {
   const { pathname, search } = useLocation();
-  return <p data-testid="adresse">{`${pathname}${search}`}</p>;
+  return (
+    <>
+      <p data-testid="adresse">{`${pathname}${search}`}</p>
+      <Link to="/blog?q=autre">Autre adresse</Link>
+    </>
+  );
 }
 
 function rendreLeBlog(entree = "/blog") {
@@ -449,16 +460,15 @@ describe("Blog — recherche", () => {
   it("la recherche validée interroge l'API et s'inscrit dans l'adresse", async () => {
     await afficherLeBlog();
 
-    await userEvent.type(
-      screen.getByLabelText(CHAMP_DE_RECHERCHE),
-      "formulaires",
-    );
-    await userEvent.click(screen.getByRole("button", BOUTON_DE_RECHERCHE));
+    const champ = screen.getByLabelText(CHAMP_DE_RECHERCHE);
+    // Entrée valide, les espaces de bord partent, et le focus reste dans le champ.
+    await userEvent.type(champ, "  formulaires {Enter}");
 
     await waitFor(() =>
       expect(parametres(dernierAppel().url).get("q")).toBe("formulaires"),
     );
     expect(adresse()).toHaveTextContent("/blog?q=formulaires");
+    expect(champ).toHaveFocus();
   });
 
   it("une adresse avec q ouvre la page déjà filtrée", async () => {
@@ -469,6 +479,13 @@ describe("Blog — recherche", () => {
       "mode sombre",
     );
     expect(screen.getByLabelText(CHAMP_DE_RECHERCHE)).toHaveValue("mode sombre");
+
+    // Le retour arrière change l'adresse sans toucher au champ : il doit la suivre.
+    await userEvent.click(screen.getByRole("link", { name: "Autre adresse" }));
+
+    await waitFor(() =>
+      expect(screen.getByLabelText(CHAMP_DE_RECHERCHE)).toHaveValue("autre"),
+    );
   });
 
   it("la page suivante garde la recherche", async () => {

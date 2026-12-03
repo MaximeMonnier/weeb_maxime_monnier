@@ -24,7 +24,8 @@ import RechercheArticles from "../../components/common/Blog/RechercheArticles";
 const Blog = () => {
   const [params, setParams] = useSearchParams();
   // L'adresse est la seule source de la recherche : le retour arrière la restitue.
-  const q = params.get("q") ?? "";
+  // Une recherche d'espaces n'en est pas une, comme pour l'API.
+  const q = (params.get("q") ?? "").trim();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [brouillonEnregistre, setBrouillonEnregistre] = useState(false);
   const formulaire = useRef<PoigneeFormArticle>(null);
@@ -99,7 +100,7 @@ const Blog = () => {
           )
         }
       />
-      <RechercheArticles key={q} valeur={q} onRechercher={rechercher} />
+      <RechercheArticles valeur={q} onRechercher={rechercher} />
       <div className="mt-6 mb-16">
         <ListeDArticles
           articles={articles}

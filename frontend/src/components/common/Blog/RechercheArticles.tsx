@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useForm } from "../../../hooks/useForm";
 import Button from "../../ui/Button/Button";
 import { Input } from "../../ui/Input";
@@ -7,12 +8,18 @@ type RechercheArticlesProps = {
   onRechercher: (terme: string) => void;
 };
 
-// La saisie part de `valeur` au montage : la page remonte le champ (`key`) quand l'adresse change.
 export default function RechercheArticles({
   valeur,
   onRechercher,
 }: RechercheArticlesProps) {
-  const { formData, handleChange, submit } = useForm({ q: valeur });
+  const { formData, setFormData, handleChange, submit } = useForm({ q: valeur });
+
+  // Le champ suit l'adresse (retour arrière) sans être remonté : un `key` ferait perdre le focus.
+  const [valeurVue, setValeurVue] = useState(valeur);
+  if (valeur !== valeurVue) {
+    setValeurVue(valeur);
+    setFormData({ q: valeur });
+  }
 
   return (
     <form
