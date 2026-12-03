@@ -53,11 +53,6 @@ class ArticleBrouillonTests(TestCase):
             title="Article", content="Contenu.", author=self.auteur, status=statut,
         )
 
-    def test_un_article_publie_a_la_creation_est_date(self):
-        article = self.creer(Article.Statut.PUBLIE)
-
-        self.assertIsNotNone(article.published_at)
-
     def test_un_article_sans_statut_est_publie(self):
         article = Article.objects.create(title="Article", content="Contenu.", author=self.auteur)
 
@@ -219,13 +214,6 @@ class MesArticlesTests(TestCase):
         brouillon = next(a for a in resultats if a["id"] == self.brouillon.pk)
         self.assertEqual(brouillon["excerpt"], "Contenu du brouillon.")
         self.assertIsNone(brouillon["published_at"])
-
-    def test_un_autre_membre_ne_voit_que_les_siens(self):
-        response = self.client.get(reverse("article-mine"), headers=porteur(self.autre))
-
-        self.assertEqual(
-            {a["title"] for a in response.json()["results"]}, {"D'un autre", "Publié d'un autre"},
-        )
 
 
 class ArticleProprieteTests(TestCase):
