@@ -143,10 +143,19 @@ describe("ArticleDetails — article reçu", () => {
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
     expect(screen.getByText("gras").tagName).toBe("STRONG");
-    expect(screen.getByRole("link", { name: "Lien" })).toHaveAttribute(
-      "href",
-      "https://example.com",
+    const lien = screen.getByRole("link", { name: "Lien" });
+    expect(lien).toHaveAttribute("href", "https://example.com");
+    expect(lien).toHaveAttribute("rel", "nofollow ugc");
+  });
+
+  it("n'emmène jamais un lien du texte vers du javascript:", async () => {
+    appelReseau.mockResolvedValueOnce(
+      reponseArticle({ ...ARTICLE, content: "[Piège](javascript:alert(1))" }),
     );
+    rendreLeDetail();
+
+    const lien = await screen.findByText("Piège");
+    expect(lien.getAttribute("href") ?? "").not.toMatch(/^\s*javascript:/i);
   });
 
   it("affiche une balise saisie dans le texte sans l'interpréter", async () => {
