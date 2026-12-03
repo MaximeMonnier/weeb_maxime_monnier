@@ -56,7 +56,7 @@ src/
 │   └── ui/          # générique, sans métier : Alert, Button, Cadre, Input, Logo, Modal, PageDeMessage, Title
 ├── pages/           # une page par route, plus PageEnErreur (repli de rendu)
 ├── layouts/         # MainLayout
-├── hooks/           # useForm, useIsAuthenticated, useTheme
+├── hooks/           # useForm, useIsAuthenticated, useListePaginee, useTheme
 ├── lib/
 │   ├── api.ts             # apiFetch, seul point d'appel réseau
 │   ├── apiErrors.ts       # toFormErrors : refus de l'API -> messages du formulaire
