@@ -10,7 +10,7 @@ from .permissions import IsOwnerOrReadOnly
 
 LONGUEUR_EXTRAIT = 100
 
-# Les actions qui rendent des extraits : un seul endroit pour le serializer et la requête.
+# Les actions qui rendent des extraits et acceptent ?q= : un seul endroit pour le serializer et la requête.
 ACTIONS_DE_LISTE = ("list", "mine")
 
 
@@ -45,11 +45,13 @@ class ArticleViewSet(viewsets.ModelViewSet):
             # Un brouillon d'un autre répond 404 : sa seule existence ne se révèle pas.
             queryset = queryset.visibles_par(user)
         if self.action in ACTIONS_DE_LISTE:
-            recherche = self.request.query_params.get("q", "").strip()
+            # Un NUL fait lever psycopg : une 500 par requête anonyme, et un courriel aux admins.
+            recherche = self.request.query_params.get("q", "").replace("\x00", "").strip()
             if recherche:
                 requete = SearchQuery(recherche, config="french", search_type="websearch")
+                # alias, pas annotate : le tsvector de chaque article ne doit pas voyager dans le SELECT.
                 # Le rang départage la pertinence, l'ordre du modèle le reste : sans lui la pagination double un article.
-                queryset = queryset.annotate(
+                queryset = queryset.alias(
                     document=VECTEUR_DE_RECHERCHE,
                     rang=SearchRank(VECTEUR_DE_RECHERCHE, requete),
                 ).filter(document=requete).order_by("-rang", *Article._meta.ordering)
