@@ -182,14 +182,14 @@ class Command(BaseCommand):
         try:
             with transaction.atomic():
                 author = demo_author()
-                already_published = set(author.articles.values_list("title", flat=True))
+                # Un titre retiré de la liste n'est ni réécrit ni illustré.
+                published = list(author.articles.filter(title__in=photo_of))
+                already_published = {a.title for a in published}
                 missing = [
                     Article(title=title, content=content, author=author)
                     for title, content, _ in expected
                     if title not in already_published
                 ]
-                # Un titre retiré de la liste n'est ni réécrit ni illustré.
-                published = list(author.articles.filter(title__in=photo_of))
                 rewritten = [a for a in published if a.content != content_of[a.title]]
                 for article in rewritten:
                     article.content = content_of[article.title]
@@ -202,8 +202,9 @@ class Command(BaseCommand):
                 # Même objet dans les deux listes : un article à réécrire et sans image n'y est qu'une fois.
                 changed = set(rewritten + uncovered)
                 # bulk_update ne passe pas par pre_save : auto_now ne s'applique pas.
+                maintenant = timezone.now()
                 for article in changed:
-                    article.updated_at = timezone.now()
+                    article.updated_at = maintenant
                 Article.objects.bulk_update(changed, ["content", "cover", "updated_at"])
         except Exception:
             # Annulée, la transaction laisserait sur le disque les copies qu'aucun article ne désigne.
