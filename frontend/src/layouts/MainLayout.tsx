@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import NavBar from "../components/common/Navigation/NavBar";
 import Footer from "../components/common/Footer";
 import { Outlet, useLocation } from "react-router-dom";
@@ -12,7 +13,9 @@ export default function MainLayout() {
       <NavBar />
       <main className="flex-1 pt-32">
         <ErrorBoundary FallbackComponent={PageEnErreur} resetKeys={[pathname]}>
-          <Outlet />
+          <Suspense fallback={<p className="container-custom">Chargement…</p>}>
+            <Outlet />
+          </Suspense>
         </ErrorBoundary>
       </main>
       <Footer />
