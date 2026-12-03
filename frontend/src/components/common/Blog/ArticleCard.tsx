@@ -2,6 +2,7 @@ import type { ArticleListItem } from "../../../types/article";
 import Markdown from "react-markdown";
 import { Link } from "react-router-dom";
 import { CHEMINS } from "../../../lib/navigation";
+import MentionBrouillon from "./MentionBrouillon";
 import SignatureArticle from "./SignatureArticle";
 
 type ArticleCardProps = {
@@ -25,6 +26,7 @@ export default function ArticleCard({ article }: ArticleCardProps) {
         )}
         <div className="p-4">
           <h3 className="text-lg font-semibold mb-2">{article.title}</h3>
+          {article.status === "draft" && <MentionBrouillon className="mb-2" />}
           <SignatureArticle
             auteur={article.author}
             date={article.created_at}

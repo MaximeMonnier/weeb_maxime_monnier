@@ -333,6 +333,7 @@ class ReglesJumellesTests(SimpleTestCase):
 
     VALIDATION = "src/lib/validationRules.ts"
     COUVERTURE = "src/components/common/Blog/couverture.ts"
+    TYPES_ARTICLE = "src/types/article.ts"
 
     def setUp(self):
         self.front = settings.BASE_DIR.parent / "frontend"
@@ -381,6 +382,11 @@ class ReglesJumellesTests(SimpleTestCase):
         taille = self.entier(self.COUVERTURE, "TAILLE_IMAGE_MAX")
 
         self.assertEqual(taille, TAILLE_COUVERTURE_MAX)
+
+    def test_les_statuts_d_un_article(self):
+        statuts = re.findall(r'"(\w+)"', self.constante(self.TYPES_ARTICLE, "STATUTS_ARTICLE"))
+
+        self.assertEqual(statuts, Article.Statut.values)
 
     def test_les_formats_de_la_couverture(self):
         types = re.findall(r"image/(\w+)", self.constante(self.COUVERTURE, "TYPES_IMAGE"))

@@ -15,6 +15,7 @@ const ARTICLE: ArticleListItem = {
   excerpt_truncated: false,
   cover: null,
   author: "Jean Dupont",
+  status: "published",
   created_at: "2026-09-01T10:00:00Z",
 };
 
@@ -44,6 +45,26 @@ describe("ArticleCard", () => {
     expect(
       await screen.findByText(`Page du détail ${ARTICLE.id}`),
     ).toBeInTheDocument();
+  });
+
+  it("affiche Brouillon pour un brouillon", () => {
+    render(
+      <MemoryRouter>
+        <ArticleCard article={{ ...ARTICLE, status: "draft" }} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("Brouillon")).toBeInTheDocument();
+  });
+
+  it("n'affiche pas Brouillon pour un article publié", () => {
+    render(
+      <MemoryRouter>
+        <ArticleCard article={ARTICLE} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByText("Brouillon")).not.toBeInTheDocument();
   });
 
   it("affiche l'extrait en texte simple", () => {

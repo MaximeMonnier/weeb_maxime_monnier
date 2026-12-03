@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 
 import FormArticle from "./FormArticle";
+import type { Article } from "../../../types/article";
 import { TAILLE_IMAGE_MAX, TEXTE_AIDE_COUVERTURE } from "./couverture";
 import {
   appelReseau,
@@ -28,6 +29,7 @@ const alerte = () => screen.getByRole("alert");
 const champImage = () => screen.getByLabelText("Image de couverture");
 const apercu = () => screen.queryByAltText("Aperçu de l'image de couverture");
 const boutonRetirer = () => screen.getByRole("button", { name: "Retirer l'image" });
+const caseBrouillon = () => screen.getByLabelText("Enregistrer comme brouillon");
 
 function image(nom: string, type: string, octets = 1024) {
   return new File([new Uint8Array(octets)], nom, { type });
@@ -83,7 +85,7 @@ describe("FormArticle — refus avant tout appel", () => {
 });
 
 describe("FormArticle — réponse de l'API", () => {
-  it("n'envoie que le titre et le contenu", async () => {
+  it("envoie le titre, le contenu et le statut publié", async () => {
     appelReseau.mockResolvedValue(reponse(201));
     afficherFormulaire();
 
@@ -93,7 +95,7 @@ describe("FormArticle — réponse de l'API", () => {
     expect(requeteEnvoyee()).toEqual({
       url: expect.stringMatching(/\/articles\/$/),
       methode: "POST",
-      corps: { title: TITRE, content: CONTENU },
+      corps: { title: TITRE, content: CONTENU, status: "published" },
     });
   });
 
@@ -134,6 +136,55 @@ describe("FormArticle — réponse de l'API", () => {
   });
 });
 
+describe("FormArticle — statut de l'article", () => {
+  it("laisse la case décochée à la création et la relie à son aide", () => {
+    afficherFormulaire();
+
+    expect(caseBrouillon()).not.toBeChecked();
+    expect(caseBrouillon()).toHaveAccessibleDescription(
+      "Un brouillon n'est visible que par vous.",
+    );
+  });
+
+  it("une case cochée envoie un brouillon", async () => {
+    appelReseau.mockResolvedValue(reponse(201));
+    afficherFormulaire();
+
+    await userEvent.click(caseBrouillon());
+    await remplirEtEnvoyer(TITRE, CONTENU);
+
+    await waitFor(() => expect(appelReseau).toHaveBeenCalledTimes(1));
+    expect(requeteEnvoyee().corps).toEqual({
+      title: TITRE,
+      content: CONTENU,
+      status: "draft",
+    });
+  });
+
+  it("le brouillon part aussi en multipart avec une image", async () => {
+    appelReseau.mockResolvedValue(reponse(201));
+    afficherFormulaire();
+
+    await utilisateur().upload(champImage(), PHOTO);
+    await userEvent.click(caseBrouillon());
+    await remplirEtEnvoyer(TITRE, CONTENU);
+
+    await waitFor(() => expect(appelReseau).toHaveBeenCalledTimes(1));
+    expect(champsMultipart()).toMatchObject({ status: "draft", cover: PHOTO });
+  });
+
+  it("remet la case à décoché après une création réussie", async () => {
+    appelReseau.mockResolvedValue(reponse(201));
+    const onCreated = afficherFormulaire();
+
+    await userEvent.click(caseBrouillon());
+    await remplirEtEnvoyer(TITRE, CONTENU);
+
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+    expect(caseBrouillon()).not.toBeChecked();
+  });
+});
+
 describe("FormArticle — aide à la saisie", () => {
   it("montre le mémo Markdown sous le champ du texte", () => {
     afficherFormulaire();
@@ -146,7 +197,7 @@ describe("FormArticle — aide à la saisie", () => {
 });
 
 describe("FormArticle — image de couverture", () => {
-  it("envoie l'image choisie en multipart avec le titre et le contenu", async () => {
+  it("envoie l'image choisie en multipart avec le titre, le contenu et le statut", async () => {
     appelReseau.mockResolvedValue(reponse(201));
     const onCreated = afficherFormulaire();
 
@@ -156,7 +207,12 @@ describe("FormArticle — image de couverture", () => {
 
     await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
     expect(dernierAppel().options.method).toBe("POST");
-    expect(champsMultipart()).toEqual({ title: TITRE, content: CONTENU, cover: PHOTO });
+    expect(champsMultipart()).toEqual({
+      title: TITRE,
+      content: CONTENU,
+      status: "published",
+      cover: PHOTO,
+    });
     expect(apercu()).not.toBeInTheDocument();
   });
 
@@ -171,7 +227,11 @@ describe("FormArticle — image de couverture", () => {
     await remplirEtEnvoyer(TITRE, CONTENU);
 
     await waitFor(() => expect(appelReseau).toHaveBeenCalledTimes(1));
-    expect(requeteEnvoyee().corps).toEqual({ title: TITRE, content: CONTENU });
+    expect(requeteEnvoyee().corps).toEqual({
+      title: TITRE,
+      content: CONTENU,
+      status: "published",
+    });
   });
 
   it.each([
@@ -226,13 +286,15 @@ describe("FormArticle — modification d'un article", () => {
     cover: null,
     author: "Jean Dupont",
     is_author: true,
+    status: "published" as const,
+    published_at: "2026-09-01T10:00:00Z",
     created_at: "2026-09-01T10:00:00Z",
     updated_at: "2026-09-01T10:00:00Z",
   };
 
-  function afficherEdition() {
+  function afficherEdition(article: Article = ARTICLE) {
     const onUpdated = vi.fn();
-    render(<FormArticle article={ARTICLE} onUpdated={onUpdated} />);
+    render(<FormArticle article={article} onUpdated={onUpdated} />);
     return onUpdated;
   }
 
@@ -253,7 +315,7 @@ describe("FormArticle — modification d'un article", () => {
     expect(champContenu()).toHaveValue(ARTICLE.content);
   });
 
-  it("envoie le titre et le contenu seuls en PATCH vers l'article", async () => {
+  it("envoie le titre, le contenu et le statut en PATCH vers l'article", async () => {
     const enregistre = { ...ARTICLE, title: TITRE, content: CONTENU };
     appelReseau.mockResolvedValue(reponse(200, enregistre));
     const onUpdated = afficherEdition();
@@ -264,8 +326,23 @@ describe("FormArticle — modification d'un article", () => {
     expect(requeteEnvoyee()).toEqual({
       url: expect.stringMatching(/\/articles\/7\/$/),
       methode: "PATCH",
-      corps: { title: TITRE, content: CONTENU },
+      corps: { title: TITRE, content: CONTENU, status: "published" },
     });
+  });
+
+  it("l'édition d'un brouillon coche la case, la décocher publie", async () => {
+    const brouillon = { ...ARTICLE, status: "draft" as const, published_at: null };
+    appelReseau.mockResolvedValue(reponse(200, { ...brouillon, status: "published" }));
+    const onUpdated = afficherEdition(brouillon);
+
+    expect(caseBrouillon()).toBeChecked();
+    await userEvent.click(caseBrouillon());
+    await userEvent.click(
+      screen.getByRole("button", { name: "Enregistrer les modifications" }),
+    );
+
+    await waitFor(() => expect(onUpdated).toHaveBeenCalledTimes(1));
+    expect(requeteEnvoyee().corps).toMatchObject({ status: "published" });
   });
 
   describe("avec une image enregistrée", () => {
@@ -298,6 +375,7 @@ describe("FormArticle — modification d'un article", () => {
       expect(requeteEnvoyee().corps).toEqual({
         title: ILLUSTRE.title,
         content: ILLUSTRE.content,
+        status: "published",
       });
     });
 
@@ -315,6 +393,7 @@ describe("FormArticle — modification d'un article", () => {
       expect(champsMultipart()).toEqual({
         title: ILLUSTRE.title,
         content: ILLUSTRE.content,
+        status: "published",
         cover: "",
       });
     });
