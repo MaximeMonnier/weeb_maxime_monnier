@@ -26,7 +26,7 @@ export default function ArticleCard({ article }: ArticleCardProps) {
         )}
         <div className="p-4">
           <h3 className="text-lg font-semibold mb-2">{article.title}</h3>
-          {article.status === "draft" && <MentionBrouillon className="mb-2" />}
+          <MentionBrouillon status={article.status} className="mb-2" />
           <SignatureArticle
             auteur={article.author}
             date={article.created_at}

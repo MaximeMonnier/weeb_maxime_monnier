@@ -111,7 +111,7 @@ const ArticleDetails = () => {
           date={recu.article.created_at}
           className="text-ink-faint text-sm mb-4"
         />
-        {recu.article.status === "draft" && <MentionBrouillon className="mb-4" />}
+        <MentionBrouillon status={recu.article.status} className="mb-4" />
         <div className="prose prose-theme">
           <Markdown disallowedElements={["img"]} components={RENDU_DU_TEXTE}>
             {recu.article.content}
