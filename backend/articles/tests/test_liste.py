@@ -313,7 +313,7 @@ class ArticleLongueurTests(TestCase):
 
 
 class ArticleCoutDesListesTests(TestCase):
-    """Le coût des deux listes ne dépend pas du nombre d'articles : l'auteur est joint, pas relu."""
+    """Le coût des listes (API, mes articles, admin) ne dépend pas du nombre d'articles : l'auteur est joint, pas relu."""
 
     def setUp(self):
         # Plusieurs auteurs comme une liste réelle ; un seul ferait tomber le test tout autant.
