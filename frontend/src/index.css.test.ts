@@ -256,6 +256,33 @@ describe("palette de index.css", () => {
     expect(absentes).toEqual([]);
   });
 
+  it("prose-theme : chaque couleur de la typographie lit une variable du @theme", () => {
+    const attendues = [
+      "body", "headings", "lead", "links", "bold", "counters", "bullets", "hr",
+      "quotes", "quote-borders", "captions", "kbd", "kbd-shadows", "code",
+      "pre-code", "pre-bg", "th-borders", "td-borders",
+    ].map((nom) => `--tw-prose-${nom}`);
+    const bloc = blocDe("@utility prose-theme");
+    const declarations = [...bloc.matchAll(/(--tw-prose-[\w-]+):\s*([^;]+);/g)];
+    const theme = new Set(couleursDe(PALETTES.clair));
+
+    expect(declarations.map(([, nom]) => nom).sort()).toEqual(
+      [...attendues].sort(),
+    );
+    for (const [, nom, valeur] of declarations) {
+      // Une couleur écrite en dur ne suivrait pas le mode sombre.
+      expect(valeur, nom).toMatch(/var\(--color-[\w-]+\)/);
+      const reste = valeur
+        .replace(/var\(--color-[\w-]+\)/g, "")
+        .replace(/color-mix\(in oklab,\s*\d+%,\s*transparent\)/g, "")
+        .trim();
+      expect(reste, nom).toBe("");
+      for (const [, variable] of valeur.matchAll(/var\((--color-[\w-]+)\)/g)) {
+        expect(theme, `${nom} lit ${variable}`).toContain(variable.slice(2));
+      }
+    }
+  });
+
   // Sous 0,02, l'œil ne voit pas le survol de `surface-alt` à `surface-hover`.
   it.each(["clair", "sombre"] as const)(
     "sépare à l'œil le fond de survol du fond secondaire (%s)",

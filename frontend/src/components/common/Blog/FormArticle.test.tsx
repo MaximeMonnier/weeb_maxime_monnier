@@ -134,6 +134,17 @@ describe("FormArticle — réponse de l'API", () => {
   });
 });
 
+describe("FormArticle — aide à la saisie", () => {
+  it("montre le mémo Markdown sous le champ du texte", () => {
+    afficherFormulaire();
+
+    // En dur : un fichier de composant ne peut exporter que le composant (react-refresh).
+    expect(champContenu()).toHaveAccessibleDescription(
+      "Mise en forme Markdown : ## Titre de section · - élément de liste · **gras** · [texte du lien](https://…). Une ligne vide sépare deux paragraphes.",
+    );
+  });
+});
+
 describe("FormArticle — image de couverture", () => {
   it("envoie l'image choisie en multipart avec le titre et le contenu", async () => {
     appelReseau.mockResolvedValue(reponse(201));

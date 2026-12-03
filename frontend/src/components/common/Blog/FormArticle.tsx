@@ -25,6 +25,9 @@ type Saisie = {
 
 const CHAMPS = ["title", "content", "cover"] as const;
 
+const AIDE_MARKDOWN =
+  "Mise en forme Markdown : ## Titre de section · - élément de liste · **gras** · [texte du lien](https://…). Une ligne vide sépare deux paragraphes.";
+
 const VALEURS_INITIALES: Saisie = {
   title: "",
   content: "",
@@ -179,6 +182,7 @@ const FormArticle = ({
           value={formData.content}
           onChange={handleChange}
           error={errors.content}
+          helperText={AIDE_MARKDOWN}
           required
           fullWidth
         />
