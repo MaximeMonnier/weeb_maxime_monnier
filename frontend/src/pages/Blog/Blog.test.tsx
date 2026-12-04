@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
@@ -12,7 +12,7 @@ import "@testing-library/jest-dom/vitest";
 
 import Blog from "./Blog";
 import { saveTokens } from "../../lib/tokens";
-import type { ArticleListItem } from "../../types/article";
+import type { ArticleListItem, Categorie } from "../../types/article";
 import {
   appelReseau,
   couperLeReseau,
@@ -41,6 +41,21 @@ function reponsePage(results: (typeof ARTICLE)[], next: string | null = null) {
 }
 
 const PAGE_2 = "http://localhost:8000/api/articles/?page=2";
+
+const CATEGORIES: Categorie[] = [
+  { name: "Design", slug: "design" },
+  { name: "Code", slug: "code" },
+];
+
+// Les catégories ont leur propre double : les réponses de liste restent dans l'ordre de `appelReseau`.
+const appelCategories = vi.fn();
+
+function repondreSelonLAdresse() {
+  globalThis.fetch = ((url: string, options?: RequestInit) =>
+    url.endsWith("/categories/")
+      ? appelCategories(url, options)
+      : appelReseau(url, options)) as unknown as typeof fetch;
+}
 
 function PageDeConnexion() {
   const { state } = useLocation() as { state: { depuis?: string } | null };
@@ -109,9 +124,18 @@ const SERVICE_INDISPONIBLE =
 
 const alerte = () => screen.getByRole("alert");
 
+// L'adresse d'un appel se lit par ses paramètres : `page=` s'ajoute en fin d'URL.
+// La base, parce qu'en CI VITE_API_URL vaut `/api`, relatif : `new URL` seul lèverait.
+const parametres = (url: string) =>
+  new URL(url, window.location.origin).searchParams;
+const adresse = () => screen.getByTestId("adresse");
+
 beforeEach(() => {
   couperLeReseau();
   appelReseau.mockResolvedValue(reponsePage([ARTICLE]));
+  appelCategories.mockReset();
+  appelCategories.mockResolvedValue(reponse(200, CATEGORIES));
+  repondreSelonLAdresse();
   simulerLesDialogues();
 });
 
@@ -454,12 +478,6 @@ describe("Blog — recherche", () => {
   const CHAMP_DE_RECHERCHE = "Rechercher un article";
   const BOUTON_DE_RECHERCHE = { name: "Rechercher" };
 
-  // L'adresse d'un appel se lit par ses paramètres : `page=` s'ajoute en fin d'URL.
-  // La base, parce qu'en CI VITE_API_URL vaut `/api`, relatif : `new URL` seul lèverait.
-  const parametres = (url: string) =>
-    new URL(url, window.location.origin).searchParams;
-  const adresse = () => screen.getByTestId("adresse");
-
   it("la recherche validée interroge l'API et s'inscrit dans l'adresse", async () => {
     await afficherLeBlog();
 
@@ -536,6 +554,91 @@ describe("Blog — recherche", () => {
       expect(parametres(dernierAppel().url).has("q")).toBe(false),
     );
     expect(adresse()).toHaveTextContent(/^\/blog$/);
+  });
+});
+
+describe("Blog — catégories", () => {
+  const puce = (nom: string) => screen.findByRole("link", { name: nom });
+
+  it("filtre par catégorie depuis la barre", async () => {
+    await afficherLeBlog();
+
+    await userEvent.click(await puce("Design"));
+
+    await waitFor(() =>
+      expect(parametres(dernierAppel().url).get("category")).toBe("design"),
+    );
+    // Un nouveau filtre repart de la première page.
+    expect(parametres(dernierAppel().url).get("page")).toBe("1");
+    expect(adresse()).toHaveTextContent("/blog?category=design");
+    expect(screen.getByRole("link", { name: "Design" })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    expect(screen.getByRole("link", { name: "Code" })).not.toHaveAttribute(
+      "aria-current",
+    );
+  });
+
+  it("ouvre directement une catégorie", async () => {
+    rendreLeBlog("/blog?category=design");
+    expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
+
+    expect(parametres(appelReseau.mock.calls[0][0]).get("category")).toBe(
+      "design",
+    );
+    expect(await puce("Design")).toHaveAttribute("aria-current", "true");
+  });
+
+  it("combine catégorie et recherche", async () => {
+    rendreLeBlog("/blog?q=formulaires");
+    expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
+
+    await userEvent.click(await puce("Code"));
+
+    await waitFor(() =>
+      expect(parametres(dernierAppel().url).get("category")).toBe("code"),
+    );
+    expect(parametres(dernierAppel().url).get("q")).toBe("formulaires");
+    expect(adresse()).toHaveTextContent("/blog?category=code&q=formulaires");
+
+    // La recherche suivante garde la catégorie.
+    const champ = screen.getByLabelText("Rechercher un article");
+    await userEvent.clear(champ);
+    await userEvent.type(champ, "mode{Enter}");
+
+    await waitFor(() =>
+      expect(parametres(dernierAppel().url).get("q")).toBe("mode"),
+    );
+    expect(parametres(dernierAppel().url).get("category")).toBe("code");
+  });
+
+  it("retire le filtre de catégorie par Toutes, en gardant la recherche", async () => {
+    rendreLeBlog("/blog?category=design&q=formulaires");
+    expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
+
+    await userEvent.click(await puce("Toutes"));
+
+    await waitFor(() =>
+      expect(parametres(dernierAppel().url).has("category")).toBe(false),
+    );
+    expect(parametres(dernierAppel().url).get("q")).toBe("formulaires");
+    expect(adresse()).toHaveTextContent("/blog?q=formulaires");
+    expect(screen.getByRole("link", { name: "Toutes" })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+  });
+
+  it("garde la liste sans catégories lisibles", async () => {
+    appelCategories.mockResolvedValue(reponse(500));
+    await afficherLeBlog();
+    await act(async () => {});
+
+    expect(
+      screen.queryByRole("link", { name: "Toutes" }),
+    ).not.toBeInTheDocument();
+    expect(alerte()).toBeEmptyDOMElement();
   });
 });
 

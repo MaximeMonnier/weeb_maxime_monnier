@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useIsAuthenticated } from "../../hooks/useIsAuthenticated";
+import { useCategories } from "../../hooks/useCategories";
 import { useListePaginee } from "../../hooks/useListePaginee";
 import {
   LIEN_CONNEXION,
@@ -19,13 +20,23 @@ import FormArticle, {
   type PoigneeFormArticle,
 } from "../../components/common/Blog/FormArticle";
 import ListeDArticles from "../../components/common/Blog/ListeDArticles";
+import PucesCategories from "../../components/common/Blog/PucesCategories";
 import RechercheArticles from "../../components/common/Blog/RechercheArticles";
+
+const adresseDeLaListe = (filtres: Record<string, string>) => {
+  const poses = Object.entries(filtres).filter(([, valeur]) => valeur);
+  return poses.length
+    ? `/articles/?${new URLSearchParams(poses)}`
+    : "/articles/";
+};
 
 const Blog = () => {
   const [params, setParams] = useSearchParams();
   const { pathname, search } = useLocation();
-  // L'adresse est la seule source de la recherche : le retour arrière la restitue.
+  // L'adresse est la seule source de la recherche et de la catégorie : le retour arrière les restitue.
   const q = normaliserRecherche(params.get("q") ?? "");
+  const category = params.get("category") ?? "";
+  const categories = useCategories();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [brouillonEnregistre, setBrouillonEnregistre] = useState(false);
   const formulaire = useRef<PoigneeFormArticle>(null);
@@ -39,7 +50,7 @@ const Blog = () => {
     voirPlus,
     recharger,
   } = useListePaginee<ArticleListItem>(
-    q ? `/articles/?${new URLSearchParams({ q })}` : "/articles/",
+    adresseDeLaListe({ q, category }),
   );
 
   const rechercher = (saisie: string) =>
@@ -102,6 +113,12 @@ const Blog = () => {
         }
       />
       <RechercheArticles valeur={q} onRechercher={rechercher} />
+      <PucesCategories
+        categories={categories ?? []}
+        active={category}
+        barre={{ recherche: q }}
+        className="mt-4"
+      />
       <div className="mt-6 mb-16">
         <ListeDArticles
           articles={articles}
