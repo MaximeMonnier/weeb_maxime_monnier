@@ -31,6 +31,16 @@ class CategorySerializer(serializers.ModelSerializer):
         fields = ("name", "slug")
 
 
+class SlugDeCategorie(serializers.SlugRelatedField):
+    """Un slug de catégorie ; un NUL est refusé, comme pour q."""
+
+    def to_internal_value(self, data):
+        # psycopg lève un DataError que SlugRelatedField n'attrape pas : une 500.
+        if isinstance(data, str) and "\x00" in data:
+            self.fail("invalid")
+        return super().to_internal_value(data)
+
+
 class ChoixDeCategories(serializers.ManyRelatedField):
     """Une liste de slugs, où une chaîne vide ne désigne rien."""
 
@@ -54,7 +64,7 @@ class ArticleSerializer(serializers.ModelSerializer):
     categories = CategorySerializer(many=True, read_only=True)
     # Un nom à part de `categories` : lecture et écriture n'ont pas la même forme, un client ne renvoie pas l'objet lu.
     category_slugs = ChoixDeCategories(
-        child_relation=serializers.SlugRelatedField(slug_field="slug", queryset=Category.objects.all()),
+        child_relation=SlugDeCategorie(slug_field="slug", queryset=Category.objects.all()),
         source="categories", write_only=True, required=False,
     )
 

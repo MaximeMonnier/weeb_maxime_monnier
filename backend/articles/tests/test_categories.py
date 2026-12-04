@@ -126,6 +126,17 @@ class CategoryApiTests(TestCase):
         self.assertIn("category_slugs", reponse.json())
         self.assertFalse(Article.objects.filter(title="Neuf").exists())
 
+    def test_un_caractere_nul_dans_un_slug_d_ecriture_est_refuse_sur_son_champ(self):
+        reponse = self.client.post(
+            reverse("article-list"),
+            {"title": "Neuf", "content": "Contenu d'essai.", "category_slugs": ["design\x00"]},
+            content_type="application/json",
+            headers=porteur(self.auteur),
+        )
+
+        self.assertEqual(reponse.status_code, 400)
+        self.assertIn("category_slugs", reponse.json())
+
     def test_une_valeur_vide_en_multipart_retire_toutes_les_categories(self):
         reponse = self.modifier_en_multipart({"category_slugs": ""})
 
