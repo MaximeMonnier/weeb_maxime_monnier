@@ -14,6 +14,16 @@ export function retablirLeReseau() {
   globalThis.fetch = FETCH_ORIGINAL;
 }
 
+// Les catégories ont leur propre double : les réponses des autres appels restent dans l'ordre de `appelReseau`.
+export const appelCategories = vi.fn();
+
+export function repondreSelonLAdresse() {
+  globalThis.fetch = ((url: string, options?: RequestInit) =>
+    url.endsWith("/categories/")
+      ? appelCategories(url, options)
+      : appelReseau(url, options)) as unknown as typeof fetch;
+}
+
 export function reponse(status: number, corps: unknown = {}) {
   return {
     ok: status >= 200 && status < 300,

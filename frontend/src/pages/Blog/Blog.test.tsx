@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   act,
   cleanup,
@@ -21,10 +21,12 @@ import Blog from "./Blog";
 import { saveTokens } from "../../lib/tokens";
 import type { ArticleListItem, Categorie } from "../../types/article";
 import {
+  appelCategories,
   appelReseau,
   couperLeReseau,
   dernierAppel,
   reponse,
+  repondreSelonLAdresse,
   retablirLeReseau,
 } from "../../test/reseau";
 import { ouvrirFenetre, simulerLesDialogues } from "../../test/modale";
@@ -53,16 +55,6 @@ const CATEGORIES: Categorie[] = [
   { name: "Design", slug: "design" },
   { name: "Code", slug: "code" },
 ];
-
-// Les catégories ont leur propre double : les réponses de liste restent dans l'ordre de `appelReseau`.
-const appelCategories = vi.fn();
-
-function repondreSelonLAdresse() {
-  globalThis.fetch = ((url: string, options?: RequestInit) =>
-    url.endsWith("/categories/")
-      ? appelCategories(url, options)
-      : appelReseau(url, options)) as unknown as typeof fetch;
-}
 
 function PageDeConnexion() {
   const { state } = useLocation() as { state: { depuis?: string } | null };
@@ -178,6 +170,17 @@ describe("Blog — création d'article", () => {
     await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
 
     expect(ouvrirFenetre).toHaveBeenCalledOnce();
+  });
+
+  it("donne au formulaire de création les catégories déjà lues pour la barre", async () => {
+    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    await afficherLeBlog();
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+
+    const groupe = within(screen.getByRole("group", { name: "Catégories" }));
+    expect(groupe.getAllByRole("checkbox")).toHaveLength(CATEGORIES.length);
+    expect(groupe.getByLabelText("Design")).not.toBeChecked();
+    expect(appelCategories).toHaveBeenCalledTimes(1);
   });
 
   it("publication ferme la modale et recharge la liste", async () => {

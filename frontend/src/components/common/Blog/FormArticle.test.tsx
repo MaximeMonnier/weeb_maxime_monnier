@@ -1,10 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 
 import FormArticle from "./FormArticle";
-import type { Article } from "../../../types/article";
+import type { Article, Categorie } from "../../../types/article";
 import { TAILLE_IMAGE_MAX, TEXTE_AIDE_COUVERTURE } from "./couverture";
 import {
   appelReseau,
@@ -16,10 +22,14 @@ import {
   retablirLeReseau,
 } from "../../../test/reseau";
 
+const ACTUALITES = { name: "Actualités", slug: "actualites" };
+const TUTORIELS = { name: "Tutoriels", slug: "tutoriels" };
+const CATEGORIES: Categorie[] = [ACTUALITES, TUTORIELS];
+
 // Sans jeton : sinon apiFetch renouvellerait sur le 401 et ferait un second appel.
 function afficherFormulaire() {
   const onCreated = vi.fn();
-  render(<FormArticle onCreated={onCreated} />);
+  render(<FormArticle categories={CATEGORIES} onCreated={onCreated} />);
   return onCreated;
 }
 
@@ -30,6 +40,8 @@ const champImage = () => screen.getByLabelText("Image de couverture");
 const apercu = () => screen.queryByAltText("Aperçu de l'image de couverture");
 const boutonRetirer = () => screen.getByRole("button", { name: "Retirer l'image" });
 const caseBrouillon = () => screen.getByLabelText("Enregistrer comme brouillon");
+const groupeCategories = () => screen.getByRole("group", { name: "Catégories" });
+const caseCategorie = (nom: string) => screen.getByLabelText(nom);
 
 function image(nom: string, type: string, octets = 1024) {
   return new File([new Uint8Array(octets)], nom, { type });
@@ -95,7 +107,12 @@ describe("FormArticle — réponse de l'API", () => {
     expect(requeteEnvoyee()).toEqual({
       url: expect.stringMatching(/\/articles\/$/),
       methode: "POST",
-      corps: { title: TITRE, content: CONTENU, status: "published" },
+      corps: {
+        title: TITRE,
+        content: CONTENU,
+        status: "published",
+        category_slugs: [],
+      },
     });
   });
 
@@ -168,6 +185,7 @@ describe("FormArticle — statut de l'article", () => {
       title: TITRE,
       content: CONTENU,
       status: "draft",
+      category_slugs: [],
     });
   });
 
@@ -192,6 +210,97 @@ describe("FormArticle — statut de l'article", () => {
 
     await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
     expect(caseBrouillon()).not.toBeChecked();
+  });
+});
+
+describe("FormArticle — classement de l'article", () => {
+  // `champsMultipart()` ne garde que la dernière entrée d'une clé répétée.
+  const slugsMultipart = () => {
+    champsMultipart();
+    return (dernierAppel().options.body as FormData).getAll("category_slugs");
+  };
+
+  it("propose une case par catégorie dans un groupe titré, décochées à la création", () => {
+    afficherFormulaire();
+
+    const groupe = within(groupeCategories());
+    expect(groupe.getAllByRole("checkbox")).toHaveLength(CATEGORIES.length);
+    expect(caseCategorie(ACTUALITES.name)).not.toBeChecked();
+    expect(caseCategorie(TUTORIELS.name)).not.toBeChecked();
+  });
+
+  it("n'affiche aucun groupe quand la liste est vide", () => {
+    render(<FormArticle categories={[]} />);
+
+    expect(screen.queryByRole("group")).not.toBeInTheDocument();
+  });
+
+  it("coche des catégories et les envoie en JSON", async () => {
+    appelReseau.mockResolvedValue(reponse(201));
+    afficherFormulaire();
+
+    await userEvent.click(caseCategorie(ACTUALITES.name));
+    await userEvent.click(caseCategorie(TUTORIELS.name));
+    await userEvent.click(caseCategorie(ACTUALITES.name));
+    await remplirEtEnvoyer(TITRE, CONTENU);
+
+    await waitFor(() => expect(appelReseau).toHaveBeenCalledTimes(1));
+    expect(requeteEnvoyee().corps).toEqual({
+      title: TITRE,
+      content: CONTENU,
+      status: "published",
+      category_slugs: [TUTORIELS.slug],
+    });
+  });
+
+  it("envoie les catégories en multipart avec l'image", async () => {
+    appelReseau.mockResolvedValue(reponse(201));
+    afficherFormulaire();
+
+    await utilisateur().upload(champImage(), PHOTO);
+    await userEvent.click(caseCategorie(ACTUALITES.name));
+    await userEvent.click(caseCategorie(TUTORIELS.name));
+    await remplirEtEnvoyer(TITRE, CONTENU);
+
+    await waitFor(() => expect(appelReseau).toHaveBeenCalledTimes(1));
+    expect(slugsMultipart()).toEqual([ACTUALITES.slug, TUTORIELS.slug]);
+  });
+
+  it("envoie une entrée vide quand les catégories sont toutes décochées", async () => {
+    appelReseau.mockResolvedValue(reponse(201));
+    afficherFormulaire();
+
+    await utilisateur().upload(champImage(), PHOTO);
+    await userEvent.click(caseCategorie(ACTUALITES.name));
+    await userEvent.click(caseCategorie(ACTUALITES.name));
+    await remplirEtEnvoyer(TITRE, CONTENU);
+
+    await waitFor(() => expect(appelReseau).toHaveBeenCalledTimes(1));
+    expect(slugsMultipart()).toEqual([""]);
+  });
+
+  it("décoche tout après une création réussie", async () => {
+    appelReseau.mockResolvedValue(reponse(201));
+    const onCreated = afficherFormulaire();
+
+    await userEvent.click(caseCategorie(ACTUALITES.name));
+    await remplirEtEnvoyer(TITRE, CONTENU);
+
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+    expect(caseCategorie(ACTUALITES.name)).not.toBeChecked();
+  });
+
+  it("affiche sous le groupe le refus de l'API sur les catégories", async () => {
+    const refus = "Catégorie inconnue : « fantome ».";
+    appelReseau.mockResolvedValue(reponse(400, { category_slugs: [refus] }));
+    afficherFormulaire();
+
+    await remplirEtEnvoyer(TITRE, CONTENU);
+
+    await waitFor(() =>
+      expect(groupeCategories()).toHaveAccessibleDescription(refus),
+    );
+    expect(alerte()).toBeEmptyDOMElement();
   });
 });
 
@@ -221,6 +330,7 @@ describe("FormArticle — image de couverture", () => {
       title: TITRE,
       content: CONTENU,
       status: "published",
+      category_slugs: "",
       cover: PHOTO,
     });
     expect(apercu()).not.toBeInTheDocument();
@@ -241,6 +351,7 @@ describe("FormArticle — image de couverture", () => {
       title: TITRE,
       content: CONTENU,
       status: "published",
+      category_slugs: [],
     });
   });
 
@@ -305,7 +416,13 @@ describe("FormArticle — modification d'un article", () => {
 
   function afficherEdition(article: Article = ARTICLE) {
     const onUpdated = vi.fn();
-    render(<FormArticle article={article} onUpdated={onUpdated} />);
+    render(
+      <FormArticle
+        article={article}
+        categories={CATEGORIES}
+        onUpdated={onUpdated}
+      />,
+    );
     return onUpdated;
   }
 
@@ -337,7 +454,12 @@ describe("FormArticle — modification d'un article", () => {
     expect(requeteEnvoyee()).toEqual({
       url: expect.stringMatching(/\/articles\/7\/$/),
       methode: "PATCH",
-      corps: { title: TITRE, content: CONTENU, status: "published" },
+      corps: {
+        title: TITRE,
+        content: CONTENU,
+        status: "published",
+        category_slugs: [],
+      },
     });
   });
 
@@ -356,12 +478,36 @@ describe("FormArticle — modification d'un article", () => {
     expect(requeteEnvoyee().corps).toMatchObject({ status: "published" });
   });
 
+  it("coche en modification les catégories de l'article et les renvoie", async () => {
+    const classe = { ...ARTICLE, categories: [TUTORIELS] };
+    appelReseau.mockResolvedValue(reponse(200, classe));
+    const onUpdated = afficherEdition(classe);
+
+    expect(caseCategorie(ACTUALITES.name)).not.toBeChecked();
+    expect(caseCategorie(TUTORIELS.name)).toBeChecked();
+    await userEvent.click(caseCategorie(ACTUALITES.name));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Enregistrer les modifications" }),
+    );
+
+    await waitFor(() => expect(onUpdated).toHaveBeenCalledTimes(1));
+    expect(requeteEnvoyee().corps).toMatchObject({
+      category_slugs: [TUTORIELS.slug, ACTUALITES.slug],
+    });
+  });
+
   describe("avec une image enregistrée", () => {
     const ILLUSTRE = { ...ARTICLE, cover: "http://api.test/media/couverture.webp" };
 
     function afficherIllustre() {
       const onUpdated = vi.fn();
-      render(<FormArticle article={ILLUSTRE} onUpdated={onUpdated} />);
+      render(
+        <FormArticle
+          article={ILLUSTRE}
+          categories={CATEGORIES}
+          onUpdated={onUpdated}
+        />,
+      );
       return onUpdated;
     }
 
@@ -387,6 +533,7 @@ describe("FormArticle — modification d'un article", () => {
         title: ILLUSTRE.title,
         content: ILLUSTRE.content,
         status: "published",
+        category_slugs: [],
       });
     });
 
@@ -405,6 +552,7 @@ describe("FormArticle — modification d'un article", () => {
         title: ILLUSTRE.title,
         content: ILLUSTRE.content,
         status: "published",
+        category_slugs: "",
         cover: "",
       });
     });

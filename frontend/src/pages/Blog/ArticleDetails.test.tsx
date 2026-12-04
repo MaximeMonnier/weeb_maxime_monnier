@@ -13,10 +13,12 @@ import "@testing-library/jest-dom/vitest";
 
 import ArticleDetails from "./ArticleDetails";
 import {
+  appelCategories,
   appelReseau,
   couperLeReseau,
   dernierAppel,
   reponse,
+  repondreSelonLAdresse,
   retablirLeReseau,
 } from "../../test/reseau";
 import { simulerLesDialogues } from "../../test/modale";
@@ -74,6 +76,9 @@ function rendreLeDetail(chemin = "/articles/1") {
 beforeEach(() => {
   simulerLesDialogues();
   couperLeReseau();
+  appelCategories.mockReset();
+  appelCategories.mockResolvedValue(reponse(200, []));
+  repondreSelonLAdresse();
   appelReseau.mockResolvedValue(reponseArticle(ARTICLE));
 });
 
@@ -394,6 +399,24 @@ describe("ArticleDetails — modification par l'auteur", () => {
       screen.queryByLabelText("Titre de l'article"),
     ).not.toBeInTheDocument();
     expect(appelReseau).toHaveBeenCalledTimes(2);
+  });
+
+  it("coche dans la fenêtre de modification les catégories de l'article", async () => {
+    const DESIGN = { name: "Design", slug: "design" };
+    const CODE = { name: "Code", slug: "code" };
+    appelCategories.mockResolvedValue(reponse(200, [DESIGN, CODE]));
+    appelReseau.mockResolvedValueOnce(
+      reponseArticle({ ...ARTICLE_DE_L_AUTEUR, categories: [CODE] }),
+    );
+    rendreLeDetail();
+
+    await userEvent.click(await screen.findByRole("button", BOUTON_MODIFIER));
+
+    const groupe = within(
+      await screen.findByRole("group", { name: "Catégories" }),
+    );
+    expect(groupe.getByLabelText(DESIGN.name)).not.toBeChecked();
+    expect(groupe.getByLabelText(CODE.name)).toBeChecked();
   });
 
   it("garde la fenêtre ouverte tant que l'enregistrement est en cours", async () => {

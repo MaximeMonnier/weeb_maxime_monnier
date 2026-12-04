@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useCategories } from "../../../hooks/useCategories";
 import { apiFetch } from "../../../lib/api";
 import { statutDe, toFormErrors } from "../../../lib/apiErrors";
 import { LIEN_BLOG } from "../../../lib/navigation";
@@ -23,6 +24,7 @@ export default function ActionsDeLAuteur({
   const [edition, setEdition] = useState<object | null>(null);
   const formulaire = useRef<PoigneeFormArticle>(null);
   const navigate = useNavigate();
+  const categories = useCategories();
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -76,6 +78,7 @@ export default function ActionsDeLAuteur({
             key={article.updated_at}
             ref={formulaire}
             article={article}
+            categories={categories ?? []}
             onUpdated={(modifie) => {
               setEdition((courante) => (courante === edition ? null : courante));
               onUpdated(modifie);

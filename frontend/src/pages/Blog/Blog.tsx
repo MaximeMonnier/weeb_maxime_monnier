@@ -146,6 +146,7 @@ const Blog = () => {
       >
         <FormArticle
           ref={formulaire}
+          categories={categories ?? []}
           onCreated={(article) => {
             setIsModalOpen(false);
             // La liste publique ne rend pas les brouillons : la recharger ne le montrerait pas.

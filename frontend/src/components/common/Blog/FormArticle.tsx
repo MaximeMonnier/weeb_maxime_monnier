@@ -12,8 +12,13 @@ import {
 import { useForm } from "../../../hooks/useForm";
 import type { FormErrors } from "../../../hooks/useForm";
 import ErrorAlert from "../../ui/Alert/ErrorAlert";
-import type { Article, StatutArticle } from "../../../types/article";
+import type {
+  Article,
+  Categorie,
+  StatutArticle,
+} from "../../../types/article";
 import { ARTICLE_SUPPRIME } from "./messages";
+import ChampCategories from "./ChampCategories";
 import ChampCouverture from "./ChampCouverture";
 import { regleImage, type ChoixDeCouverture } from "./couverture";
 
@@ -23,7 +28,13 @@ type Saisie = {
   content: string;
 };
 
-const CHAMPS = ["title", "content", "cover", "status"] as const;
+const CHAMPS = [
+  "title",
+  "content",
+  "cover",
+  "status",
+  "category_slugs",
+] as const;
 
 const AIDE_MARKDOWN =
   "Mise en forme Markdown : ## Titre de section · - élément de liste · **gras** · [texte du lien](https://…). Une ligne vide sépare deux paragraphes.";
@@ -48,18 +59,23 @@ function corpsDeLEnvoi(
   values: Saisie,
   image: ChoixDeCouverture,
   status: StatutArticle,
+  categories: string[],
 ): BodyInit {
   if (image === null) {
     return JSON.stringify({
       title: values.title,
       content: values.content,
       status,
+      category_slugs: categories,
     });
   }
   const corps = new FormData();
   corps.append("title", values.title);
   corps.append("content", values.content);
   corps.append("status", status);
+  // Une seule entrée vide quand rien n'est coché : l'API vide alors les catégories.
+  if (categories.length === 0) corps.append("category_slugs", "");
+  for (const slug of categories) corps.append("category_slugs", slug);
   // Vide : l'API reçoit None et retire l'image.
   corps.append("cover", image === "retiree" ? "" : image.fichier);
   return corps;
@@ -98,6 +114,8 @@ export type PoigneeFormArticle = {
 
 type FormArticleProps = {
   article?: Article;
+  // Reçues du parent : le blog les lit déjà pour sa barre, et `Modal` y garde le formulaire monté.
+  categories: Categorie[];
   onCreated?: (article: Article) => void;
   onUpdated?: (article: Article) => void;
   ref?: React.Ref<PoigneeFormArticle>;
@@ -105,6 +123,7 @@ type FormArticleProps = {
 
 const FormArticle = ({
   article,
+  categories,
   onCreated,
   onUpdated,
   ref,
@@ -120,7 +139,7 @@ const FormArticle = ({
     submit,
     markChanged,
     clearErrors,
-  } = useForm<Saisie, "cover" | "status">(
+  } = useForm<Saisie, "cover" | "status" | "category_slugs">(
     article
       ? { title: article.title, content: article.content }
       : VALEURS_INITIALES,
@@ -131,6 +150,9 @@ const FormArticle = ({
   }));
   const [image, setImage] = useState<ChoixDeCouverture>(null);
   const [brouillon, setBrouillon] = useState(article?.status === "draft");
+  const [slugsChoisis, setSlugsChoisis] = useState(
+    () => article?.categories.map(({ slug }) => slug) ?? [],
+  );
   const champImage = useRef<HTMLInputElement>(null);
 
   function choisirImage(e: React.ChangeEvent<HTMLInputElement>) {
@@ -150,6 +172,13 @@ const FormArticle = ({
     markChanged("status");
   }
 
+  function choisirCategorie(slug: string, cochee: boolean) {
+    setSlugsChoisis((avant) =>
+      cochee ? [...avant, slug] : avant.filter((choisi) => choisi !== slug),
+    );
+    markChanged("category_slugs");
+  }
+
   const handleSubmit = (e: React.FormEvent) =>
     submit(e, {
       rules: (values) => reglesDeSaisie(values, image),
@@ -162,6 +191,7 @@ const FormArticle = ({
           values,
           image,
           brouillon ? "draft" : "published",
+          slugsChoisis,
         );
         if (article) {
           const enregistre = await apiFetch<Article>(`/articles/${article.id}/`, {
@@ -175,6 +205,7 @@ const FormArticle = ({
         setFormData(VALEURS_INITIALES);
         retirerImage();
         setBrouillon(false);
+        setSlugsChoisis([]);
         onCreated?.(cree);
       },
     });
@@ -214,6 +245,13 @@ const FormArticle = ({
           error={errors.cover}
           onChange={choisirImage}
           onRetirer={retirerImage}
+        />
+
+        <ChampCategories
+          categories={categories}
+          choisies={slugsChoisis}
+          error={errors.category_slugs}
+          onChoisir={choisirCategorie}
         />
 
         <Checkbox
