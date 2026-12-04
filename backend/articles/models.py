@@ -32,6 +32,20 @@ class ArticleQuerySet(models.QuerySet):
         return self.publies() | self.filter(author=user)
 
 
+class Category(models.Model):
+    """Une catégorie qui range les articles ; le slug servira d'adresse au filtre."""
+
+    name = models.CharField(max_length=60, unique=True)
+    slug = models.SlugField(max_length=60, unique=True)
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = "catégorie"
+
+    def __str__(self):
+        return self.name
+
+
 class Article(models.Model):
     """Un article de blog, rédigé par un utilisateur."""
 
@@ -57,6 +71,9 @@ class Article(models.Model):
     status = models.CharField(max_length=10, choices=Statut.choices, default=Statut.PUBLIE)
     # Posé par le serveur, jamais reçu du client ; repasser en brouillon ne l'efface pas.
     published_at = models.DateTimeField(null=True, blank=True, editable=False)
+
+    # Facultatives : les articles existants et ceux créés par l'API n'en ont pas.
+    categories = models.ManyToManyField(Category, related_name="articles", blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

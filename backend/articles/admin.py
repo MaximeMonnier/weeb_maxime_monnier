@@ -3,7 +3,7 @@ from django.contrib import admin
 from django.core.files.uploadedfile import UploadedFile
 
 from .couverture import MESSAGES_COUVERTURE, CouvertureRefusee, preparer_couverture
-from .models import Article
+from .models import Article, Category
 
 
 class ArticleAdminForm(forms.ModelForm):
@@ -11,7 +11,7 @@ class ArticleAdminForm(forms.ModelForm):
 
     class Meta:
         model = Article
-        fields = ("title", "content", "cover", "author", "status")
+        fields = ("title", "content", "cover", "author", "status", "categories")
 
     def clean_cover(self):
         fichier = self.cleaned_data["cover"]
@@ -35,5 +35,16 @@ class ArticleAdmin(admin.ModelAdmin):
     readonly_fields = ("published_at",)
     # Sinon ChangeList fait un select_related() nu, qui joindrait toute clé étrangère non nulle.
     list_select_related = ("author",)
-    list_filter = ("status", "created_at", "author")
+    list_filter = ("status", "created_at", "author", "categories")
+    # list_display ne montre pas les catégories : une requête de plus par ligne.
+    filter_horizontal = ("categories",)
     search_fields = ("title", "content")
+
+
+@admin.register(Category)
+class CategoryAdmin(admin.ModelAdmin):
+    """Gestion des catégories dans l'admin Django."""
+
+    list_display = ("name", "slug")
+    prepopulated_fields = {"slug": ("name",)}
+    search_fields = ("name",)
