@@ -71,9 +71,19 @@ function rendreLeDetail(chemin = "/articles/1") {
   );
 }
 
+// Les catégories se lisent hors de la file `mockResolvedValueOnce`, qui suit l'ordre des appels :
+// choisie sur l'adresse, leur lecture ne vole pas la réponse d'un autre appel.
+function repondreAuxCategories() {
+  globalThis.fetch = ((adresse: string, options?: RequestInit) =>
+    adresse.endsWith("/categories/")
+      ? Promise.resolve(reponse(200, []))
+      : appelReseau(adresse, options)) as unknown as typeof fetch;
+}
+
 beforeEach(() => {
   simulerLesDialogues();
   couperLeReseau();
+  repondreAuxCategories();
   appelReseau.mockResolvedValue(reponseArticle(ARTICLE));
 });
 
