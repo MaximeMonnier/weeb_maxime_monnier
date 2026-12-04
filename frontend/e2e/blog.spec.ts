@@ -43,6 +43,8 @@ test.describe("Blog", () => {
     await creation.getByLabel("Enregistrer comme brouillon").check();
     await creation.getByRole("button", { name: "Publier l'article" }).click();
     await expect(page.getByText("Brouillon enregistré")).toBeVisible();
+    // Rechargée : après un brouillon, la page garde la liste d'avant la création.
+    await page.goto("/blog");
     await attendreLaListe(page);
     await expect(lienVers(page, titre)).toHaveCount(0);
 
@@ -83,12 +85,15 @@ test.describe("Blog", () => {
     await expect(page).toHaveURL(/[?&]q=formulaires/);
     await expect(lienVers(page, "Premiers pas : les formulaires")).toBeVisible();
 
+    // Sans la recherche : les articles sur les formulaires sont tous en Qualité, le filtre n'aurait rien à écarter.
+    await page.goto("/blog");
     await page
       .getByRole("navigation", { name: "Catégories" })
       .getByRole("link", { name: "Qualité", exact: true })
       .click();
     await expect(page).toHaveURL(/[?&]category=qualite/);
-    await attendreLaListe(page);
+    await expect(lienVers(page, "Premiers pas : les tests automatisés")).toBeVisible();
+    await expect(lienVers(page, "Premiers pas : le mode sombre")).toHaveCount(0);
     const cartes = await page.getByRole("article").all();
     for (const carte of cartes) {
       await expect(carte.getByRole("link", { name: "Qualité", exact: true })).toBeVisible();
