@@ -140,6 +140,9 @@ jobs:
         run: |
           cp .env.example .env
           cp frontend/.env.example frontend/.env
+          # Cinq connexions par passage, au plafond par défaut de 5/min : une de plus renverrait un 429.
+          echo "THROTTLE_LOGIN=30/min" >> .env
+          echo "THROTTLE_REGISTER=30/hour" >> .env
 
       # Avant la pile : son volume anonyme créerait frontend/node_modules au nom de root.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
