@@ -8,6 +8,7 @@ type PucesCategoriesProps = {
   categories: Categorie[];
   active?: string;
   // Barre de filtre du blog : « Toutes » en tête, et la recherche suit chaque lien.
+  // Hors barre (carte, article), une puce lance un nouveau parcours, sans la recherche.
   barre?: { recherche: string };
   className?: string;
 };
