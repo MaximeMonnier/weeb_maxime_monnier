@@ -8,7 +8,7 @@ import {
   LIEN_MES_ARTICLES,
   etatDOrigine,
 } from "../../lib/navigation";
-import { normaliserRecherche } from "../../lib/recherche";
+import { adresseAvecFiltres, normaliserRecherche } from "../../lib/recherche";
 import type { ArticleListItem } from "../../types/article";
 import Button from "../../components/ui/Button/Button";
 import { buttonClasses } from "../../components/ui/Button/buttonClasses";
@@ -23,19 +23,12 @@ import ListeDArticles from "../../components/common/Blog/ListeDArticles";
 import PucesCategories from "../../components/common/Blog/PucesCategories";
 import RechercheArticles from "../../components/common/Blog/RechercheArticles";
 
-const adresseDeLaListe = (filtres: Record<string, string>) => {
-  const poses = Object.entries(filtres).filter(([, valeur]) => valeur);
-  return poses.length
-    ? `/articles/?${new URLSearchParams(poses)}`
-    : "/articles/";
-};
-
 const Blog = () => {
   const [params, setParams] = useSearchParams();
   const { pathname, search } = useLocation();
   // L'adresse est la seule source de la recherche et de la catégorie : le retour arrière les restitue.
   const q = normaliserRecherche(params.get("q") ?? "");
-  const category = params.get("category") ?? "";
+  const category = normaliserRecherche(params.get("category") ?? "");
   const categories = useCategories();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [brouillonEnregistre, setBrouillonEnregistre] = useState(false);
@@ -50,7 +43,7 @@ const Blog = () => {
     voirPlus,
     recharger,
   } = useListePaginee<ArticleListItem>(
-    adresseDeLaListe({ q, category }),
+    adresseAvecFiltres("/articles/", { q, category }),
   );
 
   const rechercher = (saisie: string) =>
@@ -113,19 +106,22 @@ const Blog = () => {
         }
       />
       <RechercheArticles valeur={q} onRechercher={rechercher} />
-      <PucesCategories
-        categories={categories ?? []}
-        active={category}
-        barre={{ recherche: q }}
-        className="mt-4"
-      />
+      <nav aria-label="Catégories" className="mt-4">
+        <PucesCategories
+          categories={categories ?? []}
+          active={category}
+          barre={{ recherche: q }}
+        />
+      </nav>
       <div className="mt-6 mb-16">
         <ListeDArticles
           articles={articles}
           messageSiVide={
             q
               ? `Aucun article ne correspond à « ${q} ».`
-              : "Aucun article n'a encore été publié."
+              : category
+                ? "Aucun article dans cette catégorie."
+                : "Aucun article n'a encore été publié."
           }
           erreur={erreur}
           pageSuivante={pageSuivante}

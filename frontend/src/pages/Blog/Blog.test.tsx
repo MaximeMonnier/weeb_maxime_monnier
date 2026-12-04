@@ -630,6 +630,28 @@ describe("Blog — catégories", () => {
     );
   });
 
+  it("une catégorie sans article le dit", async () => {
+    appelReseau
+      .mockResolvedValueOnce(reponsePage([ARTICLE]))
+      .mockResolvedValueOnce(reponsePage([]));
+    await afficherLeBlog();
+
+    await userEvent.click(await puce("Design"));
+
+    expect(
+      await screen.findByText("Aucun article dans cette catégorie."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(LISTE_VIDE)).not.toBeInTheDocument();
+  });
+
+  it("une catégorie réduite à rien par l'API rend la liste complète", async () => {
+    rendreLeBlog("/blog?category=%20");
+    expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
+
+    expect(parametres(appelReseau.mock.calls[0][0]).has("category")).toBe(false);
+    expect(await puce("Toutes")).toHaveAttribute("aria-current", "true");
+  });
+
   it("garde la liste sans catégories lisibles", async () => {
     appelCategories.mockResolvedValue(reponse(500));
     await afficherLeBlog();

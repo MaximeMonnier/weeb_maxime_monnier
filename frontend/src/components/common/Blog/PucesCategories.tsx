@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { cx } from "../../../lib/cx";
 import { LIEN_BLOG } from "../../../lib/navigation";
+import { adresseAvecFiltres } from "../../../lib/recherche";
 import type { Categorie } from "../../../types/article";
 
 type PucesCategoriesProps = {
@@ -9,13 +10,6 @@ type PucesCategoriesProps = {
   // Barre de filtre du blog : « Toutes » en tête, et la recherche suit chaque lien.
   barre?: { recherche: string };
   className?: string;
-};
-
-const adresseDuBlog = (params: Record<string, string>) => {
-  const filtres = new URLSearchParams(
-    Object.entries(params).filter(([, valeur]) => valeur),
-  ).toString();
-  return filtres ? `${LIEN_BLOG.to}?${filtres}` : LIEN_BLOG.to;
 };
 
 export default function PucesCategories({
@@ -29,12 +23,12 @@ export default function PucesCategories({
   const recherche = barre?.recherche ?? "";
   const puces = [
     ...(barre
-      ? [{ name: "Toutes", slug: "", to: adresseDuBlog({ q: recherche }) }]
+      ? [{ name: "Toutes", slug: "", to: adresseAvecFiltres(LIEN_BLOG.to, { q: recherche }) }]
       : []),
     ...categories.map(({ name, slug }) => ({
       name,
       slug,
-      to: adresseDuBlog({ category: slug, q: recherche }),
+      to: adresseAvecFiltres(LIEN_BLOG.to, { category: slug, q: recherche }),
     })),
   ];
 
