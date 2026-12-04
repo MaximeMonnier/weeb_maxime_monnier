@@ -2,7 +2,9 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from django.core.cache import cache
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from rest_framework.throttling import ScopedRateThrottle
 
@@ -66,6 +68,24 @@ class LectureTests(CommentairesApiTests):
         self.assertEqual(set(commentaire), {"id", "content", "author", "created_at"})
         self.assertEqual(commentaire["author"], "Ada Lovelace")
         self.assertNotIn("auteur@example.com", response.content.decode())
+
+    def test_la_liste_coute_autant_a_30_commentaires_qu_a_3(self):
+        """L'auteur est joint, pas relu ligne par ligne."""
+        def ajouter(nombre):
+            Comment.objects.bulk_create([
+                Comment(article=self.article, author=compte(f"lecteur{rang}-{nombre}@example.com"), content="Merci !")
+                for rang in range(nombre)
+            ])
+
+        ajouter(3)
+        with CaptureQueriesContext(connection) as requetes:
+            self.assertEqual(self.client.get(self.url()).status_code, 200)
+        reference = len(requetes)
+
+        ajouter(27)
+
+        with self.assertNumQueries(reference):
+            self.assertEqual(self.client.get(self.url()).data["count"], 30)
 
     def test_les_commentaires_d_un_autre_article_ne_sortent_pas(self):
         autre = Article.objects.create(title="Autre", content="Un contenu.", author=self.auteur)
