@@ -58,7 +58,8 @@ class ArticleViewSet(viewsets.ModelViewSet):
 
     def filtrer_par_categorie(self, queryset):
         """Les articles de la catégorie ?category=<slug> ; un slug inconnu n'en trouve aucun, sans ?category= tous."""
-        slug = self.request.query_params.get("category", "")
+        # Un NUL fait lever psycopg, comme pour q : une 500 par requête anonyme.
+        slug = self.request.query_params.get("category", "").replace("\x00", "").strip()
         # Un seul slug par requête : la jointure ne double donc aucune ligne.
         return queryset.filter(categories__slug=slug) if slug else queryset
 

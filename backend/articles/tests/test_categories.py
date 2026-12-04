@@ -96,6 +96,12 @@ class CategoryApiTests(TestCase):
         self.assertEqual(reponse.status_code, 200)
         self.assertEqual(reponse.json()["results"], [])
 
+    def test_un_caractere_nul_dans_le_filtre_n_est_pas_une_erreur_serveur(self):
+        reponse = self.client.get(reverse("article-list"), {"category": "design\x00"})
+
+        self.assertEqual(reponse.status_code, 200)
+        self.assertEqual([a["title"] for a in reponse.json()["results"]], ["Rangé"])
+
     def test_la_creation_accepte_des_slugs_en_json(self):
         reponse = self.client.post(
             reverse("article-list"),
