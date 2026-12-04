@@ -181,6 +181,7 @@ Base : `http://localhost:8000/api/` en développement, `/api/` en production. Un
 n'obtient aucun jeton.
 
 Le tableau des routes, avec leur accès, est dans le [rapport technique](docs/rapport-technique.md#gestion-des-permissions).
+Recherche : `GET /api/articles/?q=<mots>`, en français, sur les articles publiés.
 
 L'auteur est rendu en « Prénom Nom », jamais par son email. Un article en brouillon (`status: "draft"`) n'est servi qu'à son auteur, qui retrouve tous ses articles par `GET /api/articles/mine/`. Routes protégées :
 `Authorization: Bearer <jeton d'accès>`. Messages d'erreur en français, ceux de simplejwt par

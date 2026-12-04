@@ -126,6 +126,57 @@ le nginx du serveur envoie ces adresses au conteneur Django.
 
 Le site ne télécharge d'abord que la page d'accueil : chaque autre page, avec ce qu'elle emploie (rendu Markdown, formulaires), est un fichier JavaScript à part, chargé à sa première visite.
 
+### Recherche plein texte
+
+`GET /api/articles/?q=formulaires` rend les articles publiés qui parlent de formulaires, du plus
+pertinent au moins pertinent. La recherche est confiée à PostgreSQL, pas codée en Python :
+
+- **PostgreSQL plutôt que SQLite** : PostgreSQL sait découper un texte en mots, les ramener à
+  leur racine selon la langue et les indexer. Django l'exploite par
+  `django.contrib.postgres.search`, réservé à PostgreSQL. SQLite n'a pas de dictionnaire
+  français, et sa recherche passe par une table à part, que Django ne gère pas.
+- **Configuration `french`** : « formulaires », « formulaire » et « Formulaire » deviennent tous
+  la racine `formulair`, et les mots vides (« le », « des ») sont ignorés. Le titre pèse plus
+  que le contenu (poids `A` contre `B`) dans le classement.
+- **Syntaxe du visiteur** : la requête est lue comme sur un moteur de recherche (`"mot exact"`,
+  `-mot` pour exclure, `or`), et coupée à 200 caractères.
+- **Index GIN d'expression** (`article_recherche_idx`) : un index inversé, qui donne pour chaque
+  racine la liste des articles qui la contiennent. Il porte sur l'expression même de la recherche
+  (titre et contenu en `french`) : aucune colonne n'est ajoutée à la table, et PostgreSQL ne
+  l'emploie que si la requête recalcule exactement la même expression, d'où une seule
+  définition, dans `articles/models.py`.
+
+**Mesure.** Requête de la liste pour `?q=formulaires`, tri par pertinence compris, hors
+pagination (ni `LIMIT 12` ni comptage), relevée par
+`EXPLAIN ANALYZE` le 4 décembre 2026 sur la base de développement (PostgreSQL 17.11, AMD Ryzen 7
+7735HS, WSL2). « Avec index » interdit la lecture de toute la table, « sans index » interdit les
+index. Les 3 000 articles reprennent en boucle les 30 de démonstration, dans une transaction
+annulée ensuite ; le mot cherché garde donc la même fréquence, un article sur dix.
+
+| Articles | Avec index | Sans index |
+|---|---|---|
+| 30 (3 trouvés) | `Bitmap Index Scan on article_recherche_idx` : 1,1 ms | `Seq Scan` : 8 à 10 ms |
+| 3 000 (300 trouvés) | `Bitmap Index Scan on article_recherche_idx` : 74 ms | `Seq Scan` : 800 à 900 ms |
+
+Extrait du plan avec index, à 3 000 articles :
+
+```text
+EXPLAIN ANALYZE
+Sort  (actual time=74.766..74.776 rows=300 loops=1)
+  ->  Nested Loop  (actual time=0.843..74.321 rows=300 loops=1)
+        ->  Bitmap Heap Scan on articles_article  (actual time=0.577..1.254 rows=300 loops=1)
+              ->  Bitmap Index Scan on article_recherche_idx  (actual time=0.546..0.547 rows=300 loops=1)
+Execution Time: 74.901 ms
+```
+
+Sans index, PostgreSQL découpe en mots les 3 000 articles pour en garder 300 : dix fois plus
+lent. Avec l'index, trouver les 300 articles prend un peu plus d'une milliseconde ; le reste
+du temps est le calcul de la pertinence, qui refait le découpage de chaque article trouvé.
+C'est le coût d'un index sans colonne ajoutée, et la raison pour laquelle la requête du
+visiteur est bornée.
+
+**Limite** : la recherche distingue les accents. « securite » ne trouve pas « sécurité ».
+
 ### Flux d'authentification JWT
 
 Un JWT (JSON Web Token) est un jeton signé par le serveur, que le navigateur renvoie à chaque
@@ -286,9 +337,9 @@ l'article visé. Un test (`backend/config/tests.py`) rejoue chaque profil sur ch
 | `POST` | `/api/auth/password-reset/confirm/` | public | `uid`, `token`, nouveau mot de passe. Révoque tous les jetons |
 | `POST` | `/api/auth/password-change/` | connecté | Révoque les autres sessions, rend une paire neuve |
 | `DELETE` | `/api/auth/account/` | connecté | Mot de passe redonné. Supprime le compte et ses articles |
-| `GET` | `/api/articles/` | public | Liste paginée par 12 des articles **publiés** : `{count, next, previous, results}` |
+| `GET` | `/api/articles/` | public | Liste paginée par 12 des articles **publiés** : `{count, next, previous, results}`. `?q=` : recherche plein texte en français, classée par pertinence |
 | `GET` | `/api/articles/{id}/` | public | Détail ; `cover` vaut une URL ou `null`. Un brouillon répond `404` à tout autre que son auteur. |
-| `GET` | `/api/articles/mine/` | connecté | Les articles du compte connecté, brouillons compris, paginés, avec leur `status` |
+| `GET` | `/api/articles/mine/` | connecté | Les articles du compte connecté, brouillons compris, paginés, avec leur `status`. `?q=` comme la liste |
 | `POST` | `/api/articles/` | connecté | `content` : de 10 à 20 000 caractères. `cover` facultative, en multipart : JPEG, PNG ou WebP lu dans le contenu, 5 Mo et 40 mégapixels au plus |
 | `PUT` `PATCH` `DELETE` | `/api/articles/{id}/` | auteur | `cover` vide, ou `null` en JSON, retire l'image |
 | `POST` | `/api/contact/` | public | `message` : de 10 à 5 000 caractères |
@@ -382,3 +433,5 @@ Ces points sont connus.
   sans `bake` ; seuls npm et Chromium sont mis en cache.
 - **Aucun index ne sert l'ordre de la liste d'articles** (`created_at`, `id`) : sans enjeu au
   volume d'une démonstration, à poser avant un gros volume.
+- **La recherche distingue les accents** : « securite » ne trouve pas « sécurité » (§ 2,
+  « Recherche plein texte »).
