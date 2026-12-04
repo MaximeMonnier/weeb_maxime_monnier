@@ -5,7 +5,7 @@ from .models import Comment
 
 @admin.register(Comment)
 class CommentAdmin(admin.ModelAdmin):
-    """Lecture et masquage des commentaires dans l'admin Django."""
+    """Gestion des commentaires dans l'admin Django ; la liste les masque d'une case."""
 
     list_display = ("__str__", "article", "author", "is_hidden", "created_at")
     list_editable = ("is_hidden",)
