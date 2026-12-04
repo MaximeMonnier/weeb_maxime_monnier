@@ -30,6 +30,7 @@ const ARTICLE: Article = {
   author: "Jean Dupont",
   is_author: false,
   status: "published",
+  categories: [],
   published_at: "2026-09-01T10:00:00Z",
   created_at: "2026-09-01T10:00:00Z",
   updated_at: "2026-09-01T10:00:00Z",
@@ -97,6 +98,27 @@ describe("ArticleDetails — article reçu", () => {
     expect(appelReseau).toHaveBeenCalledWith(
       `${import.meta.env.VITE_API_URL}/articles/1/`,
       expect.anything(),
+    );
+  });
+
+  it("affiche les catégories de l'article", async () => {
+    appelReseau.mockResolvedValueOnce(
+      reponseArticle({
+        ...ARTICLE,
+        categories: [
+          { name: "Actualités", slug: "actualites" },
+          { name: "Tutoriels", slug: "tutoriels" },
+        ],
+      }),
+    );
+    rendreLeDetail();
+
+    expect(
+      await screen.findByRole("link", { name: "Actualités" }),
+    ).toHaveAttribute("href", "/blog?category=actualites");
+    expect(screen.getByRole("link", { name: "Tutoriels" })).toHaveAttribute(
+      "href",
+      "/blog?category=tutoriels",
     );
   });
 

@@ -297,6 +297,7 @@ describe("FormArticle — modification d'un article", () => {
     author: "Jean Dupont",
     is_author: true,
     status: "published" as const,
+    categories: [],
     published_at: "2026-09-01T10:00:00Z",
     created_at: "2026-09-01T10:00:00Z",
     updated_at: "2026-09-01T10:00:00Z",
