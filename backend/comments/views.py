@@ -22,6 +22,11 @@ class ArticleCommentsView(generics.ListCreateAPIView):
             return super().get_throttles()
         return []
 
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)
+        # Avant la validation du corps : un brouillon d'un autre répond 404, jamais 400.
+        self.article
+
     @cached_property
     def article(self):
         # La règle des brouillons est celle des articles : celui d'un autre répond 404, commentaires compris.

@@ -102,7 +102,8 @@ class BrouillonTests(CommentairesApiTests):
         self.commenter(article=brouillon)
 
         lecture = self.client.get(self.url(brouillon), headers=porteur(self.membre))
-        ecriture = self.ecrire(self.membre, article=brouillon)
+        # Corps invalide exprès : un 400 trahirait que la validation passe avant l'article.
+        ecriture = self.ecrire(self.membre, {"content": "a"}, article=brouillon)
 
         self.assertEqual(lecture.status_code, 404)
         self.assertEqual(ecriture.status_code, 404)
