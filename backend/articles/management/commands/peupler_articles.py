@@ -145,7 +145,7 @@ def demo_articles():
 
 
 def demo_categories():
-    """Les catégories par slug ; une catégorie renommée dans l'admin garde son nouveau nom."""
+    """Les catégories par slug ; un nom changé dans l'admin est gardé, un slug changé fait échouer."""
     return {
         slug: Category.objects.get_or_create(slug=slug, defaults={"name": name})[0]
         for name, slug in CATEGORIES
