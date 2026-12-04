@@ -30,7 +30,7 @@ npm run dev
 | `npm run preview` | Sert le build |
 | `npm run lint` | ESLint |
 | `npm test` | Vitest, sans base ni conteneur |
-| `npm run test:e2e` | Playwright contre la pile Compose de développement ; identifiants dans `E2E_EMAIL` et `E2E_PASSWORD` |
+| `npm run test:e2e` | Playwright contre la pile Compose de développement (connexion, inscription, blog) ; identifiants dans `E2E_EMAIL` et `E2E_PASSWORD` |
 
 ## Pages disponibles
 

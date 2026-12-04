@@ -94,8 +94,18 @@ E2E_EMAIL=... E2E_PASSWORD=... npm run test:e2e
 npx playwright show-trace test-results/<cas>/trace.zip   # rejoue un échec
 ```
 
-Cinq connexions par minute au plus : relancée trop tôt, la suite reçoit un `429`. La trace
-contient le mot de passe en clair : ne pas la transmettre.
+Trois fichiers : `connexion.spec.ts` (connexion, refus, déconnexion), `inscription.spec.ts`
+(inscription, activation dans l'admin Django, première connexion) et `blog.spec.ts` (un
+article du brouillon à la suppression, puis recherche et filtre par catégorie). Le compte
+`E2E_EMAIL` doit être **superutilisateur** : il active dans l'admin le compte que le parcours
+vient d'inscrire. La recherche et le filtre lisent les articles de démonstration
+(`docker compose -f compose.dev.yaml exec backend python manage.py peupler_articles`).
+
+Un passage fait six connexions (trois dans `connexion.spec.ts`, deux dans
+`inscription.spec.ts`, une dans `blog.spec.ts`) et une inscription : avec les quotas par
+défaut, la sixième connexion de la minute reçoit un `429`. En local, poser `THROTTLE_LOGIN=30/min` et
+`THROTTLE_REGISTER=30/hour` dans le `.env` racine, puis relancer la pile ; la CI les pose
+elle-même. La trace contient le mot de passe en clair : ne pas la transmettre.
 
 ### Intégration continue
 
