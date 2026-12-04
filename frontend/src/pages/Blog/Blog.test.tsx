@@ -454,7 +454,9 @@ describe("Blog — recherche", () => {
   const BOUTON_DE_RECHERCHE = { name: "Rechercher" };
 
   // L'adresse d'un appel se lit par ses paramètres : `page=` s'ajoute en fin d'URL.
-  const parametres = (url: string) => new URL(url).searchParams;
+  // La base, parce qu'en CI VITE_API_URL vaut `/api`, relatif : `new URL` seul lèverait.
+  const parametres = (url: string) =>
+    new URL(url, window.location.origin).searchParams;
   const adresse = () => screen.getByTestId("adresse");
 
   it("la recherche validée interroge l'API et s'inscrit dans l'adresse", async () => {
