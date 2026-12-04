@@ -16,6 +16,29 @@ type ActionsDeLAuteurProps = {
   onUpdated: (article: Article) => void;
 };
 
+type FormulaireDeModificationProps = {
+  article: Article;
+  onUpdated: (article: Article) => void;
+  ref: React.Ref<PoigneeFormArticle>;
+};
+
+// Monté à l'ouverture seulement : l'auteur qui ne modifie pas ne relit pas les catégories.
+function FormulaireDeModification({
+  article,
+  onUpdated,
+  ref,
+}: FormulaireDeModificationProps) {
+  const categories = useCategories();
+  return (
+    <FormArticle
+      ref={ref}
+      article={article}
+      categories={categories ?? []}
+      onUpdated={onUpdated}
+    />
+  );
+}
+
 export default function ActionsDeLAuteur({
   article,
   onUpdated,
@@ -24,7 +47,6 @@ export default function ActionsDeLAuteur({
   const [edition, setEdition] = useState<object | null>(null);
   const formulaire = useRef<PoigneeFormArticle>(null);
   const navigate = useNavigate();
-  const categories = useCategories();
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -73,12 +95,11 @@ export default function ActionsDeLAuteur({
       >
         {/* Remonté à chaque ouverture : un brouillon abandonné ne revient pas. */}
         {edition && (
-          <FormArticle
+          <FormulaireDeModification
             // Un enregistrement venu d'une fenêtre fermée de force remonte la rouverte sur l'article à jour.
             key={article.updated_at}
             ref={formulaire}
             article={article}
-            categories={categories ?? []}
             onUpdated={(modifie) => {
               setEdition((courante) => (courante === edition ? null : courante));
               onUpdated(modifie);

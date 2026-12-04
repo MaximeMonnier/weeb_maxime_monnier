@@ -365,6 +365,15 @@ describe("ArticleDetails — modification par l'auteur", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("ne lit pas les catégories tant que l'auteur ne modifie pas", async () => {
+    appelReseau.mockResolvedValueOnce(reponseArticle(ARTICLE_DE_L_AUTEUR));
+    rendreLeDetail();
+
+    await screen.findByRole("button", BOUTON_MODIFIER);
+
+    expect(appelCategories).not.toHaveBeenCalled();
+  });
+
   it("affiche l'article enregistré sans le recharger", async () => {
     const enregistre = {
       ...ARTICLE_DE_L_AUTEUR,

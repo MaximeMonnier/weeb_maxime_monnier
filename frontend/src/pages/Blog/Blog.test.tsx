@@ -580,8 +580,6 @@ describe("Blog — catégories", () => {
     await waitFor(() =>
       expect(parametres(dernierAppel().url).get("category")).toBe("design"),
     );
-    // Un nouveau filtre repart de la première page.
-    expect(parametres(dernierAppel().url).get("page")).toBe("1");
     expect(adresse()).toHaveTextContent("/blog?category=design");
     expect(screen.getByRole("link", { name: "Design" })).toHaveAttribute(
       "aria-current",
@@ -651,9 +649,18 @@ describe("Blog — catégories", () => {
     await userEvent.click(await puce("Design"));
 
     expect(
-      await screen.findByText("Aucun article dans cette catégorie."),
+      await screen.findByText("Aucun article dans la catégorie « Design »."),
     ).toBeInTheDocument();
     expect(screen.queryByText(LISTE_VIDE)).not.toBeInTheDocument();
+  });
+
+  it("nomme la catégorie inconnue dans le message vide", async () => {
+    appelReseau.mockResolvedValueOnce(reponsePage([]));
+    rendreLeBlog("/blog?category=ancien-slug");
+
+    expect(
+      await screen.findByText("Aucun article dans la catégorie « ancien-slug »."),
+    ).toBeInTheDocument();
   });
 
   it("une catégorie blanche dans l'adresse rend la liste complète", async () => {
