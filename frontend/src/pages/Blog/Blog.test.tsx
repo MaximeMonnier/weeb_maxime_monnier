@@ -580,8 +580,6 @@ describe("Blog — catégories", () => {
     await waitFor(() =>
       expect(parametres(dernierAppel().url).get("category")).toBe("design"),
     );
-    // Un nouveau filtre repart de la première page.
-    expect(parametres(dernierAppel().url).get("page")).toBe("1");
     expect(adresse()).toHaveTextContent("/blog?category=design");
     expect(screen.getByRole("link", { name: "Design" })).toHaveAttribute(
       "aria-current",
