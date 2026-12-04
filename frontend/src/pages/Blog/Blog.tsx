@@ -1,13 +1,13 @@
 import { useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useIsAuthenticated } from "../../hooks/useIsAuthenticated";
 import { useListePaginee } from "../../hooks/useListePaginee";
 import {
-  LIEN_BLOG,
   LIEN_CONNEXION,
   LIEN_MES_ARTICLES,
   etatDOrigine,
 } from "../../lib/navigation";
+import { normaliserRecherche } from "../../lib/recherche";
 import type { ArticleListItem } from "../../types/article";
 import Button from "../../components/ui/Button/Button";
 import { buttonClasses } from "../../components/ui/Button/buttonClasses";
@@ -23,9 +23,9 @@ import RechercheArticles from "../../components/common/Blog/RechercheArticles";
 
 const Blog = () => {
   const [params, setParams] = useSearchParams();
+  const { pathname, search } = useLocation();
   // L'adresse est la seule source de la recherche : le retour arrière la restitue.
-  // Une recherche d'espaces n'en est pas une, comme pour l'API.
-  const q = (params.get("q") ?? "").trim();
+  const q = normaliserRecherche(params.get("q") ?? "");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [brouillonEnregistre, setBrouillonEnregistre] = useState(false);
   const formulaire = useRef<PoigneeFormArticle>(null);
@@ -42,9 +42,10 @@ const Blog = () => {
     q ? `/articles/?${new URLSearchParams({ q })}` : "/articles/",
   );
 
-  const rechercher = (terme: string) =>
+  const rechercher = (saisie: string) =>
     setParams((avant) => {
       const suivants = new URLSearchParams(avant);
+      const terme = normaliserRecherche(saisie);
       if (terme) suivants.set("q", terme);
       else suivants.delete("q");
       return suivants;
@@ -77,7 +78,7 @@ const Blog = () => {
         ) : (
           <Link
             to={LIEN_CONNEXION.to}
-            state={etatDOrigine(LIEN_BLOG.to)}
+            state={etatDOrigine(pathname + search)}
             className={buttonClasses({
               size: "cta",
               className: "ml-4",

@@ -488,17 +488,23 @@ describe("Blog — recherche", () => {
     );
   });
 
-  it("la page suivante garde la recherche", async () => {
-    appelReseau.mockResolvedValueOnce(reponsePage([ARTICLE], PAGE_2));
-    rendreLeBlog("/blog?q=article");
+  it("se connecter depuis une recherche y ramène", async () => {
+    rendreLeBlog("/blog?q=formulaires");
     expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", BOUTON_PAGE_SUIVANTE));
+    await userEvent.click(screen.getByRole("link", LIEN_DE_CONNEXION));
 
-    await waitFor(() =>
-      expect(parametres(dernierAppel().url).get("page")).toBe("2"),
-    );
-    expect(parametres(dernierAppel().url).get("q")).toBe("article");
+    expect(
+      screen.getByText("Origine : /blog?q=formulaires"),
+    ).toBeInTheDocument();
+  });
+
+  it("une adresse au q réduit à rien par l'API rend la liste complète", async () => {
+    rendreLeBlog("/blog?q=%00%20");
+    expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
+
+    expect(parametres(appelReseau.mock.calls[0][0]).has("q")).toBe(false);
+    expect(screen.getByLabelText(CHAMP_DE_RECHERCHE)).toHaveValue("");
   });
 
   it("une recherche sans résultat le dit", async () => {

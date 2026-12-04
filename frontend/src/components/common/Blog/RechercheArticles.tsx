@@ -28,7 +28,7 @@ export default function RechercheArticles({
       onSubmit={(e) =>
         submit(e, {
           fields: ["q"],
-          send: async ({ q }) => onRechercher(q.trim()),
+          send: async ({ q }) => onRechercher(q),
         })
       }
     >
