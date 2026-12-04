@@ -169,6 +169,20 @@ def demo_author():
     return author
 
 
+def ranger(missing, published, category_of):
+    """Range dans sa catégorie chaque article créé, et chaque publié qui n'en a aucune."""
+    # Un article déjà rangé, même dans une autre catégorie, garde le choix de l'admin.
+    Liaison = Article.categories.through
+    rangees = set(
+        Liaison.objects.filter(article__in=published).values_list("article_id", flat=True)
+    )
+    categories = demo_categories()
+    Liaison.objects.bulk_create(
+        Liaison(article_id=a.pk, category_id=categories[category_of[a.title]].pk)
+        for a in missing + [a for a in published if a.pk not in rangees]
+    )
+
+
 class Command(BaseCommand):
     help = (
         "Publie ou réécrit les 30 articles de démonstration illustrés, sans doublon ; "
@@ -223,16 +237,7 @@ class Command(BaseCommand):
                 for article in changed:
                     article.updated_at = maintenant
                 Article.objects.bulk_update(changed, ["content", "cover", "updated_at"])
-                # Un article déjà rangé, même dans une autre catégorie, garde le choix de l'admin.
-                Liaison = Article.categories.through
-                rangees = set(
-                    Liaison.objects.filter(article__in=published).values_list("article_id", flat=True)
-                )
-                categories = demo_categories()
-                Liaison.objects.bulk_create(
-                    Liaison(article_id=a.pk, category_id=categories[category_of[a.title]].pk)
-                    for a in missing + [a for a in published if a.pk not in rangees]
-                )
+                ranger(missing, published, category_of)
         except Exception:
             # Annulée, la transaction laisserait sur le disque les copies qu'aucun article ne désigne.
             for nom in posees:
