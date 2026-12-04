@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   Link,
@@ -565,6 +572,8 @@ describe("Blog — catégories", () => {
 
     await userEvent.click(await puce("Design"));
 
+    const barre = screen.getByRole("navigation", { name: "Catégories" });
+    expect(within(barre).getAllByRole("link")).toHaveLength(3);
     await waitFor(() =>
       expect(parametres(dernierAppel().url).get("category")).toBe("design"),
     );
@@ -659,6 +668,9 @@ describe("Blog — catégories", () => {
 
     expect(
       screen.queryByRole("link", { name: "Toutes" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("navigation", { name: "Catégories" }),
     ).not.toBeInTheDocument();
     expect(alerte()).toBeEmptyDOMElement();
   });

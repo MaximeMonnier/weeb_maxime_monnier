@@ -35,7 +35,7 @@ export default function PucesCategories({
   return (
     <ul className={cx("flex flex-wrap gap-2", className)}>
       {puces.map(({ name, slug, to }) => {
-        const estActive = active !== undefined && slug === active;
+        const estActive = slug === active;
         return (
           <li key={slug}>
             <Link

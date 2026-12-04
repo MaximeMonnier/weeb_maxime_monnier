@@ -106,13 +106,15 @@ const Blog = () => {
         }
       />
       <RechercheArticles valeur={q} onRechercher={rechercher} />
-      <nav aria-label="Catégories" className="mt-4">
-        <PucesCategories
-          categories={categories ?? []}
-          active={category}
-          barre={{ recherche: q }}
-        />
-      </nav>
+      {categories && categories.length > 0 && (
+        <nav aria-label="Catégories" className="mt-4">
+          <PucesCategories
+            categories={categories}
+            active={category}
+            barre={{ recherche: q }}
+          />
+        </nav>
+      )}
       <div className="mt-6 mb-16">
         <ListeDArticles
           articles={articles}
