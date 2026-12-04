@@ -30,6 +30,9 @@ const Blog = () => {
   const q = normaliserRecherche(params.get("q") ?? "");
   const category = normaliserRecherche(params.get("category") ?? "");
   const categories = useCategories();
+  // Un slug inconnu (catégorie renommée, vieux lien) se nomme tel quel.
+  const nomDeLaCategorie =
+    categories?.find(({ slug }) => slug === category)?.name ?? category;
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [brouillonEnregistre, setBrouillonEnregistre] = useState(false);
   const formulaire = useRef<PoigneeFormArticle>(null);
@@ -122,7 +125,7 @@ const Blog = () => {
             q
               ? `Aucun article ne correspond à « ${q} ».`
               : category
-                ? "Aucun article dans cette catégorie."
+                ? `Aucun article dans la catégorie « ${nomDeLaCategorie} ».`
                 : "Aucun article n'a encore été publié."
           }
           erreur={erreur}
