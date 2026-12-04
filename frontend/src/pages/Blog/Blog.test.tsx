@@ -30,6 +30,7 @@ const ARTICLE: ArticleListItem = {
   cover: null,
   author: "Jean Dupont",
   status: "published",
+  categories: [],
   created_at: "2026-09-01T10:00:00Z",
 };
 
@@ -162,7 +163,7 @@ describe("Blog — création d'article", () => {
     await publierUnArticle();
 
     expect(
-      await screen.findByText(ARTICLE_PUBLIE.title, { selector: "h3" }),
+      await screen.findByText(ARTICLE_PUBLIE.title, { selector: "h3 a" }),
     ).toBeInTheDocument();
     expect(fenetre).not.toHaveAttribute("open");
     expect(appelReseau).toHaveBeenCalledTimes(3);
@@ -347,7 +348,7 @@ describe("Blog — pages suivantes", () => {
     await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
     await publierUnArticle();
     expect(
-      await screen.findByText(ARTICLE_PUBLIE.title, { selector: "h3" }),
+      await screen.findByText(ARTICLE_PUBLIE.title, { selector: "h3 a" }),
     ).toBeInTheDocument();
 
     livrerPage2(page2);
@@ -574,7 +575,7 @@ describe("Blog — premier chargement", () => {
     await afficherLeBlog();
 
     const enTete = (titre: string) =>
-      screen.getByText(titre).closest("a")?.firstElementChild?.firstElementChild;
+      screen.getByText(titre).closest("article")?.firstElementChild;
 
     const image = enTete(ARTICLE_ILLUSTRE.title);
     expect(image?.tagName).toBe("IMG");

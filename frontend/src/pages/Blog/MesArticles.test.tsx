@@ -21,6 +21,7 @@ const ARTICLE_PUBLIE: ArticleListItem = {
   cover: null,
   author: "Jean Dupont",
   status: "published",
+  categories: [],
   created_at: "2026-09-01T10:00:00Z",
 };
 

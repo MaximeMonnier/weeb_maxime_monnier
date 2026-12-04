@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 import { ROUTES } from "./routes";
 import { routesDeLApp } from "./test/routes";
+import type { Article } from "./types/article";
 import {
   appelReseau,
   couperLeReseau,
@@ -85,9 +86,12 @@ describe("titre de l'onglet", () => {
         cover: null,
         author: "Jean Dupont",
         is_author: false,
+        status: "published",
+        categories: [],
+        published_at: "2026-09-01T10:00:00Z",
         created_at: "2026-09-01T10:00:00Z",
         updated_at: "2026-09-01T10:00:00Z",
-      }),
+      } satisfies Article),
     );
     rendreA("/articles/7");
     await waitFor(() =>
