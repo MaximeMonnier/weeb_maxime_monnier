@@ -46,7 +46,7 @@ class ChoixDeCategories(serializers.ManyRelatedField):
 
     def get_value(self, dictionary):
         valeur = super().get_value(dictionary)
-        # Un FormData ne sait pas envoyer une liste vide : le front envoie `category_slugs=""` pour tout retirer.
+        # Un FormData ne sait pas envoyer une liste vide : un client multipart envoie `category_slugs=""` pour tout retirer.
         if isinstance(valeur, list):
             return [slug for slug in valeur if slug != ""]
         return valeur
