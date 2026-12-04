@@ -1,0 +1,37 @@
+from django.shortcuts import get_object_or_404
+from django.utils.functional import cached_property
+from rest_framework import generics
+from rest_framework.permissions import IsAuthenticatedOrReadOnly
+
+from articles.models import Article
+
+from .models import Comment
+from .serializers import CommentSerializer
+
+
+class ArticleCommentsView(generics.ListCreateAPIView):
+    """Les commentaires d'un article : lecture PUBLIQUE, écriture réservée au membre connecté."""
+
+    serializer_class = CommentSerializer
+    permission_classes = [IsAuthenticatedOrReadOnly]
+    throttle_scope = "comment_write"
+
+    def get_throttles(self):
+        # Quota sur la seule création : la lecture reste libre.
+        if self.request.method == "POST":
+            return super().get_throttles()
+        return []
+
+    @cached_property
+    def article(self):
+        # La règle des brouillons est celle des articles : celui d'un autre répond 404, commentaires compris.
+        return get_object_or_404(
+            Article.objects.visibles_par(self.request.user), pk=self.kwargs["article_pk"]
+        )
+
+    def get_queryset(self):
+        return Comment.objects.filter(article=self.article, is_hidden=False).select_related("author")
+
+    def perform_create(self, serializer):
+        # Auteur et article viennent du serveur, JAMAIS du corps envoyé.
+        serializer.save(author=self.request.user, article=self.article)
