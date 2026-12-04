@@ -94,7 +94,7 @@ class ArticleViewSet(viewsets.ModelViewSet):
 
 
 class CategoryListView(generics.ListAPIView):
-    """Les catégories : lecture PUBLIQUE, non paginée (liste courte, lue entière par le formulaire)."""
+    """Les catégories : lecture PUBLIQUE, non paginée (liste courte, lue entière par le blog et le formulaire)."""
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
     permission_classes = [AllowAny]

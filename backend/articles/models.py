@@ -33,7 +33,7 @@ class ArticleQuerySet(models.QuerySet):
 
 
 class Category(models.Model):
-    """Une catégorie qui range les articles ; le slug servira d'adresse au filtre."""
+    """Une catégorie qui range les articles ; son slug sert d'adresse au filtre `?category=`."""
 
     name = models.CharField(max_length=60, unique=True)
     slug = models.SlugField(max_length=60, unique=True)
@@ -72,7 +72,7 @@ class Article(models.Model):
     # Posé par le serveur, jamais reçu du client ; repasser en brouillon ne l'efface pas.
     published_at = models.DateTimeField(null=True, blank=True, editable=False)
 
-    # Facultatives : les articles existants et ceux créés par l'API n'en ont pas.
+    # Facultatives : un article existant ou créé sans `category_slugs` n'en a aucune.
     categories = models.ManyToManyField(Category, related_name="articles", blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
