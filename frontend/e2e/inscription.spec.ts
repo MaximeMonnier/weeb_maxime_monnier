@@ -21,7 +21,8 @@ async function activerDansLAdmin(page: Page, email: string) {
   await expect(page.getByRole("link", { name: email })).toBeVisible();
   await page.locator('input[name="form-0-is_active"]').check();
   await page.getByRole("button", { name: "Enregistrer" }).click();
-  await expect(page.locator('input[name="form-0-is_active"]')).toBeChecked();
+  // La case resterait cochée sur un formulaire renvoyé en erreur : seul le message prouve l'enregistrement.
+  await expect(page.locator(".messagelist .success")).toBeVisible();
 }
 
 test.describe("Inscription", () => {
