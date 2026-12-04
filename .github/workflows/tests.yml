@@ -140,7 +140,7 @@ jobs:
         run: |
           cp .env.example .env
           cp frontend/.env.example frontend/.env
-          # Six connexions par passage, au plafond par défaut de 5/min : une de plus renverrait un 429.
+          # Six connexions par passage, une de plus que le plafond par défaut de 5/min : sans ce relèvement, la sixième renverrait un 429.
           echo "THROTTLE_LOGIN=30/min" >> .env
           echo "THROTTLE_REGISTER=30/hour" >> .env
 
