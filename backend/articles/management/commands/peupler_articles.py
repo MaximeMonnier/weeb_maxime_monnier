@@ -8,7 +8,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from accounts.models import CustomUser
-from articles.models import Article
+from articles.models import Article, Category
 
 DEMO_AUTHOR_EMAIL = "auteur-demo@example.com"
 
@@ -17,16 +17,23 @@ COVERS_DIR = Path(__file__).resolve().parents[2] / "couvertures_demo"
 
 # Jamais après « de » ou « à » ni sujet d'un verbe : « de le mode sombre » sortirait tel quel.
 TOPICS = (
-    ("l'accessibilité", "accessibilite.jpg"),
-    ("le mode sombre", "mode-sombre.jpg"),
-    ("la performance d'une page", "performance.jpg"),
-    ("le référencement naturel", "referencement.jpg"),
-    ("les formulaires", "formulaires.jpg"),
-    ("la typographie", "typographie.jpg"),
-    ("le design responsive", "responsive.jpg"),
-    ("les tests automatisés", "tests.jpg"),
-    ("la sécurité des mots de passe", "mots-de-passe.jpg"),
-    ("le déploiement continu", "deploiement.jpg"),
+    ("l'accessibilité", "accessibilite.jpg", "design"),
+    ("le mode sombre", "mode-sombre.jpg", "design"),
+    ("la performance d'une page", "performance.jpg", "performance-et-referencement"),
+    ("le référencement naturel", "referencement.jpg", "performance-et-referencement"),
+    ("les formulaires", "formulaires.jpg", "qualite"),
+    ("la typographie", "typographie.jpg", "design"),
+    ("le design responsive", "responsive.jpg", "design"),
+    ("les tests automatisés", "tests.jpg", "qualite"),
+    ("la sécurité des mots de passe", "mots-de-passe.jpg", "securite-et-deploiement"),
+    ("le déploiement continu", "deploiement.jpg", "securite-et-deploiement"),
+)
+
+CATEGORIES = (
+    ("Design", "design"),
+    ("Performance et référencement", "performance-et-referencement"),
+    ("Qualité", "qualite"),
+    ("Sécurité et déploiement", "securite-et-deploiement"),
 )
 
 ANGLES = (
@@ -129,12 +136,20 @@ CLOSING = (
 
 
 def demo_articles():
-    """Les triplets (titre, contenu, photo), un par sujet et par angle, les sujets alternant."""
+    """Les quadruplets (titre, contenu, photo, slug de catégorie), un par sujet et par angle."""
     return [
-        (title.format(topic=topic), f"{body.format(topic=topic)}\n\n{CLOSING}", photo)
+        (title.format(topic=topic), f"{body.format(topic=topic)}\n\n{CLOSING}", photo, category)
         for title, body in ANGLES
-        for topic, photo in TOPICS
+        for topic, photo, category in TOPICS
     ]
+
+
+def demo_categories():
+    """Les catégories par slug ; une catégorie renommée dans l'admin garde son nouveau nom."""
+    return {
+        slug: Category.objects.get_or_create(slug=slug, defaults={"name": name})[0]
+        for name, slug in CATEGORIES
+    }
 
 
 def attach_cover(article, photo):
@@ -176,8 +191,9 @@ class Command(BaseCommand):
             )
 
         expected = demo_articles()
-        photo_of = {title: photo for title, _, photo in expected}
-        content_of = {title: content for title, content, _ in expected}
+        photo_of = {title: photo for title, _, photo, _ in expected}
+        content_of = {title: content for title, content, _, _ in expected}
+        category_of = {title: category for title, _, _, category in expected}
         posees = []
         try:
             with transaction.atomic():
@@ -189,7 +205,7 @@ class Command(BaseCommand):
                 # bulk_create ne passe pas par save() : la date de publication se pose ici.
                 missing = [
                     Article(title=title, content=content, author=author, published_at=maintenant)
-                    for title, content, _ in expected
+                    for title, content, _, _ in expected
                     if title not in already_published
                 ]
                 rewritten = [a for a in published if a.content != content_of[a.title]]
@@ -207,6 +223,16 @@ class Command(BaseCommand):
                 for article in changed:
                     article.updated_at = maintenant
                 Article.objects.bulk_update(changed, ["content", "cover", "updated_at"])
+                # Un article déjà rangé, même dans une autre catégorie, garde le choix de l'admin.
+                Liaison = Article.categories.through
+                rangees = set(
+                    Liaison.objects.filter(article__in=published).values_list("article_id", flat=True)
+                )
+                categories = demo_categories()
+                Liaison.objects.bulk_create(
+                    Liaison(article_id=a.pk, category_id=categories[category_of[a.title]].pk)
+                    for a in missing + [a for a in published if a.pk not in rangees]
+                )
         except Exception:
             # Annulée, la transaction laisserait sur le disque les copies qu'aucun article ne désigne.
             for nom in posees:

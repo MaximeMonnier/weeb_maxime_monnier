@@ -8,7 +8,7 @@ from accounts.models import CustomUser
 from config.outils_de_test import compte
 
 from ..management.commands.peupler_articles import DEMO_AUTHOR_EMAIL, demo_author
-from ..models import Article
+from ..models import Article, Category
 from ..views import LONGUEUR_EXTRAIT
 from .outils import fichiers_de_couverture
 
@@ -167,6 +167,41 @@ class PeuplerArticlesTests(TestCase):
         autre.refresh_from_db()
         self.assertFalse(autre.cover)
         self.assertEqual(autre.content, "Contenu.")
+
+    def test_chaque_article_de_demonstration_a_sa_categorie(self):
+        """Une catégorie par article, la même au second lancement ; un article sans catégorie reçoit celle de son sujet."""
+        self.peupler()
+
+        self.assertEqual(Category.objects.count(), 4)
+        for article in self.demonstration():
+            self.assertEqual(article.categories.count(), 1)
+        accessibilite = self.demonstration().get(title="Premiers pas : l'accessibilité")
+        self.assertEqual(accessibilite.categories.get().slug, "design")
+        mots_de_passe = self.demonstration().get(title="Cinq idées reçues sur la sécurité des mots de passe")
+        self.assertEqual(mots_de_passe.categories.get().slug, "securite-et-deploiement")
+
+        accessibilite.categories.clear()
+        self.peupler()
+
+        self.assertEqual(Category.objects.count(), 4)
+        self.assertEqual(accessibilite.categories.get().slug, "design")
+        for article in self.demonstration():
+            self.assertEqual(article.categories.count(), 1)
+
+    def test_une_categorie_choisie_dans_l_admin_est_gardee(self):
+        """Une catégorie renommée garde son nom ; un article déjà rangé garde la sienne, seule."""
+        self.peupler()
+        design = Category.objects.get(slug="design")
+        design.name = "Conception"
+        design.save()
+        article = self.demonstration().get(title="Premiers pas : l'accessibilité")
+        choisie = Category.objects.create(name="Autre", slug="autre")
+        article.categories.set([choisie])
+
+        self.peupler()
+
+        self.assertEqual(Category.objects.get(slug="design").name, "Conception")
+        self.assertEqual(list(article.categories.all()), [choisie])
 
     def test_l_auteur_de_demonstration_ne_peut_pas_se_connecter(self):
         self.peupler()
