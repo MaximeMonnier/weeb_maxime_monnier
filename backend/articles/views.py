@@ -1,11 +1,11 @@
 from django.contrib.postgres.search import SearchQuery, SearchRank
 from django.db.models.functions import Left, Length
 from django.db.models.lookups import GreaterThan
-from rest_framework import viewsets
+from rest_framework import generics, viewsets
 from rest_framework.decorators import action
-from rest_framework.permissions import IsAuthenticated, IsAuthenticatedOrReadOnly
-from .models import CONFIG_DE_RECHERCHE, VECTEUR_DE_RECHERCHE, Article
-from .serializers import ArticleListSerializer, ArticleSerializer
+from rest_framework.permissions import AllowAny, IsAuthenticated, IsAuthenticatedOrReadOnly
+from .models import CONFIG_DE_RECHERCHE, VECTEUR_DE_RECHERCHE, Article, Category
+from .serializers import ArticleListSerializer, ArticleSerializer, CategorySerializer
 from .permissions import IsOwnerOrReadOnly
 
 LONGUEUR_EXTRAIT = 100
@@ -17,8 +17,9 @@ ACTIONS_DE_LISTE = ("list", "mine")
 
 class ArticleViewSet(viewsets.ModelViewSet):
     """CRUD des articles : lecture PUBLIQUE des articles publiés, écriture réservée à l'auteur."""
-    # Sans jointure, la liste chercherait le public_name de l'auteur une fois par article.
-    queryset = Article.objects.select_related("author")
+    # Sans jointure, la liste chercherait le public_name de l'auteur une fois par article ;
+    # sans prefetch, ses catégories, une requête par article.
+    queryset = Article.objects.select_related("author").prefetch_related("categories")
     serializer_class = ArticleSerializer
     permission_classes = [IsAuthenticatedOrReadOnly, IsOwnerOrReadOnly]
     throttle_scope = "article_write"
@@ -39,7 +40,7 @@ class ArticleViewSet(viewsets.ModelViewSet):
         queryset = super().get_queryset()
         user = self.request.user
         if self.action == "list":
-            queryset = queryset.publies()
+            queryset = self.filtrer_par_categorie(queryset.publies())
         elif self.action == "mine":
             queryset = queryset.filter(author=user)
         else:
@@ -54,6 +55,12 @@ class ArticleViewSet(viewsets.ModelViewSet):
                 excerpt_truncated=GreaterThan(Length("content"), LONGUEUR_EXTRAIT),
             )
         return queryset
+
+    def filtrer_par_categorie(self, queryset):
+        """Les articles de la catégorie ?category=<slug> ; un slug inconnu n'en trouve aucun, sans ?category= tous."""
+        slug = self.request.query_params.get("category", "")
+        # Un seul slug par requête : la jointure ne double donc aucune ligne.
+        return queryset.filter(categories__slug=slug) if slug else queryset
 
     def filtrer_par_recherche(self, queryset):
         """Les articles qui répondent à ?q=, du plus pertinent au moins pertinent ; sans q, tous."""
@@ -80,3 +87,11 @@ class ArticleViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         # L'auteur = l'utilisateur connecté. JAMAIS fourni par le client.
         serializer.save(author=self.request.user)
+
+
+class CategoryListView(generics.ListAPIView):
+    """Les catégories : lecture PUBLIQUE, non paginée (liste courte, lue entière par le formulaire)."""
+    queryset = Category.objects.all()
+    serializer_class = CategorySerializer
+    permission_classes = [AllowAny]
+    pagination_class = None

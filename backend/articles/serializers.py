@@ -6,7 +6,7 @@ from .couverture import (
     controler_la_taille,
     preparer_couverture,
 )
-from .models import Article
+from .models import Article, Category
 
 
 class CouvertureField(serializers.ImageField):
@@ -23,6 +23,25 @@ class CouvertureField(serializers.ImageField):
             self.fail(refus.code)
 
 
+class CategorySerializer(serializers.ModelSerializer):
+    """Une catégorie telle que le public la lit : son nom et son slug, rien d'autre."""
+
+    class Meta:
+        model = Category
+        fields = ("name", "slug")
+
+
+class ChoixDeCategories(serializers.ManyRelatedField):
+    """Une liste de slugs, où une chaîne vide ne désigne rien."""
+
+    def get_value(self, dictionary):
+        valeur = super().get_value(dictionary)
+        # Un FormData ne sait pas envoyer une liste vide : le front envoie `category_slugs=""` pour tout retirer.
+        if isinstance(valeur, list):
+            return [slug for slug in valeur if slug != ""]
+        return valeur
+
+
 class ArticleSerializer(serializers.ModelSerializer):
     """Article complet, pour le détail et l'écriture."""
 
@@ -32,12 +51,18 @@ class ArticleSerializer(serializers.ModelSerializer):
     cover = CouvertureField(required=False, allow_null=True)
     # Un booléen plutôt que l'id de l'auteur : rien d'autre ne sort sur lui.
     is_author = serializers.SerializerMethodField()
+    categories = CategorySerializer(many=True, read_only=True)
+    # Un nom à part de `categories` : lecture et écriture n'ont pas la même forme, un client ne renvoie pas l'objet lu.
+    category_slugs = ChoixDeCategories(
+        child_relation=serializers.SlugRelatedField(slug_field="slug", queryset=Category.objects.all()),
+        source="categories", write_only=True, required=False,
+    )
 
     class Meta:
         model = Article
         fields = (
             "id", "title", "content", "cover", "author", "is_author", "status", "published_at",
-            "created_at", "updated_at",
+            "categories", "category_slugs", "created_at", "updated_at",
         )
         read_only_fields = ("author", "published_at", "created_at", "updated_at")
 
@@ -54,9 +79,11 @@ class ArticleListSerializer(serializers.ModelSerializer):
     # Annotations d'ArticleViewSet, que ModelSerializer ne devine pas.
     excerpt = serializers.CharField(read_only=True)
     excerpt_truncated = serializers.BooleanField(read_only=True)
+    categories = CategorySerializer(many=True, read_only=True)
 
     class Meta:
         model = Article
         fields = (
-            "id", "title", "excerpt", "excerpt_truncated", "cover", "author", "status", "created_at",
+            "id", "title", "excerpt", "excerpt_truncated", "cover", "author", "status", "categories",
+            "created_at",
         )

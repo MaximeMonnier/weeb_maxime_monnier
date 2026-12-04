@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from config.outils_de_test import compte, porteur, superutilisateur
 
-from ..models import LONGUEUR_CONTENU_MAX, LONGUEUR_CONTENU_MIN, Article
+from ..models import LONGUEUR_CONTENU_MAX, LONGUEUR_CONTENU_MIN, Article, Category
 from ..views import LONGUEUR_EXTRAIT
 from .outils import article_date
 
@@ -104,7 +104,7 @@ class ArticleExtraitDeListeTests(TestCase):
         # Le jeu entier : ArticleCard lit aussi id, author et created_at (« Par undefined le Invalid Date »).
         self.assertEqual(
             sorted(article),
-            ["author", "cover", "created_at", "excerpt", "excerpt_truncated", "id",
+            ["author", "categories", "cover", "created_at", "excerpt", "excerpt_truncated", "id",
              "status", "title"],
         )
         self.assertEqual(article["excerpt"], self.contenu[:LONGUEUR_EXTRAIT])
@@ -320,13 +320,24 @@ class ArticleCoutDesListesTests(TestCase):
         self.auteurs = [compte(f"auteur{rang}@example.com") for rang in range(3)]
         self.admin = superutilisateur()
 
+    def rattacher(self, articles):
+        """Deux catégories par article : sans elles, le prefetch_related ne se verrait pas."""
+        categories = [
+            Category.objects.get_or_create(slug=slug, defaults={"name": slug.title()})[0]
+            for slug in ("design", "code")
+        ]
+        Article.categories.through.objects.bulk_create([
+            Article.categories.through(article=article, category=categorie)
+            for article in articles for categorie in categories
+        ])
+
     def publier(self, nombre):
         """Ajoute `nombre` articles, répartis entre les auteurs."""
-        Article.objects.bulk_create([
+        self.rattacher(Article.objects.bulk_create([
             Article(title=f"Article {rang}", content="Contenu.", published_at=timezone.now(),
                     author=self.auteurs[rang % len(self.auteurs)])
             for rang in range(nombre)
-        ])
+        ]))
 
     def compter(self, url, en_tetes=None):
         """Le nombre de requêtes d'un GET, mesuré plutôt que supposé."""
@@ -356,12 +367,12 @@ class ArticleCoutDesListesTests(TestCase):
         en_tetes = porteur(auteur)
 
         def ajouter(nombre):
-            Article.objects.bulk_create([
+            self.rattacher(Article.objects.bulk_create([
                 Article(title=f"Article {rang}", content="Contenu.", author=auteur,
                         status=Article.Statut.BROUILLON if rang % 2 else Article.Statut.PUBLIE,
                         published_at=None if rang % 2 else timezone.now())
                 for rang in range(nombre)
-            ])
+            ]))
 
         ajouter(3)
         reference = self.compter(url, en_tetes)
