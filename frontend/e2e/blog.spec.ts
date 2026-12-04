@@ -93,7 +93,7 @@ test.describe("Blog", () => {
       .click();
     await expect(page).toHaveURL(/[?&]category=qualite/);
     await expect(lienVers(page, "Premiers pas : les tests automatisés")).toBeVisible();
-    await expect(lienVers(page, "Premiers pas : le mode sombre")).toHaveCount(0);
+    await expect(lienVers(page, "Retour d'expérience : le mode sombre")).toHaveCount(0);
     const cartes = await page.getByRole("article").all();
     for (const carte of cartes) {
       await expect(carte.getByRole("link", { name: "Qualité", exact: true })).toBeVisible();
