@@ -341,7 +341,7 @@ l'article visé. Un test (`backend/config/tests.py`) rejoue chaque profil sur ch
 | `GET` | `/api/articles/{id}/` | public | Détail ; `cover` vaut une URL ou `null`. Un brouillon répond `404` à tout autre que son auteur. |
 | `GET` | `/api/articles/mine/` | connecté | Les articles du compte connecté, brouillons compris, paginés, avec leur `status`. `?q=` comme la liste |
 | `POST` | `/api/articles/` | connecté | `content` : de 10 à 20 000 caractères. `cover` facultative, en multipart : JPEG, PNG ou WebP lu dans le contenu, 5 Mo et 40 mégapixels au plus ; `category_slugs` : liste de slugs, facultative |
-| `PUT` `PATCH` `DELETE` | `/api/articles/{id}/` | auteur | `cover` vide, ou `null` en JSON, retire l'image |
+| `PUT` `PATCH` `DELETE` | `/api/articles/{id}/` | auteur | `cover` vide, ou `null` en JSON, retire l'image ; `category_slugs` remplace les catégories, une liste vide les retire toutes, absent les garde |
 | `GET` | `/api/categories/` | public | Toutes les catégories, `[{name, slug}]`, sans pagination |
 | `POST` | `/api/contact/` | public | `message` : de 10 à 5 000 caractères |
 | `GET` | `/api/` | connecté | Index du routeur DRF : navigable en développement, JSON seul en production |
