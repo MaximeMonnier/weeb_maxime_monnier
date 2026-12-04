@@ -1,4 +1,4 @@
-"""Aides partagées par les tests des quatre apps : comptes, jetons, lien de réinitialisation."""
+"""Aides partagées par les tests de toutes les apps : comptes, jetons, lien de réinitialisation."""
 
 import re
 
