@@ -22,7 +22,7 @@ class CommentaireTests(TestCase):
 
 
 class LongueurTests(CommentaireTests):
-    """Les bornes vivent au modèle : full_clean les applique, l'admin comme le futur serializer."""
+    """Les bornes vivent au modèle : full_clean les applique, l'admin comme le serializer."""
 
     def valider(self, content):
         Comment(article=self.article, author=self.auteur, content=content).full_clean()

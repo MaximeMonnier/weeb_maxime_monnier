@@ -209,6 +209,7 @@ REST_FRAMEWORK = {
         'account_delete': env_str('THROTTLE_ACCOUNT_DELETE', '5/hour'),
         'contact': env_str('THROTTLE_CONTACT', '5/hour'),
         'article_write': env_str('THROTTLE_ARTICLE_WRITE', '20/hour'),
+        'comment_write': env_str('THROTTLE_COMMENT_WRITE', '10/hour'),
     },
 }
 

@@ -237,6 +237,8 @@ MATRICE = [
     ("put", "article-detail", AUTEUR),
     ("patch", "article-detail", AUTEUR),
     ("delete", "article-detail", AUTEUR),
+    ("get", "article-comments", PUBLIC),
+    ("post", "article-comments", CONNECTE),
     ("get", "category-list", PUBLIC),
     ("post", "contact", PUBLIC),
     ("get", "api-root", CONNECTE),
@@ -267,7 +269,7 @@ class ControleDAccesTests(TestCase):
 
     def appeler(self, methode, nom, en_tetes=None):
         # Un article neuf à chaque appel : un DELETE passé ne change pas le code du suivant.
-        if nom == "article-detail":
+        if nom in ("article-detail", "article-comments"):
             article = Article.objects.create(title="T", content="C", author=self.auteur)
             url = reverse(nom, args=[article.pk])
         else:
@@ -312,18 +314,20 @@ class ThrottleScopeTests(SimpleTestCase):
 
     def test_chaque_endpoint_sous_quota_porte_son_scope(self):
         taux = settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]
-        for nom_de_route, scope in {
-            "login": "login",
-            "register": "register",
-            "password-reset": "password_reset",
-            "password-reset-confirm": "password_reset_confirm",
-            "password-change": "password_change",
-            "account-delete": "account_delete",
-            "contact": "contact",
-            "article-list": "article_write",
+        # Les arguments ne servent qu'à reverse() : resolve() n'interroge pas la base.
+        for nom_de_route, (scope, args) in {
+            "login": ("login", []),
+            "register": ("register", []),
+            "password-reset": ("password_reset", []),
+            "password-reset-confirm": ("password_reset_confirm", []),
+            "password-change": ("password_change", []),
+            "account-delete": ("account_delete", []),
+            "contact": ("contact", []),
+            "article-list": ("article_write", []),
+            "article-comments": ("comment_write", [1]),
         }.items():
             with self.subTest(route=nom_de_route):
-                vue = resolve(reverse(nom_de_route)).func
+                vue = resolve(reverse(nom_de_route, args=args)).func
                 self.assertEqual(getattr(vue.cls, "throttle_scope", None), scope)
                 # Un scope sans taux fait répondre 500 : une clé renommée dans base.py se voit ici.
                 self.assertIn(scope, taux)
