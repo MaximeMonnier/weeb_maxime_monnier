@@ -183,6 +183,8 @@ n'obtient aucun jeton.
 Le tableau des routes, avec leur accès, est dans le [rapport technique](docs/rapport-technique.md#gestion-des-permissions).
 Recherche : `GET /api/articles/?q=<mots>`, en français, sur les articles publiés.
 
+Chaque article rend ses catégories (`categories`) ; `GET /api/categories/` les liste toutes, et `GET /api/articles/?category=<slug>` filtre la liste. Les catégories se créent dans l'admin.
+
 L'auteur est rendu en « Prénom Nom », jamais par son email. Un article en brouillon (`status: "draft"`) n'est servi qu'à son auteur, qui retrouve tous ses articles par `GET /api/articles/mine/`. Routes protégées :
 `Authorization: Bearer <jeton d'accès>`. Messages d'erreur en français, ceux de simplejwt par
 `backend/locale/`. Après une modification du `.po`, recompiler le `.mo`, versionné :
