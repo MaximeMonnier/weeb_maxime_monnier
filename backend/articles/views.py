@@ -4,11 +4,12 @@ from django.db.models.lookups import GreaterThan
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated, IsAuthenticatedOrReadOnly
-from .models import VECTEUR_DE_RECHERCHE, Article
+from .models import CONFIG_DE_RECHERCHE, VECTEUR_DE_RECHERCHE, Article
 from .serializers import ArticleListSerializer, ArticleSerializer
 from .permissions import IsOwnerOrReadOnly
 
 LONGUEUR_EXTRAIT = 100
+LONGUEUR_RECHERCHE_MAX = 200
 
 # Les actions qui rendent des extraits et acceptent ?q= : un seul endroit pour le serializer et la requête.
 ACTIONS_DE_LISTE = ("list", "mine")
@@ -45,16 +46,7 @@ class ArticleViewSet(viewsets.ModelViewSet):
             # Un brouillon d'un autre répond 404 : sa seule existence ne se révèle pas.
             queryset = queryset.visibles_par(user)
         if self.action in ACTIONS_DE_LISTE:
-            # Un NUL fait lever psycopg : une 500 par requête anonyme, et un courriel aux admins.
-            recherche = self.request.query_params.get("q", "").replace("\x00", "").strip()
-            if recherche:
-                requete = SearchQuery(recherche, config="french", search_type="websearch")
-                # alias, pas annotate : le tsvector de chaque article ne doit pas voyager dans le SELECT.
-                # Le rang départage la pertinence, l'ordre du modèle le reste : sans lui la pagination double un article.
-                queryset = queryset.alias(
-                    document=VECTEUR_DE_RECHERCHE,
-                    rang=SearchRank(VECTEUR_DE_RECHERCHE, requete),
-                ).filter(document=requete).order_by("-rang", *Article._meta.ordering)
+            queryset = self.filtrer_par_recherche(queryset)
             # Sans l'annotate, content serait rechargé ligne par ligne ; sans le defer, il voyagerait entier.
             # La coupure se mesure ici : au front, il faudrait recopier LONGUEUR_EXTRAIT.
             return queryset.defer("content").annotate(
@@ -62,6 +54,22 @@ class ArticleViewSet(viewsets.ModelViewSet):
                 excerpt_truncated=GreaterThan(Length("content"), LONGUEUR_EXTRAIT),
             )
         return queryset
+
+    def filtrer_par_recherche(self, queryset):
+        """Les articles qui répondent à ?q=, du plus pertinent au moins pertinent ; sans q, tous."""
+        # Un NUL fait lever psycopg : une 500 par requête anonyme, et un courriel aux admins.
+        recherche = self.request.query_params.get("q", "").replace("\x00", "").strip()
+        # Le rang refait le vecteur de chaque article trouvé : un q sans borne coûterait sans fin.
+        recherche = recherche[:LONGUEUR_RECHERCHE_MAX]
+        if not recherche:
+            return queryset
+        requete = SearchQuery(recherche, config=CONFIG_DE_RECHERCHE, search_type="websearch")
+        # alias, pas annotate : le tsvector de chaque article ne doit pas voyager dans le SELECT.
+        # Le rang départage la pertinence, l'ordre du modèle le reste : sans lui la pagination double un article.
+        return queryset.alias(
+            document=VECTEUR_DE_RECHERCHE,
+            rang=SearchRank(VECTEUR_DE_RECHERCHE, requete),
+        ).filter(document=requete).order_by("-rang", *Article._meta.ordering)
 
     @action(detail=False, methods=["get"], permission_classes=[IsAuthenticated])
     def mine(self, request):

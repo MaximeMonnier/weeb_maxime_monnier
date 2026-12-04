@@ -11,7 +11,8 @@ from rest_framework.test import APIRequestFactory
 from config.outils_de_test import compte, porteur
 
 from ..models import Article
-from ..views import ArticleViewSet
+from ..views import LONGUEUR_RECHERCHE_MAX, ArticleViewSet
+from .outils import article_date
 
 
 class ArticleRechercheTests(TestCase):
@@ -21,10 +22,10 @@ class ArticleRechercheTests(TestCase):
         self.auteur = compte("auteur@example.com")
 
     def article(self, titre, contenu="Un contenu sans rapport.", jours=0, **champs):
-        """Un article daté de `jours` jours en arrière : auto_now_add écrase la date passée à create()."""
-        article = Article.objects.create(title=titre, content=contenu, author=self.auteur, **champs)
-        Article.objects.filter(pk=article.pk).update(created_at=timezone.now() - timedelta(days=jours))
-        return article
+        return article_date(
+            timezone.now() - timedelta(days=jours),
+            title=titre, content=contenu, author=self.auteur, **champs,
+        )
 
     def chercher(self, q):
         response = self.client.get(reverse("article-list"), {"q": q})
@@ -56,6 +57,27 @@ class ArticleRechercheTests(TestCase):
         self.article("Les formulaires accessibles")
 
         self.assertEqual(self.chercher("formu\x00laire"), ["Les formulaires accessibles"])
+
+    def test_la_syntaxe_du_visiteur_ne_fait_jamais_lever_la_base(self):
+        """websearch lit guillemets et exclusions sans erreur : le mode raw répondrait 500 dès deux mots."""
+        self.article("Les formulaires accessibles")
+        self.article("Les formulaires et la typographie")
+
+        for q, attendu in (
+            ("formulaires accessibles", ["Les formulaires accessibles"]),
+            ('"formulaires accessibles"', ["Les formulaires accessibles"]),
+            ("formulaires -typographie", ["Les formulaires accessibles"]),
+            ('"formulaires accessibles', ["Les formulaires accessibles"]),
+            ("formulaires & | ! ( :", ["Les formulaires et la typographie", "Les formulaires accessibles"]),
+        ):
+            with self.subTest(q=q):
+                self.assertEqual(sorted(self.chercher(q)), sorted(attendu))
+
+    def test_un_q_trop_long_est_tronque(self):
+        """Le « or » au-delà de la borne ne compte plus : sans troncature, l'article serait trouvé."""
+        self.article("Les formulaires accessibles")
+
+        self.assertEqual(self.chercher("a" * LONGUEUR_RECHERCHE_MAX + " or formulaires"), [])
 
     def test_mes_articles_se_cherchent_brouillons_compris(self):
         self.article("Formulaires en chantier", status=Article.Statut.BROUILLON)

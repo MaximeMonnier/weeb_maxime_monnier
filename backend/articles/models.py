@@ -10,10 +10,12 @@ from django.utils import timezone
 LONGUEUR_CONTENU_MIN = 10
 LONGUEUR_CONTENU_MAX = 20000
 
+CONFIG_DE_RECHERCHE = "french"
+
 # Lu par l'index et par la vue : PostgreSQL n'emploie l'index que si les deux expressions sont identiques.
 VECTEUR_DE_RECHERCHE = (
-    SearchVector("title", weight="A", config="french")
-    + SearchVector("content", weight="B", config="french")
+    SearchVector("title", weight="A", config=CONFIG_DE_RECHERCHE)
+    + SearchVector("content", weight="B", config=CONFIG_DE_RECHERCHE)
 )
 
 
