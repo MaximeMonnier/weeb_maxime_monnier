@@ -12,6 +12,7 @@ from config.outils_de_test import compte, porteur, superutilisateur
 
 from ..models import LONGUEUR_CONTENU_MAX, LONGUEUR_CONTENU_MIN, Article
 from ..views import LONGUEUR_EXTRAIT
+from .outils import article_date
 
 
 class ArticleSignatureTests(TestCase):
@@ -66,11 +67,10 @@ class ArticleOrdreTests(TestCase):
     def setUp(self):
         auteur = compte("auteur@example.com")
         # Créés dans le désordre : sinon l'ordre des id suffirait et un Meta.ordering retiré passerait.
-        # auto_now_add écrase la date passée à create(), d'où l'UPDATE.
         for titre, jours in (("Intermédiaire", 1), ("Ancien", 2), ("Récent", 0)):
-            article = Article.objects.create(title=titre, content="Contenu.", author=auteur)
-            Article.objects.filter(pk=article.pk).update(
-                created_at=timezone.now() - timedelta(days=jours),
+            article_date(
+                timezone.now() - timedelta(days=jours),
+                title=titre, content="Contenu.", author=auteur,
             )
 
     def test_la_liste_va_du_plus_recent_au_plus_ancien(self):
@@ -164,14 +164,11 @@ class ArticlePaginationTests(TestCase):
         taille = settings.REST_FRAMEWORK["PAGE_SIZE"]
         total = taille + 3
         # Paires de même date, l'une à cheval sur la coupure : seul l'id les départage.
-        # L'UPDATE, parce qu'auto_now_add écrase la date.
         maintenant = timezone.now()
         for rang in range(total):
-            article = Article.objects.create(
+            article_date(
+                maintenant - timedelta(hours=(rang + 1) // 2),
                 title=f"Article {rang}", content="Contenu.", author=auteur,
-            )
-            Article.objects.filter(pk=article.pk).update(
-                created_at=maintenant - timedelta(hours=(rang + 1) // 2),
             )
         attendu = [
             article.pk for article in sorted(

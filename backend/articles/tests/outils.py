@@ -6,6 +6,15 @@ from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 from PIL import Image
 
+from ..models import Article
+
+
+def article_date(date, **champs):
+    """Un article créé à `date` : auto_now_add écrase la date passée à create(), d'où l'UPDATE."""
+    article = Article.objects.create(**champs)
+    Article.objects.filter(pk=article.pk).update(created_at=date)
+    return article
+
 
 def photo(nom="photo.jpg", format_pillow="JPEG", taille=(2, 2), mode="RGB", **options):
     """Une vraie image, du format demandé, sous le nom annoncé ; options va à Image.save."""
