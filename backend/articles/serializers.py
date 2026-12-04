@@ -32,7 +32,7 @@ class CategorySerializer(serializers.ModelSerializer):
 
 
 class SlugDeCategorie(serializers.SlugRelatedField):
-    """Un slug de catégorie ; un NUL est refusé, comme pour q."""
+    """Un slug de catégorie ; un NUL est refusé sur le champ."""
 
     def to_internal_value(self, data):
         # psycopg lève un DataError que SlugRelatedField n'attrape pas : une 500.
