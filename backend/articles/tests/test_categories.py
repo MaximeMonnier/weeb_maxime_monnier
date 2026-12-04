@@ -1,11 +1,11 @@
 from django.db import IntegrityError, transaction
 from django.test import TestCase
-from django.test.client import BOUNDARY, MULTIPART_CONTENT, encode_multipart
 from django.urls import reverse
 
 from config.outils_de_test import compte, porteur, superutilisateur
 
 from ..models import Article, Category
+from .outils import patch_multipart
 
 
 class CategoryModeleTests(TestCase):
@@ -59,13 +59,7 @@ class CategoryApiTests(TestCase):
         self.autre = Article.objects.create(title="Sans rang", content="Contenu d'essai.", author=self.auteur)
 
     def modifier_en_multipart(self, champs):
-        # Le client de test n'encode en multipart que le POST.
-        return self.client.patch(
-            reverse("article-detail", args=[self.article.pk]),
-            encode_multipart(BOUNDARY, champs),
-            content_type=MULTIPART_CONTENT,
-            headers=porteur(self.auteur),
-        )
+        return patch_multipart(self.client, self.article, self.auteur, champs)
 
     def test_la_liste_des_categories_est_ordonnee_et_sans_pagination(self):
         reponse = self.client.get(reverse("category-list"))
