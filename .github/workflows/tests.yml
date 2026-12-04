@@ -140,7 +140,7 @@ jobs:
         run: |
           cp .env.example .env
           cp frontend/.env.example frontend/.env
-          # Cinq connexions par passage, au plafond par défaut de 5/min : une de plus renverrait un 429.
+          # Six connexions par passage, une de plus que le plafond par défaut de 5/min : sans ce relèvement, la sixième renverrait un 429.
           echo "THROTTLE_LOGIN=30/min" >> .env
           echo "THROTTLE_REGISTER=30/hour" >> .env
 
@@ -183,6 +183,10 @@ jobs:
           -e DJANGO_SUPERUSER_FIRST_NAME
           -e DJANGO_SUPERUSER_LAST_NAME
           backend python manage.py createsuperuser --noinput
+
+      # La recherche et le filtre du parcours lisent les 30 articles de démonstration.
+      - name: Articles de démonstration
+        run: docker compose exec -T backend python manage.py peupler_articles
 
       # `CI`, posée par GitHub, arme le `forbidOnly` de playwright.config.ts.
       - name: Parcours en navigateur
