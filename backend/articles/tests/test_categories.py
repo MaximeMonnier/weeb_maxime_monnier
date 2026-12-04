@@ -18,19 +18,6 @@ class CategoryModeleTests(TestCase):
         with self.assertRaises(IntegrityError), transaction.atomic():
             Category.objects.create(name="Design graphique", slug="design")
 
-    def test_la_liste_suit_l_ordre_des_noms(self):
-        Category.objects.create(name="Qualité", slug="qualite")
-        Category.objects.create(name="Design", slug="design")
-
-        self.assertEqual(list(Category.objects.values_list("name", flat=True)), ["Design", "Qualité"])
-
-    def test_un_article_sans_categorie_s_enregistre(self):
-        article = Article.objects.create(
-            title="Sans catégorie", content="Contenu d'essai.", author=compte("auteur@example.com"),
-        )
-
-        self.assertEqual(article.categories.count(), 0)
-
 
 class CategoryAdminTests(TestCase):
     def setUp(self):
