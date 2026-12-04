@@ -237,6 +237,7 @@ MATRICE = [
     ("put", "article-detail", AUTEUR),
     ("patch", "article-detail", AUTEUR),
     ("delete", "article-detail", AUTEUR),
+    ("get", "category-list", PUBLIC),
     ("post", "contact", PUBLIC),
     ("get", "api-root", CONNECTE),
 ]

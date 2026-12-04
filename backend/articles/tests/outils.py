@@ -4,7 +4,11 @@ from io import BytesIO
 
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test.client import BOUNDARY, MULTIPART_CONTENT, encode_multipart
+from django.urls import reverse
 from PIL import Image
+
+from config.outils_de_test import porteur
 
 from ..models import Article
 
@@ -14,6 +18,16 @@ def article_date(date, **champs):
     article = Article.objects.create(**champs)
     Article.objects.filter(pk=article.pk).update(created_at=date)
     return article
+
+
+def patch_multipart(client, article, auteur, champs):
+    """PATCH multipart de l'article par son auteur : le client de test n'encode en multipart que le POST."""
+    return client.patch(
+        reverse("article-detail", args=[article.pk]),
+        encode_multipart(BOUNDARY, champs),
+        content_type=MULTIPART_CONTENT,
+        headers=porteur(auteur),
+    )
 
 
 def photo(nom="photo.jpg", format_pillow="JPEG", taille=(2, 2), mode="RGB", **options):

@@ -16,7 +16,7 @@ from config.outils_de_test import MOT_DE_PASSE, compte, porteur, superutilisateu
 from ..admin import ArticleAdminForm
 from ..models import Article
 from ..couverture import TAILLE_COUVERTURE_MAX
-from .outils import couverture_stockee, fichiers_de_couverture, photo, png_au_texte_piege
+from .outils import couverture_stockee, fichiers_de_couverture, patch_multipart, photo, png_au_texte_piege
 
 
 class ArticleCouvertureTests(TestCase):
@@ -69,13 +69,7 @@ class ArticleEnvoiCouvertureTests(TestCase):
         )
 
     def modifier(self, article, champs):
-        # Le client de test n'encode en multipart que le POST.
-        return self.client.patch(
-            reverse("article-detail", args=[article.pk]),
-            encode_multipart(BOUNDARY, champs),
-            content_type=MULTIPART_CONTENT,
-            headers=porteur(self.auteur),
-        )
+        return patch_multipart(self.client, article, self.auteur, champs)
 
     def test_l_image_est_enregistree_sous_un_nom_aleatoire(self):
         response = self.creer(cover=photo("photo.jpg"))
