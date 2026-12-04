@@ -653,7 +653,7 @@ describe("Blog — catégories", () => {
     expect(screen.queryByText(LISTE_VIDE)).not.toBeInTheDocument();
   });
 
-  it("une catégorie réduite à rien par l'API rend la liste complète", async () => {
+  it("une catégorie blanche dans l'adresse rend la liste complète", async () => {
     rendreLeBlog("/blog?category=%20");
     expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
 
