@@ -114,7 +114,7 @@ export type PoigneeFormArticle = {
 
 type FormArticleProps = {
   article?: Article;
-  // Reçues du parent : `Modal` rend toujours ses enfants, une lecture ici ferait un appel de plus à chaque page.
+  // Reçues du parent : le blog les lit déjà pour sa barre, et `Modal` y garde le formulaire monté.
   categories: Categorie[];
   onCreated?: (article: Article) => void;
   onUpdated?: (article: Article) => void;
