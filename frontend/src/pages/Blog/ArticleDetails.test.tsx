@@ -14,6 +14,7 @@ import "@testing-library/jest-dom/vitest";
 import ArticleDetails from "./ArticleDetails";
 import {
   appelCategories,
+  appelCommentaires,
   appelReseau,
   couperLeReseau,
   dernierAppel,
@@ -367,6 +368,29 @@ describe("ArticleDetails — modification par l'auteur", () => {
     expect(
       screen.queryByRole("button", { name: "Supprimer" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("ne propose de masquer un commentaire qu'à l'auteur de l'article", async () => {
+    const commentaire = {
+      id: 5,
+      content: "Un avis.",
+      author: "Marie Curie",
+      created_at: "2026-09-02T10:00:00Z",
+    };
+    appelCommentaires.mockResolvedValue(
+      reponse(200, { count: 1, next: null, previous: null, results: [commentaire] }),
+    );
+    const masquer = { name: /Masquer le commentaire/ };
+
+    rendreLeDetail();
+    await screen.findByText(commentaire.content);
+    expect(screen.queryByRole("button", masquer)).not.toBeInTheDocument();
+
+    cleanup();
+    appelReseau.mockResolvedValue(reponseArticle(ARTICLE_DE_L_AUTEUR));
+    rendreLeDetail();
+
+    expect(await screen.findByRole("button", masquer)).toBeInTheDocument();
   });
 
   it("ne lit pas les catégories tant que l'auteur ne modifie pas", async () => {
