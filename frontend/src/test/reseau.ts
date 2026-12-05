@@ -20,7 +20,7 @@ export const appelCategories = vi.fn();
 export const PAGE_VIDE = { count: 0, next: null, previous: null, results: [] };
 
 // Les commentaires d'un article aussi : par défaut, une page vide.
-export const appelCommentaires = vi.fn();
+const appelCommentaires = vi.fn();
 
 export function repondreSelonLAdresse() {
   appelCommentaires.mockReset();

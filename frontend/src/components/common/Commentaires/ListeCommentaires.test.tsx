@@ -44,11 +44,13 @@ afterEach(() => {
 });
 
 describe("ListeCommentaires", () => {
-  it("demande les commentaires de l'article", async () => {
+  it("demande les commentaires de l'article et dit qu'il n'y en a aucun", async () => {
     appelReseau.mockResolvedValue(reponse(200, PAGE_VIDE));
     render(<ListeCommentaires articleId={7} />);
 
-    await screen.findByText("Aucun commentaire pour l'instant.");
+    expect(
+      await screen.findByText("Aucun commentaire pour l'instant."),
+    ).toBeInTheDocument();
     expect(dernierAppel().url).toBe(
       `${import.meta.env.VITE_API_URL}/articles/7/comments/?page=1`,
     );
@@ -63,15 +65,6 @@ describe("ListeCommentaires", () => {
     expect(screen.getByText("Par Jean Dupont le 01/09/2026")).toBeInTheDocument();
     expect(screen.getByText("Par Marie Curie le 02/09/2026")).toBeInTheDocument();
     expect(screen.queryByRole("button", VOIR_PLUS)).not.toBeInTheDocument();
-  });
-
-  it("dit qu'il n'y a aucun commentaire", async () => {
-    appelReseau.mockResolvedValue(reponse(200, PAGE_VIDE));
-    render(<ListeCommentaires articleId={7} />);
-
-    expect(
-      await screen.findByText("Aucun commentaire pour l'instant."),
-    ).toBeInTheDocument();
   });
 
   it("ajoute la page suivante au clic sur « Voir plus de commentaires »", async () => {
