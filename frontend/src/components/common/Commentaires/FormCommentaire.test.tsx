@@ -106,8 +106,7 @@ describe("FormCommentaire — membre", () => {
   });
 
   it("annonce une session finie sur un 401 et garde le texte", async () => {
-    // Sans jeton d'accès, apiFetch ne renouvelle pas : un seul appel, le 401 arrive tel quel.
-    localStorage.removeItem("access");
+    // Envoi, renouvellement puis nouvel essai : trois 401, et les jetons sont retirés en route.
     appelReseau.mockResolvedValue(reponse(401, { detail: "Token invalide" }));
     const onCree = afficherFormulaire();
 
@@ -117,6 +116,7 @@ describe("FormCommentaire — membre", () => {
       "Votre session a expiré. Copiez votre commentaire avant de vous reconnecter : il ne sera pas conservé.",
     );
     expect(champ()).toHaveValue("Bel article.");
+    expect(localStorage.getItem("refresh")).toBeNull();
     expect(onCree).not.toHaveBeenCalled();
   });
 });
