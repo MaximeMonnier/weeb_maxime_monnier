@@ -27,8 +27,8 @@ export function repondreSelonLAdresse() {
   appelCommentaires.mockResolvedValue(reponse(200, PAGE_VIDE));
   globalThis.fetch = ((url: string, options?: RequestInit) => {
     if (url.endsWith("/categories/")) return appelCategories(url, options);
-    // La liste paginée ajoute `?page=` : l'adresse ne finit pas par `/comments/`.
-    if (url.includes("/comments/")) return appelCommentaires(url, options);
+    // La liste seule, `?page=` compris : le PATCH de `/comments/<id>/` reste à `appelReseau`.
+    if (/\/articles\/\d+\/comments\//.test(url)) return appelCommentaires(url, options);
     return appelReseau(url, options);
   }) as unknown as typeof fetch;
 }

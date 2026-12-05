@@ -60,8 +60,9 @@ const DeleteAccount = () => {
           ) : (
             <form onSubmit={handleSubmit}>
               <p className="mb-6">
-                La suppression est définitive : votre compte et tous les articles que
-                vous avez publiés seront effacés, sans possibilité de les récupérer.
+                La suppression est définitive : votre compte, tous les articles que
+                vous avez publiés et vos commentaires seront effacés, sans possibilité
+                de les récupérer.
               </p>
 
               <ErrorAlert message={formError} />
