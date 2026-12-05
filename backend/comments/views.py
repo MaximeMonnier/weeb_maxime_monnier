@@ -1,12 +1,13 @@
 from django.shortcuts import get_object_or_404
 from django.utils.functional import cached_property
 from rest_framework import generics
-from rest_framework.permissions import IsAuthenticatedOrReadOnly
+from rest_framework.permissions import IsAuthenticated, IsAuthenticatedOrReadOnly
 
 from articles.models import Article
 
 from .models import Comment
-from .serializers import CommentSerializer
+from .permissions import PeutModerer
+from .serializers import CommentModerationSerializer, CommentSerializer
 
 
 class ArticleCommentsView(generics.ListCreateAPIView):
@@ -40,3 +41,13 @@ class ArticleCommentsView(generics.ListCreateAPIView):
     def perform_create(self, serializer):
         # Auteur et article viennent du serveur, JAMAIS du corps envoyé.
         serializer.save(author=self.request.user, article=self.article)
+
+
+class CommentModerationView(generics.UpdateAPIView):
+    """Masquer ou démasquer un commentaire : PATCH seul, réservé à l'auteur de l'article et au personnel."""
+
+    serializer_class = CommentModerationSerializer
+    permission_classes = [IsAuthenticated, PeutModerer]
+    http_method_names = ["patch"]
+    # Masqués compris : on peut démasquer.
+    queryset = Comment.objects.select_related("article")

@@ -29,7 +29,7 @@ from accounts.views import PasswordChangeView
 from articles.models import LONGUEUR_CONTENU_MAX, LONGUEUR_CONTENU_MIN, Article
 from articles.couverture import FORMATS_COUVERTURE, TAILLE_COUVERTURE_MAX
 from articles.views import ArticleViewSet
-from comments.models import LONGUEUR_COMMENTAIRE_MAX, LONGUEUR_COMMENTAIRE_MIN
+from comments.models import LONGUEUR_COMMENTAIRE_MAX, LONGUEUR_COMMENTAIRE_MIN, Comment
 from contact.management.commands.purger_contacts import RETENTION
 from contact.models import LONGUEUR_MESSAGE_MAX, LONGUEUR_MESSAGE_MIN
 
@@ -240,6 +240,7 @@ MATRICE = [
     ("delete", "article-detail", AUTEUR),
     ("get", "article-comments", PUBLIC),
     ("post", "article-comments", CONNECTE),
+    ("patch", "comment-detail", AUTEUR),
     ("get", "category-list", PUBLIC),
     ("post", "contact", PUBLIC),
     ("get", "api-root", CONNECTE),
@@ -273,6 +274,11 @@ class ControleDAccesTests(TestCase):
         if nom in ("article-detail", "article-comments"):
             article = Article.objects.create(title="T", content="C", author=self.auteur)
             url = reverse(nom, args=[article.pk])
+        elif nom == "comment-detail":
+            # Écrit par le membre sous l'article de l'auteur : lui seul n'a pas le droit de le masquer.
+            article = Article.objects.create(title="T", content="C", author=self.auteur)
+            commentaire = Comment.objects.create(article=article, author=self.membre, content="Bravo.")
+            url = reverse(nom, args=[commentaire.pk])
         else:
             url = reverse(nom)
         # Corps vide exprès : un 400 dit que la permission a laissé passer.
