@@ -32,6 +32,8 @@ export function isConfirmedPassword(password: string, confirmation: string): boo
 export const TEXTE_LONGUEUR_MIN = 10;
 export const CONTENU_LONGUEUR_MAX = 20000;
 export const MESSAGE_LONGUEUR_MAX = 5000;
+export const COMMENTAIRE_LONGUEUR_MIN = 2;
+export const COMMENTAIRE_LONGUEUR_MAX = 2000;
 
 // Borne de MAX_PASSWORD_LENGTH (accounts/serializers.py) : au-delà, l'API refuse.
 export const PASSWORD_MAX_LENGTH = 128;
@@ -75,10 +77,15 @@ export function regleEmail(value: string): Regle {
 }
 
 // `sujet` ouvre la phrase : « Le message », « Le contenu ».
-export function regleTexte(value: string, sujet: string, maximum: number): Regle {
+export function regleTexte(
+  value: string,
+  sujet: string,
+  maximum: number,
+  minimum: number = TEXTE_LONGUEUR_MIN,
+): Regle {
   if (!value.trim()) return `${sujet} est requis`;
-  if (longueur(value) < TEXTE_LONGUEUR_MIN) {
-    return `${sujet} doit contenir au moins ${TEXTE_LONGUEUR_MIN} caractères`;
+  if (longueur(value) < minimum) {
+    return `${sujet} doit contenir au moins ${minimum} caractères`;
   }
   return longueur(value) > maximum
     ? `${sujet} doit contenir au plus ${maximum} caractères`

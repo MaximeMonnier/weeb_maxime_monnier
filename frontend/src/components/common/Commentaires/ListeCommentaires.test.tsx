@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import ListeCommentaires from "./ListeCommentaires";
+import { saveTokens } from "../../../lib/tokens";
 import {
   appelReseau,
   couperLeReseau,
@@ -34,19 +36,29 @@ function page(results: Commentaire[], next: string | null = null) {
   return reponse(200, { count: results.length, next, previous: null, results });
 }
 
+// Le formulaire sous la liste porte un lien de connexion : il lui faut un routeur.
+function afficher() {
+  return render(
+    <MemoryRouter>
+      <ListeCommentaires articleId={7} />
+    </MemoryRouter>,
+  );
+}
+
 beforeEach(() => {
   couperLeReseau();
 });
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   retablirLeReseau();
 });
 
 describe("ListeCommentaires", () => {
   it("demande les commentaires de l'article et dit qu'il n'y en a aucun", async () => {
     appelReseau.mockResolvedValue(reponse(200, PAGE_VIDE));
-    render(<ListeCommentaires articleId={7} />);
+    afficher();
 
     expect(
       await screen.findByText("Aucun commentaire pour l'instant."),
@@ -58,7 +70,7 @@ describe("ListeCommentaires", () => {
 
   it("affiche chaque commentaire signé « Par … le … »", async () => {
     appelReseau.mockResolvedValue(page([PREMIER, SECOND]));
-    render(<ListeCommentaires articleId={7} />);
+    afficher();
 
     expect(await screen.findByText(PREMIER.content)).toBeInTheDocument();
     expect(screen.getByText(SECOND.content)).toBeInTheDocument();
@@ -71,7 +83,7 @@ describe("ListeCommentaires", () => {
     appelReseau
       .mockResolvedValueOnce(page([PREMIER], "http://api/suivante"))
       .mockResolvedValueOnce(page([SECOND]));
-    render(<ListeCommentaires articleId={7} />);
+    afficher();
 
     await userEvent.click(await screen.findByRole("button", VOIR_PLUS));
 
@@ -83,10 +95,29 @@ describe("ListeCommentaires", () => {
     expect(screen.queryByRole("button", VOIR_PLUS)).not.toBeInTheDocument();
   });
 
+  it("recharge la liste après la publication d'un membre", async () => {
+    saveTokens({ access: "a", refresh: "r" });
+    appelReseau
+      .mockResolvedValueOnce(page([]))
+      .mockResolvedValueOnce(reponse(201))
+      .mockResolvedValueOnce(page([PREMIER]));
+    afficher();
+    await screen.findByText("Aucun commentaire pour l'instant.");
+
+    await userEvent.type(screen.getByLabelText("Votre commentaire"), PREMIER.content);
+    await userEvent.click(screen.getByRole("button", { name: "Publier le commentaire" }));
+
+    expect(await screen.findByText(PREMIER.content, { selector: "p" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Votre commentaire")).toHaveValue("");
+    expect(dernierAppel().url).toBe(
+      `${import.meta.env.VITE_API_URL}/articles/7/comments/?page=1`,
+    );
+  });
+
   it("affiche le HTML d'un commentaire comme du texte", async () => {
     const balise = { ...PREMIER, content: "<b>gras</b>" };
     appelReseau.mockResolvedValue(page([balise]));
-    const { container } = render(<ListeCommentaires articleId={7} />);
+    const { container } = afficher();
 
     expect(await screen.findByText("<b>gras</b>")).toBeInTheDocument();
     expect(container.querySelector("b")).toBeNull();
