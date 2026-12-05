@@ -58,7 +58,8 @@ const SERVICE_INDISPONIBLE =
 
 const RETOUR_AUX_ARTICLES = { name: "Retour aux articles" };
 
-const alerte = () => screen.getByRole("alert");
+// La première : la liste des commentaires, plus bas, a la sienne.
+const alerte = () => screen.getAllByRole("alert")[0];
 
 function rendreLeDetail(chemin = "/articles/1") {
   render(
@@ -96,8 +97,11 @@ describe("ArticleDetails — article reçu", () => {
     expect(
       screen.getByText(ARTICLE.author, { exact: false }),
     ).toBeInTheDocument();
-    expect(screen.queryByText(CHARGEMENT)).not.toBeInTheDocument();
     expect(screen.queryByText("Brouillon")).not.toBeInTheDocument();
+    expect(
+      await screen.findByText("Aucun commentaire pour l'instant."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(CHARGEMENT)).not.toBeInTheDocument();
     expect(alerte()).toBeEmptyDOMElement();
     // L'adresse entière : sans barre finale, la production répond 301.
     expect(appelReseau).toHaveBeenCalledWith(

@@ -12,6 +12,7 @@ import ActionsDeLAuteur from "../../components/common/Blog/ActionsDeLAuteur";
 import MentionBrouillon from "../../components/common/Blog/MentionBrouillon";
 import PucesCategories from "../../components/common/Blog/PucesCategories";
 import SignatureArticle from "../../components/common/Blog/SignatureArticle";
+import ListeCommentaires from "../../components/common/Commentaires/ListeCommentaires";
 
 // L'id comparé à celui de l'URL évite de remettre l'état à zéro dans l'effet.
 type Resultat = { id: string } & (
@@ -128,6 +129,7 @@ const ArticleDetails = () => {
             onUpdated={(article) => setResultat({ ...recu, article })}
           />
         )}
+        <ListeCommentaires articleId={recu.article.id} />
       </>
     );
   }
