@@ -319,7 +319,7 @@ Le bloc `overrides` de `package.json` impose une version corrigée à des dépen
 | Mot de passe oublié | `POST /api/auth/password-reset/` | envoie par email un lien vers `/reset-password` du site, avec un identifiant et un jeton à usage unique, lien valable une heure. Répond toujours `200`, que le compte existe ou non |
 | Nouveau mot de passe | `POST /api/auth/password-reset/confirm/` | vérifie le jeton, change le mot de passe et révoque toutes les sessions du compte |
 | Changement | `POST /api/auth/password-change/` | membre connecté, ancien mot de passe redonné ; ferme les autres sessions et rend une paire neuve |
-| Suppression | `DELETE /api/auth/account/` | membre connecté, mot de passe redonné ; supprime le compte et ses articles |
+| Suppression | `DELETE /api/auth/account/` | membre connecté, mot de passe redonné ; supprime le compte, ses articles et ses commentaires |
 
 Le mot de passe doit faire 8 à 128 caractères, ne pas être courant ni entièrement numérique, ne
 pas ressembler aux nom et email du compte, et contenir une majuscule, une minuscule et un
@@ -339,7 +339,7 @@ l'article visé. Un test (`backend/config/tests.py`) rejoue chaque profil sur ch
 | `POST` | `/api/auth/password-reset/` | public | Envoie le lien par email. Répond toujours `200` |
 | `POST` | `/api/auth/password-reset/confirm/` | public | `uid`, `token`, nouveau mot de passe. Révoque tous les jetons |
 | `POST` | `/api/auth/password-change/` | connecté | Révoque les autres sessions, rend une paire neuve |
-| `DELETE` | `/api/auth/account/` | connecté | Mot de passe redonné. Supprime le compte et ses articles |
+| `DELETE` | `/api/auth/account/` | connecté | Mot de passe redonné. Supprime le compte, ses articles et ses commentaires |
 | `GET` | `/api/articles/` | public | Liste paginée par 12 des articles **publiés** : `{count, next, previous, results}`. `?q=` : recherche plein texte en français, classée par pertinence ; `?category=<slug>` filtre par catégorie |
 | `GET` | `/api/articles/{id}/` | public | Détail ; `cover` vaut une URL ou `null`. Un brouillon répond `404` à tout autre que son auteur. |
 | `GET` | `/api/articles/mine/` | connecté | Les articles du compte connecté, brouillons compris, paginés, avec leur `status`. `?q=` comme la liste |
@@ -360,7 +360,7 @@ Un article porte un statut, `draft` (brouillon) ou `published` (publié, par dé
 ### Sécurité des routes
 
 **Fermé par défaut.** Le réglage global de DRF exige un jeton (`IsAuthenticated`). Chaque route
-publique le dit explicitement dans sa vue (`AllowAny`, ou lecture libre pour les articles). Une
+publique le dit explicitement dans sa vue (`AllowAny`, ou lecture libre pour les articles et leurs commentaires). Une
 route oubliée est donc fermée, jamais ouverte par accident.
 
 **Limitation de débit.** Les routes sensibles ont un quota ; au-delà, l'API répond `429`. Par
@@ -393,7 +393,7 @@ requêtes, les adresses IP et l'email du compte.
 
 | Donnée | Quand | Finalité | Durée de conservation |
 |---|---|---|---|
-| prénom, nom, email, mot de passe haché | inscription | identifier le compte ; prénom et nom signent les articles publiés | tant que le compte existe |
+| prénom, nom, email, mot de passe haché | inscription | identifier le compte ; prénom et nom signent les articles et les commentaires publiés | tant que le compte existe |
 | titre, texte, image d'un article | publication | afficher le blog | tant que l'article et le compte existent |
 | texte d'un commentaire | envoi d'un commentaire | afficher la discussion sous l'article ; prénom et nom du compte le signent | tant que le commentaire, l'article et le compte existent ; masqué, il reste en base sans être montré |
 | prénom, nom, email, sujet, message | formulaire de contact | répondre au message | 90 jours, puis suppression automatique (`purger_contacts`, lancé chaque jour en production) |
@@ -405,7 +405,7 @@ pose aucun cookie publicitaire et ne mesure pas l'audience. Les données ne sont
 tiers ; seul le relais d'envoi d'emails reçoit l'adresse et le message de réinitialisation ou
 d'avis d'inscription.
 
-**Droits des utilisateurs.** Le membre supprime lui-même son compte et ses articles depuis la page
+**Droits des utilisateurs.** Le membre supprime lui-même son compte, ses articles et ses commentaires depuis la page
 « Supprimer mon compte ». L'accès, la rectification et toute autre demande passent par le
 formulaire de contact. La page « Politique de confidentialité » du site (`/privacy`) expose ces
 informations au visiteur.
