@@ -223,7 +223,7 @@ Refus : `400` sous la clé du champ, `{"password": ["…"]}`.
 ### Le débit
 
 Au-delà du quota : `429` avec `Retry-After`. Quotas réglables dans le `.env` ; la lecture des
-articles n'est pas limitée.
+articles et des commentaires n'est pas limitée.
 
 | Route | Quota par défaut | Compté par | Variable |
 |---|---|---|---|
@@ -235,6 +235,7 @@ articles n'est pas limitée.
 | `DELETE /api/auth/account/` | 5 par heure | compte | `THROTTLE_ACCOUNT_DELETE` |
 | `POST /api/contact/` | 5 par heure | IP | `THROTTLE_CONTACT` |
 | `POST` `PUT` `PATCH /api/articles/` | 20 par heure | compte | `THROTTLE_ARTICLE_WRITE` |
+| `POST /api/articles/{id}/comments/` | 10 par heure | compte | `THROTTLE_COMMENT_WRITE` |
 
 ## Structure
 
@@ -251,7 +252,7 @@ articles n'est pas limitée.
 ├── scripts/verifier-versions.sh      # compare les copies des versions
 ├── backend/
 │   ├── config/                       # settings/, urls.py, views.py (/health/)
-│   ├── accounts/  articles/  contact/
+│   ├── accounts/  articles/  comments/  contact/
 │   ├── locale/                       # traductions de simplejwt
 │   ├── docker-entrypoint.sh          # migrations, table des quotas, statiques
 │   └── healthcheck.py                # sonde du conteneur
