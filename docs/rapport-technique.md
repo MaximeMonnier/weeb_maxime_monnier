@@ -207,6 +207,7 @@ backend/
 ├── config/        le projet : réglages, routeur principal, sonde de santé
 ├── accounts/      les comptes et l'authentification
 ├── articles/      le blog
+├── comments/      les commentaires des articles
 ├── contact/       le formulaire de contact
 ├── locale/        les messages de simplejwt traduits en français
 └── manage.py      lance le serveur, les migrations, les tests
@@ -250,6 +251,8 @@ La liste rend un extrait du texte, calculé par la base, au lieu du texte entier
 `permissions.py` contient `IsOwnerOrReadOnly` : tout le monde lit, seul l'auteur modifie ou
 supprime. `signals.py` efface du disque l'image d'un article remplacée ou supprimée. La commande
 `peupler_articles` publie ou réécrit 30 articles de démonstration en sections Markdown ; `--production` l'ouvre à la base de production. Le modèle `Article` a évolué par migration sur une base remplie : le statut et la date de publication ont été ajoutés, les articles existants marqués publiés à leur date de création. `Category` (nom, slug) classe les articles par une relation plusieurs-à-plusieurs, gérée dans l'admin ; la liste charge les catégories de toute une page en une requête (`prefetch_related`), au lieu d'une par article.
+
+**`comments`** — `Comment` rattache un texte de 2 à 2 000 caractères à un article et à son auteur, avec un drapeau `is_hidden`. `ArticleCommentsView` rend à tout visiteur les commentaires visibles d'un article et en crée un pour le membre connecté ; le brouillon d'un autre y répond 404, par la même règle que le détail d'article. `CommentModerationView` masque ou démasque un commentaire ; `permissions.py` contient `PeutModerer` : seuls l'auteur de l'article commenté et l'équipe le peuvent.
 
 **`contact`** — `Contact` enregistre prénom, nom, email, sujet et message. `ContactCreateView`
 reçoit le formulaire sans connexion. La commande `purger_contacts` supprime les messages de plus
@@ -342,6 +345,9 @@ l'article visé. Un test (`backend/config/tests.py`) rejoue chaque profil sur ch
 | `GET` | `/api/articles/mine/` | connecté | Les articles du compte connecté, brouillons compris, paginés, avec leur `status`. `?q=` comme la liste |
 | `POST` | `/api/articles/` | connecté | `content` : de 10 à 20 000 caractères. `cover` facultative, en multipart : JPEG, PNG ou WebP lu dans le contenu, 5 Mo et 40 mégapixels au plus ; `category_slugs` : liste de slugs, facultative |
 | `PUT` `PATCH` `DELETE` | `/api/articles/{id}/` | auteur | `cover` vide, ou `null` en JSON, retire l'image ; `category_slugs` remplace les catégories, une liste vide les retire toutes, absent, un `PATCH` les garde |
+| `GET` | `/api/articles/{id}/comments/` | public | Commentaires non masqués, du plus ancien au plus récent, paginés par 12 |
+| `POST` | `/api/articles/{id}/comments/` | connecté | `content` : de 2 à 2 000 caractères. Auteur et article fixés par le serveur |
+| `PATCH` | `/api/comments/{id}/` | auteur | `is_hidden` seul. Auteur de l'article commenté, ou membre de l'équipe |
 | `GET` | `/api/categories/` | public | Toutes les catégories, `[{name, slug}]`, sans pagination |
 | `POST` | `/api/contact/` | public | `message` : de 10 à 5 000 caractères |
 | `GET` | `/api/` | connecté | Index du routeur DRF : navigable en développement, JSON seul en production |
@@ -359,7 +365,7 @@ route oubliée est donc fermée, jamais ouverte par accident.
 
 **Limitation de débit.** Les routes sensibles ont un quota ; au-delà, l'API répond `429`. Par
 exemple 5 connexions par minute et par adresse IP, 3 demandes de réinitialisation par heure,
-20 écritures d'article par heure et par compte. Les quotas se règlent dans le `.env`. En
+20 écritures d'article et 10 commentaires par heure et par compte. Les quotas se règlent dans le `.env`. En
 production, les compteurs vivent dans une table de la base, partagée par les trois processus
 Gunicorn : gardés en mémoire, chacun aurait les siens et le plafond réel serait triplé.
 
@@ -389,11 +395,12 @@ requêtes, les adresses IP et l'email du compte.
 |---|---|---|---|
 | prénom, nom, email, mot de passe haché | inscription | identifier le compte ; prénom et nom signent les articles publiés | tant que le compte existe |
 | titre, texte, image d'un article | publication | afficher le blog | tant que l'article et le compte existent |
+| texte d'un commentaire | envoi d'un commentaire | afficher la discussion sous l'article ; prénom et nom du compte le signent | tant que le commentaire, l'article et le compte existent ; masqué, il reste en base sans être montré |
 | prénom, nom, email, sujet, message | formulaire de contact | répondre au message | 90 jours, puis suppression automatique (`purger_contacts`, lancé chaque jour en production) |
 | jetons de connexion | connexion | garder la session ouverte | dans le navigateur, effacés à la déconnexion ; le serveur garde la liste des jetons de rafraîchissement émis et révoqués, rattachés au compte, purgée chaque jour une fois expirés |
 | préférence de thème | première visite, puis à chaque changement, pour tout visiteur | afficher le thème clair ou sombre | stockée dans le navigateur seulement |
 
-L'email n'est jamais affiché aux visiteurs : les articles sont signés « Prénom Nom ». Le site ne
+L'email n'est jamais affiché aux visiteurs : les articles et les commentaires sont signés « Prénom Nom ». Le site ne
 pose aucun cookie publicitaire et ne mesure pas l'audience. Les données ne sont cédées à aucun
 tiers ; seul le relais d'envoi d'emails reçoit l'adresse et le message de réinitialisation ou
 d'avis d'inscription.
