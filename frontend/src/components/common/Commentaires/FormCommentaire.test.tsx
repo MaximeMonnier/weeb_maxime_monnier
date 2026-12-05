@@ -119,4 +119,24 @@ describe("FormCommentaire — membre", () => {
     expect(localStorage.getItem("refresh")).toBeNull();
     expect(onCree).not.toHaveBeenCalled();
   });
+
+  it("garde le champ, sans lien de connexion, tant que le dernier refus n'est pas arrivé", async () => {
+    const refus = reponse(401, { detail: "Token invalide" });
+    let repondre: (valeur: typeof refus) => void = () => {};
+    appelReseau
+      .mockResolvedValueOnce(refus)
+      .mockResolvedValueOnce(refus)
+      .mockReturnValueOnce(new Promise((resolu) => (repondre = resolu)));
+    afficherFormulaire();
+
+    await ecrireEtPublier("Bel article.");
+
+    // Les jetons sont déjà retirés, le troisième appel est encore en vol.
+    await waitFor(() => expect(localStorage.getItem("refresh")).toBeNull());
+    expect(champ()).toHaveValue("Bel article.");
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+
+    repondre(refus);
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+  });
 });

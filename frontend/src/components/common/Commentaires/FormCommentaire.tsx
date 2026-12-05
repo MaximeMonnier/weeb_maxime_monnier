@@ -40,9 +40,9 @@ export default function FormCommentaire({ articleId, onCree }: FormCommentairePr
   const { formData, setFormData, errors, formError, isSubmitting, handleChange, submit } =
     useForm<FormData>(VALEURS_INITIALES);
 
-  // Une session qui meurt en plein envoi retire les jetons avant que le refus ne s'affiche :
-  // tant qu'il est là, le formulaire reste, avec le texte à copier.
-  if (!isAuthenticated && formError === null) {
+  // Une session qui meurt retire les jetons avant la fin de l'envoi : tant que le champ a du
+  // texte, le formulaire reste, sinon le lien de connexion ferait tout perdre.
+  if (!isAuthenticated && formData.content === "") {
     return (
       <p className="mt-8">
         <TextLink
