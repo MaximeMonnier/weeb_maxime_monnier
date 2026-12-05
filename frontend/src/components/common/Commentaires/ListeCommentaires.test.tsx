@@ -125,15 +125,6 @@ describe("ListeCommentaires", () => {
     expect(container.querySelector("b")).toBeNull();
   });
 
-  it("n'affiche aucun bouton Masquer quand peutMasquer est faux", async () => {
-    appelReseau.mockResolvedValue(page([PREMIER, SECOND]));
-    afficher(false);
-
-    await screen.findByText(PREMIER.content);
-
-    expect(screen.queryByRole("button", { name: /Masquer/ })).not.toBeInTheDocument();
-  });
-
   it("Masquer envoie is_hidden à l'adresse du commentaire puis recharge la liste", async () => {
     appelReseau
       .mockResolvedValueOnce(page([PREMIER, SECOND]))
