@@ -259,7 +259,7 @@ class PasswordChangeView(APIView):
 
 
 class AccountDeleteView(APIView):
-    """Supprime le compte du membre connecté, ses articles avec, sur son mot de passe redonné."""
+    """Supprime le compte du membre connecté, ses articles et ses commentaires avec, sur son mot de passe redonné."""
     # Quota : même raison que PasswordChangeView.
     throttle_scope = "account_delete"
 

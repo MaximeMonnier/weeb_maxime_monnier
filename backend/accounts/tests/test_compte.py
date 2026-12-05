@@ -13,6 +13,7 @@ from django.urls import reverse
 from rest_framework.throttling import ScopedRateThrottle
 
 from articles.models import Article
+from comments.models import Comment
 from config.outils_de_test import MOT_DE_PASSE, compte, superutilisateur
 
 from ..models import CustomUser
@@ -169,7 +170,7 @@ class RegisterTests(TestCase):
 
 
 class AccountDeleteTests(TestCase):
-    """La suppression exige le mot de passe, emporte les articles et coupe les sessions."""
+    """La suppression exige le mot de passe, emporte articles et commentaires, coupe les sessions."""
 
     PASSWORD = MOT_DE_PASSE
 
@@ -177,6 +178,9 @@ class AccountDeleteTests(TestCase):
         self.url = reverse("account-delete")
         self.membre = compte(first_name="Martin")
         Article.objects.create(title="T", content="C", author=self.membre)
+        # Sous l'article d'un autre : la cascade de l'article ne l'emporterait pas.
+        self.article_d_un_autre = Article.objects.create(title="A", content="C", author=compte("autre@example.com"))
+        Comment.objects.create(article=self.article_d_un_autre, author=self.membre, content="Merci !")
         self.session = self.client.post(
             reverse("login"),
             {"email": self.membre.email, "password": self.PASSWORD},
@@ -188,12 +192,13 @@ class AccountDeleteTests(TestCase):
         en_tetes = {"HTTP_AUTHORIZATION": f"Bearer {access}"} if access else {}
         return self.client.delete(self.url, corps, content_type="application/json", **en_tetes)
 
-    def test_le_membre_supprime_son_compte_et_ses_articles(self):
+    def test_le_membre_supprime_son_compte_ses_articles_et_ses_commentaires(self):
         response = self.supprimer({"password": self.PASSWORD}, self.session["access"])
 
         self.assertEqual(response.status_code, 204)
         self.assertFalse(CustomUser.objects.filter(pk=self.membre.pk).exists())
-        self.assertFalse(Article.objects.exists())
+        self.assertEqual(list(Article.objects.all()), [self.article_d_un_autre])
+        self.assertFalse(Comment.objects.exists())
 
     def test_le_refresh_emis_avant_ne_se_renouvelle_plus(self):
         self.supprimer({"password": self.PASSWORD}, self.session["access"])

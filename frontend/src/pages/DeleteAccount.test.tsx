@@ -57,12 +57,12 @@ describe("DeleteAccount — membre connecté", () => {
     localStorage.setItem("refresh", "refresh-avant");
   });
 
-  it("prévient que la suppression emporte les articles", () => {
+  it("prévient que la suppression emporte les articles et les commentaires", () => {
     afficherPage();
 
-    expect(screen.getByText(/articles que vous avez publiés/)).toHaveTextContent(
-      "définitive",
-    );
+    const avertissement = screen.getByText(/articles que vous avez publiés/);
+    expect(avertissement).toHaveTextContent("définitive");
+    expect(avertissement).toHaveTextContent("vos commentaires");
   });
 
   it("efface les jetons et ramène à l'accueil une fois le compte supprimé", async () => {
