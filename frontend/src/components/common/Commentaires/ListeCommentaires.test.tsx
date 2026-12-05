@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
@@ -37,13 +37,15 @@ function page(results: Commentaire[], next: string | null = null) {
 }
 
 // Le formulaire sous la liste porte un lien de connexion : il lui faut un routeur.
-function afficher() {
+function afficher(peutMasquer?: boolean) {
   return render(
     <MemoryRouter>
-      <ListeCommentaires articleId={7} />
+      <ListeCommentaires articleId={7} peutMasquer={peutMasquer} />
     </MemoryRouter>,
   );
 }
+
+const MASQUER_PREMIER = { name: "Masquer le commentaire de Jean Dupont" };
 
 beforeEach(() => {
   couperLeReseau();
@@ -121,5 +123,50 @@ describe("ListeCommentaires", () => {
 
     expect(await screen.findByText("<b>gras</b>")).toBeInTheDocument();
     expect(container.querySelector("b")).toBeNull();
+  });
+
+  it("n'affiche aucun bouton Masquer quand peutMasquer est faux", async () => {
+    appelReseau.mockResolvedValue(page([PREMIER, SECOND]));
+    afficher(false);
+
+    await screen.findByText(PREMIER.content);
+
+    expect(screen.queryByRole("button", { name: /Masquer/ })).not.toBeInTheDocument();
+  });
+
+  it("Masquer envoie is_hidden à l'adresse du commentaire puis recharge la liste", async () => {
+    appelReseau
+      .mockResolvedValueOnce(page([PREMIER, SECOND]))
+      .mockResolvedValueOnce(reponse(200, { id: 1, is_hidden: true }))
+      .mockResolvedValueOnce(page([SECOND]));
+    afficher(true);
+
+    await userEvent.click(await screen.findByRole("button", MASQUER_PREMIER));
+
+    await waitFor(() => expect(screen.queryByText(PREMIER.content)).not.toBeInTheDocument());
+    expect(screen.getByText(SECOND.content)).toBeInTheDocument();
+    expect(appelReseau.mock.calls[1][0]).toBe(`${import.meta.env.VITE_API_URL}/comments/1/`);
+    expect(appelReseau.mock.calls[1][1]).toMatchObject({
+      method: "PATCH",
+      body: JSON.stringify({ is_hidden: true }),
+    });
+    expect(dernierAppel().url).toBe(
+      `${import.meta.env.VITE_API_URL}/articles/7/comments/?page=1`,
+    );
+  });
+
+  it("Masquer garde le commentaire et dit le refus quand le serveur répond 403", async () => {
+    appelReseau
+      .mockResolvedValueOnce(page([PREMIER]))
+      .mockResolvedValueOnce(reponse(403, { detail: "Interdit." }));
+    afficher(true);
+
+    await userEvent.click(await screen.findByRole("button", MASQUER_PREMIER));
+
+    expect(
+      await screen.findByText("Vous n'avez pas les droits nécessaires pour cette action."),
+    ).toBeInTheDocument();
+    expect(screen.getByText(PREMIER.content)).toBeInTheDocument();
+    expect(appelReseau).toHaveBeenCalledTimes(2);
   });
 });

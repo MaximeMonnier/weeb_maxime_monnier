@@ -129,7 +129,10 @@ const ArticleDetails = () => {
             onUpdated={(article) => setResultat({ ...recu, article })}
           />
         )}
-        <ListeCommentaires articleId={recu.article.id} />
+        <ListeCommentaires
+          articleId={recu.article.id}
+          peutMasquer={recu.article.is_author}
+        />
       </>
     );
   }
