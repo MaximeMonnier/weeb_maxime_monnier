@@ -10,6 +10,7 @@ import {
   appelReseau,
   couperLeReseau,
   reponse,
+  repondreSelonLAdresse,
   retablirLeReseau,
 } from "./test/reseau";
 
@@ -78,6 +79,7 @@ describe("titre de l'onglet", () => {
   });
 
   it("titre le détail d'un article par le titre de l'article", async () => {
+    repondreSelonLAdresse();
     appelReseau.mockResolvedValue(
       reponse(200, {
         id: 7,

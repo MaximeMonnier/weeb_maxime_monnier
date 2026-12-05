@@ -17,11 +17,20 @@ export function retablirLeReseau() {
 // Les catégories ont leur propre double : les réponses des autres appels restent dans l'ordre de `appelReseau`.
 export const appelCategories = vi.fn();
 
+export const PAGE_VIDE = { count: 0, next: null, previous: null, results: [] };
+
+// Les commentaires d'un article aussi : par défaut, une page vide.
+const appelCommentaires = vi.fn();
+
 export function repondreSelonLAdresse() {
-  globalThis.fetch = ((url: string, options?: RequestInit) =>
-    url.endsWith("/categories/")
-      ? appelCategories(url, options)
-      : appelReseau(url, options)) as unknown as typeof fetch;
+  appelCommentaires.mockReset();
+  appelCommentaires.mockResolvedValue(reponse(200, PAGE_VIDE));
+  globalThis.fetch = ((url: string, options?: RequestInit) => {
+    if (url.endsWith("/categories/")) return appelCategories(url, options);
+    // La liste paginée ajoute `?page=` : l'adresse ne finit pas par `/comments/`.
+    if (url.includes("/comments/")) return appelCommentaires(url, options);
+    return appelReseau(url, options);
+  }) as unknown as typeof fetch;
 }
 
 export function reponse(status: number, corps: unknown = {}) {

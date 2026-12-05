@@ -1,6 +1,5 @@
 import type { ArticleListItem } from "../../../types/article";
-import ErrorAlert from "../../ui/Alert/ErrorAlert";
-import BoutonVoirPlus from "../../ui/Button/BoutonVoirPlus";
+import HabillageListePaginee from "../../ui/Liste/HabillageListePaginee";
 import ArticleCard from "./ArticleCard";
 
 type ListeDArticlesProps = {
@@ -21,13 +20,15 @@ export default function ListeDArticles({
   onVoirPlus,
 }: ListeDArticlesProps) {
   return (
-    <>
-      {articles === null && chargement && (
-        <p role="status" className="text-ink-soft">
-          Chargement…
-        </p>
-      )}
-      {articles?.length === 0 && <p className="text-ink-soft">{messageSiVide}</p>}
+    <HabillageListePaginee
+      nombre={articles?.length ?? null}
+      messageSiVide={messageSiVide}
+      libelleVoirPlus="Voir plus d'articles"
+      erreur={erreur}
+      pageSuivante={pageSuivante}
+      chargement={chargement}
+      onVoirPlus={onVoirPlus}
+    >
       <div
         aria-busy={chargement}
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
@@ -36,14 +37,6 @@ export default function ListeDArticles({
           <ArticleCard key={article.id} article={article} />
         ))}
       </div>
-      <div className="mt-6">
-        <ErrorAlert message={erreur} />
-      </div>
-      {pageSuivante !== null && (
-        <BoutonVoirPlus chargement={chargement} onClick={onVoirPlus}>
-          Voir plus d'articles
-        </BoutonVoirPlus>
-      )}
-    </>
+    </HabillageListePaginee>
   );
 }
