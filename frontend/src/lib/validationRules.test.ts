@@ -27,6 +27,13 @@ describe("regleTexte", () => {
       "Le message doit contenir au plus 20 caractères",
     );
   });
+
+  it("applique le minimum donné à la place de celui par défaut", () => {
+    expect(regleTexte("x", "Le commentaire", 20, 2)).toBe(
+      "Le commentaire doit contenir au moins 2 caractères",
+    );
+    expect(regleTexte("xx", "Le commentaire", 20, 2)).toBeUndefined();
+  });
 });
 
 describe("longueur du mot de passe", () => {

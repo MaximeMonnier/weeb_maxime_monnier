@@ -2,13 +2,14 @@ import { useListePaginee } from "../../../hooks/useListePaginee";
 import type { Commentaire } from "../../../types/commentaire";
 import HabillageListePaginee from "../../ui/Liste/HabillageListePaginee";
 import SignatureArticle from "../Blog/SignatureArticle";
+import FormCommentaire from "./FormCommentaire";
 
 type ListeCommentairesProps = {
   articleId: number;
 };
 
 export default function ListeCommentaires({ articleId }: ListeCommentairesProps) {
-  const { elements, pageSuivante, chargement, erreur, voirPlus } =
+  const { elements, pageSuivante, chargement, erreur, voirPlus, recharger } =
     useListePaginee<Commentaire>(`/articles/${articleId}/comments/`);
 
   return (
@@ -39,6 +40,7 @@ export default function ListeCommentaires({ articleId }: ListeCommentairesProps)
           ))}
         </ul>
       </HabillageListePaginee>
+      <FormCommentaire articleId={articleId} onCree={recharger} />
     </section>
   );
 }
