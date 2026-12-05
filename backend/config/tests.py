@@ -275,7 +275,7 @@ class ControleDAccesTests(TestCase):
             article = Article.objects.create(title="T", content="C", author=self.auteur)
             url = reverse(nom, args=[article.pk])
         elif nom == "comment-detail":
-            # Écrit par le membre sous l'article de l'auteur : lui seul n'a pas le droit de le masquer.
+            # Écrit par le membre sous l'article de l'auteur : bien qu'auteur du commentaire, il ne peut pas le masquer.
             article = Article.objects.create(title="T", content="C", author=self.auteur)
             commentaire = Comment.objects.create(article=article, author=self.membre, content="Bravo.")
             url = reverse(nom, args=[commentaire.pk])
