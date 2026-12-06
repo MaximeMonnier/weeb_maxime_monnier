@@ -90,6 +90,8 @@ SECURE_HSTS_SECONDS = env_int('DJANGO_HSTS_SECONDS', 3600)
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 # Le préchargement exige un an et couvrirait tous les sous-domaines, recette en HTTP comprise.
 SECURE_HSTS_PRELOAD = SECURE_HSTS_SECONDS >= 31536000
+# Préchargement HSTS : exige un an de max-age, voulu seulement quand la pile quittera localhost.
+SILENCED_SYSTEM_CHECKS = ['security.W021']
 
 # Seulement derrière un proxy qui ÉCRASE l'en-tête : sinon un client le forge et contourne HTTPS.
 derriere_le_proxy = env_bool('DJANGO_BEHIND_PROXY', False)

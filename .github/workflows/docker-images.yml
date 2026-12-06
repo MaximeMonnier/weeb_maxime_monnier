@@ -19,18 +19,46 @@ jobs:
     name: image ${{ matrix.image }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Accordé aussi aux PR : seule la condition `publier` les empêche de pousser.
-    permissions:
-      contents: read
-      packages: write
 
+    # Base du pas « Démarrage de l'image » ; l'entrée frontend la reçoit aussi (~10 s).
+    services:
+      db:
+        image: postgres:17-alpine
+
+        # Ancres : écrites ici une fois, relues par env plus bas, que services ne lit pas.
+        env:
+          POSTGRES_DB: &postgres_db weeb
+          POSTGRES_USER: &postgres_user weeb
+          POSTGRES_PASSWORD: &postgres_password factice
+
+        ports:
+          - 5432:5432
+
+        # -h 127.0.0.1 : sinon la sonde déclare le service prêt avant qu'il écoute en TCP.
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U $POSTGRES_USER -d $POSTGRES_DB"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+    # Valeurs factices, passées par nom aux deux `docker run` du backend.
     env:
-      # Push sur main seulement, sinon preprod et les PR écraseraient `latest`.
-      publier: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-      # GHCR refuse les majuscules du propriétaire.
-      depot: ghcr.io/maximemonnier/weeb-${{ matrix.image }}
+      DJANGO_SETTINGS_MODULE: config.settings.production
+      DJANGO_SECRET_KEY: cle-factice-de-ci-assez-longue-pour-le-controle-de-django-0123456789
+      # 127.0.0.1 : hôte de la sonde de l'image.
+      DJANGO_ALLOWED_HOSTS: weeb.example,127.0.0.1
+      DJANGO_ADMINS: admin@weeb.example
+      DEFAULT_FROM_EMAIL: no-reply@weeb.example
+      EMAIL_HOST: smtp.weeb.example
+      FRONTEND_URL: https://weeb.example
+      DJANGO_BEHIND_PROXY: 1
+      POSTGRES_DB: *postgres_db
+      POSTGRES_USER: *postgres_user
+      POSTGRES_PASSWORD: *postgres_password
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_SSLMODE: disable
 
-    strategy:
+    strategy: &images
       fail-fast: false
       matrix:
         include:
@@ -45,17 +73,12 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-      - if: env.publier == 'true'
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      # Chargée dans le démon pour être contrôlée : rien ne part sur GHCR avant les deux pas suivants.
+      # Chargée dans le démon pour être contrôlée ; son cache sert les couches au job `publier`.
       - name: Construction locale
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -65,27 +88,93 @@ jobs:
           load: true
           push: false
           tags: weeb-${{ matrix.image }}:ci
+          # Une portée par image, sinon les deux s'écrasent tour à tour.
           cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
 
       - name: Configuration de nginx
         if: matrix.image == 'frontend'
         run: docker run --rm weeb-frontend:ci nginx -t
 
-      # Valeurs factices : `check --deploy` ne joint ni la base ni le relais SMTP.
+      # `check --deploy` ne joint ni la base ni le relais SMTP.
       - name: Réglages de production
         if: matrix.image == 'backend'
         run: >-
           docker run --rm
-          -e DJANGO_SETTINGS_MODULE=config.settings.production
-          -e DJANGO_SECRET_KEY=cle-factice-de-ci-assez-longue-pour-le-controle-de-django-0123456789
-          -e DJANGO_ALLOWED_HOSTS=weeb.example
-          -e DJANGO_ADMINS=admin@weeb.example
-          -e EMAIL_HOST=smtp.weeb.example
-          -e FRONTEND_URL=https://weeb.example
-          -e POSTGRES_DB=weeb
-          -e POSTGRES_USER=weeb
-          -e POSTGRES_PASSWORD=factice
-          weeb-backend:ci python manage.py check --deploy
+          -e DJANGO_SETTINGS_MODULE
+          -e DJANGO_SECRET_KEY
+          -e DJANGO_ALLOWED_HOSTS
+          -e DJANGO_ADMINS
+          -e DEFAULT_FROM_EMAIL
+          -e EMAIL_HOST
+          -e FRONTEND_URL
+          -e DJANGO_BEHIND_PROXY
+          -e POSTGRES_DB
+          -e POSTGRES_USER
+          -e POSTGRES_PASSWORD
+          -e POSTGRES_HOST
+          -e POSTGRES_SSLMODE
+          weeb-backend:ci python manage.py check --deploy --fail-level WARNING
+
+      # Sans lui, entrypoint et sonde ne tournent qu'au déploiement.
+      # Cadence de compose.prod.yaml : à 30 s, l'image ne se sonderait que trois fois en 90 s.
+      - name: Démarrage de l'image
+        if: matrix.image == 'backend'
+        run: |
+          docker run -d --name weeb-backend-ci --network host --health-interval 5s \
+            -e DJANGO_SETTINGS_MODULE \
+            -e DJANGO_SECRET_KEY \
+            -e DJANGO_ALLOWED_HOSTS \
+            -e DJANGO_ADMINS \
+            -e DEFAULT_FROM_EMAIL \
+            -e EMAIL_HOST \
+            -e FRONTEND_URL \
+            -e DJANGO_BEHIND_PROXY \
+            -e POSTGRES_DB \
+            -e POSTGRES_USER \
+            -e POSTGRES_PASSWORD \
+            -e POSTGRES_HOST \
+            -e POSTGRES_SSLMODE \
+            weeb-backend:ci
+          for _ in $(seq 90); do
+            case "$(docker inspect -f '{{.State.Status}} {{.State.Health.Status}}' weeb-backend-ci)" in
+              "running healthy") exit 0 ;;
+              exited*) break ;;
+            esac
+            sleep 1
+          done
+          docker logs weeb-backend-ci
+          exit 1
+
+  publier:
+    name: publication ${{ matrix.image }}
+    # Push sur main seulement, sinon preprod et les PR écraseraient `latest`.
+    needs: construire
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+
+    env:
+      # GHCR refuse les majuscules du propriétaire.
+      depot: ghcr.io/maximemonnier/weeb-${{ matrix.image }}
+
+    strategy: *images
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Construction et publication
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -93,20 +182,20 @@ jobs:
           context: ${{ matrix.contexte }}
           target: ${{ matrix.cible }}
           build-args: ${{ matrix.arguments }}
-          push: ${{ env.publier == 'true' }}
+          push: true
           tags: |
             ${{ env.depot }}:${{ github.sha }}
             ${{ env.depot }}:latest
           # Rattache le paquet au dépôt : il en hérite les droits, pas la visibilité.
+          # deployer-vps.sh purge les images par ce label.
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-          # Une portée par image, sinon les deux s'écrasent tour à tour.
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
 
   deployer:
     name: déploiement
-    # Après les DEUX images : un SHA dont une seule est publiée ne se tire pas.
-    needs: construire
+    # Après les DEUX publications : un SHA dont une seule image est publiée ne se tire pas.
+    needs: publier
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10

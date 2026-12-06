@@ -26,8 +26,8 @@ types=$(sed -n 's/^ *"@types\/node": *"\([^"]*\)".*/\1/p' frontend/package.json)
 [[ "$types" == "^$node."* ]] || ecart "frontend/package.json : @types/node « $types » ne suit pas .nvmrc ($node)."
 
 # Un tag différent donne plus d'une ligne distincte ; un fichier sans postgres manque au compte de `grep -l`.
-postgres=$({ grep -h -o 'image: postgres:[^ ]*' compose.dev.yaml compose.prod.yaml .github/workflows/tests.yml || true; } | sort -u)
-if [[ $(grep -c . <<< "$postgres") -ne 1 ]] || [[ $(grep -l 'image: postgres:' compose.dev.yaml compose.prod.yaml .github/workflows/tests.yml | wc -l) -ne 3 ]]; then
+postgres=$({ grep -h -o 'image: postgres:[^ ]*' compose.dev.yaml compose.prod.yaml .github/workflows/tests.yml .github/workflows/docker-images.yml || true; } | sort -u)
+if [[ $(grep -c . <<< "$postgres") -ne 1 ]] || [[ $(grep -l 'image: postgres:' compose.dev.yaml compose.prod.yaml .github/workflows/tests.yml .github/workflows/docker-images.yml | wc -l) -ne 4 ]]; then
     ecart "Tags postgres divergents ou absents : $(tr '\n' ' ' <<< "$postgres")"
 fi
 
