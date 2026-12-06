@@ -68,15 +68,19 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
         return attrs
 
 
+def membre_sous_verrou(user):
+    """Relit et verrouille le compte connecté ; 401 s'il a été supprimé ou désactivé depuis l'authentification."""
+    membre = CustomUser.objects.verrouiller(pk=user.pk, is_active=True)
+    if membre is None:
+        # 401 comme RefreshSerializer, et non un 500.
+        raise AuthenticationFailed("Ce compte n'est plus actif.", code="no_active_account")
+    return membre
+
+
 def verifier_mot_de_passe_du_membre(serializer, value, message):
     """Refuse en 400 le mot de passe redonné qui n'est pas celui du membre, relu sous verrou."""
     # Hachage relu : celui de request.user date d'avant un changement concurrent. Hors transaction, lève.
-    membre = CustomUser.objects.verrouiller(
-        pk=serializer.context["request"].user.pk, is_active=True,
-    )
-    if membre is None:
-        # Supprimé ou désactivé pendant l'attente du verrou : 401, comme RefreshSerializer, et non un 500.
-        raise AuthenticationFailed("Ce compte n'est plus actif.", code="no_active_account")
+    membre = membre_sous_verrou(serializer.context["request"].user)
     # 400 et non 401 : apiFetch prendrait un 401 pour un jeton périmé et le renouvellerait.
     if not membre.check_password(value):
         raise serializers.ValidationError(message)

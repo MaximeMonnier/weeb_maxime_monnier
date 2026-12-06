@@ -1,9 +1,12 @@
 from django.contrib.postgres.search import SearchQuery, SearchRank
+from django.db import transaction
 from django.db.models.functions import Left, Length
 from django.db.models.lookups import GreaterThan
 from rest_framework import generics, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, IsAuthenticated, IsAuthenticatedOrReadOnly
+from accounts.serializers import membre_sous_verrou
+
 from .models import CONFIG_DE_RECHERCHE, VECTEUR_DE_RECHERCHE, Article, Category
 from .serializers import ArticleListSerializer, ArticleSerializer, CategorySerializer
 from .permissions import IsOwnerOrReadOnly
@@ -89,8 +92,10 @@ class ArticleViewSet(viewsets.ModelViewSet):
         return self.get_paginated_response(self.get_serializer(page, many=True).data)
 
     def perform_create(self, serializer):
-        # L'auteur = l'utilisateur connecté. JAMAIS fourni par le client.
-        serializer.save(author=self.request.user)
+        # Compte relu sous verrou : supprimé depuis l'authentification, il ferait lever la clé étrangère en 500.
+        with transaction.atomic():
+            # L'auteur = l'utilisateur connecté. JAMAIS fourni par le client.
+            serializer.save(author=membre_sous_verrou(self.request.user))
 
 
 class CategoryListView(generics.ListAPIView):

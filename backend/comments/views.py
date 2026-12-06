@@ -4,6 +4,7 @@ from django.utils.functional import cached_property
 from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated, IsAuthenticatedOrReadOnly
 
+from accounts.serializers import membre_sous_verrou
 from articles.models import Article
 
 from .models import Comment
@@ -40,11 +41,14 @@ class ArticleCommentsView(generics.ListCreateAPIView):
         return Comment.objects.filter(article=self.article, is_hidden=False).select_related("author")
 
     def perform_create(self, serializer):
-        # Relu sous verrou : supprimé depuis initial(), l'article ferait lever sa clé étrangère en 500.
+        # Relus sous verrou : supprimé depuis initial(), l'un ou l'autre ferait lever sa clé étrangère en 500.
         with transaction.atomic():
-            article = get_object_or_404(Article.objects.select_for_update(), pk=self.article.pk)
+            membre = membre_sous_verrou(self.request.user)
+            article = get_object_or_404(
+                Article.objects.visibles_par(membre).select_for_update(), pk=self.article.pk
+            )
             # Auteur et article viennent du serveur, JAMAIS du corps envoyé.
-            serializer.save(author=self.request.user, article=article)
+            serializer.save(author=membre, article=article)
 
 
 class CommentModerationView(generics.UpdateAPIView):

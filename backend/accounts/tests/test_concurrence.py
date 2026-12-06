@@ -1,10 +1,5 @@
-import threading
-import time
-from unittest.mock import patch
-
 from django.contrib.auth.tokens import default_token_generator
-from django.db import connection
-from django.test import Client, TransactionTestCase
+from django.test import Client
 from django.urls import reverse
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
@@ -13,24 +8,10 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 import accounts.views
 from accounts.models import CustomUser
-from config.outils_de_test import MOT_DE_PASSE, compte, rafraichir
+from config.outils_de_test import MOT_DE_PASSE, CourseTestCase, compte, rafraichir
 
 
-def attendre_verrou_ou_fin(fil):
-    """Rend la main quand `fil` a fini, ou quand une connexion attend un verrou de PostgreSQL."""
-    limite = time.monotonic() + 10
-    while fil.is_alive() and time.monotonic() < limite:
-        with connection.cursor() as curseur:
-            curseur.execute(
-                "SELECT count(*) FROM pg_stat_activity"
-                " WHERE datname = current_database() AND wait_event_type = 'Lock'"
-            )
-            if curseur.fetchone()[0]:
-                return
-        time.sleep(0.01)
-
-
-class RotationConcurrenteTests(TransactionTestCase):
+class RotationConcurrenteTests(CourseTestCase):
     """Une rotation concurrente d'une révocation n'émet pas de refresh qui lui survive."""
 
     PASSWORD = MOT_DE_PASSE
@@ -59,38 +40,6 @@ class RotationConcurrenteTests(TransactionTestCase):
             },
             content_type="application/json",
         )
-
-    def course(self, premiere, seconde, cible, methode):
-        """Suspend `premiere` dans `cible.methode` le temps de `seconde` ; rend les deux réponses."""
-        en_pause, reprendre = threading.Event(), threading.Event()
-        originale = getattr(cible, methode)
-        reponses = {}
-
-        def apres_pause(*args, **kwargs):
-            en_pause.set()
-            reprendre.wait(timeout=10)
-            return originale(*args, **kwargs)
-
-        def lancer(nom, action):
-            def executer():
-                try:
-                    reponses[nom] = action()
-                finally:
-                    connection.close()
-            fil = threading.Thread(target=executer)
-            fil.start()
-            return fil
-
-        with patch.object(cible, methode, apres_pause):
-            fil_premiere = lancer("premiere", premiere)
-            self.assertTrue(en_pause.wait(timeout=10))
-            fil_seconde = lancer("seconde", seconde)
-            attendre_verrou_ou_fin(fil_seconde)
-            reprendre.set()
-            fil_premiere.join()
-            fil_seconde.join()
-
-        return reponses["premiere"], reponses["seconde"]
 
     def rotation_puis(self, revoquer):
         """La rotation suspendue juste avant d'inscrire son refresh neuf, la révocation lancée."""
