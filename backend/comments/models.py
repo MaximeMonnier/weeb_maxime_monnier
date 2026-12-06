@@ -33,5 +33,5 @@ class Comment(models.Model):
         ordering = ["created_at", "id"]
 
     def __str__(self):
-        # Le texte seul : l'auteur coûterait une requête par ligne de l'admin, et montrerait son email.
+        # Le texte seul : la liste de l'admin montre déjà article et auteur, joints par list_select_related.
         return Truncator(self.content).chars(50)
