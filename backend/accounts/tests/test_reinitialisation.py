@@ -42,6 +42,14 @@ class PasswordResetRequestTests(TestCase):
         self.assertEqual(mail.outbox[0].to, ["actif@example.com"])
         self.assertIn("/reset-password?uid=", mail.outbox[0].body)
 
+    def test_un_compte_sans_mot_de_passe_utilisable_recoit_le_lien(self):
+        """Contre le défaut de Django, qui l'écarte : ici la suspension passe par is_active."""
+        compte("sans@example.com", password=None)
+
+        self.request_reset("sans@example.com")
+
+        self.assertEqual([message.to for message in mail.outbox], [["sans@example.com"]])
+
     def test_le_lien_annonce_sa_duree_de_validite(self):
         self.request_reset("actif@example.com")
 

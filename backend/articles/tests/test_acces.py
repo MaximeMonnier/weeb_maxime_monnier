@@ -190,7 +190,7 @@ class MesArticlesTests(TestCase):
 
 
 class ArticleProprieteTests(TestCase):
-    """L'auteur vient du jeton et jamais du corps ; lui seul modifie et supprime."""
+    """L'auteur vient du jeton et jamais du corps ; il modifie et supprime son article."""
 
     def setUp(self):
         self.auteur = compte("auteur@example.com")
