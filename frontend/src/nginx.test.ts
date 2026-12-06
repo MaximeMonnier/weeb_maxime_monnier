@@ -70,6 +70,18 @@ describe("nginx.conf", () => {
     }
   });
 
+  // `always` poserait l'en-tête aussi sur un 404 : le navigateur garderait un an un fichier absent un instant.
+  it("ne met jamais une erreur en cache", () => {
+    const cachesLongs = [
+      ...NGINX.matchAll(/add_header\s+Cache-Control\s+"[^"]*max-age=[^"]*"([^;]*);/g),
+    ];
+
+    expect(cachesLongs.length).toBeGreaterThanOrEqual(2);
+    for (const [ligne, suite] of cachesLongs) {
+      expect(suite, ligne).not.toContain("always");
+    }
+  });
+
   // Sans `^~`, une `location` à expression régulière supplanterait ces préfixes.
   it("les préfixes servis par nginx gardent leur bloc", () => {
     const blocsRegex = [...NGINX.matchAll(/location\s+~[^{]*\{([^}]*)\}/g)].map(
