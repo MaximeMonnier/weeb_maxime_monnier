@@ -13,6 +13,7 @@ import {
   dernierAppel,
   PAGE_VIDE,
   reponse,
+  reponsePage,
   retablirLeReseau,
 } from "../../../test/reseau";
 import type { Commentaire } from "../../../types/commentaire";
@@ -32,10 +33,6 @@ const SECOND: Commentaire = {
 };
 
 const VOIR_PLUS = { name: "Voir plus de commentaires" };
-
-function page(results: Commentaire[], next: string | null = null) {
-  return reponse(200, { count: results.length, next, previous: null, results });
-}
 
 // Le formulaire sous la liste porte un lien de connexion : il lui faut un routeur.
 function afficher(peutMasquer?: boolean) {
@@ -75,7 +72,7 @@ describe("ListeCommentaires", () => {
   });
 
   it("affiche chaque commentaire signé « Par … le … »", async () => {
-    appelReseau.mockResolvedValue(page([PREMIER, SECOND]));
+    appelReseau.mockResolvedValue(reponsePage([PREMIER, SECOND]));
     afficher();
 
     expect(await screen.findByText(PREMIER.content)).toBeInTheDocument();
@@ -87,8 +84,8 @@ describe("ListeCommentaires", () => {
 
   it("ajoute la page suivante au clic sur « Voir plus de commentaires »", async () => {
     appelReseau
-      .mockResolvedValueOnce(page([PREMIER], "http://api/suivante"))
-      .mockResolvedValueOnce(page([SECOND]));
+      .mockResolvedValueOnce(reponsePage([PREMIER], "http://api/suivante"))
+      .mockResolvedValueOnce(reponsePage([SECOND]));
     afficher();
 
     await userEvent.click(await screen.findByRole("button", VOIR_PLUS));
@@ -104,9 +101,9 @@ describe("ListeCommentaires", () => {
   it("recharge la liste après la publication d'un membre", async () => {
     saveTokens({ access: "a", refresh: "r" });
     appelReseau
-      .mockResolvedValueOnce(page([]))
+      .mockResolvedValueOnce(reponsePage([]))
       .mockResolvedValueOnce(reponse(201))
-      .mockResolvedValueOnce(page([PREMIER]));
+      .mockResolvedValueOnce(reponsePage([PREMIER]));
     afficher();
     await screen.findByText("Aucun commentaire pour l'instant.");
 
@@ -122,7 +119,7 @@ describe("ListeCommentaires", () => {
 
   it("affiche le HTML d'un commentaire comme du texte", async () => {
     const balise = { ...PREMIER, content: "<b>gras</b>" };
-    appelReseau.mockResolvedValue(page([balise]));
+    appelReseau.mockResolvedValue(reponsePage([balise]));
     const { container } = afficher();
 
     expect(await screen.findByText("<b>gras</b>")).toBeInTheDocument();
@@ -131,9 +128,9 @@ describe("ListeCommentaires", () => {
 
   it("Masquer demande confirmation, envoie is_hidden puis recharge et rend le focus au titre", async () => {
     appelReseau
-      .mockResolvedValueOnce(page([PREMIER, SECOND]))
+      .mockResolvedValueOnce(reponsePage([PREMIER, SECOND]))
       .mockResolvedValueOnce(reponse(200, { id: 1, is_hidden: true }))
-      .mockResolvedValueOnce(page([SECOND]));
+      .mockResolvedValueOnce(reponsePage([SECOND]));
     afficher(true);
 
     await userEvent.click(await screen.findByRole("button", MASQUER_PREMIER));
@@ -155,7 +152,7 @@ describe("ListeCommentaires", () => {
   });
 
   it("Annuler ferme la confirmation sans rien envoyer", async () => {
-    appelReseau.mockResolvedValueOnce(page([PREMIER]));
+    appelReseau.mockResolvedValueOnce(reponsePage([PREMIER]));
     afficher(true);
 
     await userEvent.click(await screen.findByRole("button", MASQUER_PREMIER));
@@ -168,7 +165,7 @@ describe("ListeCommentaires", () => {
 
   it("décrit chaque bouton Masquer par le texte de son commentaire", async () => {
     const autre = { ...SECOND, author: PREMIER.author };
-    appelReseau.mockResolvedValueOnce(page([PREMIER, autre]));
+    appelReseau.mockResolvedValueOnce(reponsePage([PREMIER, autre]));
     afficher(true);
 
     const boutons = await screen.findAllByRole("button", MASQUER_PREMIER);
@@ -178,7 +175,7 @@ describe("ListeCommentaires", () => {
 
   it("Masquer garde le commentaire et dit le refus quand le serveur répond 403", async () => {
     appelReseau
-      .mockResolvedValueOnce(page([PREMIER]))
+      .mockResolvedValueOnce(reponsePage([PREMIER]))
       .mockResolvedValueOnce(reponse(403, { detail: "Interdit." }));
     afficher(true);
 
@@ -194,9 +191,9 @@ describe("ListeCommentaires", () => {
 
   it("dit qu'un commentaire supprimé entre-temps n'existe plus, sans le message du serveur", async () => {
     appelReseau
-      .mockResolvedValueOnce(page([PREMIER]))
+      .mockResolvedValueOnce(reponsePage([PREMIER]))
       .mockResolvedValueOnce(reponse(404, { detail: "No Comment matches the given query." }))
-      .mockResolvedValueOnce(page([]));
+      .mockResolvedValueOnce(reponsePage([]));
     afficher(true);
 
     await userEvent.click(await screen.findByRole("button", MASQUER_PREMIER));

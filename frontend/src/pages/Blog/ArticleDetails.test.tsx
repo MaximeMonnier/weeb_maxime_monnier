@@ -20,6 +20,8 @@ import {
   couperLeReseau,
   dernierAppel,
   reponse,
+  reponseDifferee,
+  reponsePage,
   repondreSelonLAdresse,
   retablirLeReseau,
 } from "../../test/reseau";
@@ -206,12 +208,8 @@ describe("ArticleDetails — article reçu", () => {
   });
 
   it("annonce le chargement tant que la réponse n'est pas arrivée", async () => {
-    let livrer: (reponse: unknown) => void = () => {};
-    appelReseau.mockReturnValueOnce(
-      new Promise((resolve) => {
-        livrer = resolve;
-      }),
-    );
+    const { promesse, livrer } = reponseDifferee();
+    appelReseau.mockReturnValueOnce(promesse);
     rendreLeDetail();
 
     expect(screen.getByText(CHARGEMENT)).toBeInTheDocument();
@@ -272,14 +270,10 @@ describe("ArticleDetails — refus de l'API", () => {
 
 describe("ArticleDetails — changement d'article en cours de route", () => {
   it("retire l'article affiché le temps de charger le suivant", async () => {
-    let livrerLeSecond: (reponse: unknown) => void = () => {};
+    const { promesse, livrer: livrerLeSecond } = reponseDifferee();
     appelReseau
       .mockResolvedValueOnce(reponseArticle(ARTICLE))
-      .mockReturnValueOnce(
-        new Promise((resolve) => {
-          livrerLeSecond = resolve;
-        }),
-      );
+      .mockReturnValueOnce(promesse);
     rendreLeDetail();
     expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
 
@@ -294,13 +288,9 @@ describe("ArticleDetails — changement d'article en cours de route", () => {
   });
 
   it("garde le dernier article demandé quand la réponse d'avant arrive après", async () => {
-    let livrerLePremier: (reponse: unknown) => void = () => {};
+    const { promesse, livrer: livrerLePremier } = reponseDifferee();
     appelReseau
-      .mockReturnValueOnce(
-        new Promise((resolve) => {
-          livrerLePremier = resolve;
-        }),
-      )
+      .mockReturnValueOnce(promesse)
       .mockResolvedValueOnce(reponseArticle(ARTICLE_SUIVANT));
     rendreLeDetail();
 
@@ -317,13 +307,9 @@ describe("ArticleDetails — changement d'article en cours de route", () => {
   });
 
   it("garde le dernier article demandé quand c'est un refus qui arrive après", async () => {
-    let livrerLePremier: (reponse: unknown) => void = () => {};
+    const { promesse, livrer: livrerLePremier } = reponseDifferee();
     appelReseau
-      .mockReturnValueOnce(
-        new Promise((resolve) => {
-          livrerLePremier = resolve;
-        }),
-      )
+      .mockReturnValueOnce(promesse)
       .mockResolvedValueOnce(reponseArticle(ARTICLE_SUIVANT));
     rendreLeDetail();
 
@@ -364,7 +350,7 @@ describe("ArticleDetails — modification par l'auteur", () => {
       created_at: "2026-09-02T10:00:00Z",
     };
     appelCommentaires.mockResolvedValue(
-      reponse(200, { count: 1, next: null, previous: null, results: [commentaire] }),
+      reponsePage([commentaire]),
     );
     const masquer = { name: /Masquer le commentaire/ };
 
@@ -444,14 +430,10 @@ describe("ArticleDetails — modification par l'auteur", () => {
 
   it("garde la fenêtre ouverte tant que l'enregistrement est en cours", async () => {
     const enregistre = { ...ARTICLE_DE_L_AUTEUR, title: "Titre corrigé" };
-    let livrer: (reponse: unknown) => void = () => {};
+    const { promesse, livrer } = reponseDifferee();
     appelReseau
       .mockResolvedValueOnce(reponseArticle(ARTICLE_DE_L_AUTEUR))
-      .mockReturnValueOnce(
-        new Promise((resolve) => {
-          livrer = resolve;
-        }),
-      );
+      .mockReturnValueOnce(promesse);
     rendreLeDetail();
 
     await userEvent.click(await screen.findByRole("button", BOUTON_MODIFIER));
@@ -480,14 +462,10 @@ describe("ArticleDetails — modification par l'auteur", () => {
       title: "Titre corrigé",
       updated_at: "2026-09-02T10:00:00Z",
     };
-    let livrer: (reponse: unknown) => void = () => {};
+    const { promesse, livrer } = reponseDifferee();
     appelReseau
       .mockResolvedValueOnce(reponseArticle(ARTICLE_DE_L_AUTEUR))
-      .mockReturnValueOnce(
-        new Promise((resolve) => {
-          livrer = resolve;
-        }),
-      );
+      .mockReturnValueOnce(promesse);
     rendreLeDetail();
 
     await userEvent.click(await screen.findByRole("button", BOUTON_MODIFIER));
@@ -548,12 +526,8 @@ describe("ArticleDetails — suppression par l'auteur", () => {
 
   it("verrouille la confirmation tant que la suppression est en cours", async () => {
     const fenetre = await ouvrirLaConfirmation();
-    let livrer: (reponse: unknown) => void = () => {};
-    appelReseau.mockReturnValueOnce(
-      new Promise((resolve) => {
-        livrer = resolve;
-      }),
-    );
+    const { promesse, livrer } = reponseDifferee();
+    appelReseau.mockReturnValueOnce(promesse);
 
     await userEvent.click(fenetre.getByRole("button", SUPPRIMER));
 

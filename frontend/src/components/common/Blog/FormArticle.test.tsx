@@ -516,32 +516,20 @@ describe("FormArticle — modification d'un article", () => {
   describe("avec une image enregistrée", () => {
     const ILLUSTRE = { ...ARTICLE, cover: "http://api.test/media/couverture.webp" };
 
-    function afficherIllustre(article: Article = ILLUSTRE, categories = CATEGORIES) {
-      const onUpdated = vi.fn();
-      render(
-        <FormArticle
-          article={article}
-          categories={categories}
-          onUpdated={onUpdated}
-        />,
-      );
-      return onUpdated;
-    }
-
     const enregistrer = () =>
       userEvent.click(
         screen.getByRole("button", { name: "Enregistrer les modifications" }),
       );
 
     it("montre l'image actuelle", () => {
-      afficherIllustre();
+      afficherEdition(ILLUSTRE);
 
       expect(apercu()).toHaveAttribute("src", ILLUSTRE.cover);
     });
 
     it("garde le JSON quand l'image n'est pas touchée", async () => {
       appelReseau.mockResolvedValue(reponse(200, ILLUSTRE));
-      afficherIllustre();
+      afficherEdition(ILLUSTRE);
 
       await enregistrer();
 
@@ -557,7 +545,7 @@ describe("FormArticle — modification d'un article", () => {
     it("envoie un champ image vide quand elle est retirée", async () => {
       const enregistre = { ...ILLUSTRE, cover: null };
       appelReseau.mockResolvedValue(reponse(200, enregistre));
-      const onUpdated = afficherIllustre();
+      const onUpdated = afficherEdition(ILLUSTRE);
 
       await userEvent.click(boutonRetirer());
       expect(apercu()).not.toBeInTheDocument();
@@ -577,7 +565,7 @@ describe("FormArticle — modification d'un article", () => {
     it("garde le classement quand l'image change sans liste de catégories", async () => {
       const classe = { ...ILLUSTRE, categories: [TUTORIELS] };
       appelReseau.mockResolvedValue(reponse(200, classe));
-      const onUpdated = afficherIllustre(classe, []);
+      const onUpdated = afficherEdition(classe, []);
 
       await userEvent.click(boutonRetirer());
       await enregistrer();
@@ -589,7 +577,7 @@ describe("FormArticle — modification d'un article", () => {
 
     it("envoie la nouvelle image à la place de l'actuelle", async () => {
       appelReseau.mockResolvedValue(reponse(200, ILLUSTRE));
-      afficherIllustre();
+      afficherEdition(ILLUSTRE);
 
       await utilisateur().upload(champImage(), PHOTO);
       expect(apercu()).toHaveAttribute("src", "blob:photo.jpg");

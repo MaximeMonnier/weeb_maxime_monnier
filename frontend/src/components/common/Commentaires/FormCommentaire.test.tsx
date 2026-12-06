@@ -11,6 +11,7 @@ import {
   appelReseau,
   couperLeReseau,
   reponse,
+  reponseDifferee,
   requeteEnvoyee,
   retablirLeReseau,
 } from "../../../test/reseau";
@@ -146,11 +147,11 @@ describe("FormCommentaire — membre", () => {
 
   it("garde le champ, sans lien de connexion, tant que le dernier refus n'est pas arrivé", async () => {
     const refus = reponse(401, { detail: "Token invalide" });
-    let repondre: (valeur: typeof refus) => void = () => {};
+    const { promesse, livrer } = reponseDifferee();
     appelReseau
       .mockResolvedValueOnce(refus)
       .mockResolvedValueOnce(refus)
-      .mockReturnValueOnce(new Promise((resolu) => (repondre = resolu)));
+      .mockReturnValueOnce(promesse);
     afficherFormulaire();
 
     await ecrireEtPublier("Bel article.");
@@ -160,7 +161,7 @@ describe("FormCommentaire — membre", () => {
     expect(champ()).toHaveValue("Bel article.");
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
 
-    repondre(refus);
+    livrer(refus);
     expect(await screen.findByRole("alert")).toBeInTheDocument();
   });
 });

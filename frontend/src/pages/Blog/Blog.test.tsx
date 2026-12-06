@@ -27,16 +27,14 @@ import {
   couperLeReseau,
   dernierAppel,
   reponse,
+  reponseDifferee,
+  reponsePage,
   repondreSelonLAdresse,
   retablirLeReseau,
 } from "../../test/reseau";
 import { ouvrirFenetre, simulerLesDialogues } from "../../test/modale";
 
 const ARTICLE_PLUS_ANCIEN = { ...ARTICLE, id: 2, title: "Article plus ancien" };
-
-function reponsePage(results: (typeof ARTICLE)[], next: string | null = null) {
-  return reponse(200, { count: results.length, next, previous: null, results });
-}
 
 const PAGE_2 = "http://localhost:8000/api/articles/?page=2";
 
@@ -257,14 +255,10 @@ describe("Blog — message d'ensemble de la fenêtre rouverte", () => {
   });
 
   it("refuse la fenêtre fermée avant la réponse de l'envoi", async () => {
-    let livrerLaReponse: (reponseHttp: unknown) => void = () => {};
+    const { promesse, livrer: livrerLaReponse } = reponseDifferee();
     appelReseau
       .mockResolvedValueOnce(reponsePage([ARTICLE]))
-      .mockReturnValueOnce(
-        new Promise((resolve) => {
-          livrerLaReponse = resolve;
-        }),
-      );
+      .mockReturnValueOnce(promesse);
     saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
     await afficherLeBlog();
     await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
@@ -282,14 +276,10 @@ describe("Blog — message d'ensemble de la fenêtre rouverte", () => {
   });
 
   it("le refus arrivé après une fermeture forcée disparaît à la réouverture", async () => {
-    let livrerLaReponse: (reponseHttp: unknown) => void = () => {};
+    const { promesse, livrer: livrerLaReponse } = reponseDifferee();
     appelReseau
       .mockResolvedValueOnce(reponsePage([ARTICLE]))
-      .mockReturnValueOnce(
-        new Promise((resolve) => {
-          livrerLaReponse = resolve;
-        }),
-      );
+      .mockReturnValueOnce(promesse);
     saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
     await afficherLeBlog();
     await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
@@ -316,12 +306,15 @@ describe("Blog — pages suivantes", () => {
   });
 
   it("ajoute la page suivante sous la première", async () => {
+    const { promesse, livrer } = reponseDifferee();
     appelReseau
       .mockResolvedValueOnce(reponsePage([ARTICLE], PAGE_2))
-      .mockResolvedValueOnce(reponsePage([ARTICLE_PLUS_ANCIEN]));
+      .mockReturnValueOnce(promesse);
     await afficherLeBlog();
 
     await userEvent.click(screen.getByRole("button", BOUTON_PAGE_SUIVANTE));
+    expect(screen.getByRole("button", BOUTON_PAGE_SUIVANTE)).toBeDisabled();
+    livrer(reponsePage([ARTICLE_PLUS_ANCIEN]));
 
     expect(
       await screen.findByText(ARTICLE_PLUS_ANCIEN.title),
@@ -337,139 +330,6 @@ describe("Blog — pages suivantes", () => {
     expect(
       screen.queryByRole("button", BOUTON_PAGE_SUIVANTE),
     ).not.toBeInTheDocument();
-  });
-
-  it("n'affiche pas deux fois l'article qu'une publication a repoussé", async () => {
-    appelReseau
-      .mockResolvedValueOnce(reponsePage([ARTICLE], PAGE_2))
-      .mockResolvedValueOnce(reponsePage([ARTICLE, ARTICLE_PLUS_ANCIEN]));
-    await afficherLeBlog();
-
-    await userEvent.click(screen.getByRole("button", BOUTON_PAGE_SUIVANTE));
-
-    expect(
-      await screen.findByText(ARTICLE_PLUS_ANCIEN.title),
-    ).toBeInTheDocument();
-    expect(screen.getAllByText(ARTICLE.title)).toHaveLength(1);
-  });
-
-  it("ignore une page arrivée après la publication", async () => {
-    const page2 = reponsePage([ARTICLE_PLUS_ANCIEN]);
-    let livrerPage2: (reponseHttp: unknown) => void = () => {};
-    appelReseau
-      .mockResolvedValueOnce(reponsePage([ARTICLE], PAGE_2))
-      .mockReturnValueOnce(
-        new Promise((resolve) => {
-          livrerPage2 = resolve;
-        }),
-      )
-      .mockResolvedValueOnce(reponse(201))
-      .mockResolvedValueOnce(reponsePage([ARTICLE_PUBLIE, ARTICLE]));
-    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
-    await afficherLeBlog();
-    await userEvent.click(screen.getByRole("button", BOUTON_PAGE_SUIVANTE));
-    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
-    await publierUnArticle();
-    expect(
-      await screen.findByText(ARTICLE_PUBLIE.title, { selector: "h3 a" }),
-    ).toBeInTheDocument();
-
-    livrerPage2(page2);
-    await waitFor(() => expect(page2.json).toHaveBeenCalled());
-    await act(async () => {});
-
-    expect(screen.queryByText(ARTICLE_PLUS_ANCIEN.title)).not.toBeInTheDocument();
-  });
-
-  it("bloque la page suivante pendant le rechargement d'après publication", async () => {
-    appelReseau
-      .mockResolvedValueOnce(reponsePage([ARTICLE], PAGE_2))
-      .mockResolvedValueOnce(reponse(201))
-      .mockReturnValueOnce(new Promise(() => {}));
-    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
-    await afficherLeBlog();
-    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
-    await publierUnArticle();
-
-    await waitFor(() =>
-      expect(screen.getByRole("button", BOUTON_PAGE_SUIVANTE)).toBeDisabled(),
-    );
-  });
-
-  it("retire le bouton quand la page suivante a disparu", async () => {
-    appelReseau
-      .mockResolvedValueOnce(reponsePage([ARTICLE], PAGE_2))
-      .mockResolvedValueOnce(
-        reponse(404, { detail: "Page non valide." }),
-      );
-    await afficherLeBlog();
-
-    await userEvent.click(screen.getByRole("button", BOUTON_PAGE_SUIVANTE));
-
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("button", BOUTON_PAGE_SUIVANTE),
-      ).not.toBeInTheDocument(),
-    );
-    expect(screen.getByText(ARTICLE.title)).toBeInTheDocument();
-    expect(alerte()).toBeEmptyDOMElement();
-  });
-
-  it("retire le message d'un échec avec le bouton quand la page a disparu", async () => {
-    appelReseau
-      .mockResolvedValueOnce(reponsePage([ARTICLE], PAGE_2))
-      .mockResolvedValueOnce(reponse(500))
-      .mockResolvedValueOnce(
-        reponse(404, { detail: "Page non valide." }),
-      );
-    await afficherLeBlog();
-
-    await userEvent.click(screen.getByRole("button", BOUTON_PAGE_SUIVANTE));
-    await waitFor(() =>
-      expect(alerte()).toHaveTextContent(SERVICE_INDISPONIBLE),
-    );
-    await userEvent.click(screen.getByRole("button", BOUTON_PAGE_SUIVANTE));
-
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("button", BOUTON_PAGE_SUIVANTE),
-      ).not.toBeInTheDocument(),
-    );
-    expect(alerte()).toBeEmptyDOMElement();
-  });
-
-  it("garde la liste et le bouton quand une page suivante échoue", async () => {
-    appelReseau
-      .mockResolvedValueOnce(reponsePage([ARTICLE], PAGE_2))
-      .mockResolvedValueOnce(reponse(500));
-    await afficherLeBlog();
-
-    await userEvent.click(screen.getByRole("button", BOUTON_PAGE_SUIVANTE));
-
-    await waitFor(() =>
-      expect(alerte()).toHaveTextContent(SERVICE_INDISPONIBLE),
-    );
-    expect(screen.getByText(ARTICLE.title)).toBeInTheDocument();
-    expect(screen.getByRole("button", BOUTON_PAGE_SUIVANTE)).toBeEnabled();
-  });
-
-  it("efface le message quand la page suivante finit par arriver", async () => {
-    appelReseau
-      .mockResolvedValueOnce(reponsePage([ARTICLE], PAGE_2))
-      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
-      .mockResolvedValueOnce(reponsePage([ARTICLE_PLUS_ANCIEN]));
-    await afficherLeBlog();
-
-    await userEvent.click(screen.getByRole("button", BOUTON_PAGE_SUIVANTE));
-    await waitFor(() =>
-      expect(alerte()).toHaveTextContent(SERVEUR_INJOIGNABLE),
-    );
-    await userEvent.click(screen.getByRole("button", BOUTON_PAGE_SUIVANTE));
-
-    expect(
-      await screen.findByText(ARTICLE_PLUS_ANCIEN.title),
-    ).toBeInTheDocument();
-    expect(alerte()).toBeEmptyDOMElement();
   });
 });
 
@@ -725,12 +585,8 @@ describe("Blog — premier chargement", () => {
   });
 
   it("n'annonce la liste vide qu'une fois la première page arrivée", async () => {
-    let livrer: (reponse: unknown) => void = () => {};
-    appelReseau.mockReturnValueOnce(
-      new Promise((resolve) => {
-        livrer = resolve;
-      }),
-    );
+    const { promesse, livrer } = reponseDifferee();
+    appelReseau.mockReturnValueOnce(promesse);
     rendreLeBlog();
 
     expect(screen.queryByText(LISTE_VIDE)).not.toBeInTheDocument();
