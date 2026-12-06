@@ -53,6 +53,12 @@ class ModerationTests(TestCase):
         self.assertEqual(self.basculer(curieux).status_code, 403)
         self.assertFalse(self.est_masque())
 
+    def test_un_commentaire_sous_le_brouillon_d_un_autre_rend_404(self):
+        Article.objects.filter(pk=self.article.pk).update(status=Article.Statut.BROUILLON)
+
+        self.assertEqual(self.basculer(self.membre).status_code, 404)
+        self.assertFalse(self.est_masque())
+
     def test_un_content_envoye_est_ignore(self):
         reponse = self.basculer(self.auteur, corps={"is_hidden": True, "content": "Réécrit."})
 

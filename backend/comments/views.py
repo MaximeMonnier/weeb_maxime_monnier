@@ -53,5 +53,10 @@ class CommentModerationView(generics.UpdateAPIView):
     serializer_class = CommentModerationSerializer
     permission_classes = [IsAuthenticated, PeutModerer]
     http_method_names = ["patch"]
-    # Masqués compris : on peut démasquer.
-    queryset = Comment.objects.select_related("article")
+
+    def get_queryset(self):
+        # Masqués compris : on peut démasquer. Sous le brouillon d'un autre, 404 comme la liste.
+        commentaires = Comment.objects.select_related("article")
+        if self.request.user.is_staff:
+            return commentaires
+        return commentaires.filter(article__in=Article.objects.visibles_par(self.request.user))
