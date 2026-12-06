@@ -1,0 +1,93 @@
+"""Chaque règle écrite au front et au serveur vaut la même chose des deux côtés."""
+
+import math
+import re
+
+from django.conf import settings
+from django.contrib.auth.password_validation import (
+    MinimumLengthValidator,
+    get_default_password_validators,
+)
+from django.test import SimpleTestCase
+
+from accounts.serializers import MAX_PASSWORD_LENGTH
+from articles.models import LONGUEUR_CONTENU_MAX, LONGUEUR_CONTENU_MIN, Article
+from articles.couverture import FORMATS_COUVERTURE, TAILLE_COUVERTURE_MAX
+from comments.models import LONGUEUR_COMMENTAIRE_MAX, LONGUEUR_COMMENTAIRE_MIN
+from contact.management.commands.purger_contacts import RETENTION
+from contact.models import LONGUEUR_MESSAGE_MAX, LONGUEUR_MESSAGE_MIN
+
+
+class ReglesJumellesTests(SimpleTestCase):
+    """Chaque règle écrite au front et au serveur vaut la même chose des deux côtés."""
+
+    VALIDATION = "src/lib/validationRules.ts"
+    COUVERTURE = "src/components/common/Blog/couverture.ts"
+    TYPES_ARTICLE = "src/types/article.ts"
+
+    def setUp(self):
+        self.front = settings.BASE_DIR.parent / "frontend"
+        if not self.front.is_dir():
+            self.skipTest("frontend/ absent : image du backend seule.")
+
+    def source(self, fichier):
+        return (self.front / fichier).read_text(encoding="utf-8")
+
+    def constante(self, fichier, nom):
+        """Le texte de `const <nom> = <valeur>;`, exporté ou non."""
+        trouve = re.search(rf"\bconst\s+{nom}\s*=\s*([^;]+);", self.source(fichier))
+        self.assertIsNotNone(trouve, f"{nom} introuvable dans {fichier}")
+        return trouve.group(1).strip()
+
+    def entier(self, fichier, nom):
+        """Une constante entière, ou un produit d'entiers (`5 * 1024 * 1024`)."""
+        return math.prod(int(facteur) for facteur in self.constante(fichier, nom).split("*"))
+
+    def test_le_minimum_d_un_texte_vaut_celui_de_l_article_et_du_message(self):
+        minimum = self.entier(self.VALIDATION, "TEXTE_LONGUEUR_MIN")
+
+        self.assertEqual(minimum, LONGUEUR_CONTENU_MIN)
+        self.assertEqual(minimum, LONGUEUR_MESSAGE_MIN)
+
+    def test_le_maximum_de_l_article_et_du_message(self):
+        self.assertEqual(self.entier(self.VALIDATION, "CONTENU_LONGUEUR_MAX"), LONGUEUR_CONTENU_MAX)
+        self.assertEqual(self.entier(self.VALIDATION, "MESSAGE_LONGUEUR_MAX"), LONGUEUR_MESSAGE_MAX)
+
+    def test_les_longueurs_du_commentaire(self):
+        self.assertEqual(
+            self.entier(self.VALIDATION, "COMMENTAIRE_LONGUEUR_MIN"), LONGUEUR_COMMENTAIRE_MIN,
+        )
+        self.assertEqual(
+            self.entier(self.VALIDATION, "COMMENTAIRE_LONGUEUR_MAX"), LONGUEUR_COMMENTAIRE_MAX,
+        )
+
+    def test_les_longueurs_du_mot_de_passe(self):
+        validateur = next(
+            v for v in get_default_password_validators() if isinstance(v, MinimumLengthValidator)
+        )
+
+        self.assertEqual(self.entier(self.VALIDATION, "PASSWORD_MIN_LENGTH"), validateur.min_length)
+        self.assertEqual(
+            self.entier(self.VALIDATION, "PASSWORD_MAX_LENGTH"), MAX_PASSWORD_LENGTH,
+        )
+
+    def test_la_page_de_confidentialite_annonce_la_duree_de_conservation(self):
+        page = self.source("src/pages/Privacy.tsx")
+
+        self.assertRegex(page, rf"\b{RETENTION.days}\s+jours\b")
+
+    def test_la_taille_de_la_couverture(self):
+        taille = self.entier(self.COUVERTURE, "TAILLE_IMAGE_MAX")
+
+        self.assertEqual(taille, TAILLE_COUVERTURE_MAX)
+
+    def test_les_statuts_d_un_article(self):
+        statuts = re.findall(r'"(\w+)"', self.constante(self.TYPES_ARTICLE, "STATUTS_ARTICLE"))
+
+        self.assertEqual(statuts, Article.Statut.values)
+
+    def test_les_formats_de_la_couverture(self):
+        types = re.findall(r"image/(\w+)", self.constante(self.COUVERTURE, "TYPES_IMAGE"))
+
+        # Le MPO est un JPEG que seul Pillow distingue : un navigateur l'envoie en image/jpeg.
+        self.assertEqual({t.upper() for t in types}, FORMATS_COUVERTURE - {"MPO"})
