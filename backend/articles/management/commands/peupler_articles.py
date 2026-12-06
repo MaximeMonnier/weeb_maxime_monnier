@@ -169,18 +169,53 @@ def demo_author():
     return author
 
 
-def ranger(missing, published, category_of):
-    """Range dans sa catégorie chaque article créé, et chaque publié qui n'en a aucune."""
+def ranger(manquants, existants, category_of):
+    """Range dans sa catégorie chaque article créé, et chaque existant qui n'en a aucune."""
     # Un article déjà rangé, même dans une autre catégorie, garde le choix de l'admin.
     Liaison = Article.categories.through
     rangees = set(
-        Liaison.objects.filter(article__in=published).values_list("article_id", flat=True)
+        Liaison.objects.filter(article__in=existants).values_list("article_id", flat=True)
     )
     categories = demo_categories()
     Liaison.objects.bulk_create(
         Liaison(article_id=a.pk, category_id=categories[category_of[a.title]].pk)
-        for a in missing + [a for a in published if a.pk not in rangees]
+        for a in manquants + [a for a in existants if a.pk not in rangees]
     )
+
+
+def synchroniser(attendus, posees):
+    """Crée, réécrit et illustre les articles de démo dans la transaction ouverte ; `posees` reçoit chaque image copiée."""
+    photo_of = {title: photo for title, _, photo, _ in attendus}
+    content_of = {title: content for title, content, _, _ in attendus}
+    category_of = {title: category for title, _, _, category in attendus}
+    author = demo_author()
+    # Un titre retiré de la liste n'est ni réécrit ni illustré.
+    existants = list(author.articles.filter(title__in=photo_of))
+    titres_existants = {a.title for a in existants}
+    maintenant = timezone.now()
+    # bulk_create ne passe pas par save() : la date de publication se pose ici.
+    manquants = [
+        Article(title=title, content=content, author=author, published_at=maintenant)
+        for title, content, _, _ in attendus
+        if title not in titres_existants
+    ]
+    reecrits = [a for a in existants if a.content != content_of[a.title]]
+    for article in reecrits:
+        article.content = content_of[article.title]
+    # Un article existant avant les images en reçoit une.
+    sans_image = [a for a in existants if not a.cover]
+    for article in manquants + sans_image:
+        attach_cover(article, photo_of[article.title])
+        posees.append(article.cover.name)
+    Article.objects.bulk_create(manquants)
+    # Même objet dans les deux listes : un article à réécrire et sans image n'y est qu'une fois.
+    changes = set(reecrits + sans_image)
+    # bulk_update ne passe pas par pre_save : auto_now ne s'applique pas.
+    for article in changes:
+        article.updated_at = maintenant
+    Article.objects.bulk_update(changes, ["content", "cover", "updated_at"])
+    ranger(manquants, existants, category_of)
+    return manquants, reecrits, sans_image
 
 
 class Command(BaseCommand):
@@ -204,40 +239,11 @@ class Command(BaseCommand):
                 "de développement."
             )
 
-        expected = demo_articles()
-        photo_of = {title: photo for title, _, photo, _ in expected}
-        content_of = {title: content for title, content, _, _ in expected}
-        category_of = {title: category for title, _, _, category in expected}
+        attendus = demo_articles()
         posees = []
         try:
             with transaction.atomic():
-                author = demo_author()
-                # Un titre retiré de la liste n'est ni réécrit ni illustré.
-                published = list(author.articles.filter(title__in=photo_of))
-                already_published = {a.title for a in published}
-                maintenant = timezone.now()
-                # bulk_create ne passe pas par save() : la date de publication se pose ici.
-                missing = [
-                    Article(title=title, content=content, author=author, published_at=maintenant)
-                    for title, content, _, _ in expected
-                    if title not in already_published
-                ]
-                rewritten = [a for a in published if a.content != content_of[a.title]]
-                for article in rewritten:
-                    article.content = content_of[article.title]
-                # Un article publié avant les images en reçoit une.
-                uncovered = [a for a in published if not a.cover]
-                for article in missing + uncovered:
-                    attach_cover(article, photo_of[article.title])
-                    posees.append(article.cover.name)
-                Article.objects.bulk_create(missing)
-                # Même objet dans les deux listes : un article à réécrire et sans image n'y est qu'une fois.
-                changed = set(rewritten + uncovered)
-                # bulk_update ne passe pas par pre_save : auto_now ne s'applique pas.
-                for article in changed:
-                    article.updated_at = maintenant
-                Article.objects.bulk_update(changed, ["content", "cover", "updated_at"])
-                ranger(missing, published, category_of)
+                manquants, reecrits, sans_image = synchroniser(attendus, posees)
         except Exception:
             # Annulée, la transaction laisserait sur le disque les copies qu'aucun article ne désigne.
             for nom in posees:
@@ -245,7 +251,7 @@ class Command(BaseCommand):
             raise
 
         self.stdout.write(self.style.SUCCESS(
-            f"{len(missing)} article(s) publié(s), {len(rewritten)} réécrit(s), "
-            f"{len(expected) - len(missing) - len(rewritten)} déjà à jour, "
-            f"{len(missing) + len(uncovered)} image(s) posée(s)."
+            f"{len(manquants)} article(s) publié(s), {len(reecrits)} réécrit(s), "
+            f"{len(attendus) - len(manquants) - len(reecrits)} déjà à jour, "
+            f"{len(manquants) + len(sans_image)} image(s) posée(s)."
         ))
