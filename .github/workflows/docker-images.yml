@@ -117,10 +117,11 @@ jobs:
           weeb-backend:ci python manage.py check --deploy --fail-level WARNING
 
       # Sans lui, entrypoint et sonde ne tournent qu'au déploiement.
+      # Cadence de compose.prod.yaml : à 30 s, l'image ne se sonderait que trois fois en 90 s.
       - name: Démarrage de l'image
         if: matrix.image == 'backend'
         run: |
-          docker run -d --name weeb-backend-ci --network host \
+          docker run -d --name weeb-backend-ci --network host --health-interval 5s \
             -e DJANGO_SETTINGS_MODULE \
             -e DJANGO_SECRET_KEY \
             -e DJANGO_ALLOWED_HOSTS \
@@ -136,9 +137,10 @@ jobs:
             -e POSTGRES_SSLMODE \
             weeb-backend:ci
           for _ in $(seq 90); do
-            if [ "$(docker inspect -f '{{.State.Health.Status}}' weeb-backend-ci)" = healthy ]; then
-              exit 0
-            fi
+            case "$(docker inspect -f '{{.State.Status}} {{.State.Health.Status}}' weeb-backend-ci)" in
+              "running healthy") exit 0 ;;
+              exited*) break ;;
+            esac
             sleep 1
           done
           docker logs weeb-backend-ci
