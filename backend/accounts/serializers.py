@@ -11,6 +11,13 @@ from .models import CustomUser
 from .validators import MAX_PASSWORD_LENGTH, validate_password_strength
 
 
+class AuteurPublicField(serializers.CharField):
+    """Le nom public de l'auteur, seule identité publiée : jamais son email (/privacy)."""
+
+    def __init__(self, **kwargs):
+        super().__init__(source="author.public_name", read_only=True, **kwargs)
+
+
 class RegisterSerializer(serializers.ModelSerializer):
     """Valide les données d'inscription et crée l'utilisateur (mot de passe hashé, compte inactif)."""
 
