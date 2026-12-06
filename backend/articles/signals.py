@@ -38,7 +38,12 @@ def effacer_la_couverture_remplacee(sender, instance, **kwargs):
 def verrouiller_avant_suppression(sender, instance, **kwargs):
     """Verrouille l'article avant que Django n'efface ses commentaires."""
     # Sinon un commentaire écrit entre les deux effacements ferait lever sa clé étrangère en 500.
-    Article.objects.select_for_update().filter(pk=instance.pk).values_list("pk").first()
+    couverture = (
+        Article.objects.select_for_update().filter(pk=instance.pk).values_list("cover", flat=True).first()
+    )
+    # Relue sous verrou : remplacée depuis le chargement de l'article, la nouvelle image resterait sur le disque.
+    if couverture is not None:
+        instance.cover = couverture
 
 
 @receiver(post_delete, sender=Article)
