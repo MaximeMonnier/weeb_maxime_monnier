@@ -44,7 +44,17 @@ class SlugDeCategorie(serializers.SlugRelatedField):
 
 
 class ChoixDeCategories(serializers.ManyRelatedField):
-    """Une liste de slugs, où une chaîne vide ne désigne rien."""
+    """Une liste de slugs, bornée au nombre de catégories, où une chaîne vide ne désigne rien."""
+
+    def to_internal_value(self, data):
+        if isinstance(data, list):
+            categories_existantes = Category.objects.count()
+            # Borne avant la boucle : sans elle, chaque slug envoyé coûte une requête.
+            if len(data) > categories_existantes:
+                raise serializers.ValidationError(
+                    f"Trop de catégories : il en existe {categories_existantes}."
+                )
+        return super().to_internal_value(data)
 
     def get_value(self, dictionary):
         valeur = super().get_value(dictionary)

@@ -1,5 +1,6 @@
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from config.outils_de_test import compte, porteur, superutilisateur
@@ -117,6 +118,20 @@ class CategoryApiTests(TestCase):
 
         self.assertEqual(reponse.status_code, 400)
         self.assertIn("category_slugs", reponse.json())
+
+    def test_une_liste_plus_longue_que_les_categories_est_refusee(self):
+        with CaptureQueriesContext(connection) as requetes:
+            reponse = self.client.post(
+                reverse("article-list"),
+                {"title": "Neuf", "content": "Contenu d'essai.", "category_slugs": ["design"] * 1000},
+                content_type="application/json",
+                headers=porteur(self.auteur),
+            )
+
+        self.assertEqual(reponse.status_code, 400)
+        self.assertIn("category_slugs", reponse.json())
+        self.assertFalse(Article.objects.filter(title="Neuf").exists())
+        self.assertLessEqual(len(requetes), 10)
 
     def test_une_valeur_vide_en_multipart_retire_toutes_les_categories(self):
         reponse = self.modifier_en_multipart({"category_slugs": ""})
