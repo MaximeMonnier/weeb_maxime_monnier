@@ -31,7 +31,7 @@ function focaliserLePremierRefus(formulaire: EventTarget | null, refus: object) 
 
 // Le navigateur retire le focus d'un champ désactivé pendant l'envoi ; qui l'a placé ailleurs depuis le garde.
 function rendreLeFocus(avant: Element | null) {
-  if (avant instanceof HTMLElement && avant.isConnected && document.activeElement === document.body) {
+  if (avant instanceof HTMLElement && document.activeElement === document.body) {
     avant.focus();
   }
 }
