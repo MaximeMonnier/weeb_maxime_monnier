@@ -123,18 +123,20 @@ class CategoryApiTests(TestCase):
         self.assertIn("category_slugs", reponse.json())
 
     def test_une_liste_plus_longue_que_les_categories_est_refusee(self):
-        with CaptureQueriesContext(connection) as requetes:
-            reponse = self.client.post(
-                reverse("article-list"),
-                {"title": "Neuf", "content": "Contenu d'essai.", "category_slugs": ["design"] * 1000},
-                content_type="application/json",
-                headers=porteur(self.auteur),
-            )
+        # Deux catégories existent : trois slugs dépassent déjà la borne.
+        for slugs in (["design", "qualite", "design"], ["design"] * 1000):
+            with self.subTest(slugs=len(slugs)), CaptureQueriesContext(connection) as requetes:
+                reponse = self.client.post(
+                    reverse("article-list"),
+                    {"title": "Neuf", "content": "Contenu d'essai.", "category_slugs": slugs},
+                    content_type="application/json",
+                    headers=porteur(self.auteur),
+                )
 
-        self.assertEqual(reponse.status_code, 400)
-        self.assertIn("category_slugs", reponse.json())
-        self.assertFalse(Article.objects.filter(title="Neuf").exists())
-        self.assertLessEqual(len(requetes), 10)
+                self.assertEqual(reponse.status_code, 400)
+                self.assertIn("category_slugs", reponse.json())
+                self.assertFalse(Article.objects.filter(title="Neuf").exists())
+                self.assertLessEqual(len(requetes), 10)
 
     def test_une_valeur_vide_en_multipart_retire_toutes_les_categories(self):
         reponse = self.modifier_en_multipart({"category_slugs": ""})
