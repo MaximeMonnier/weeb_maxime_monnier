@@ -8,7 +8,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 import accounts.views
 from accounts.models import CustomUser
-from config.outils_de_test import MOT_DE_PASSE, CourseTestCase, compte, rafraichir
+from config.outils_de_test import MOT_DE_PASSE, CourseTestCase, compte, rafraichir, supprimer_le_compte
 
 
 class RotationConcurrenteTests(CourseTestCase):
@@ -96,12 +96,7 @@ class RotationConcurrenteTests(CourseTestCase):
         self.assertEqual(second.status_code, 400)
 
     def supprimer(self):
-        return Client().delete(
-            reverse("account-delete"),
-            {"password": self.PASSWORD},
-            content_type="application/json",
-            HTTP_AUTHORIZATION=f"Bearer {self.access}",
-        )
+        return supprimer_le_compte(self.membre)
 
     def test_une_suppression_pendant_le_changement_est_refusee(self):
         # Tombe sans le verrou : l'ancien mot de passe supprimerait le compte en plein changement.

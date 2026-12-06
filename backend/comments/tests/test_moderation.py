@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from django.test import TestCase
 from django.urls import reverse
 
@@ -5,6 +7,7 @@ from articles.models import Article
 from config.outils_de_test import compte, porteur
 
 from ..models import Comment
+from ..views import CommentModerationView
 
 
 class ModerationTests(TestCase):
@@ -50,6 +53,19 @@ class ModerationTests(TestCase):
         self.assertFalse(self.est_masque())
         self.assertEqual(self.basculer(self.auteur).status_code, 200)
         self.assertEqual(self.basculer(compte("equipe@example.com", is_staff=True)).status_code, 200)
+
+    def test_un_commentaire_disparu_rend_404_sans_revenir(self):
+        """Supprimé entre sa lecture et l'écriture : Django le réinsérerait."""
+        perform_update = CommentModerationView.perform_update
+
+        def apres_suppression(vue, serializer):
+            Comment.objects.filter(pk=self.commentaire.pk).delete()
+            perform_update(vue, serializer)
+
+        with patch.object(CommentModerationView, "perform_update", apres_suppression):
+            self.assertEqual(self.basculer(self.auteur).status_code, 404)
+
+        self.assertFalse(Comment.objects.exists())
 
     def test_un_content_envoye_est_ignore(self):
         reponse = self.basculer(self.auteur, corps={"is_hidden": True, "content": "Réécrit."})

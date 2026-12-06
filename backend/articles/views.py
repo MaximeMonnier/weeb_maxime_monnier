@@ -2,9 +2,11 @@ from django.contrib.postgres.search import SearchQuery, SearchRank
 from django.db import transaction
 from django.db.models.functions import Left, Length
 from django.db.models.lookups import GreaterThan
+from django.shortcuts import get_object_or_404
 from rest_framework import generics, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, IsAuthenticated, IsAuthenticatedOrReadOnly
+
 from accounts.serializers import membre_sous_verrou
 
 from .models import CONFIG_DE_RECHERCHE, VECTEUR_DE_RECHERCHE, Article, Category
@@ -96,6 +98,13 @@ class ArticleViewSet(viewsets.ModelViewSet):
         with transaction.atomic():
             # L'auteur = l'utilisateur connecté. JAMAIS fourni par le client.
             serializer.save(author=membre_sous_verrou(self.request.user))
+
+    def perform_update(self, serializer):
+        # Relus sous verrou : Django réinsère une ligne disparue depuis get_object(), l'article reviendrait.
+        with transaction.atomic():
+            membre_sous_verrou(self.request.user)
+            get_object_or_404(Article.objects.select_for_update(), pk=serializer.instance.pk)
+            serializer.save()
 
 
 class CategoryListView(generics.ListAPIView):

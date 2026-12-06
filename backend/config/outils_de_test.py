@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from django.core import mail
 from django.db import connection
-from django.test import TransactionTestCase
+from django.test import Client, TransactionTestCase
 from django.urls import reverse
 from rest_framework_simplejwt.tokens import AccessToken
 
@@ -46,6 +46,14 @@ def rafraichir(client, refresh):
     """Rotation du refresh ; `str()` accepte un RefreshToken comme sa forme texte."""
     return client.post(
         reverse("login-refresh"), {"refresh": str(refresh)}, content_type="application/json"
+    )
+
+
+def supprimer_le_compte(user, password=MOT_DE_PASSE):
+    """Le membre supprime son compte, sur une connexion à lui."""
+    return Client().delete(
+        reverse("account-delete"), {"password": password},
+        content_type="application/json", headers=porteur(user),
     )
 
 

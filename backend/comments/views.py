@@ -64,3 +64,9 @@ class CommentModerationView(generics.UpdateAPIView):
         if self.request.user.is_staff:
             return commentaires
         return commentaires.filter(article__in=Article.objects.visibles_par(self.request.user))
+
+    def perform_update(self, serializer):
+        # Relu sous verrou : Django réinsère une ligne disparue depuis get_object(), le commentaire reviendrait.
+        with transaction.atomic():
+            get_object_or_404(Comment.objects.select_for_update(), pk=serializer.instance.pk)
+            serializer.save()

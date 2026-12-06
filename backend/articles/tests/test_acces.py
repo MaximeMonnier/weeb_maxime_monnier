@@ -9,6 +9,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from config.outils_de_test import compte, porteur, superutilisateur
 
 from ..models import Article
+from ..views import ArticleViewSet
 
 
 class ArticleBrouillonTests(TestCase):
@@ -234,6 +235,23 @@ class ArticleProprieteTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.article.refresh_from_db()
         self.assertEqual(self.article.title, "Titre corrigé")
+
+    def test_un_article_disparu_rend_404_sans_revenir(self):
+        """Supprimé entre sa lecture et l'écriture : Django le réinsérerait."""
+        perform_update = ArticleViewSet.perform_update
+
+        def apres_suppression(vue, serializer):
+            Article.objects.filter(pk=self.article.pk).delete()
+            perform_update(vue, serializer)
+
+        with patch.object(ArticleViewSet, "perform_update", apres_suppression):
+            response = self.client.patch(
+                self.url, {"title": "Titre corrigé"},
+                content_type="application/json", headers=porteur(self.auteur),
+            )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertFalse(Article.objects.exists())
 
     def test_l_auteur_supprime_son_article(self):
         response = self.client.delete(self.url, headers=porteur(self.auteur))
