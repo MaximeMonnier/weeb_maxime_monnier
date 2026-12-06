@@ -110,7 +110,7 @@ describe("useListePaginee — page suivante", () => {
   const PAGE_2 = `${BASE}/articles/?page=2`;
 
   // `suivantes` range les réponses d'après derrière la première, dans l'ordre des appels.
-  async function afficherLaPremierePage(suivantes: () => void = () => {}) {
+  async function afficherLaPremierePage(suivantes: () => void) {
     appelReseau.mockResolvedValueOnce(reponsePage(elementsDe(1), PAGE_2));
     suivantes();
     const rendu = renderHook(() => useListePaginee<Element>("/articles/"));
@@ -148,7 +148,7 @@ describe("useListePaginee — page suivante", () => {
 
   it("ne part pas pendant un rechargement", async () => {
     const result = await afficherLaPremierePage(() =>
-      appelReseau.mockReturnValueOnce(reponseDifferee().promesse),
+      appelReseau.mockReturnValueOnce(new Promise(() => {})),
     );
     act(() => result.current.recharger());
 

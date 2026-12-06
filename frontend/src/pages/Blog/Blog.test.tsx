@@ -331,7 +331,6 @@ describe("Blog — pages suivantes", () => {
       screen.queryByRole("button", BOUTON_PAGE_SUIVANTE),
     ).not.toBeInTheDocument();
   });
-
 });
 
 describe("Blog — recherche", () => {
