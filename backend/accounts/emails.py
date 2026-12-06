@@ -73,9 +73,10 @@ def send_registration_attempt_notice(user):
         )
     else:
         # La réinitialisation ignore les comptes inactifs : son lien n'enverrait rien.
+        # Neutre : en attente de validation ou suspendu par l'équipe, le même texte vaut pour les deux.
         suite = (
-            "Ce compte attend sa validation par un administrateur : "
-            "vous pourrez vous connecter dès qu'il l'aura activé.\n\n"
+            "Ce compte ne peut pas se connecter pour le moment. "
+            "Si c'est vous, écrivez-nous depuis le formulaire de contact du site.\n\n"
         )
 
     message = (
