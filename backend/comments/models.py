@@ -5,7 +5,7 @@ from django.utils.text import Truncator
 
 from articles.models import Article
 
-# Au modèle : l'API et l'admin le refusent de même, le ModelSerializer reprend les validateurs.
+# Au modèle : le ModelSerializer reprend les validateurs.
 # Le minimum laisse passer « Merci ! ».
 LONGUEUR_COMMENTAIRE_MIN = 2
 LONGUEUR_COMMENTAIRE_MAX = 2000

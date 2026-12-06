@@ -12,7 +12,7 @@ class CommentAdmin(admin.ModelAdmin):
     list_filter = ("is_hidden", "created_at")
     list_select_related = ("article", "author")
     search_fields = ("content",)
-    # Un commentaire s'écrit sur le site, sous le nom de son auteur : l'admin ne fait que le masquer.
+    # Un commentaire s'écrit sur le site, sous le nom de son auteur : l'admin ne le réécrit ni ne le crée.
     readonly_fields = ("article", "author", "content", "created_at")
 
     def has_add_permission(self, request):
