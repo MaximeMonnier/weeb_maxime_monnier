@@ -70,6 +70,9 @@ describe("regleNouveauMotDePasse", () => {
 
   it("compte les espaces des bords, que le serveur garde", () => {
     expect(regleNouveauMotDePasse(" Abcdef1")).toBeUndefined();
+    expect(regleNouveauMotDePasse("Aa1" + "x".repeat(125) + " ")).toBe(
+      MOT_DE_PASSE_TROP_LONG,
+    );
   });
 
   it("compte un emoji pour un caractère, comme le serveur", () => {
