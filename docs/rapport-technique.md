@@ -221,7 +221,7 @@ backend/
 | `settings/development.py` | mode debug, emails vers Mailpit |
 | `settings/test.py` | clé factice, emails gardés en mémoire, quotas éteints |
 | `settings/production.py` | debug coupé, HTTPS imposé, aucune valeur par défaut pour les secrets |
-| `urls.py` | répartit les adresses : `/api/auth/` vers `accounts`, `/api/` vers `articles` et `contact`, `/admin/` |
+| `urls.py` | répartit les adresses : `/api/auth/` vers `accounts`, `/api/` vers `articles`, `comments` et `contact`, `/admin/` |
 | `views.py` | `/health/`, la sonde qui vérifie que la base répond, utilisée par Docker |
 | `rapport_erreurs.py` | le rapport envoyé par email lors d'une erreur 500, sans donnée personnelle |
 
