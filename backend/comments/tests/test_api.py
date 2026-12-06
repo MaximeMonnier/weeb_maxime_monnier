@@ -12,6 +12,7 @@ from articles.models import Article
 from config.outils_de_test import compte, porteur
 
 from ..models import LONGUEUR_COMMENTAIRE_MIN, Comment
+from ..views import ArticleCommentsView
 
 
 class CommentairesApiTests(TestCase):
@@ -113,6 +114,20 @@ class EcritureTests(CommentairesApiTests):
 
         self.assertEqual(response.status_code, 400)
         self.assertIn("content", response.data)
+        self.assertFalse(Comment.objects.exists())
+
+    def test_un_article_disparu_rend_404(self):
+        """Supprimé entre la lecture de l'article et l'insertion : 404, pas une clé étrangère en 500."""
+        initial = ArticleCommentsView.initial
+
+        def initial_puis_suppression(vue, *args, **kwargs):
+            initial(vue, *args, **kwargs)
+            Article.objects.filter(pk=self.article.pk).delete()
+
+        with patch.object(ArticleCommentsView, "initial", initial_puis_suppression):
+            response = self.ecrire(self.membre)
+
+        self.assertEqual(response.status_code, 404)
         self.assertFalse(Comment.objects.exists())
 
 

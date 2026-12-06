@@ -1,3 +1,4 @@
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils.functional import cached_property
 from rest_framework import generics
@@ -39,8 +40,11 @@ class ArticleCommentsView(generics.ListCreateAPIView):
         return Comment.objects.filter(article=self.article, is_hidden=False).select_related("author")
 
     def perform_create(self, serializer):
-        # Auteur et article viennent du serveur, JAMAIS du corps envoyé.
-        serializer.save(author=self.request.user, article=self.article)
+        # Relu sous verrou : supprimé depuis initial(), l'article ferait lever sa clé étrangère en 500.
+        with transaction.atomic():
+            article = get_object_or_404(Article.objects.select_for_update(), pk=self.article.pk)
+            # Auteur et article viennent du serveur, JAMAIS du corps envoyé.
+            serializer.save(author=self.request.user, article=article)
 
 
 class CommentModerationView(generics.UpdateAPIView):
