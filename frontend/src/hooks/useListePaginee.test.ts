@@ -105,3 +105,91 @@ describe("useListePaginee", () => {
     ]);
   });
 });
+
+describe("useListePaginee — page suivante", () => {
+  const PAGE_2 = `${BASE}/articles/?page=2`;
+
+  // `suivantes` range les réponses d'après derrière la première, dans l'ordre des appels.
+  async function afficherLaPremierePage(suivantes: () => void = () => {}) {
+    appelReseau.mockResolvedValueOnce(reponsePage(elementsDe(1), PAGE_2));
+    suivantes();
+    const rendu = renderHook(() => useListePaginee<Element>("/articles/"));
+    await waitFor(() => expect(rendu.result.current.pageSuivante).toBe(2));
+    return rendu.result;
+  }
+
+  it("écarte l'élément qu'un ajout a repoussé", async () => {
+    const result = await afficherLaPremierePage(() =>
+      appelReseau.mockResolvedValueOnce(reponsePage(elementsDe(1, 2))),
+    );
+
+    act(() => result.current.voirPlus());
+    await waitFor(() => expect(ids(result.current.elements)).toEqual([1, 2]));
+  });
+
+  it("est ignorée quand elle arrive après un rechargement", async () => {
+    const { promesse, livrer } = reponseDifferee();
+    const result = await afficherLaPremierePage(() =>
+      appelReseau
+        .mockReturnValueOnce(promesse)
+        .mockResolvedValueOnce(reponsePage(elementsDe(9, 1))),
+    );
+    act(() => result.current.voirPlus());
+    act(() => result.current.recharger());
+    await waitFor(() => expect(ids(result.current.elements)).toEqual([9, 1]));
+
+    const tardive = reponsePage(elementsDe(2));
+    livrer(tardive);
+    await waitFor(() => expect(tardive.json).toHaveBeenCalled());
+    await act(async () => {});
+
+    expect(ids(result.current.elements)).toEqual([9, 1]);
+  });
+
+  it("ne part pas pendant un rechargement", async () => {
+    const result = await afficherLaPremierePage(() =>
+      appelReseau.mockReturnValueOnce(reponseDifferee().promesse),
+    );
+    act(() => result.current.recharger());
+
+    act(() => result.current.voirPlus());
+
+    expect(adressesAppelees()).toEqual([
+      `${BASE}/articles/?page=1`,
+      `${BASE}/articles/?page=1`,
+    ]);
+  });
+
+  it("garde la liste et le numéro après une panne, puis retire le numéro et le message quand la page a disparu", async () => {
+    const result = await afficherLaPremierePage(() =>
+      appelReseau
+        .mockResolvedValueOnce(reponse(500))
+        .mockResolvedValueOnce(reponse(404, { detail: "Page non valide." })),
+    );
+
+    act(() => result.current.voirPlus());
+    await waitFor(() => expect(result.current.erreur).not.toBeNull());
+    expect(ids(result.current.elements)).toEqual([1]);
+    expect(result.current.pageSuivante).toBe(2);
+
+    act(() => result.current.voirPlus());
+    await waitFor(() => expect(result.current.pageSuivante).toBeNull());
+    expect(result.current.erreur).toBeNull();
+    expect(ids(result.current.elements)).toEqual([1]);
+  });
+
+  it("efface le message d'un échec en arrivant", async () => {
+    const result = await afficherLaPremierePage(() =>
+      appelReseau
+        .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+        .mockResolvedValueOnce(reponsePage(elementsDe(2))),
+    );
+
+    act(() => result.current.voirPlus());
+    await waitFor(() => expect(result.current.erreur).not.toBeNull());
+    act(() => result.current.voirPlus());
+
+    await waitFor(() => expect(ids(result.current.elements)).toEqual([1, 2]));
+    expect(result.current.erreur).toBeNull();
+  });
+});
