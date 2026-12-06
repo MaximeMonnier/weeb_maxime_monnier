@@ -25,7 +25,8 @@ Front et API ne sont publiés que sur `127.0.0.1` ; TLS et ouverture au réseau 
 | `EMAIL_HOST` | le relais SMTP | **exigée** : le backend refuse de démarrer sans |
 | `FRONTEND_URL` | l'adresse publique du front | **exigée** : racine des liens envoyés par email |
 | `DJANGO_ADMINS` | les adresses qui suivent le site | **exigée** : reçoivent chaque erreur 500 |
-| `DJANGO_ALLOWED_HOSTS` | le domaine et `127.0.0.1` | **exigée** : héritée, `localhost` passe le contrôle « non vide » et chaque requête sur le domaine reçoit un `400` |
+| `DEFAULT_FROM_EMAIL` | une adresse du domaine authentifié auprès du relais | **exigée** : le backend refuse de démarrer sans ; un autre domaine est rejeté en silence |
+| `DJANGO_ALLOWED_HOSTS` | le domaine et `127.0.0.1` | **exigée** : héritée, `localhost` passe le contrôle « non vide » et chaque requête sur le domaine reçoit un `400` ; sans `127.0.0.1`, qu'interroge la sonde de santé, le backend refuse de démarrer |
 | `DJANGO_SECRET_KEY` | une clé propre à la production | **exigée** : jamais celle du développement |
 
 Les autres lignes de `.env.prod.example` restent décommentées : supprimée, une ligne hérite de la
@@ -116,6 +117,7 @@ server {
         proxy_pass http://127.0.0.1:8001;
     }
     location /admin/ {
+        client_max_body_size 6m;   # une couverture envoyée par l'admin, comme par l'API
         proxy_pass http://127.0.0.1:8001;
     }
     # Le site, /static/ et /media/, servis par le conteneur du front.
@@ -153,10 +155,10 @@ Côté nginx (`/home/apps/nginx`, hors dépôt), recharger par
 
 | Fichier | Rôle |
 |---|---|
-| `conf.d/weeb.conf` | `X-Forwarded-Proto` et `X-Forwarded-For` comme ci-dessus ; `/api/` (avec `client_max_body_size 6m;`) et `/admin/` vers `weeb-backend:8000`, le reste vers `weeb-frontend:8080` ; seul HSTS du site (`max-age` = `DJANGO_HSTS_SECONDS`) |
+| `conf.d/weeb.conf` | `X-Forwarded-Proto` et `X-Forwarded-For` comme ci-dessus ; `/api/` et `/admin/`, chacun avec `client_max_body_size 6m;`, vers `weeb-backend:8000`, le reste vers `weeb-frontend:8080` ; seul HSTS du site (`max-age` = `DJANGO_HSTS_SECONDS`) |
 | `snippets/ssl-app.conf` | `ssl.conf` sans ses `add_header` : front et Django posent les leurs |
 
-Tout autre conteneur de `web` joint l'API directement, et pourrait y forger `X-Forwarded-Proto`.
+Tout autre conteneur de `web` joint l'API directement : il pourrait y forger `X-Forwarded-Proto`, et `X-Forwarded-For` pour changer d'adresse à chaque requête et échapper aux quotas. Un réseau réservé au nginx et à weeb, à la place de `web`, fermerait ce chemin.
 
 Emails par le relais Brevo, authentifié sur `kickster.fr` (DKIM et DMARC dans Cloudflare, en
 « DNS only »). Le VPS bloque 587 et 465 : `EMAIL_PORT=2525`. `DEFAULT_FROM_EMAIL` reste sur
@@ -175,7 +177,7 @@ lance en SSH, sous `apps`, `scripts/deployer-vps.sh <sha>` : avance rapide du cl
 `IMAGE_TAG=<sha>` dans le `.env`, `pull`, `up -d --no-build --wait --wait-timeout 60`. En cas
 d'échec : état et journaux du backend et du front, puis retour au commit, à l'étiquette et aux
 conteneurs d'avant. Après un succès : purge des images du dépôt de plus de sept jours. Deux
-déploiements ne se chevauchent pas.
+déploiements ne se chevauchent pas : la CI les met en file, et le script refuse de démarrer pendant un autre (verrou sur `.git`, code 3).
 
 | Secret du dépôt | Valeur |
 |---|---|
@@ -227,5 +229,5 @@ Pas encore en place ; le choix est fait, la mise en œuvre viendra plus tard.
   de `restrict,command="/home/apps/docker/apps/weeb/scripts/deployer-vps.sh ${SSH_ORIGINAL_COMMAND##* }"` :
   seul le SHA, dernier mot envoyé par la CI, passe au script, qui le valide. Volée, la clé
   n'ouvrira plus de shell.
-- **Images de couverture jusqu'à 6 Mo** : `client_max_body_size 6m;` dans `location /api/`
+- **Images de couverture jusqu'à 6 Mo** : `client_max_body_size 6m;` dans `location /api/` et `location /admin/`
   (§ « Sur le VPS »), contrôlé par un envoi de 5 Mo (`201`) puis de 7 Mo (`413`).

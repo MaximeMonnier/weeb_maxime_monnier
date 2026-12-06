@@ -328,7 +328,7 @@ chiffre. Il est stocké haché par Django, jamais en clair.
 ### Gestion des permissions
 
 Le visiteur n'a pas de jeton ; le membre est connecté avec un compte validé ; l'auteur a écrit
-l'article visé. Un test (`backend/config/tests.py`) rejoue chaque profil sur chaque route.
+l'article visé. Un test (`backend/config/tests/test_acces.py`) rejoue chaque profil sur chaque route.
 
 | Méthode | Route | Accès | Rôle |
 |---|---|---|---|
