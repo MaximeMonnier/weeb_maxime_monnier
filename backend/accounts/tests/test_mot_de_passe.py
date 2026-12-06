@@ -6,7 +6,7 @@ from django.contrib.auth.management.commands import changepassword
 from django.core.cache import cache
 from django.core.management import call_command
 from django.db import transaction
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.throttling import ScopedRateThrottle
@@ -23,7 +23,13 @@ from config.outils_de_test import (
 )
 
 from ..models import CustomUser
-from ..serializers import PasswordChangeSerializer
+from ..serializers import (
+    AccountDeleteSerializer,
+    LoginSerializer,
+    PasswordChangeSerializer,
+    PasswordResetConfirmSerializer,
+    RegisterSerializer,
+)
 from ..validators import PasswordComplexityValidator, PasswordMaxLengthValidator
 from ..views import set_password_and_revoke
 
@@ -97,6 +103,23 @@ class PasswordValidationTests(TestCase):
                 self.assertEqual(
                     response.json()["password"], [PasswordComplexityValidator.MESSAGE]
                 )
+
+
+class PasswordWhitespaceTests(SimpleTestCase):
+    """Un champ qui retire les espaces des bords enregistrerait un autre mot de passe que celui tapé."""
+
+    def test_les_six_champs_gardent_les_espaces(self):
+        champs = (
+            (RegisterSerializer, "password"),
+            (PasswordResetConfirmSerializer, "new_password"),
+            (PasswordChangeSerializer, "current_password"),
+            (PasswordChangeSerializer, "new_password"),
+            (AccountDeleteSerializer, "password"),
+            (LoginSerializer, "password"),
+        )
+        for serializer, champ in champs:
+            with self.subTest(serializer=serializer.__name__, champ=champ):
+                self.assertFalse(serializer().fields[champ].trim_whitespace)
 
 
 class PasswordLengthTests(TestCase):
@@ -332,7 +355,10 @@ class MotDePasseHorsDuSiteTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, PasswordMaxLengthValidator.MESSAGE)
+        # L'aide du formulaire répète le message : seule l'erreur du champ prouve le refus.
+        self.assertEqual(
+            response.context["form"].errors["password2"], [PasswordMaxLengthValidator.MESSAGE]
+        )
         self.membre.refresh_from_db()
         self.assertTrue(self.membre.check_password(MOT_DE_PASSE))
 
