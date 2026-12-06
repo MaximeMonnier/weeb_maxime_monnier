@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Input, Textarea } from "../../ui/Input";
+import { ChampEmail, Input, Textarea } from "../../ui/Input";
 import Button from "../../ui/Button/Button";
 import TextLink from "../Navigation/TextLink";
 import { apiFetch } from "../../../lib/api";
@@ -120,18 +120,11 @@ const FormContact = () => {
           />
         </div>
 
-        <Input
-          label="Adresse email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          placeholder="jean.dupont@example.com"
+        <ChampEmail
           value={formData.email}
           onChange={handleChange}
           error={errors.email}
           helperText="Nous ne partagerons jamais votre email"
-          required
-          fullWidth
         />
 
         <Input

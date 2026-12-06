@@ -1,3 +1,4 @@
+export { default as ChampEmail } from "./ChampEmail";
 export { default as Checkbox } from "./Checkbox";
 export { default as Input } from "./Input";
 export { default as Textarea } from "./Textarea";
