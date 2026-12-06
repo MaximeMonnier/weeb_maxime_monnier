@@ -1,3 +1,4 @@
+from django.db.models.deletion import Collector
 from django.test import Client
 from django.urls import reverse
 
@@ -5,6 +6,7 @@ from accounts.models import CustomUser
 from config.outils_de_test import CourseTestCase, compte, porteur, supprimer_le_compte
 
 from ..models import Article
+from .outils import fichiers_de_couverture, patch_multipart, photo
 
 
 class ArticleConcurrentTests(CourseTestCase):
@@ -37,3 +39,25 @@ class ArticleConcurrentTests(CourseTestCase):
             reverse("article-detail", args=[article.pk]), {"title": "Retitré"},
             content_type="application/json", headers=self.entetes,
         ))
+
+
+class CouvertureConcurrenteTests(CourseTestCase):
+    """Remplacer l'image d'un article en cours de suppression ne laisse aucun fichier."""
+
+    def test_l_image_remplacee_pendant_la_suppression_est_effacee(self):
+        auteur = compte()
+        # MEDIA_ROOT sert à toute la suite : seuls comptent les fichiers de ce test.
+        fichiers = fichiers_de_couverture()
+        article = Article.objects.create(
+            title="Illustré", content="Contenu d'essai.", author=auteur, cover=photo(),
+        )
+
+        suppression, remplacement = self.course(
+            lambda: Client().delete(reverse("article-detail", args=[article.pk]), headers=porteur(auteur)),
+            lambda: patch_multipart(Client(), article, auteur, {"cover": photo()}),
+            Collector, "delete",
+        )
+
+        self.assertEqual(remplacement.status_code, 200)
+        self.assertEqual(suppression.status_code, 204)
+        self.assertEqual(fichiers_de_couverture(), fichiers)

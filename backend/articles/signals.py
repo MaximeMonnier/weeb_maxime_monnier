@@ -1,7 +1,7 @@
-"""Efface du disque l'image qu'aucun article ne désigne plus."""
+"""Verrouille l'article avant sa suppression, et efface du disque l'image qu'aucun ne désigne plus."""
 
 from django.db import transaction
-from django.db.models.signals import post_delete, post_save, pre_save
+from django.db.models.signals import post_delete, post_save, pre_delete, pre_save
 from django.dispatch import receiver
 
 from .models import Article
@@ -33,7 +33,19 @@ def effacer_la_couverture_remplacee(sender, instance, **kwargs):
         effacer_apres_validation(instance.cover.storage, ancienne)
 
 
-# Signal et non Article.delete() : la cascade d'une suppression de compte ne l'appelle pas.
+# Signaux et non Article.delete() : la cascade d'une suppression de compte ne l'appelle pas.
+@receiver(pre_delete, sender=Article)
+def verrouiller_avant_suppression(sender, instance, **kwargs):
+    """Verrouille l'article avant que Django n'efface ses commentaires."""
+    # Sinon un commentaire écrit entre les deux effacements ferait lever sa clé étrangère en 500.
+    couverture = (
+        Article.objects.select_for_update().filter(pk=instance.pk).values_list("cover", flat=True).first()
+    )
+    # Relue sous verrou : remplacée depuis le chargement de l'article, la nouvelle image resterait sur le disque.
+    if couverture is not None:
+        instance.cover = couverture
+
+
 @receiver(post_delete, sender=Article)
 def effacer_la_couverture_supprimee(sender, instance, **kwargs):
     """Un article supprimé emporte son image."""
