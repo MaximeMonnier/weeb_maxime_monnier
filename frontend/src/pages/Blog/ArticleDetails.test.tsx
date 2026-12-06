@@ -12,6 +12,7 @@ import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import ArticleDetails from "./ArticleDetails";
+import { ARTICLE } from "../../test/articles";
 import {
   appelCategories,
   appelCommentaires,
@@ -23,21 +24,6 @@ import {
   retablirLeReseau,
 } from "../../test/reseau";
 import { simulerLesDialogues } from "../../test/modale";
-import type { Article } from "../../types/article";
-
-const ARTICLE: Article = {
-  id: 1,
-  title: "Premier article",
-  content: "Le texte entier de l'article.",
-  cover: null,
-  author: "Jean Dupont",
-  is_author: false,
-  status: "published",
-  categories: [],
-  published_at: "2026-09-01T10:00:00Z",
-  created_at: "2026-09-01T10:00:00Z",
-  updated_at: "2026-09-01T10:00:00Z",
-};
 
 const ARTICLE_SUIVANT = {
   ...ARTICLE,
