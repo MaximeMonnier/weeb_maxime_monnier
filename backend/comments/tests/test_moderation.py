@@ -47,10 +47,10 @@ class ModerationTests(TestCase):
         self.assertEqual(self.basculer(equipe).status_code, 200)
         self.assertTrue(self.est_masque())
 
-    def test_un_autre_membre_recoit_403(self):
-        curieux = compte("curieux@example.com")
+    def test_un_commentaire_sous_le_brouillon_d_un_autre_rend_404(self):
+        Article.objects.filter(pk=self.article.pk).update(status=Article.Statut.BROUILLON)
 
-        self.assertEqual(self.basculer(curieux).status_code, 403)
+        self.assertEqual(self.basculer(self.membre).status_code, 404)
         self.assertFalse(self.est_masque())
 
     def test_un_content_envoye_est_ignore(self):

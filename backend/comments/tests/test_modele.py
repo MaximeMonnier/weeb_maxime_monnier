@@ -22,7 +22,7 @@ class CommentaireTests(TestCase):
 
 
 class LongueurTests(CommentaireTests):
-    """Les bornes vivent au modèle : full_clean les applique, l'admin comme le serializer."""
+    """Les bornes vivent au modèle : full_clean les applique, le serializer les reprend."""
 
     def valider(self, content):
         Comment(article=self.article, author=self.auteur, content=content).full_clean()
@@ -87,6 +87,24 @@ class AdminTests(CommentaireTests):
         self.assertEqual(response.status_code, 302)
         commentaire.refresh_from_db()
         self.assertTrue(commentaire.is_hidden)
+
+    def test_l_admin_ne_reecrit_ni_texte_ni_auteur(self):
+        commentaire = self.commenter("Bravo.")
+
+        response = self.client.post(
+            reverse("admin:comments_comment_change", args=[commentaire.pk]),
+            {"content": "Réécrit.", "is_hidden": "on"},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        commentaire.refresh_from_db()
+        self.assertEqual(commentaire.content, "Bravo.")
+        self.assertTrue(commentaire.is_hidden)
+
+    def test_l_admin_ne_cree_pas_de_commentaire(self):
+        response = self.client.get(reverse("admin:comments_comment_add"))
+
+        self.assertEqual(response.status_code, 403)
 
     def test_la_liste_coute_autant_a_30_commentaires_qu_a_3(self):
         def ajouter(nombre):
