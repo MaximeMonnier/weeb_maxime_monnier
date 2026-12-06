@@ -127,9 +127,8 @@ def send_registration_attempt_notice(user):
 def set_password_and_revoke(user, password):
     """Change le mot de passe sous verrou ; CustomUser.save() révoque chaque refresh du compte."""
     with transaction.atomic():
-        # Verrou partagé avec la connexion, le refresh et la vérification du mot de passe. Les vues
-        # le tiennent déjà ; repris ici pour qu'un appel isolé ne s'en passe pas.
-        CustomUser.objects.select_for_update().get(pk=user.pk)
+        # Repris ici pour qu'un appel isolé ne s'en passe pas : les vues le tiennent déjà.
+        CustomUser.objects.verrouiller(pk=user.pk)
         user.set_password(password)
         user.save(update_fields=["password"])
 
@@ -190,6 +189,7 @@ class PasswordResetRequestView(APIView):
         email = CustomUser.objects.normalize_email(serializer.validated_data["email"])
 
         # is_active : un compte pas encore validé choisirait un mot de passe pour buter au login.
+        # Un compte sans mot de passe utilisable s'en redonne un : voulu, la suspension passe par is_active.
         try:
             user = CustomUser.objects.get(email=email, is_active=True)
         except CustomUser.DoesNotExist:
@@ -218,8 +218,10 @@ class PasswordResetConfirmView(APIView):
             try:
                 user_id = force_str(urlsafe_base64_decode(data["uid"]))
                 # Un compte désactivé entre-temps ne consomme pas le lien reçu.
-                user = CustomUser.objects.select_for_update().get(pk=user_id, is_active=True)
-            except (CustomUser.DoesNotExist, ValueError, TypeError):
+                user = CustomUser.objects.verrouiller(pk=user_id, is_active=True)
+            except (ValueError, TypeError):
+                user = None
+            if user is None:
                 return Response(dict(INVALID_LINK_RESPONSE), status=status.HTTP_400_BAD_REQUEST)
 
             # Jeton vérifié sous verrou : une seconde confirmation du même lien voit le mot de passe changé.
