@@ -8,7 +8,7 @@ import {
 } from "../lib/validationRules";
 import { useForm } from "../hooks/useForm";
 import type { FormErrors } from "../hooks/useForm";
-import Button from "../components/ui/Button/Button";
+import BoutonEnvoi from "../components/ui/Button/BoutonEnvoi";
 import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import TitreDOnglet from "../components/ui/Title/TitreDOnglet";
@@ -99,19 +99,9 @@ const ResetPassword = () => {
                   onChange={handleChange}
                 />
 
-                <div className="flex justify-center">
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    size="lg"
-                    disabled={isSubmitting}
-                    fullWidth
-                  >
-                    {isSubmitting
-                      ? "Veuillez patienter…"
-                      : "Valider le nouveau mot de passe"}
-                  </Button>
-                </div>
+                <BoutonEnvoi enCours={isSubmitting} fullWidth>
+                  Valider le nouveau mot de passe
+                </BoutonEnvoi>
               </div>
             </form>
           )}

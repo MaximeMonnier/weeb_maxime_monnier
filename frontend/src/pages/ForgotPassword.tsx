@@ -4,7 +4,7 @@ import { erreursDe, regleEmail } from "../lib/validationRules";
 import { useForm } from "../hooks/useForm";
 import type { FormErrors } from "../hooks/useForm";
 import { ChampEmail } from "../components/ui/Input";
-import Button from "../components/ui/Button/Button";
+import BoutonEnvoi from "../components/ui/Button/BoutonEnvoi";
 import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import TitreDOnglet from "../components/ui/Title/TitreDOnglet";
@@ -59,19 +59,9 @@ const ForgotPassword = () => {
                   error={errors.email}
                 />
 
-                <div className="flex justify-center">
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    size="lg"
-                    disabled={isSubmitting}
-                    fullWidth
-                  >
-                    {isSubmitting
-                      ? "Veuillez patienter…"
-                      : "Réinitialiser mon mot de passe"}
-                  </Button>
-                </div>
+                <BoutonEnvoi enCours={isSubmitting} fullWidth>
+                  Réinitialiser mon mot de passe
+                </BoutonEnvoi>
               </div>
             </form>
           )}

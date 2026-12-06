@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ChampEmail, Input } from "../../ui/Input";
-import Button from "../../ui/Button/Button";
+import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
 import TextLink from "../Navigation/TextLink";
 import { apiFetch } from "../../../lib/api";
 import { CHEMINS, LIEN_CONNEXION } from "../../../lib/navigation";
@@ -144,17 +144,9 @@ const FormSubscribe = () => {
           .
         </div>
 
-        <div className="flex justify-center">
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            disabled={isSubmitting}
-            fullWidth
-          >
-            {isSubmitting ? "Création du compte..." : "Créer mon compte"}
-          </Button>
-        </div>
+        <BoutonEnvoi enCours={isSubmitting} fullWidth>
+          Créer mon compte
+        </BoutonEnvoi>
 
         <div className="text-center text-sm text-ink-soft">
           Vous avez déjà un compte ?{" "}

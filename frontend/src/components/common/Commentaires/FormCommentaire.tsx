@@ -1,5 +1,5 @@
 import { Textarea } from "../../ui/Input";
-import Button from "../../ui/Button/Button";
+import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
 import TextLink from "../Navigation/TextLink";
 import ErrorAlert from "../../ui/Alert/ErrorAlert";
 import { apiFetch } from "../../../lib/api";
@@ -90,9 +90,7 @@ export default function FormCommentaire({ articleId, onCree }: FormCommentairePr
         required
         fullWidth
       />
-      <Button type="submit" variant="primary" disabled={isSubmitting}>
-        {isSubmitting ? "Envoi en cours..." : "Publier le commentaire"}
-      </Button>
+      <BoutonEnvoi enCours={isSubmitting}>Publier le commentaire</BoutonEnvoi>
     </form>
   );
 }

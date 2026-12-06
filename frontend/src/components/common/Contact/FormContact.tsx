@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ChampEmail, Input, Textarea } from "../../ui/Input";
-import Button from "../../ui/Button/Button";
+import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
 import TextLink from "../Navigation/TextLink";
 import { apiFetch } from "../../../lib/api";
 import { CHEMINS } from "../../../lib/navigation";
@@ -157,17 +157,7 @@ const FormContact = () => {
           .
         </div>
 
-        <div className="flex justify-center">
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            // Sans verrou, un double clic entame le quota de cinq messages par heure.
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? "Envoi en cours..." : "Envoyer le message"}
-          </Button>
-        </div>
+        <BoutonEnvoi enCours={isSubmitting}>Envoyer le message</BoutonEnvoi>
       </div>
     </form>
   );
