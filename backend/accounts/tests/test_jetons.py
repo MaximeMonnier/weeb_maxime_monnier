@@ -7,7 +7,7 @@ from django.urls import reverse
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from config.outils_de_test import MOT_DE_PASSE, compte, rafraichir
+from config.outils_de_test import MOT_DE_PASSE, compte, rafraichir, se_connecter
 
 
 class LoginThrottleTests(TestCase):
@@ -52,16 +52,10 @@ class LoginThrottleTests(TestCase):
 class JWTRotationTests(TestCase):
     """Ce que valent les jetons après usage : la rotation seule ne révoque rien."""
 
-    PASSWORD = MOT_DE_PASSE
-
     def setUp(self):
         self.logout_url = reverse("logout")
-        compte()
-        self.refresh = self.client.post(
-            reverse("login"),
-            {"email": "membre@example.com", "password": self.PASSWORD},
-            content_type="application/json",
-        ).json()["refresh"]
+        self.membre = compte()
+        self.refresh = se_connecter(self.client, self.membre.email).json()["refresh"]
 
     def deconnecter(self, refresh):
         return self.client.post(
@@ -74,6 +68,12 @@ class JWTRotationTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertNotEqual(response.json()["refresh"], self.refresh)
+
+    def test_le_refresh_d_un_compte_desactive_rend_401(self):
+        self.membre.is_active = False
+        self.membre.save()
+
+        self.assertEqual(rafraichir(self.client, self.refresh).status_code, 401)
 
     def test_le_refresh_consomme_ne_ressert_pas(self):
         """La moitié qui manquerait sans BLACKLIST_AFTER_ROTATION : les deux resteraient bons."""

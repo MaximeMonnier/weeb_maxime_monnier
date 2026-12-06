@@ -122,7 +122,7 @@ class PasswordLengthTests(TestCase):
         self.assertIn("128", response.json()[champ][0])
 
     def changer(self, corps):
-        jetons = self.post("login", {"email": self.user.email, "password": self.LIMITE}).json()
+        jetons = se_connecter(self.client, self.user.email, self.LIMITE).json()
         return self.post(
             "password-change", corps, HTTP_AUTHORIZATION=f"Bearer {jetons['access']}"
         )
@@ -185,11 +185,7 @@ class PasswordChangeTests(TestCase):
         cache.clear()
 
     def connecter(self, mot_de_passe):
-        return self.client.post(
-            reverse("login"),
-            {"email": self.membre.email, "password": mot_de_passe},
-            content_type="application/json",
-        )
+        return se_connecter(self.client, self.membre.email, mot_de_passe)
 
     def changer(self, corps, access=None):
         en_tetes = {"HTTP_AUTHORIZATION": f"Bearer {access}"} if access else {}
