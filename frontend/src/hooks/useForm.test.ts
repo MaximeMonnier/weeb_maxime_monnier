@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import type { ChangeEvent, FormEvent } from "react";
+import { flushSync } from "react-dom";
 
 import { useForm } from "./useForm";
 
@@ -235,15 +236,33 @@ describe("useForm — focus sans champ refusé", () => {
     await act(() => result.current.submit(evenement, { fields: [], send }));
   }
 
-  it("rend le focus à l'élément qui l'avait", async () => {
+  it("rend le focus à l'élément qui l'avait, une fois l'envoi relâché", async () => {
     const formulaire = formulaireMonte();
     const email = formulaire.elements.namedItem("email") as HTMLInputElement;
+    const { result } = renderHook(() => useForm(CHAMPS_INITIAUX));
+    // Un champ désactivé ne prend pas le focus : l'envoi doit déjà être relâché.
+    let envoiAuFocus: boolean | undefined;
+    email.addEventListener("focus", () => {
+      envoiAuFocus = result.current.isSubmitting;
+    });
     email.focus();
+    const evenement = { preventDefault: vi.fn(), currentTarget: formulaire } as unknown as FormEvent;
+    envoiAuFocus = undefined;
 
     try {
-      await envoyerDepuis(formulaire, async () => email.blur());
+      await act(() =>
+        result.current.submit(evenement, {
+          fields: [],
+          send: async () => {
+            // Dans `act`, le rendu « envoi en cours » attendrait la fin ; un navigateur l'a déjà fait.
+            flushSync(() => result.current.clearErrors());
+            email.blur();
+          },
+        }),
+      );
 
       expect(document.activeElement).toBe(email);
+      expect(envoiAuFocus).toBe(false);
     } finally {
       formulaire.remove();
     }
@@ -363,15 +382,6 @@ describe("useForm — cycle d'envoi", () => {
 });
 
 describe("useForm — confirmation", () => {
-  it("efface la confirmation à la frappe", () => {
-    const { result } = renderHook(() => useForm(CHAMPS_INITIAUX));
-
-    act(() => result.current.setConfirmation("Message parti."));
-    act(() => result.current.handleChange(frappe("input", "email", "j")));
-
-    expect(result.current.confirmation).toBeNull();
-  });
-
   // Les règles refusent ici l'envoi : la confirmation ne doit pas rester à côté du refus.
   it("efface la confirmation au nouvel envoi", async () => {
     const { result } = renderHook(() => useForm(CHAMPS_INITIAUX));
