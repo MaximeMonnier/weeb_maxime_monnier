@@ -115,8 +115,8 @@ class RegisterTests(TestCase):
         """Un 500 ne partirait que pour une adresse prise : il dirait quelles adresses ont un compte."""
         self.inscrire()
 
-        with patch("accounts.views.send_mail", side_effect=SMTPException), \
-                self.assertLogs("accounts.views", "ERROR"):
+        with patch("accounts.emails.send_mail", side_effect=SMTPException), \
+                self.assertLogs("accounts.emails", "ERROR"):
             response = self.inscrire()
 
         self.assertEqual(response.status_code, 201)
