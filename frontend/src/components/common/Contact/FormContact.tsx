@@ -89,7 +89,7 @@ const FormContact = () => {
       <ErrorAlert message={formError} />
       <SuccessAlert message={confirmation} />
 
-      <div className="space-y-6">
+      <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
         <div className="flex gap-4">
           <Input
             label="Prénom"
@@ -155,7 +155,7 @@ const FormContact = () => {
         </div>
 
         <BoutonEnvoi enCours={isSubmitting}>Envoyer le message</BoutonEnvoi>
-      </div>
+      </fieldset>
     </form>
   );
 };

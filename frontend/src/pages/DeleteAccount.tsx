@@ -67,7 +67,7 @@ const DeleteAccount = () => {
 
               <ErrorAlert message={formError} />
 
-              <div className="space-y-6">
+              <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
                 <Input
                   label="Mot de passe"
                   name="password"
@@ -85,7 +85,7 @@ const DeleteAccount = () => {
                 <BoutonEnvoi enCours={isSubmitting} fullWidth>
                   Supprimer définitivement
                 </BoutonEnvoi>
-              </div>
+              </fieldset>
             </form>
           )}
         </Cadre>

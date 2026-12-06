@@ -93,6 +93,15 @@ describe("FormCommentaire — membre", () => {
     expect(champ()).toHaveValue("");
   });
 
+  it("bloque la saisie pendant l'envoi", async () => {
+    appelReseau.mockReturnValue(new Promise(() => {}));
+    afficherFormulaire();
+
+    await ecrireEtPublier("Bel article.");
+
+    expect(champ()).toBeDisabled();
+  });
+
   it("refuse un caractère avant tout appel", async () => {
     const onCree = afficherFormulaire();
 

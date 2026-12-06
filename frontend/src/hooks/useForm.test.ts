@@ -169,6 +169,31 @@ describe("useForm — focus sur le refus", () => {
     }
   });
 
+  it("rouvre la saisie avant de donner le focus", async () => {
+    const formulaire = formulaireMonte();
+    const { result } = renderHook(() => useForm(CHAMPS_INITIAUX));
+    const sujet = formulaire.elements.namedItem("sujet") as HTMLInputElement;
+    // Un champ désactivé ne prend pas le focus : l'envoi doit déjà être relâché.
+    let envoiAuFocus: boolean | undefined;
+    sujet.addEventListener("focus", () => {
+      envoiAuFocus = result.current.isSubmitting;
+    });
+    const evenement = { preventDefault: vi.fn(), currentTarget: formulaire } as unknown as FormEvent;
+
+    try {
+      await act(() =>
+        result.current.submit(evenement, {
+          fields: ["sujet"],
+          send: () => Promise.reject({ status: 400, data: { sujet: ["Sujet refusé."] } }),
+        }),
+      );
+
+      expect(envoiAuFocus).toBe(false);
+    } finally {
+      formulaire.remove();
+    }
+  });
+
   it("donne le focus au premier champ refusé par les règles, dans l'ordre du formulaire", async () => {
     const formulaire = formulaireMonte();
     const { result } = renderHook(() => useForm(CHAMPS_INITIAUX));
@@ -193,6 +218,61 @@ describe("useForm — focus sur le refus", () => {
 
       expect(document.activeElement).toBe(sujet);
       expect(erreurAuFocus).toBe("Le sujet est requis");
+    } finally {
+      formulaire.remove();
+    }
+  });
+});
+
+describe("useForm — focus sans champ refusé", () => {
+  // jsdom garde le focus d'un élément désactivé, un navigateur le retire : d'où `blur()`.
+  async function envoyerDepuis(
+    formulaire: HTMLFormElement,
+    send: () => Promise<void>,
+  ) {
+    const { result } = renderHook(() => useForm(CHAMPS_INITIAUX));
+    const evenement = { preventDefault: vi.fn(), currentTarget: formulaire } as unknown as FormEvent;
+    await act(() => result.current.submit(evenement, { fields: [], send }));
+  }
+
+  it("rend le focus à l'élément qui l'avait", async () => {
+    const formulaire = formulaireMonte();
+    const email = formulaire.elements.namedItem("email") as HTMLInputElement;
+    email.focus();
+
+    try {
+      await envoyerDepuis(formulaire, async () => email.blur());
+
+      expect(document.activeElement).toBe(email);
+    } finally {
+      formulaire.remove();
+    }
+  });
+
+  it("ne le rend pas à qui l'a déplacé ailleurs", async () => {
+    const formulaire = formulaireMonte();
+    const email = formulaire.elements.namedItem("email") as HTMLInputElement;
+    const sujet = formulaire.elements.namedItem("sujet") as HTMLInputElement;
+    email.focus();
+
+    try {
+      await envoyerDepuis(formulaire, async () => sujet.focus());
+
+      expect(document.activeElement).toBe(sujet);
+    } finally {
+      formulaire.remove();
+    }
+  });
+
+  it("ne le rend pas à un élément retiré de la page", async () => {
+    const formulaire = formulaireMonte();
+    const email = formulaire.elements.namedItem("email") as HTMLInputElement;
+    email.focus();
+
+    try {
+      await envoyerDepuis(formulaire, async () => email.remove());
+
+      expect(document.activeElement).toBe(document.body);
     } finally {
       formulaire.remove();
     }

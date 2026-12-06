@@ -85,7 +85,7 @@ const FormSubscribe = () => {
       <ErrorAlert message={formError} />
       <SuccessAlert message={confirmation} />
 
-      <div className="space-y-6">
+      <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
         <div className="flex gap-4">
           <Input
             label="Prénom"
@@ -149,7 +149,7 @@ const FormSubscribe = () => {
           Vous avez déjà un compte ?{" "}
           <TextLink to={LIEN_CONNEXION.to}>{LIEN_CONNEXION.label}</TextLink>
         </div>
-      </div>
+      </fieldset>
     </form>
   );
 };

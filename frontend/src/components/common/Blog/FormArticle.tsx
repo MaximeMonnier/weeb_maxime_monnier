@@ -219,7 +219,7 @@ const FormArticle = ({
     <form onSubmit={handleSubmit}>
       <ErrorAlert message={formError} />
 
-      <div className="space-y-6">
+      <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
         <Input
           label="Titre de l'article"
           name="title"
@@ -269,7 +269,7 @@ const FormArticle = ({
         />
 
         <BoutonEnvoi enCours={isSubmitting}>{libelles.bouton}</BoutonEnvoi>
-      </div>
+      </fieldset>
     </form>
   );
 };

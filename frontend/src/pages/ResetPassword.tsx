@@ -87,7 +87,7 @@ const ResetPassword = () => {
             <form onSubmit={handleSubmit}>
               <ErrorAlert message={formError} />
 
-              <div className="space-y-6">
+              <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
                 <ChampsNouveauMotDePasse
                   name="new_password"
                   label="Nouveau mot de passe"
@@ -102,7 +102,7 @@ const ResetPassword = () => {
                 <BoutonEnvoi enCours={isSubmitting} fullWidth>
                   Valider le nouveau mot de passe
                 </BoutonEnvoi>
-              </div>
+              </fieldset>
             </form>
           )}
         </Cadre>

@@ -71,7 +71,7 @@ const FormLogin = () => {
     <form onSubmit={handleSubmit} noValidate>
       <ErrorAlert message={formError} />
 
-      <div className="space-y-6">
+      <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
         <ChampEmail
           value={formData.email}
           onChange={handleChange}
@@ -105,7 +105,7 @@ const FormLogin = () => {
           Pas encore de compte ?{" "}
           <TextLink to={LIEN_INSCRIPTION.to}>{LIEN_INSCRIPTION.label}</TextLink>
         </div>
-      </div>
+      </fieldset>
     </form>
   );
 };

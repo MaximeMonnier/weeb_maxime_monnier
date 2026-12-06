@@ -139,6 +139,18 @@ describe("FormArticle — réponse de l'API", () => {
     expect(onCreated).not.toHaveBeenCalled();
   });
 
+  it("bloque la saisie pendant l'envoi", async () => {
+    appelReseau.mockReturnValue(new Promise(() => {}));
+    afficherFormulaire();
+
+    await remplirEtEnvoyer(TITRE, CONTENU);
+
+    expect(champTitre()).toBeDisabled();
+    expect(champContenu()).toBeDisabled();
+    expect(caseBrouillon()).toBeDisabled();
+    expect(caseCategorie(ACTUALITES.name)).toBeDisabled();
+  });
+
   it("annonce une session finie sur un 401", async () => {
     appelReseau.mockResolvedValue(reponse(401, { detail: "Token invalide" }));
     afficherFormulaire();
@@ -233,7 +245,8 @@ describe("FormArticle — classement de l'article", () => {
   it("n'affiche aucun groupe quand la liste est vide", () => {
     render(<FormArticle categories={[]} />);
 
-    expect(screen.queryByRole("group")).not.toBeInTheDocument();
+    // Le `fieldset` du formulaire est lui-même un groupe, sans nom.
+    expect(screen.queryByRole("group", { name: "Catégories" })).not.toBeInTheDocument();
   });
 
   it("coche des catégories et les envoie en JSON", async () => {

@@ -19,13 +19,21 @@ const SANS_REGLE = () => ({});
 
 // Sans focus déplacé, un lecteur d'écran n'entend rien du refus.
 function focaliserLePremierRefus(formulaire: EventTarget | null, refus: object) {
-  if (!(formulaire instanceof HTMLFormElement)) return;
+  if (!(formulaire instanceof HTMLFormElement)) return false;
   const champ = Array.from(formulaire.elements).find(
     (element): element is HTMLInputElement | HTMLTextAreaElement =>
       (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) &&
       element.name in refus,
   );
   champ?.focus();
+  return champ !== undefined;
+}
+
+// Le navigateur retire le focus d'un champ désactivé pendant l'envoi ; qui l'a placé ailleurs depuis le garde.
+function rendreLeFocus(avant: Element | null) {
+  if (avant instanceof HTMLElement && avant.isConnected && document.activeElement === document.body) {
+    avant.focus();
+  }
 }
 
 export function useForm<
@@ -67,6 +75,7 @@ export function useForm<
     setConfirmation(null);
     // React remet `currentTarget` à null dès que le gestionnaire rend la main : à lire avant `send`.
     const formulaire = e.currentTarget;
+    const focusAvant = document.activeElement;
     const found = rules(formData);
     if (Object.keys(found).length > 0) {
       // Le champ doit porter son erreur avant le focus, sinon rien n'en est annoncé.
@@ -80,15 +89,19 @@ export function useForm<
     setIsSubmitting(true);
     try {
       await send(formData);
+      flushSync(() => setIsSubmitting(false));
+      rendreLeFocus(focusAvant);
     } catch (err) {
       const refus = toFormErrors(err, fields, { unauthorized });
       const { fieldErrors, formError } = translate ? translate(refus, err) : refus;
-      // F n'a que des clés de T et E, mais TypeScript ne le déduit pas d'un générique.
-      flushSync(() => setErrors(fieldErrors as FormErrors<T, E>));
+      // Un champ désactivé ne prend pas le focus : l'envoi se relâche avec les erreurs.
+      flushSync(() => {
+        // F n'a que des clés de T et E, mais TypeScript ne le déduit pas d'un générique.
+        setErrors(fieldErrors as FormErrors<T, E>);
+        setIsSubmitting(false);
+      });
       setFormError(formError);
-      focaliserLePremierRefus(formulaire, fieldErrors);
-    } finally {
-      setIsSubmitting(false);
+      if (!focaliserLePremierRefus(formulaire, fieldErrors)) rendreLeFocus(focusAvant);
     }
   }
 

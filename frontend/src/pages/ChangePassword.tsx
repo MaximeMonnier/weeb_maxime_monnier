@@ -97,7 +97,7 @@ const ChangePassword = () => {
               <ErrorAlert message={formError} />
               <SuccessAlert message={confirmation} />
 
-              <div className="space-y-6">
+              <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
                 <Input
                   label="Mot de passe actuel"
                   name="current_password"
@@ -125,7 +125,7 @@ const ChangePassword = () => {
                 <BoutonEnvoi enCours={isSubmitting} fullWidth>
                   Changer le mot de passe
                 </BoutonEnvoi>
-              </div>
+              </fieldset>
             </form>
           )}
         </Cadre>

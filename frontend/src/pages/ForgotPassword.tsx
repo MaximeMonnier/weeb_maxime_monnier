@@ -57,7 +57,7 @@ const ForgotPassword = () => {
             <form onSubmit={handleSubmit} noValidate>
               <ErrorAlert message={formError} />
 
-              <div className="space-y-6">
+              <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
                 <ChampEmail
                   value={formData.email}
                   onChange={handleChange}
@@ -67,7 +67,7 @@ const ForgotPassword = () => {
                 <BoutonEnvoi enCours={isSubmitting} fullWidth>
                   Réinitialiser mon mot de passe
                 </BoutonEnvoi>
-              </div>
+              </fieldset>
             </form>
           )}
         </Cadre>
