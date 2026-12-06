@@ -11,7 +11,8 @@ from rest_framework.throttling import ScopedRateThrottle
 
 from config.outils_de_test import compte, lien_de_reinitialisation, rafraichir, se_connecter
 
-from ..views import INVALID_LINK_RESPONSE, MAIL_RETRY_WINDOW, NEUTRAL_RESPONSE
+from ..emails import MAIL_RETRY_WINDOW
+from ..views import INVALID_LINK_RESPONSE, NEUTRAL_RESPONSE
 
 
 class PasswordResetRequestTests(TestCase):
@@ -55,8 +56,8 @@ class PasswordResetRequestTests(TestCase):
 
     def test_un_echec_d_envoi_repond_pareil(self):
         """Un 500 ne partirait que pour un compte existant : il dirait quelles adresses en ont un."""
-        with patch("accounts.views.send_mail", side_effect=SMTPException), \
-                self.assertLogs("accounts.views", "ERROR"):
+        with patch("accounts.emails.send_mail", side_effect=SMTPException), \
+                self.assertLogs("accounts.emails", "ERROR"):
             response = self.request_reset("actif@example.com")
 
         self.assertEqual(response.status_code, 200)
@@ -64,9 +65,9 @@ class PasswordResetRequestTests(TestCase):
 
     def test_un_envoi_perdu_raccourcit_la_fenetre(self):
         """Sans quoi le membre qui redemande son lien n'en recevrait aucun pendant toute la fenêtre."""
-        with patch("accounts.views.send_mail", side_effect=SMTPException), \
-                self.assertLogs("accounts.views", "ERROR"), \
-                patch("accounts.views.cache.set", wraps=cache.set) as pose:
+        with patch("accounts.emails.send_mail", side_effect=SMTPException), \
+                self.assertLogs("accounts.emails", "ERROR"), \
+                patch("accounts.emails.cache.set", wraps=cache.set) as pose:
             self.request_reset("actif@example.com")
 
         pose.assert_called_once_with(f"lien-reinitialisation:{self.active_user.pk}", True, MAIL_RETRY_WINDOW)

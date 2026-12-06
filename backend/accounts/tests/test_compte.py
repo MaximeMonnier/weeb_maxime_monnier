@@ -115,8 +115,8 @@ class RegisterTests(TestCase):
         """Un 500 ne partirait que pour une adresse prise : il dirait quelles adresses ont un compte."""
         self.inscrire()
 
-        with patch("accounts.views.send_mail", side_effect=SMTPException), \
-                self.assertLogs("accounts.views", "ERROR"):
+        with patch("accounts.emails.send_mail", side_effect=SMTPException), \
+                self.assertLogs("accounts.emails", "ERROR"):
             response = self.inscrire()
 
         self.assertEqual(response.status_code, 201)
@@ -129,10 +129,10 @@ class RegisterTests(TestCase):
 
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn("/forgot-password", mail.outbox[0].body)
-        self.assertNotIn("attend sa validation", mail.outbox[0].body)
+        self.assertNotIn("ne peut pas se connecter pour le moment", mail.outbox[0].body)
 
-    def test_un_compte_en_attente_recoit_le_rappel_de_validation(self):
-        """La réinitialisation ignore un compte inactif : son lien ne lui enverrait rien."""
+    def test_un_compte_inactif_recoit_l_avis_neutre(self):
+        """En attente ou suspendu, le même texte : l'avis ne dit pas pourquoi, et la réinitialisation ignore ce compte."""
         self.inscrire()
         mail.outbox.clear()
 
@@ -141,7 +141,7 @@ class RegisterTests(TestCase):
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.json(), REGISTER_RESPONSE)
         self.assertEqual(len(mail.outbox), 1)
-        self.assertIn("attend sa validation par un administrateur", mail.outbox[0].body)
+        self.assertIn("ne peut pas se connecter pour le moment", mail.outbox[0].body)
         self.assertNotIn("/forgot-password", mail.outbox[0].body)
 
     def test_un_seul_avis_par_adresse_et_par_fenetre(self):

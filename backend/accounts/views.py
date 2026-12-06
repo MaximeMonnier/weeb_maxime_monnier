@@ -1,5 +1,3 @@
-import logging
-
 from rest_framework import generics, status
 from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
@@ -7,16 +5,14 @@ from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
-from django.conf import settings
 from django.contrib.auth.hashers import make_password
-from django.core.cache import cache
-from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
 from django.contrib.auth.tokens import default_token_generator
-from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
-from django.utils.encoding import force_bytes, force_str
+from django.utils.http import urlsafe_base64_decode
+from django.utils.encoding import force_str
 
 
+from .emails import send_password_reset_link, send_registration_attempt_notice
 from .models import CustomUser
 from .serializers import (
     RegisterSerializer,
@@ -28,8 +24,6 @@ from .serializers import (
     RefreshSerializer,
 )
 
-logger = logging.getLogger(__name__)
-
 # Un seul libellé par vue, sinon on devine qui est inscrit ; rendus par copie, ces dicts étant partagés.
 NEUTRAL_RESPONSE = {
     "detail": "Si un compte existe pour cet email, un lien de réinitialisation vient d'être envoyé."
@@ -39,97 +33,12 @@ INVALID_LINK_RESPONSE = {"detail": "Lien invalide ou expiré."}
 
 REGISTER_RESPONSE = {"detail": "Inscription reçue."}
 
-# Sans borne, n'importe qui ferait recevoir à une adresse autant d'emails qu'il le veut :
-# les quotas se comptent par adresse IP, pas par destinataire.
-REGISTRATION_NOTICE_WINDOW = 60 * 60
-# Plus courte : un membre qui n'a pas reçu son lien le redemande.
-PASSWORD_RESET_LINK_WINDOW = 15 * 60
-MAIL_RETRY_WINDOW = 60
-
-
-def send_account_mail(user, kind, window, subject, message, failure):
-    """Écrit au titulaire, un `kind` au plus par fenêtre ; un échec se journalise sous `failure`, sans lever."""
-    # Clé sur l'id : le cache de production garde les clés expirées, l'email y survivrait au compte.
-    cle = f"{kind}:{user.pk}"
-    if not cache.add(cle, True, window):
-        return
-    try:
-        send_mail(
-            subject=subject,
-            message=message,
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[user.email],
-        )
-    except Exception:
-        # Fenêtre raccourcie, pas rouverte : le relais a pu livrer avant d'échouer, et un relais
-        # en panne ne doit pas lever la borne.
-        cache.set(cle, True, MAIL_RETRY_WINDOW)
-        # Seul un compte existant atteint le SMTP : un 500 trahirait l'inscription.
-        logger.exception(failure)
-
-
-def send_password_reset_link(user):
-    """Adresse à l'utilisateur un lien vers le front, portant son uid et son token."""
-    uid = urlsafe_base64_encode(force_bytes(user.pk))
-    token = default_token_generator.make_token(user)
-    link = f"{settings.FRONTEND_URL}/reset-password?uid={uid}&token={token}"
-
-    message = (
-        "Bonjour,\n\n"
-        "Vous avez demandé la réinitialisation de votre mot de passe.\n"
-        "Choisissez-en un nouveau en suivant ce lien :\n\n"
-        f"{link}\n\n"
-        f"Ce lien est valable {settings.PASSWORD_RESET_TIMEOUT // 60} minutes, à usage unique, et devient caduc dès le mot de passe changé.\n"
-        "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.\n"
-    )
-
-    send_account_mail(
-        user,
-        "lien-reinitialisation",
-        PASSWORD_RESET_LINK_WINDOW,
-        "Réinitialisation de votre mot de passe — Weeb",
-        message,
-        "Échec de l'envoi du lien de réinitialisation",
-    )
-
-
-def send_registration_attempt_notice(user):
-    """Prévient le titulaire qu'on a voulu créer un compte à son adresse, déjà inscrite."""
-    if user.is_active:
-        suite = (
-            "Si c'est vous et que vous avez oublié votre mot de passe, choisissez-en un nouveau ici :\n\n"
-            f"{settings.FRONTEND_URL}/forgot-password\n\n"
-        )
-    else:
-        # La réinitialisation ignore les comptes inactifs : son lien n'enverrait rien.
-        suite = (
-            "Ce compte attend sa validation par un administrateur : "
-            "vous pourrez vous connecter dès qu'il l'aura activé.\n\n"
-        )
-
-    message = (
-        "Bonjour,\n\n"
-        "Quelqu'un vient de demander la création d'un compte Weeb avec cette adresse, qui en a déjà un.\n"
-        f"{suite}"
-        "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre compte n'a pas changé.\n"
-    )
-
-    send_account_mail(
-        user,
-        "avis-inscription",
-        REGISTRATION_NOTICE_WINDOW,
-        "Tentative d'inscription — Weeb",
-        message,
-        "Échec de l'envoi de l'avis de tentative d'inscription",
-    )
-
 
 def set_password_and_revoke(user, password):
     """Change le mot de passe sous verrou ; CustomUser.save() révoque chaque refresh du compte."""
     with transaction.atomic():
-        # Verrou partagé avec la connexion, le refresh et la vérification du mot de passe. Les vues
-        # le tiennent déjà ; repris ici pour qu'un appel isolé ne s'en passe pas.
-        CustomUser.objects.select_for_update().get(pk=user.pk)
+        # Repris ici pour qu'un appel isolé ne s'en passe pas : les vues le tiennent déjà.
+        CustomUser.objects.verrouiller(pk=user.pk)
         user.set_password(password)
         user.save(update_fields=["password"])
 
@@ -190,6 +99,7 @@ class PasswordResetRequestView(APIView):
         email = CustomUser.objects.normalize_email(serializer.validated_data["email"])
 
         # is_active : un compte pas encore validé choisirait un mot de passe pour buter au login.
+        # Un compte sans mot de passe utilisable s'en redonne un : voulu, la suspension passe par is_active.
         try:
             user = CustomUser.objects.get(email=email, is_active=True)
         except CustomUser.DoesNotExist:
@@ -218,8 +128,10 @@ class PasswordResetConfirmView(APIView):
             try:
                 user_id = force_str(urlsafe_base64_decode(data["uid"]))
                 # Un compte désactivé entre-temps ne consomme pas le lien reçu.
-                user = CustomUser.objects.select_for_update().get(pk=user_id, is_active=True)
-            except (CustomUser.DoesNotExist, ValueError, TypeError):
+                user = CustomUser.objects.verrouiller(pk=user_id, is_active=True)
+            except (ValueError, TypeError):
+                user = None
+            if user is None:
                 return Response(dict(INVALID_LINK_RESPONSE), status=status.HTTP_400_BAD_REQUEST)
 
             # Jeton vérifié sous verrou : une seconde confirmation du même lien voit le mot de passe changé.

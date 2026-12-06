@@ -64,9 +64,9 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
 def verifier_mot_de_passe_du_membre(serializer, value, message):
     """Refuse en 400 le mot de passe redonné qui n'est pas celui du membre, relu sous verrou."""
     # Hachage relu : celui de request.user date d'avant un changement concurrent. Hors transaction, lève.
-    membre = CustomUser.objects.select_for_update().filter(
+    membre = CustomUser.objects.verrouiller(
         pk=serializer.context["request"].user.pk, is_active=True,
-    ).first()
+    )
     if membre is None:
         # Supprimé ou désactivé pendant l'attente du verrou : 401, comme RefreshSerializer, et non un 500.
         raise AuthenticationFailed("Ce compte n'est plus actif.", code="no_active_account")
@@ -118,11 +118,10 @@ class LoginSerializer(TokenObtainPairSerializer):
 
     def validate(self, attrs):
         with transaction.atomic():
-            # Verrou partagé avec set_password_and_revoke : une connexion pendant un changement lit le nouveau hachage.
             # Pris avant l'authentification, un anonyme le tient le temps d'un hachage : le quota `login` le borne.
-            CustomUser.objects.select_for_update().filter(
+            CustomUser.objects.verrouiller(
                 email=CustomUser.objects.normalize_email(attrs.get(self.username_field, ""))
-            ).first()
+            )
             return super().validate(attrs)
 
 
@@ -133,9 +132,7 @@ class RefreshSerializer(TokenRefreshSerializer):
         user_id = self.token_class(attrs["refresh"]).payload.get(api_settings.USER_ID_CLAIM)
         with transaction.atomic():
             # Verrou avant que super() lise la liste noire : sinon une révocation en cours passerait.
-            CustomUser.objects.select_for_update().filter(
-                **{api_settings.USER_ID_FIELD: user_id}
-            ).first()
+            CustomUser.objects.verrouiller(**{api_settings.USER_ID_FIELD: user_id})
             # simplejwt n'intercepte pas l'absence du titulaire : apiFetch prendrait son 500 pour une panne.
             try:
                 return super().validate(attrs)

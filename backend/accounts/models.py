@@ -17,6 +17,12 @@ class UserManager(BaseUserManager):
     def get_by_natural_key(self, username):
         return self.get(**{self.model.USERNAME_FIELD: self.normalize_email(username)})
 
+    def verrouiller(self, **filtres):
+        """Verrouille la ligne du compte jusqu'à la fin de la transaction et la rend, ou None."""
+        # Pris par la connexion, le refresh, la réinitialisation, le changement de mot de passe et la
+        # vérification du mot de passe redonné : chacun lit ainsi le hachage et la liste noire à jour.
+        return self.select_for_update().filter(**filtres).first()
+
     def create_user(self, email, password=None, **extra_fields):
         if not email:
             raise ValueError("L'email est obligatoire")
