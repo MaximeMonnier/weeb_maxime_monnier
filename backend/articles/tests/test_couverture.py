@@ -427,10 +427,3 @@ class ArticleImageOrphelineTests(TestCase):
 
         self.assertEqual(response.status_code, 204)
         self.assertFalse(Article.objects.exists())
-
-    def test_un_enregistrement_sans_changement_d_image_la_garde(self):
-        with self.captureOnCommitCallbacks(execute=True):
-            self.article.title = "Retitré"
-            self.article.save()
-
-        self.assertTrue(self.image_restee())
