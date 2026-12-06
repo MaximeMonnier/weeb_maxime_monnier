@@ -148,7 +148,7 @@ jobs:
 
   publier:
     name: publication ${{ matrix.image }}
-    # Push sur main seulement, sinon preprod et les PR écraseraient `latest`.
+    # Push sur main seulement : preprod et les PR contrôlent les images sans les publier.
     needs: construire
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
