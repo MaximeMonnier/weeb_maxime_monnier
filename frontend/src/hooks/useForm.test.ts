@@ -283,15 +283,18 @@ describe("useForm — focus sans champ refusé", () => {
     }
   });
 
-  it("ne le rend pas à un élément retiré de la page", async () => {
+  it("le rend aussi après un refus qui ne vise aucun champ", async () => {
     const formulaire = formulaireMonte();
     const email = formulaire.elements.namedItem("email") as HTMLInputElement;
     email.focus();
 
     try {
-      await envoyerDepuis(formulaire, async () => email.remove());
+      await envoyerDepuis(formulaire, async () => {
+        email.blur();
+        throw { status: 500, data: {} };
+      });
 
-      expect(document.activeElement).toBe(document.body);
+      expect(document.activeElement).toBe(email);
     } finally {
       formulaire.remove();
     }
