@@ -516,12 +516,12 @@ describe("FormArticle — modification d'un article", () => {
   describe("avec une image enregistrée", () => {
     const ILLUSTRE = { ...ARTICLE, cover: "http://api.test/media/couverture.webp" };
 
-    function afficherIllustre() {
+    function afficherIllustre(article: Article = ILLUSTRE, categories = CATEGORIES) {
       const onUpdated = vi.fn();
       render(
         <FormArticle
-          article={ILLUSTRE}
-          categories={CATEGORIES}
+          article={article}
+          categories={categories}
           onUpdated={onUpdated}
         />,
       );
@@ -572,6 +572,19 @@ describe("FormArticle — modification d'un article", () => {
         category_slugs: "",
         cover: "",
       });
+    });
+
+    it("garde le classement quand l'image change sans liste de catégories", async () => {
+      const classe = { ...ILLUSTRE, categories: [TUTORIELS] };
+      appelReseau.mockResolvedValue(reponse(200, classe));
+      const onUpdated = afficherIllustre(classe, []);
+
+      await userEvent.click(boutonRetirer());
+      await enregistrer();
+
+      await waitFor(() => expect(onUpdated).toHaveBeenCalledTimes(1));
+      // Même vide, une entrée ferait retirer toutes les catégories par l'API.
+      expect(champsMultipart()).not.toHaveProperty("category_slugs");
     });
 
     it("envoie la nouvelle image à la place de l'actuelle", async () => {
