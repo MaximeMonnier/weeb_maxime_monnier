@@ -3,6 +3,7 @@ import Button from "../../ui/Button/Button";
 import TextLink from "../Navigation/TextLink";
 import ErrorAlert from "../../ui/Alert/ErrorAlert";
 import { apiFetch } from "../../../lib/api";
+import { statutDe } from "../../../lib/apiErrors";
 import { CHEMINS, LIEN_CONNEXION, etatDOrigine } from "../../../lib/navigation";
 import {
   COMMENTAIRE_LONGUEUR_MAX,
@@ -22,6 +23,9 @@ type FormCommentaireProps = {
 type FormData = { content: string };
 
 const CHAMPS = ["content"] as const;
+
+// Supprimé ou repassé en brouillon : l'API répond 404 aux deux, en anglais.
+const ARTICLE_INDISPONIBLE = "Cet article n'est plus disponible.";
 
 const VALEURS_INITIALES: FormData = { content: "" };
 
@@ -62,6 +66,8 @@ export default function FormCommentaire({ articleId, onCree }: FormCommentairePr
       // Le texte saisi se perd à la reconnexion : le dire avant, pas après.
       unauthorized:
         "Votre session a expiré. Copiez votre commentaire avant de vous reconnecter : il ne sera pas conservé.",
+      translate: (refus, err) =>
+        statutDe(err) === 404 ? { ...refus, formError: ARTICLE_INDISPONIBLE } : refus,
       send: async (values) => {
         await apiFetch(`/articles/${articleId}/comments/`, {
           method: "POST",
