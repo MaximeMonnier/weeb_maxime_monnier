@@ -81,7 +81,8 @@ class ControleDAccesTests(TestCase):
             with self.subTest(methode=methode, route=nom, acces=acces):
                 code = self.appeler(methode, nom, en_tetes).status_code
                 if acces in ouvertes:
-                    self.assertNotIn(code, (401, 403))
+                    self.assertNotIn(code, (401, 403, 404, 405))
+                    self.assertLess(code, 500)
                 else:
                     self.assertEqual(code, code_refus)
 
@@ -107,24 +108,16 @@ class ControleDAccesTests(TestCase):
 
 
 class ThrottleScopeTests(SimpleTestCase):
-    """Chaque endpoint sous quota porte son scope, et chaque scope a son taux."""
+    """Les deux routes sous quota sans test de 429 dans leur app portent leur scope, et ce scope a son taux."""
 
     def test_chaque_endpoint_sous_quota_porte_son_scope(self):
         taux = settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]
-        # Les arguments ne servent qu'à reverse() : resolve() n'interroge pas la base.
-        for nom_de_route, (scope, args) in {
-            "login": ("login", []),
-            "register": ("register", []),
-            "password-reset": ("password_reset", []),
-            "password-reset-confirm": ("password_reset_confirm", []),
-            "password-change": ("password_change", []),
-            "account-delete": ("account_delete", []),
-            "contact": ("contact", []),
-            "article-list": ("article_write", []),
-            "article-comments": ("comment_write", [1]),
+        for nom_de_route, scope in {
+            "register": "register",
+            "password-reset": "password_reset",
         }.items():
             with self.subTest(route=nom_de_route):
-                vue = resolve(reverse(nom_de_route, args=args)).func
+                vue = resolve(reverse(nom_de_route)).func
                 self.assertEqual(getattr(vue.cls, "throttle_scope", None), scope)
                 # Un scope sans taux fait répondre 500 : une clé renommée dans base.py se voit ici.
                 self.assertIn(scope, taux)
