@@ -44,6 +44,10 @@ deployer() {
 
     cd "$(dirname "$0")/.."
 
+    # Verrou sur .git : il garde son inode quand le merge réécrit ce script.
+    exec 9< .git
+    flock -n 9 || { echo "Déploiement déjà en cours." >&2; exit 3; }
+
     local ancien_head ancien_tag
     ancien_head=$(git rev-parse HEAD)
     ancien_tag=$(sed -n 's/^IMAGE_TAG=//p' .env)
