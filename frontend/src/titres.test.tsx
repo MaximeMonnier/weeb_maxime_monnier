@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 import { ROUTES } from "./routes";
 import { routesDeLApp } from "./test/routes";
-import type { Article } from "./types/article";
+import { ARTICLE } from "./test/articles";
 import {
   appelReseau,
   couperLeReseau,
@@ -80,24 +80,10 @@ describe("titre de l'onglet", () => {
 
   it("titre le détail d'un article par le titre de l'article", async () => {
     repondreSelonLAdresse();
-    appelReseau.mockResolvedValue(
-      reponse(200, {
-        id: 7,
-        title: "Un titre d'essai",
-        content: "Le texte.",
-        cover: null,
-        author: "Jean Dupont",
-        is_author: false,
-        status: "published",
-        categories: [],
-        published_at: "2026-09-01T10:00:00Z",
-        created_at: "2026-09-01T10:00:00Z",
-        updated_at: "2026-09-01T10:00:00Z",
-      } satisfies Article),
-    );
-    rendreA("/articles/7");
+    appelReseau.mockResolvedValue(reponse(200, ARTICLE));
+    rendreA(`/articles/${ARTICLE.id}`);
     await waitFor(() =>
-      expect(document.title).toBe(`Un titre d'essai${SUFFIXE}`),
+      expect(document.title).toBe(`${ARTICLE.title}${SUFFIXE}`),
     );
   });
 });

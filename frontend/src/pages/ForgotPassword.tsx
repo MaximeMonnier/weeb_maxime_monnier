@@ -3,7 +3,7 @@ import { apiFetch } from "../lib/api";
 import { erreursDe, regleEmail } from "../lib/validationRules";
 import { useForm } from "../hooks/useForm";
 import type { FormErrors } from "../hooks/useForm";
-import { Input } from "../components/ui/Input";
+import { ChampEmail } from "../components/ui/Input";
 import Button from "../components/ui/Button/Button";
 import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
@@ -53,17 +53,10 @@ const ForgotPassword = () => {
               <ErrorAlert message={formError} />
 
               <div className="space-y-6">
-                <Input
-                  label="Adresse email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="jean.dupont@example.com"
+                <ChampEmail
                   value={formData.email}
                   onChange={handleChange}
                   error={errors.email}
-                  required
-                  fullWidth
                 />
 
                 <div className="flex justify-center">

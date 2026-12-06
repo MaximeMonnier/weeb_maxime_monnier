@@ -12,19 +12,7 @@ import "@testing-library/jest-dom/vitest";
 
 import ArticleCard from "./ArticleCard";
 import { ROUTES } from "../../../routes";
-import type { ArticleListItem } from "../../../types/article";
-
-const ARTICLE: ArticleListItem = {
-  id: 7,
-  title: "Premier article",
-  excerpt: "Un extrait de test.",
-  excerpt_truncated: false,
-  cover: null,
-  author: "Jean Dupont",
-  status: "published",
-  categories: [],
-  created_at: "2026-09-01T10:00:00Z",
-};
+import { ARTICLE_DE_LISTE as ARTICLE } from "../../../test/articles";
 
 const CATEGORIES = [
   { name: "Actualités", slug: "actualites" },

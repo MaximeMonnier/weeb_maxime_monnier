@@ -6,6 +6,7 @@ import "@testing-library/jest-dom/vitest";
 import MesArticles from "./MesArticles";
 import { saveTokens } from "../../lib/tokens";
 import type { ArticleListItem } from "../../types/article";
+import { ARTICLE_DE_LISTE } from "../../test/articles";
 import {
   appelReseau,
   couperLeReseau,
@@ -13,17 +14,7 @@ import {
   retablirLeReseau,
 } from "../../test/reseau";
 
-const ARTICLE_PUBLIE: ArticleListItem = {
-  id: 1,
-  title: "Mon article publié",
-  excerpt: "Un extrait de test.",
-  excerpt_truncated: false,
-  cover: null,
-  author: "Jean Dupont",
-  status: "published",
-  categories: [],
-  created_at: "2026-09-01T10:00:00Z",
-};
+const ARTICLE_PUBLIE = { ...ARTICLE_DE_LISTE, title: "Mon article publié" };
 
 const BROUILLON: ArticleListItem = {
   ...ARTICLE_PUBLIE,

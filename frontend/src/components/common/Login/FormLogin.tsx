@@ -1,4 +1,4 @@
-import { Input } from "../../ui/Input";
+import { ChampEmail, Input } from "../../ui/Input";
 import Button from "../../ui/Button/Button";
 import TextLink from "../Navigation/TextLink";
 import { apiFetch } from "../../../lib/api";
@@ -72,17 +72,10 @@ const FormLogin = () => {
       <ErrorAlert message={formError} />
 
       <div className="space-y-6">
-        <Input
-          label="Adresse email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          placeholder="jean.dupont@example.com"
+        <ChampEmail
           value={formData.email}
           onChange={handleChange}
           error={errors.email}
-          required
-          fullWidth
         />
 
         <Input

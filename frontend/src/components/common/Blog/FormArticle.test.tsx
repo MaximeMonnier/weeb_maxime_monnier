@@ -12,6 +12,7 @@ import "@testing-library/jest-dom/vitest";
 import FormArticle from "./FormArticle";
 import type { Article, Categorie } from "../../../types/article";
 import { TAILLE_IMAGE_MAX, TEXTE_AIDE_COUVERTURE } from "./couverture";
+import { ARTICLE } from "../../../test/articles";
 import {
   appelReseau,
   champsMultipart,
@@ -400,20 +401,6 @@ describe("FormArticle — image de couverture", () => {
 });
 
 describe("FormArticle — modification d'un article", () => {
-  const ARTICLE = {
-    id: 7,
-    title: "Titre actuel",
-    content: "Le texte actuel de l'article.",
-    cover: null,
-    author: "Jean Dupont",
-    is_author: true,
-    status: "published" as const,
-    categories: [],
-    published_at: "2026-09-01T10:00:00Z",
-    created_at: "2026-09-01T10:00:00Z",
-    updated_at: "2026-09-01T10:00:00Z",
-  };
-
   function afficherEdition(article: Article = ARTICLE, categories = CATEGORIES) {
     const onUpdated = vi.fn();
     render(
@@ -452,7 +439,7 @@ describe("FormArticle — modification d'un article", () => {
 
     await waitFor(() => expect(onUpdated).toHaveBeenCalledWith(enregistre));
     expect(requeteEnvoyee()).toEqual({
-      url: expect.stringMatching(/\/articles\/7\/$/),
+      url: expect.stringMatching(/\/articles\/1\/$/),
       methode: "PATCH",
       corps: {
         title: TITRE,

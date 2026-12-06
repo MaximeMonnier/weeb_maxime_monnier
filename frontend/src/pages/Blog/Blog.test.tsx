@@ -19,7 +19,8 @@ import "@testing-library/jest-dom/vitest";
 
 import Blog from "./Blog";
 import { saveTokens } from "../../lib/tokens";
-import type { ArticleListItem, Categorie } from "../../types/article";
+import type { Categorie } from "../../types/article";
+import { ARTICLE_DE_LISTE as ARTICLE } from "../../test/articles";
 import {
   appelCategories,
   appelReseau,
@@ -30,18 +31,6 @@ import {
   retablirLeReseau,
 } from "../../test/reseau";
 import { ouvrirFenetre, simulerLesDialogues } from "../../test/modale";
-
-const ARTICLE: ArticleListItem = {
-  id: 1,
-  title: "Premier article",
-  excerpt: "Un extrait de test.",
-  excerpt_truncated: false,
-  cover: null,
-  author: "Jean Dupont",
-  status: "published",
-  categories: [],
-  created_at: "2026-09-01T10:00:00Z",
-};
 
 const ARTICLE_PLUS_ANCIEN = { ...ARTICLE, id: 2, title: "Article plus ancien" };
 
