@@ -1,10 +1,9 @@
-import { useState } from "react";
 import { apiFetch } from "../lib/api";
 import { erreursDe, regleEmail } from "../lib/validationRules";
 import { useForm } from "../hooks/useForm";
 import type { FormErrors } from "../hooks/useForm";
 import { ChampEmail } from "../components/ui/Input";
-import Button from "../components/ui/Button/Button";
+import BoutonEnvoi from "../components/ui/Button/BoutonEnvoi";
 import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import TitreDOnglet from "../components/ui/Title/TitreDOnglet";
@@ -19,10 +18,16 @@ const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
   erreursDe({ email: regleEmail(formData.email) });
 
 const ForgotPassword = () => {
-  const [confirmation, setConfirmation] = useState<string | null>(null);
-
-  const { formData, errors, formError, isSubmitting, handleChange, submit } =
-    useForm<FormData>(VALEURS_INITIALES);
+  const {
+    formData,
+    errors,
+    formError,
+    confirmation,
+    setConfirmation,
+    isSubmitting,
+    handleChange,
+    submit,
+  } = useForm<FormData>(VALEURS_INITIALES);
 
   const handleSubmit = (e: React.FormEvent) =>
     submit(e, {
@@ -52,27 +57,17 @@ const ForgotPassword = () => {
             <form onSubmit={handleSubmit} noValidate>
               <ErrorAlert message={formError} />
 
-              <div className="space-y-6">
+              <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
                 <ChampEmail
                   value={formData.email}
                   onChange={handleChange}
                   error={errors.email}
                 />
 
-                <div className="flex justify-center">
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    size="lg"
-                    disabled={isSubmitting}
-                    fullWidth
-                  >
-                    {isSubmitting
-                      ? "Veuillez patienter…"
-                      : "Réinitialiser mon mot de passe"}
-                  </Button>
-                </div>
-              </div>
+                <BoutonEnvoi enCours={isSubmitting} fullWidth>
+                  Réinitialiser mon mot de passe
+                </BoutonEnvoi>
+              </fieldset>
             </form>
           )}
         </Cadre>

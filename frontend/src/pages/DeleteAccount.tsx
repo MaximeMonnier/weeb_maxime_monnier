@@ -7,7 +7,7 @@ import { useForm } from "../hooks/useForm";
 import type { FormErrors } from "../hooks/useForm";
 import { useIsAuthenticated } from "../hooks/useIsAuthenticated";
 import { Input } from "../components/ui/Input";
-import Button from "../components/ui/Button/Button";
+import BoutonEnvoi from "../components/ui/Button/BoutonEnvoi";
 import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import TitreDOnglet from "../components/ui/Title/TitreDOnglet";
@@ -67,7 +67,7 @@ const DeleteAccount = () => {
 
               <ErrorAlert message={formError} />
 
-              <div className="space-y-6">
+              <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
                 <Input
                   label="Mot de passe"
                   name="password"
@@ -82,18 +82,10 @@ const DeleteAccount = () => {
                   fullWidth
                 />
 
-                <div className="flex justify-center">
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    size="lg"
-                    disabled={isSubmitting}
-                    fullWidth
-                  >
-                    {isSubmitting ? "Veuillez patienter…" : "Supprimer définitivement"}
-                  </Button>
-                </div>
-              </div>
+                <BoutonEnvoi enCours={isSubmitting} fullWidth>
+                  Supprimer définitivement
+                </BoutonEnvoi>
+              </fieldset>
             </form>
           )}
         </Cadre>

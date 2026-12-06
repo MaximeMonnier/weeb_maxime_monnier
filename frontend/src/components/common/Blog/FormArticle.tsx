@@ -1,6 +1,6 @@
 import { useImperativeHandle, useRef, useState } from "react";
 import { Checkbox, Input, Textarea } from "../../ui/Input";
-import Button from "../../ui/Button/Button";
+import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
 import { apiFetch } from "../../../lib/api";
 import { statutDe, type FormApiErrors } from "../../../lib/apiErrors";
 import {
@@ -92,13 +92,11 @@ function corpsDeLEnvoi(
 const LIBELLES = {
   creation: {
     bouton: "Publier l'article",
-    envoi: "Publication...",
     unauthorized:
       "Vous devez être connecté pour publier, et votre session a peut-être expiré. Copiez votre texte avant de vous reconnecter : il ne sera pas conservé.",
   },
   edition: {
     bouton: "Enregistrer les modifications",
-    envoi: "Enregistrement...",
     unauthorized:
       "Vous devez être connecté pour modifier cet article, et votre session a peut-être expiré. Copiez votre texte avant de vous reconnecter : il ne sera pas conservé.",
   },
@@ -221,7 +219,7 @@ const FormArticle = ({
     <form onSubmit={handleSubmit}>
       <ErrorAlert message={formError} />
 
-      <div className="space-y-6">
+      <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
         <Input
           label="Titre de l'article"
           name="title"
@@ -270,17 +268,8 @@ const FormArticle = ({
           helperText="Un brouillon n'est visible que par vous."
         />
 
-        <div className="flex justify-center">
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? libelles.envoi : libelles.bouton}
-          </Button>
-        </div>
-      </div>
+        <BoutonEnvoi enCours={isSubmitting}>{libelles.bouton}</BoutonEnvoi>
+      </fieldset>
     </form>
   );
 };

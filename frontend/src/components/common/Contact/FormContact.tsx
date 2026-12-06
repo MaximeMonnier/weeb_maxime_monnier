@@ -1,6 +1,5 @@
-import { useState } from "react";
 import { ChampEmail, Input, Textarea } from "../../ui/Input";
-import Button from "../../ui/Button/Button";
+import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
 import TextLink from "../Navigation/TextLink";
 import { apiFetch } from "../../../lib/api";
 import { CHEMINS } from "../../../lib/navigation";
@@ -52,19 +51,17 @@ const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
   });
 
 const FormContact = () => {
-  const [confirmation, setConfirmation] = useState<string | null>(null);
-
   const {
     formData,
     setFormData,
     errors,
     formError,
+    confirmation,
+    setConfirmation,
     isSubmitting,
     handleChange,
     submit,
-  } = useForm<FormData>(VALEURS_INITIALES, {
-    onChange: () => setConfirmation(null),
-  });
+  } = useForm<FormData>(VALEURS_INITIALES);
 
   const handleSubmit = (e: React.FormEvent) =>
     submit(e, {
@@ -92,7 +89,7 @@ const FormContact = () => {
       <ErrorAlert message={formError} />
       <SuccessAlert message={confirmation} />
 
-      <div className="space-y-6">
+      <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
         <div className="flex gap-4">
           <Input
             label="Prénom"
@@ -157,18 +154,8 @@ const FormContact = () => {
           .
         </div>
 
-        <div className="flex justify-center">
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            // Sans verrou, un double clic entame le quota de cinq messages par heure.
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? "Envoi en cours..." : "Envoyer le message"}
-          </Button>
-        </div>
-      </div>
+        <BoutonEnvoi enCours={isSubmitting}>Envoyer le message</BoutonEnvoi>
+      </fieldset>
     </form>
   );
 };

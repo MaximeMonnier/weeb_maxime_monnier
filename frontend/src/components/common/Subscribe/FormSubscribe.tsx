@@ -1,6 +1,5 @@
-import { useState } from "react";
 import { ChampEmail, Input } from "../../ui/Input";
-import Button from "../../ui/Button/Button";
+import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
 import TextLink from "../Navigation/TextLink";
 import { apiFetch } from "../../../lib/api";
 import { CHEMINS, LIEN_CONNEXION } from "../../../lib/navigation";
@@ -47,19 +46,17 @@ const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
   });
 
 const FormSubscribe = () => {
-  const [confirmation, setConfirmation] = useState<string | null>(null);
-
   const {
     formData,
     setFormData,
     errors,
     formError,
+    confirmation,
+    setConfirmation,
     isSubmitting,
     handleChange,
     submit,
-  } = useForm<FormData>(VALEURS_INITIALES, {
-    onChange: () => setConfirmation(null),
-  });
+  } = useForm<FormData>(VALEURS_INITIALES);
 
   const handleSubmit = (e: React.FormEvent) =>
     submit(e, {
@@ -88,7 +85,7 @@ const FormSubscribe = () => {
       <ErrorAlert message={formError} />
       <SuccessAlert message={confirmation} />
 
-      <div className="space-y-6">
+      <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
         <div className="flex gap-4">
           <Input
             label="Prénom"
@@ -144,23 +141,15 @@ const FormSubscribe = () => {
           .
         </div>
 
-        <div className="flex justify-center">
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            disabled={isSubmitting}
-            fullWidth
-          >
-            {isSubmitting ? "Création du compte..." : "Créer mon compte"}
-          </Button>
-        </div>
+        <BoutonEnvoi enCours={isSubmitting} fullWidth>
+          Créer mon compte
+        </BoutonEnvoi>
 
         <div className="text-center text-sm text-ink-soft">
           Vous avez déjà un compte ?{" "}
           <TextLink to={LIEN_CONNEXION.to}>{LIEN_CONNEXION.label}</TextLink>
         </div>
-      </div>
+      </fieldset>
     </form>
   );
 };

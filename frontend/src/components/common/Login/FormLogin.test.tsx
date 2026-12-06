@@ -150,7 +150,7 @@ describe("FormLogin — réponse de l'API", () => {
 
 describe("FormLogin — envoi en cours", () => {
   it("annonce l'attente et ferme le bouton jusqu'à la réponse", async () => {
-    // Réponse retenue : « Connexion... » ne s'affiche que pendant l'attente.
+    // Réponse retenue : le libellé d'attente ne s'affiche que pendant l'attente.
     let repondre: (reponseHttp: unknown) => void = () => {};
     appelReseau.mockReturnValue(
       new Promise((resolve) => {
@@ -161,7 +161,7 @@ describe("FormLogin — envoi en cours", () => {
 
     await remplirEtEnvoyer("jean.dupont@example.com", "motdepasse123");
 
-    expect(bouton()).toHaveTextContent("Connexion...");
+    expect(bouton()).toHaveTextContent("Veuillez patienter…");
     expect(bouton()).toBeDisabled();
 
     repondre(reponse(200, { access: "jeton-acces", refresh: "renouvellement" }));

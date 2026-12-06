@@ -1,5 +1,5 @@
 import { Textarea } from "../../ui/Input";
-import Button from "../../ui/Button/Button";
+import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
 import TextLink from "../Navigation/TextLink";
 import ErrorAlert from "../../ui/Alert/ErrorAlert";
 import { apiFetch } from "../../../lib/api";
@@ -79,20 +79,20 @@ export default function FormCommentaire({ articleId, onCree }: FormCommentairePr
     });
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-4">
+    <form onSubmit={handleSubmit} noValidate className="mt-8">
       <ErrorAlert message={formError} />
-      <Textarea
-        label="Votre commentaire"
-        name="content"
-        value={formData.content}
-        onChange={handleChange}
-        error={errors.content}
-        required
-        fullWidth
-      />
-      <Button type="submit" variant="primary" disabled={isSubmitting}>
-        {isSubmitting ? "Envoi en cours..." : "Publier le commentaire"}
-      </Button>
+      <fieldset disabled={isSubmitting} className="min-w-0 space-y-4">
+        <Textarea
+          label="Votre commentaire"
+          name="content"
+          value={formData.content}
+          onChange={handleChange}
+          error={errors.content}
+          required
+          fullWidth
+        />
+        <BoutonEnvoi enCours={isSubmitting}>Publier le commentaire</BoutonEnvoi>
+      </fieldset>
     </form>
   );
 }

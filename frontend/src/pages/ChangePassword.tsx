@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { apiFetch } from "../lib/api";
 import { saveTokens } from "../lib/tokens";
 import {
@@ -12,7 +11,7 @@ import { useForm } from "../hooks/useForm";
 import type { FormErrors } from "../hooks/useForm";
 import { useIsAuthenticated } from "../hooks/useIsAuthenticated";
 import { Input } from "../components/ui/Input";
-import Button from "../components/ui/Button/Button";
+import BoutonEnvoi from "../components/ui/Button/BoutonEnvoi";
 import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import TitreDOnglet from "../components/ui/Title/TitreDOnglet";
@@ -44,19 +43,18 @@ const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
 
 const ChangePassword = () => {
   const isAuthenticated = useIsAuthenticated();
-  const [confirmation, setConfirmation] = useState<string | null>(null);
 
   const {
     formData,
     setFormData,
     errors,
     formError,
+    confirmation,
+    setConfirmation,
     isSubmitting,
     handleChange,
     submit,
-  } = useForm<FormData>(VALEURS_INITIALES, {
-    onChange: () => setConfirmation(null),
-  });
+  } = useForm<FormData>(VALEURS_INITIALES);
 
   const handleSubmit = (e: React.FormEvent) =>
     submit(e, {
@@ -99,7 +97,7 @@ const ChangePassword = () => {
               <ErrorAlert message={formError} />
               <SuccessAlert message={confirmation} />
 
-              <div className="space-y-6">
+              <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
                 <Input
                   label="Mot de passe actuel"
                   name="current_password"
@@ -124,18 +122,10 @@ const ChangePassword = () => {
                   onChange={handleChange}
                 />
 
-                <div className="flex justify-center">
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    size="lg"
-                    disabled={isSubmitting}
-                    fullWidth
-                  >
-                    {isSubmitting ? "Veuillez patienter…" : "Changer le mot de passe"}
-                  </Button>
-                </div>
-              </div>
+                <BoutonEnvoi enCours={isSubmitting} fullWidth>
+                  Changer le mot de passe
+                </BoutonEnvoi>
+              </fieldset>
             </form>
           )}
         </Cadre>

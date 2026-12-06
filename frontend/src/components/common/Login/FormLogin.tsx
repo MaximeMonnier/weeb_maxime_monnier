@@ -1,5 +1,5 @@
 import { ChampEmail, Input } from "../../ui/Input";
-import Button from "../../ui/Button/Button";
+import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
 import TextLink from "../Navigation/TextLink";
 import { apiFetch } from "../../../lib/api";
 import {
@@ -71,7 +71,7 @@ const FormLogin = () => {
     <form onSubmit={handleSubmit} noValidate>
       <ErrorAlert message={formError} />
 
-      <div className="space-y-6">
+      <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
         <ChampEmail
           value={formData.email}
           onChange={handleChange}
@@ -97,23 +97,15 @@ const FormLogin = () => {
           </TextLink>
         </div>
 
-        <div className="flex justify-center">
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            disabled={isSubmitting}
-            fullWidth
-          >
-            {isSubmitting ? "Connexion..." : "Se connecter"}
-          </Button>
-        </div>
+        <BoutonEnvoi enCours={isSubmitting} fullWidth>
+          Se connecter
+        </BoutonEnvoi>
 
         <div className="text-center text-sm text-ink-soft">
           Pas encore de compte ?{" "}
           <TextLink to={LIEN_INSCRIPTION.to}>{LIEN_INSCRIPTION.label}</TextLink>
         </div>
-      </div>
+      </fieldset>
     </form>
   );
 };
