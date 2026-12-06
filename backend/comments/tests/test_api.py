@@ -11,7 +11,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from articles.models import Article
 from config.outils_de_test import compte, porteur
 
-from ..models import LONGUEUR_COMMENTAIRE_MIN, Comment
+from ..models import LONGUEUR_COMMENTAIRE_MAX, LONGUEUR_COMMENTAIRE_MIN, Comment
 from ..views import ArticleCommentsView
 
 
@@ -109,26 +109,43 @@ class EcritureTests(CommentairesApiTests):
         self.assertEqual(commentaire.article, self.article)
         self.assertEqual(response.data["author"], self.membre.public_name)
 
-    def test_un_texte_trop_court_est_refuse_sous_content(self):
-        response = self.ecrire(self.membre, {"content": "a" * (LONGUEUR_COMMENTAIRE_MIN - 1)})
+    def test_un_texte_hors_des_bornes_est_refuse_sous_content(self):
+        for longueur in (LONGUEUR_COMMENTAIRE_MIN - 1, LONGUEUR_COMMENTAIRE_MAX + 1):
+            with self.subTest(longueur=longueur):
+                response = self.ecrire(self.membre, {"content": "a" * longueur})
 
-        self.assertEqual(response.status_code, 400)
-        self.assertIn("content", response.data)
-        self.assertFalse(Comment.objects.exists())
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("content", response.data)
+                self.assertFalse(Comment.objects.exists())
 
-    def test_un_article_disparu_rend_404(self):
-        """Supprimé entre la lecture de l'article et l'insertion : 404, pas une clé étrangère en 500."""
+    def test_un_texte_aux_bornes_est_accepte(self):
+        for longueur in (LONGUEUR_COMMENTAIRE_MIN, LONGUEUR_COMMENTAIRE_MAX):
+            with self.subTest(longueur=longueur):
+                self.assertEqual(self.ecrire(self.membre, {"content": "a" * longueur}).status_code, 201)
+
+    def ecrire_apres(self, changement):
+        """Écrit un commentaire ; `changement` passe entre la lecture de l'article et l'insertion."""
         initial = ArticleCommentsView.initial
 
-        def initial_puis_suppression(vue, *args, **kwargs):
+        def initial_puis_changement(vue, *args, **kwargs):
             initial(vue, *args, **kwargs)
-            Article.objects.filter(pk=self.article.pk).delete()
+            changement()
 
-        with patch.object(ArticleCommentsView, "initial", initial_puis_suppression):
-            response = self.ecrire(self.membre)
+        with patch.object(ArticleCommentsView, "initial", initial_puis_changement):
+            return self.ecrire(self.membre)
 
-        self.assertEqual(response.status_code, 404)
-        self.assertFalse(Comment.objects.exists())
+    def test_un_article_disparu_ou_repasse_en_brouillon_rend_404(self):
+        """404 sous verrou : ni clé étrangère en 500, ni commentaire posé sous le brouillon d'un autre."""
+        article = Article.objects.filter(pk=self.article.pk)
+        for nom, changement in (
+            ("brouillon", lambda: article.update(status=Article.Statut.BROUILLON)),
+            ("supprimé", article.delete),
+        ):
+            with self.subTest(nom):
+                article.update(status=Article.Statut.PUBLIE)
+
+                self.assertEqual(self.ecrire_apres(changement).status_code, 404)
+                self.assertFalse(Comment.objects.exists())
 
 
 class BrouillonTests(CommentairesApiTests):

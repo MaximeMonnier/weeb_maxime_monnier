@@ -158,8 +158,9 @@ class PasswordChangeView(APIView):
             serializer.is_valid(raise_exception=True)
             # Celui de cet appareil compris : qui change un mot de passe compromis coupe la session volée.
             set_password_and_revoke(user, serializer.validated_data["new_password"])
-        # Émis après la révocation, sans quoi il y passerait avec les autres.
-        refresh = RefreshToken.for_user(user)
+            # Après la révocation, sans quoi il y passerait avec les autres ; encore sous le verrou,
+            # sans quoi celle d'un changement suivant par l'admin ne le verrait pas.
+            refresh = RefreshToken.for_user(user)
         return Response(
             {
                 "detail": "Mot de passe modifié.",

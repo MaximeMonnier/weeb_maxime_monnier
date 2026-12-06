@@ -4,14 +4,13 @@ from unittest.mock import patch
 
 from django.core.cache import cache
 from django.core.management import call_command
-from django.forms import modelform_factory
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from rest_framework.throttling import ScopedRateThrottle
 
-from config.outils_de_test import compte, porteur
+from config.outils_de_test import compte, porteur, superutilisateur
 
 from .models import LONGUEUR_MESSAGE_MAX, LONGUEUR_MESSAGE_MIN, Contact
 
@@ -95,16 +94,6 @@ class ContactValidationTests(TestCase):
         court_assez = {**MESSAGE, "message": "M" * LONGUEUR_MESSAGE_MAX}
         self.assertEqual(envoyer(self.client, court_assez).status_code, 201)
 
-    def test_l_admin_refuse_un_message_trop_long(self):
-        """Le maximum vit au modèle : le formulaire de l'admin le lit comme le serializer."""
-        formulaire = modelform_factory(Contact, fields=("message",))
-
-        trop_long = formulaire({"message": "M" * (LONGUEUR_MESSAGE_MAX + 1)})
-        assez_court = formulaire({"message": "M" * LONGUEUR_MESSAGE_MAX})
-
-        self.assertIn("message", trop_long.errors)
-        self.assertTrue(assez_court.is_valid())
-
     def test_un_message_de_moins_de_10_caracteres_est_refuse(self):
         response = envoyer(self.client, {**MESSAGE, "message": "M" * (LONGUEUR_MESSAGE_MIN - 1)})
 
@@ -153,6 +142,33 @@ class ContactLectureTests(TestCase):
 
         self.assertEqual(response.status_code, 405)
         self.assertNotIn(MESSAGE["email"], response.content.decode())
+
+
+class ContactAdminTests(TestCase):
+    """L'équipe lit et supprime un message, sans le réécrire ni en créer."""
+
+    def setUp(self):
+        self.contact = Contact.objects.create(**MESSAGE)
+        # force_login : l'admin n'ouvre ses pages qu'à une session, l'API qu'au JWT.
+        self.client.force_login(superutilisateur())
+        self.fiche = reverse("admin:contact_contact_change", args=[self.contact.pk])
+
+    def test_la_fiche_se_lit_sans_se_modifier(self):
+        self.assertContains(self.client.get(self.fiche), MESSAGE["email"])
+
+        response = self.client.post(self.fiche, {**MESSAGE, "message": "Un message réécrit."})
+
+        self.assertEqual(response.status_code, 403)
+        self.contact.refresh_from_db()
+        self.assertEqual(self.contact.message, MESSAGE["message"])
+
+    def test_l_admin_ne_cree_pas_de_message(self):
+        self.assertEqual(self.client.get(reverse("admin:contact_contact_add")).status_code, 403)
+
+    def test_un_message_se_supprime(self):
+        self.client.post(reverse("admin:contact_contact_delete", args=[self.contact.pk]), {"post": "yes"})
+
+        self.assertFalse(Contact.objects.exists())
 
 
 class ContactThrottleTests(TestCase):

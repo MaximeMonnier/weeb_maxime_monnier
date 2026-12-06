@@ -1,4 +1,3 @@
-from django.core.exceptions import ValidationError
 from django.db import connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
@@ -7,7 +6,7 @@ from django.urls import reverse
 from articles.models import Article
 from config.outils_de_test import compte, superutilisateur
 
-from ..models import LONGUEUR_COMMENTAIRE_MAX, LONGUEUR_COMMENTAIRE_MIN, Comment
+from ..models import Comment
 
 
 class CommentaireTests(TestCase):
@@ -19,28 +18,6 @@ class CommentaireTests(TestCase):
         champs.setdefault("article", self.article)
         champs.setdefault("author", self.auteur)
         return Comment.objects.create(content=content, **champs)
-
-
-class LongueurTests(CommentaireTests):
-    """Les bornes vivent au modèle : full_clean les applique, le serializer les reprend."""
-
-    def valider(self, content):
-        Comment(article=self.article, author=self.auteur, content=content).full_clean()
-
-    def test_un_texte_trop_court_est_refuse(self):
-        with self.assertRaises(ValidationError) as refus:
-            self.valider("a" * (LONGUEUR_COMMENTAIRE_MIN - 1))
-
-        self.assertIn("content", refus.exception.message_dict)
-
-    def test_un_texte_au_minimum_est_accepte(self):
-        self.valider("a" * LONGUEUR_COMMENTAIRE_MIN)
-
-    def test_un_texte_trop_long_est_refuse(self):
-        with self.assertRaises(ValidationError) as refus:
-            self.valider("a" * (LONGUEUR_COMMENTAIRE_MAX + 1))
-
-        self.assertIn("content", refus.exception.message_dict)
 
 
 class SuppressionEnCascadeTests(CommentaireTests):

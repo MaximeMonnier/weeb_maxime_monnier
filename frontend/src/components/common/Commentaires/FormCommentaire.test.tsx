@@ -120,6 +120,21 @@ describe("FormCommentaire — membre", () => {
     expect(onCree).not.toHaveBeenCalled();
   });
 
+  it("dit en français que l'article n'est plus là et garde le texte", async () => {
+    appelReseau.mockResolvedValue(
+      reponse(404, { detail: "No Article matches the given query." }),
+    );
+    const onCree = afficherFormulaire();
+
+    await ecrireEtPublier("Bel article.");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Cet article n'est plus disponible.",
+    );
+    expect(champ()).toHaveValue("Bel article.");
+    expect(onCree).not.toHaveBeenCalled();
+  });
+
   it("garde le champ, sans lien de connexion, tant que le dernier refus n'est pas arrivé", async () => {
     const refus = reponse(401, { detail: "Token invalide" });
     let repondre: (valeur: typeof refus) => void = () => {};
