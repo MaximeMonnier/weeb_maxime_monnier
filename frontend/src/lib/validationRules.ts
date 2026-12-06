@@ -4,6 +4,11 @@ function longueur(value: string): number {
   return [...value.trim()].length;
 }
 
+// Le mot de passe garde ses espaces : le serveur ne les retire pas.
+function longueurMotDePasse(value: string): number {
+  return [...value].length;
+}
+
 // N'écarte que la faute de frappe évidente : l'API tranche le reste.
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -11,8 +16,8 @@ export function isValidEmail(value: string): boolean {
   return EMAIL.test(value);
 }
 
-// Copie de PasswordComplexityValidator : les deux doivent accepter les mêmes mots de passe.
-const COMPLEXITE = /(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/;
+// Mêmes classes que PasswordComplexityValidator, gardées par ReglesJumellesTests.
+const COMPLEXITE = /(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])/;
 
 export function isComplexPassword(value: string): boolean {
   return COMPLEXITE.test(value);
@@ -22,7 +27,7 @@ export function isComplexPassword(value: string): boolean {
 export const PASSWORD_MIN_LENGTH = 8;
 
 export function isLongEnoughPassword(value: string): boolean {
-  return longueur(value) >= PASSWORD_MIN_LENGTH;
+  return longueurMotDePasse(value) >= PASSWORD_MIN_LENGTH;
 }
 
 export function isConfirmedPassword(password: string, confirmation: string): boolean {
@@ -35,11 +40,11 @@ export const MESSAGE_LONGUEUR_MAX = 5000;
 export const COMMENTAIRE_LONGUEUR_MIN = 2;
 export const COMMENTAIRE_LONGUEUR_MAX = 2000;
 
-// Borne de MAX_PASSWORD_LENGTH (accounts/serializers.py) : au-delà, l'API refuse.
+// Borne de MAX_PASSWORD_LENGTH (accounts/validators.py) : au-delà, l'API refuse.
 export const PASSWORD_MAX_LENGTH = 128;
 
 export function isShortEnoughPassword(value: string): boolean {
-  return longueur(value) <= PASSWORD_MAX_LENGTH;
+  return longueurMotDePasse(value) <= PASSWORD_MAX_LENGTH;
 }
 
 export const EMAIL_REQUIS = "L'email est requis";

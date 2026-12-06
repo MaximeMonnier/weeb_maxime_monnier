@@ -157,6 +157,9 @@ AUTH_PASSWORD_VALIDATORS = [
     {
         'NAME': 'accounts.validators.PasswordComplexityValidator',
     },
+    {
+        'NAME': 'accounts.validators.PasswordMaxLengthValidator',
+    },
 ]
 
 # Une heure : Django en donne trois jours, et une connexion n'invalide pas le lien.

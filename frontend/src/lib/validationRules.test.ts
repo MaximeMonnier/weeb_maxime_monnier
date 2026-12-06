@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   CONFIRMATION_REQUISE,
-  MOT_DE_PASSE_TROP_COURT,
   MOT_DE_PASSE_TROP_LONG,
   erreursDe,
   isComplexPassword,
@@ -69,8 +68,11 @@ describe("regleNouveauMotDePasse", () => {
     );
   });
 
-  it("ne compte pas les espaces des bords, que le serveur retire", () => {
-    expect(regleNouveauMotDePasse(" Abcdef1 ")).toBe(MOT_DE_PASSE_TROP_COURT);
+  it("compte les espaces des bords, que le serveur garde", () => {
+    expect(regleNouveauMotDePasse(" Abcdef1")).toBeUndefined();
+    expect(regleNouveauMotDePasse("Aa1" + "x".repeat(125) + " ")).toBe(
+      MOT_DE_PASSE_TROP_LONG,
+    );
   });
 
   it("compte un emoji pour un caractère, comme le serveur", () => {

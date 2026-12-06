@@ -9,7 +9,7 @@ from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from rest_framework.throttling import ScopedRateThrottle
 
-from config.outils_de_test import compte, lien_de_reinitialisation, rafraichir
+from config.outils_de_test import compte, lien_de_reinitialisation, rafraichir, se_connecter
 
 from ..views import INVALID_LINK_RESPONSE, MAIL_RETRY_WINDOW, NEUTRAL_RESPONSE
 
@@ -126,11 +126,7 @@ class PasswordResetConfirmTests(TestCase):
         return self.post(self.uid, self.token, new_password)
 
     def refresh_apres_connexion(self, password):
-        tokens = self.client.post(
-            reverse("login"), {"email": self.user.email, "password": password},
-            content_type="application/json",
-        ).json()
-        return tokens["refresh"]
+        return se_connecter(self.client, self.user.email, password).json()["refresh"]
 
     def test_la_session_ouverte_avant_ne_se_renouvelle_plus(self):
         refresh_avant = self.refresh_apres_connexion("AncienMotDePasse123")
@@ -155,15 +151,17 @@ class PasswordResetConfirmTests(TestCase):
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password("NouveauMotDePasse456"))
 
-    def test_les_deux_echecs_sont_indistinguables(self):
+    def test_les_trois_echecs_sont_indistinguables(self):
         unknown_uid = self.post(
             urlsafe_base64_encode(force_bytes(self.user.pk + 10_000)), self.token
         )
         wrong_token = self.post(self.uid, "mauvais-token")
+        unreadable_uid = self.post("pas-du-base64!", self.token)
 
         self.assertEqual(unknown_uid.status_code, 400)
-        self.assertEqual(unknown_uid.status_code, wrong_token.status_code)
-        self.assertEqual(unknown_uid.json(), wrong_token.json())
+        for autre in (wrong_token, unreadable_uid):
+            self.assertEqual(unknown_uid.status_code, autre.status_code)
+            self.assertEqual(unknown_uid.json(), autre.json())
 
     def test_un_compte_desactive_entre_temps_ne_peut_plus_confirmer(self):
         self.user.is_active = False

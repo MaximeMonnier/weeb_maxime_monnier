@@ -9,8 +9,10 @@ from django.contrib.auth.password_validation import (
     get_default_password_validators,
 )
 from django.test import SimpleTestCase
+from rest_framework.permissions import IsAuthenticated
 
-from accounts.serializers import MAX_PASSWORD_LENGTH
+from accounts import urls as accounts_urls
+from accounts.validators import MAX_PASSWORD_LENGTH, PasswordComplexityValidator
 from articles.models import LONGUEUR_CONTENU_MAX, LONGUEUR_CONTENU_MIN, Article
 from articles.couverture import FORMATS_COUVERTURE, TAILLE_COUVERTURE_MAX
 from comments.models import LONGUEUR_COMMENTAIRE_MAX, LONGUEUR_COMMENTAIRE_MIN
@@ -21,6 +23,7 @@ from contact.models import LONGUEUR_MESSAGE_MAX, LONGUEUR_MESSAGE_MIN
 class ReglesJumellesTests(SimpleTestCase):
     """Chaque règle écrite au front et au serveur vaut la même chose des deux côtés."""
 
+    API = "src/lib/api.ts"
     VALIDATION = "src/lib/validationRules.ts"
     COUVERTURE = "src/components/common/Blog/couverture.ts"
     TYPES_ARTICLE = "src/types/article.ts"
@@ -70,6 +73,22 @@ class ReglesJumellesTests(SimpleTestCase):
         self.assertEqual(
             self.entier(self.VALIDATION, "PASSWORD_MAX_LENGTH"), MAX_PASSWORD_LENGTH,
         )
+
+    def test_les_classes_de_complexite_du_mot_de_passe(self):
+        classes = re.findall(r"\[[^\]]+\]", self.constante(self.VALIDATION, "COMPLEXITE"))
+
+        self.assertEqual(classes, list(PasswordComplexityValidator.REQUIRED_CLASSES))
+
+    def test_les_routes_auth_qui_gardent_le_jeton(self):
+        """Une route fermée absente de la liste du front recevrait un 401 d'un jeton qu'il n'a pas joint."""
+        gardees = re.findall(r'"(/auth/[^"]+)"', self.constante(self.API, "ROUTES_AUTH_PROTEGEES"))
+        fermees = [
+            "/auth/" + str(motif.pattern)
+            for motif in accounts_urls.urlpatterns
+            if IsAuthenticated in motif.callback.cls.permission_classes
+        ]
+
+        self.assertEqual(sorted(gardees), sorted(fermees))
 
     def test_la_page_de_confidentialite_annonce_la_duree_de_conservation(self):
         page = self.source("src/pages/Privacy.tsx")
