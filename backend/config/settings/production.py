@@ -1,4 +1,4 @@
-"""Réglages de production : les variables vitales sont exigées, les autres gardent le défaut de base.py."""
+"""Réglages de production : les variables vitales sont exigées, les autres ont un défaut sûr."""
 
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.csp import CSP
