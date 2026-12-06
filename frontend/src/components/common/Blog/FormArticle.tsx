@@ -54,19 +54,26 @@ const reglesDeSaisie = (
     cover: regleImage(image),
   });
 
+// Sans liste, rien n'a pu être choisi : absent de l'envoi, `category_slugs` garde le classement en base.
+// Avec elle, une catégorie disparue n'a plus de case : envoyée, l'API refuserait sans recours.
+function slugsAEnvoyer(choisis: string[], categories: Categorie[]) {
+  if (categories.length === 0) return undefined;
+  return choisis.filter((choisi) => categories.some(({ slug }) => slug === choisi));
+}
+
 // Multipart seulement quand l'image change : le JSON ne la touche pas.
 function corpsDeLEnvoi(
   values: Saisie,
   image: ChoixDeCouverture,
   status: StatutArticle,
-  categories: string[],
+  slugs: string[] | undefined,
 ): BodyInit {
   if (image === null) {
     return JSON.stringify({
       title: values.title,
       content: values.content,
       status,
-      category_slugs: categories,
+      category_slugs: slugs,
     });
   }
   const corps = new FormData();
@@ -74,8 +81,8 @@ function corpsDeLEnvoi(
   corps.append("content", values.content);
   corps.append("status", status);
   // Une seule entrée vide quand rien n'est coché : l'API vide alors les catégories.
-  if (categories.length === 0) corps.append("category_slugs", "");
-  for (const slug of categories) corps.append("category_slugs", slug);
+  if (slugs?.length === 0) corps.append("category_slugs", "");
+  for (const slug of slugs ?? []) corps.append("category_slugs", slug);
   // Vide : l'API reçoit None et retire l'image.
   corps.append("cover", image === "retiree" ? "" : image.fichier);
   return corps;
@@ -191,7 +198,7 @@ const FormArticle = ({
           values,
           image,
           brouillon ? "draft" : "published",
-          slugsChoisis,
+          slugsAEnvoyer(slugsChoisis, categories),
         );
         if (article) {
           const enregistre = await apiFetch<Article>(`/articles/${article.id}/`, {

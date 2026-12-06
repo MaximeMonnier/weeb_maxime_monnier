@@ -113,8 +113,8 @@ GHCR puis déploie (`docs/deploiement.md`).
 
 | Workflow | Ce qu'il lance |
 |---|---|
-| `tests.yml` | suite Django, migrations à jour, `check`, cohérence des versions (`scripts/verifier-versions.sh`) et `pip-audit` ; lint, Vitest, build et `npm audit` ; Playwright sur `compose.dev.yaml` |
-| `docker-images.yml` | les deux images (front en cible `prod`), contrôlées par `nginx -t`, `check --deploy --fail-level WARNING` et un démarrage de l'API sur PostgreSQL jusqu'à `healthy` ; sur `main`, publication par le seul job qui écrit sur GHCR, puis déploiement |
+| `tests.yml` | suite Django, migrations à jour, `check`, cohérence des versions (`scripts/verifier-versions.sh`) et `pip-audit` ; lint, Vitest, build, rendu Markdown hors du script d'entrée (`scripts/verifier-paquet-entree.sh`) et `npm audit` ; Playwright sur `compose.dev.yaml` |
+| `docker-images.yml` | les deux images (front en cible `prod`), contrôlées par `nginx -t`, `check --deploy --fail-level WARNING` et un démarrage de l'API sur PostgreSQL jusqu'à `healthy` ; sur `main`, publication des deux images par SHA, puis déploiement ; `latest` n'avance qu'une fois les deux publiées |
 
 Images `ghcr.io/maximemonnier/weeb-backend` et `weeb-frontend`, étiquetées par SHA et `latest`.
 Une image nouvelle sur GHCR est privée : la rendre publique à la main.
@@ -249,6 +249,7 @@ articles et des commentaires n'est pas limitée.
 ├── compose.dev.yaml, compose.prod.yaml, compose.vps.yaml
 ├── scripts/deployer-vps.sh           # déploiement, lancé par la CI
 ├── scripts/verifier-versions.sh      # compare les copies des versions
+├── scripts/verifier-paquet-entree.sh # garde le rendu Markdown hors du premier script
 ├── backend/
 │   ├── config/                       # settings/, urls.py, views.py (/health/)
 │   ├── accounts/  articles/  comments/  contact/

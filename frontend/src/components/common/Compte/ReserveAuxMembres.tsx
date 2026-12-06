@@ -1,4 +1,5 @@
-import { LIEN_CONNEXION } from "../../../lib/navigation";
+import { useLocation } from "react-router-dom";
+import { LIEN_CONNEXION, etatDOrigine } from "../../../lib/navigation";
 import TextLink from "../Navigation/TextLink";
 
 type ReserveAuxMembresProps = {
@@ -7,10 +8,14 @@ type ReserveAuxMembresProps = {
 };
 
 export default function ReserveAuxMembres({ action }: ReserveAuxMembresProps) {
+  const { pathname, search } = useLocation();
+
   return (
     <p className="text-center">
       Cette page est réservée aux membres.{" "}
-      <TextLink to={LIEN_CONNEXION.to}>Connectez-vous</TextLink>{" "}
+      <TextLink to={LIEN_CONNEXION.to} state={etatDOrigine(pathname + search)}>
+        Connectez-vous
+      </TextLink>{" "}
       {action}.
     </p>
   );

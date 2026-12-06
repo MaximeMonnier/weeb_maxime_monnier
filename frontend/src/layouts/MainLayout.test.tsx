@@ -1,3 +1,4 @@
+import { lazy } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -11,12 +12,17 @@ function PageQuiLeve(): never {
   throw new Error("rendu cassé");
 }
 
+const PageEnChargement = lazy(() => new Promise<never>(() => {}));
+const PageNonChargee = lazy(() => Promise.reject(new Error("paquet absent")));
+
 function rendreLeGabarit(adresse: string) {
   render(
     <MemoryRouter initialEntries={[adresse]}>
       <Routes>
         <Route element={<MainLayout />}>
           <Route path="/casse" element={<PageQuiLeve />} />
+          <Route path="/en-chargement" element={<PageEnChargement />} />
+          <Route path="/non-chargee" element={<PageNonChargee />} />
           <Route path="/" element={<p>Accueil d'essai</p>} />
           <Route path="*" element={<NotFound />} />
         </Route>
@@ -56,6 +62,25 @@ describe("MainLayout — garde-fou de rendu", () => {
 
     expect(screen.getByText("Accueil d'essai")).toBeInTheDocument();
     expect(screen.queryByText("Une erreur est survenue")).toBeNull();
+  });
+
+  it("annonce le chargement d'une page et garde la navigation", () => {
+    rendreLeGabarit("/en-chargement");
+
+    expect(screen.getByText("Chargement…")).toBeInTheDocument();
+    expect(
+      screen.getByRole("navigation", { name: "Navigation principale" }),
+    ).toBeInTheDocument();
+  });
+
+  it("montre la page d'erreur quand le téléchargement d'une page échoue", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    rendreLeGabarit("/non-chargee");
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Une erreur est survenue" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Chargement…")).toBeNull();
   });
 
   it("rend toujours « Page introuvable » pour une adresse inconnue", () => {
