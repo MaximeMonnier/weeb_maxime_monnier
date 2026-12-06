@@ -58,6 +58,18 @@ describe("nginx.conf", () => {
     }
   });
 
+  // L'aperçu d'une image choisie est une adresse `blob:`.
+  it("permet l'aperçu d'une image choisie", () => {
+    for (const entete of ENTETES_CSP) {
+      const imgSrc = entete
+        ?.split(";")
+        .map((directive) => directive.trim())
+        .find((directive) => directive.startsWith("img-src "));
+
+      expect(imgSrc?.split(" ")).toContain("blob:");
+    }
+  });
+
   // Sans `^~`, une `location` à expression régulière supplanterait ces préfixes.
   it("les préfixes servis par nginx gardent leur bloc", () => {
     const blocsRegex = [...NGINX.matchAll(/location\s+~[^{]*\{([^}]*)\}/g)].map(
