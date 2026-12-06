@@ -343,7 +343,7 @@ l'article visé. Un test (`backend/config/tests.py`) rejoue chaque profil sur ch
 | `GET` | `/api/articles/` | public | Liste paginée par 12 des articles **publiés** : `{count, next, previous, results}`. `?q=` : recherche plein texte en français, classée par pertinence ; `?category=<slug>` filtre par catégorie |
 | `GET` | `/api/articles/{id}/` | public | Détail ; `cover` vaut une URL ou `null`. Un brouillon répond `404` à tout autre que son auteur. |
 | `GET` | `/api/articles/mine/` | connecté | Les articles du compte connecté, brouillons compris, paginés, avec leur `status`. `?q=` comme la liste |
-| `POST` | `/api/articles/` | connecté | `content` : de 10 à 20 000 caractères. `cover` facultative, en multipart : JPEG, PNG ou WebP lu dans le contenu, 5 Mo et 40 mégapixels au plus ; `category_slugs` : liste de slugs, facultative |
+| `POST` | `/api/articles/` | connecté | `content` : de 10 à 20 000 caractères. `cover` facultative, en multipart : JPEG, PNG ou WebP lu dans le contenu, 5 Mo et 40 mégapixels au plus ; `category_slugs` : liste de slugs, facultative, au plus autant que de catégories existantes |
 | `PUT` `PATCH` `DELETE` | `/api/articles/{id}/` | auteur | `cover` vide, ou `null` en JSON, retire l'image ; `category_slugs` remplace les catégories, une liste vide les retire toutes, absent, un `PATCH` les garde |
 | `GET` | `/api/articles/{id}/comments/` | public | Commentaires non masqués, du plus ancien au plus récent, paginés par 12 |
 | `POST` | `/api/articles/{id}/comments/` | connecté | `content` : de 2 à 2 000 caractères. Auteur et article fixés par le serveur |
