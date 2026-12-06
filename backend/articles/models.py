@@ -79,6 +79,7 @@ class Article(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        # Par création et non par published_at : un brouillon publié tard garde sa date d'écriture (choix du 2026-12-06).
         # L'id départage deux dates égales : sinon la pagination peut montrer un article deux fois.
         ordering = ["-created_at", "-id"]
         # bulk_create et update() passent à côté de save() : la base refuse un publié sans date.

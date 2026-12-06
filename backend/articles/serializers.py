@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from accounts.serializers import AuteurPublicField
+
 from .couverture import (
     MESSAGES_COUVERTURE,
     CouvertureRefusee,
@@ -42,7 +44,17 @@ class SlugDeCategorie(serializers.SlugRelatedField):
 
 
 class ChoixDeCategories(serializers.ManyRelatedField):
-    """Une liste de slugs, où une chaîne vide ne désigne rien."""
+    """Une liste de slugs, bornée au nombre de catégories, où une chaîne vide ne désigne rien."""
+
+    def to_internal_value(self, data):
+        if isinstance(data, list):
+            categories_existantes = Category.objects.count()
+            # Borne avant la boucle : sans elle, chaque slug envoyé coûte une requête.
+            if len(data) > categories_existantes:
+                raise serializers.ValidationError(
+                    f"Trop de catégories : il en existe {categories_existantes}."
+                )
+        return super().to_internal_value(data)
 
     def get_value(self, dictionary):
         valeur = super().get_value(dictionary)
@@ -55,8 +67,7 @@ class ChoixDeCategories(serializers.ManyRelatedField):
 class ArticleSerializer(serializers.ModelSerializer):
     """Article complet, pour le détail et l'écriture."""
 
-    # Jamais __str__, qui rend l'email : le blog se lit sans authentification.
-    author = serializers.CharField(source="author.public_name", read_only=True)
+    author = AuteurPublicField()
     # allow_null : un `cover` vide en multipart arrive en None, et retire l'image.
     cover = CouvertureField(required=False, allow_null=True)
     # Un booléen plutôt que l'id de l'auteur : rien d'autre ne sort sur lui.
@@ -85,7 +96,7 @@ class ArticleSerializer(serializers.ModelSerializer):
 class ArticleListSerializer(serializers.ModelSerializer):
     """L'article tel que la liste le rend : un extrait, jamais le texte entier."""
 
-    author = serializers.CharField(source="author.public_name", read_only=True)
+    author = AuteurPublicField()
     # Annotations d'ArticleViewSet, que ModelSerializer ne devine pas.
     excerpt = serializers.CharField(read_only=True)
     excerpt_truncated = serializers.BooleanField(read_only=True)

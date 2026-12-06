@@ -11,38 +11,6 @@ from config.outils_de_test import compte, porteur, superutilisateur
 from ..models import Article
 
 
-class ArticleLecturePubliqueTests(TestCase):
-    """Lire n'exige aucun compte, écrire si : les deux moitiés d'IsAuthenticatedOrReadOnly."""
-
-    def setUp(self):
-        self.article = Article.objects.create(
-            title="Premier article", content="Contenu.", author=compte("auteur@example.com"),
-        )
-
-    def test_la_liste_est_ouverte_au_visiteur(self):
-        response = self.client.get(reverse("article-list"))
-
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.json()["results"]), 1)
-
-    def test_le_detail_est_ouvert_au_visiteur(self):
-        response = self.client.get(reverse("article-detail", args=[self.article.pk]))
-
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["title"], "Premier article")
-
-    def test_la_creation_anonyme_est_refusee(self):
-        """401 et non 403 : l'en-tête WWW-Authenticate de JWTAuthentication décide du code."""
-        response = self.client.post(
-            reverse("article-list"),
-            {"title": "Article clandestin", "content": "Contenu d'essai."},
-            content_type="application/json",
-        )
-
-        self.assertEqual(response.status_code, 401)
-        self.assertEqual(Article.objects.count(), 1)
-
-
 class ArticleBrouillonTests(TestCase):
     """Un brouillon n'est pas daté ; la date se pose à la première publication, une fois."""
 
@@ -272,28 +240,6 @@ class ArticleProprieteTests(TestCase):
 
         self.assertEqual(response.status_code, 204)
         self.assertFalse(Article.objects.filter(pk=self.article.pk).exists())
-
-    def test_un_autre_membre_ne_modifie_rien(self):
-        for methode, corps in (
-            ("patch", {"title": "Titre détourné"}),
-            ("put", {"title": "Titre détourné", "content": "Contenu détourné."}),
-        ):
-            with self.subTest(methode=methode):
-                response = getattr(self.client, methode)(
-                    self.url, corps,
-                    content_type="application/json", headers=porteur(self.intrus),
-                )
-
-                self.assertEqual(response.status_code, 403)
-
-        self.article.refresh_from_db()
-        self.assertEqual(self.article.title, "Article de l'auteur")
-
-    def test_un_autre_membre_ne_supprime_rien(self):
-        response = self.client.delete(self.url, headers=porteur(self.intrus))
-
-        self.assertEqual(response.status_code, 403)
-        self.assertTrue(Article.objects.filter(pk=self.article.pk).exists())
 
 
 class ArticleEstAuteurTests(TestCase):

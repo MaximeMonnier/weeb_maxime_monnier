@@ -1,4 +1,4 @@
-"""Règle des couvertures, lue par l'API (CouvertureField) et par l'admin (ArticleAdminForm)."""
+"""Règle des couvertures, lue par l'API (CouvertureField) et l'admin (ArticleAdminForm) ; les photos de démonstration, fichiers du dépôt, n'y passent pas."""
 
 from io import BytesIO
 from uuid import uuid4

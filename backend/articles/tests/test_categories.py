@@ -1,5 +1,6 @@
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from config.outils_de_test import compte, porteur, superutilisateur
@@ -86,13 +87,16 @@ class CategoryApiTests(TestCase):
     def test_la_creation_accepte_des_slugs_en_json(self):
         reponse = self.client.post(
             reverse("article-list"),
-            {"title": "Neuf", "content": "Contenu d'essai.", "category_slugs": ["design"]},
+            {"title": "Neuf", "content": "Contenu d'essai.", "category_slugs": ["design", "qualite"]},
             content_type="application/json",
             headers=porteur(self.auteur),
         )
 
         self.assertEqual(reponse.status_code, 201)
-        self.assertEqual(reponse.json()["categories"], [{"name": "Design", "slug": "design"}])
+        self.assertEqual(
+            reponse.json()["categories"],
+            [{"name": "Design", "slug": "design"}, {"name": "Qualité", "slug": "qualite"}],
+        )
         self.assertNotIn("category_slugs", reponse.json())
 
     def test_un_slug_inconnu_est_refuse_sur_son_champ(self):
@@ -117,6 +121,22 @@ class CategoryApiTests(TestCase):
 
         self.assertEqual(reponse.status_code, 400)
         self.assertIn("category_slugs", reponse.json())
+
+    def test_une_liste_plus_longue_que_les_categories_est_refusee(self):
+        # Deux catégories existent : trois slugs dépassent déjà la borne.
+        for slugs in (["design", "qualite", "design"], ["design"] * 1000):
+            with self.subTest(slugs=len(slugs)), CaptureQueriesContext(connection) as requetes:
+                reponse = self.client.post(
+                    reverse("article-list"),
+                    {"title": "Neuf", "content": "Contenu d'essai.", "category_slugs": slugs},
+                    content_type="application/json",
+                    headers=porteur(self.auteur),
+                )
+
+                self.assertEqual(reponse.status_code, 400)
+                self.assertIn("category_slugs", reponse.json())
+                self.assertFalse(Article.objects.filter(title="Neuf").exists())
+                self.assertLessEqual(len(requetes), 10)
 
     def test_une_valeur_vide_en_multipart_retire_toutes_les_categories(self):
         reponse = self.modifier_en_multipart({"category_slugs": ""})
