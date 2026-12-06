@@ -10,6 +10,7 @@ import { Input } from "../components/ui/Input";
 import Button from "../components/ui/Button/Button";
 import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
+import TitreDOnglet from "../components/ui/Title/TitreDOnglet";
 import ErrorAlert from "../components/ui/Alert/ErrorAlert";
 import ReserveAuxMembres from "../components/common/Compte/ReserveAuxMembres";
 
@@ -46,6 +47,7 @@ const DeleteAccount = () => {
 
   return (
     <div className="container-custom">
+      <TitreDOnglet>Supprimer mon compte</TitreDOnglet>
       <div className="flex flex-col items-center justify-center">
         <HeroTitle
           line1={<>Supprimer mon compte</>}
@@ -58,8 +60,9 @@ const DeleteAccount = () => {
           ) : (
             <form onSubmit={handleSubmit}>
               <p className="mb-6">
-                La suppression est définitive : votre compte et tous les articles que
-                vous avez publiés seront effacés, sans possibilité de les récupérer.
+                La suppression est définitive : votre compte, tous les articles que
+                vous avez publiés et vos commentaires seront effacés, sans possibilité
+                de les récupérer.
               </p>
 
               <ErrorAlert message={formError} />

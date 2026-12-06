@@ -11,7 +11,7 @@ export const CHEMINS = {
   article: (id: number) => `/articles/${id}`,
 } as const;
 
-// Partagés par l'en-tête, le menu mobile et le pied de page : recopiés, ils divergent.
+// Partagés par l'en-tête, le menu mobile ou le pied de page : recopiés, ils divergent.
 export const LIEN_BLOG: NavItem = {
   to: "/blog",
   label: "Blog",
@@ -35,6 +35,11 @@ export const LIEN_CONNEXION: NavItem = {
 export const LIEN_INSCRIPTION: NavItem = {
   to: "/subscribe",
   label: "Nous rejoindre",
+};
+
+export const LIEN_MES_ARTICLES: NavItem = {
+  to: "/mes-articles",
+  label: "Mes articles",
 };
 
 // L'analyseur d'adresses lit `/\x` comme `//x` et retire tabulations et sauts de ligne :

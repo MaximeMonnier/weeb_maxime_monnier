@@ -9,9 +9,10 @@ from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from rest_framework.throttling import ScopedRateThrottle
 
-from config.outils_de_test import compte, lien_de_reinitialisation, rafraichir
+from config.outils_de_test import compte, lien_de_reinitialisation, rafraichir, se_connecter
 
-from ..views import INVALID_LINK_RESPONSE, MAIL_RETRY_WINDOW, NEUTRAL_RESPONSE
+from ..emails import MAIL_RETRY_WINDOW
+from ..views import INVALID_LINK_RESPONSE, NEUTRAL_RESPONSE
 
 
 class PasswordResetRequestTests(TestCase):
@@ -41,6 +42,14 @@ class PasswordResetRequestTests(TestCase):
         self.assertEqual(mail.outbox[0].to, ["actif@example.com"])
         self.assertIn("/reset-password?uid=", mail.outbox[0].body)
 
+    def test_un_compte_sans_mot_de_passe_utilisable_recoit_le_lien(self):
+        """Contre le défaut de Django, qui l'écarte : ici la suspension passe par is_active."""
+        compte("sans@example.com", password=None)
+
+        self.request_reset("sans@example.com")
+
+        self.assertEqual([message.to for message in mail.outbox], [["sans@example.com"]])
+
     def test_le_lien_annonce_sa_duree_de_validite(self):
         self.request_reset("actif@example.com")
 
@@ -55,8 +64,8 @@ class PasswordResetRequestTests(TestCase):
 
     def test_un_echec_d_envoi_repond_pareil(self):
         """Un 500 ne partirait que pour un compte existant : il dirait quelles adresses en ont un."""
-        with patch("accounts.views.send_mail", side_effect=SMTPException), \
-                self.assertLogs("accounts.views", "ERROR"):
+        with patch("accounts.emails.send_mail", side_effect=SMTPException), \
+                self.assertLogs("accounts.emails", "ERROR"):
             response = self.request_reset("actif@example.com")
 
         self.assertEqual(response.status_code, 200)
@@ -64,9 +73,9 @@ class PasswordResetRequestTests(TestCase):
 
     def test_un_envoi_perdu_raccourcit_la_fenetre(self):
         """Sans quoi le membre qui redemande son lien n'en recevrait aucun pendant toute la fenêtre."""
-        with patch("accounts.views.send_mail", side_effect=SMTPException), \
-                self.assertLogs("accounts.views", "ERROR"), \
-                patch("accounts.views.cache.set", wraps=cache.set) as pose:
+        with patch("accounts.emails.send_mail", side_effect=SMTPException), \
+                self.assertLogs("accounts.emails", "ERROR"), \
+                patch("accounts.emails.cache.set", wraps=cache.set) as pose:
             self.request_reset("actif@example.com")
 
         pose.assert_called_once_with(f"lien-reinitialisation:{self.active_user.pk}", True, MAIL_RETRY_WINDOW)
@@ -126,11 +135,7 @@ class PasswordResetConfirmTests(TestCase):
         return self.post(self.uid, self.token, new_password)
 
     def refresh_apres_connexion(self, password):
-        tokens = self.client.post(
-            reverse("login"), {"email": self.user.email, "password": password},
-            content_type="application/json",
-        ).json()
-        return tokens["refresh"]
+        return se_connecter(self.client, self.user.email, password).json()["refresh"]
 
     def test_la_session_ouverte_avant_ne_se_renouvelle_plus(self):
         refresh_avant = self.refresh_apres_connexion("AncienMotDePasse123")
@@ -155,15 +160,17 @@ class PasswordResetConfirmTests(TestCase):
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password("NouveauMotDePasse456"))
 
-    def test_les_deux_echecs_sont_indistinguables(self):
+    def test_les_trois_echecs_sont_indistinguables(self):
         unknown_uid = self.post(
             urlsafe_base64_encode(force_bytes(self.user.pk + 10_000)), self.token
         )
         wrong_token = self.post(self.uid, "mauvais-token")
+        unreadable_uid = self.post("pas-du-base64!", self.token)
 
         self.assertEqual(unknown_uid.status_code, 400)
-        self.assertEqual(unknown_uid.status_code, wrong_token.status_code)
-        self.assertEqual(unknown_uid.json(), wrong_token.json())
+        for autre in (wrong_token, unreadable_uid):
+            self.assertEqual(unknown_uid.status_code, autre.status_code)
+            self.assertEqual(unknown_uid.json(), autre.json())
 
     def test_un_compte_desactive_entre_temps_ne_peut_plus_confirmer(self):
         self.user.is_active = False

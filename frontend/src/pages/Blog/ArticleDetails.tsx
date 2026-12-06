@@ -6,9 +6,13 @@ import { statutDe, toFormErrors } from "../../lib/apiErrors";
 import { LIEN_BLOG } from "../../lib/navigation";
 import type { Article } from "../../types/article";
 import ErrorAlert from "../../components/ui/Alert/ErrorAlert";
+import TitreDOnglet from "../../components/ui/Title/TitreDOnglet";
 import { buttonClasses } from "../../components/ui/Button/buttonClasses";
 import ActionsDeLAuteur from "../../components/common/Blog/ActionsDeLAuteur";
+import MentionBrouillon from "../../components/common/Blog/MentionBrouillon";
+import PucesCategories from "../../components/common/Blog/PucesCategories";
 import SignatureArticle from "../../components/common/Blog/SignatureArticle";
+import ListeCommentaires from "../../components/common/Commentaires/ListeCommentaires";
 
 // L'id comparé à celui de l'URL évite de remettre l'état à zéro dans l'effet.
 type Resultat = { id: string } & (
@@ -109,6 +113,11 @@ const ArticleDetails = () => {
           date={recu.article.created_at}
           className="text-ink-faint text-sm mb-4"
         />
+        <PucesCategories
+          categories={recu.article.categories}
+          className="mb-4"
+        />
+        <MentionBrouillon status={recu.article.status} className="mb-4" />
         <div className="prose prose-theme">
           <Markdown disallowedElements={["img"]} components={RENDU_DU_TEXTE}>
             {recu.article.content}
@@ -120,12 +129,23 @@ const ArticleDetails = () => {
             onUpdated={(article) => setResultat({ ...recu, article })}
           />
         )}
+        <ListeCommentaires
+          articleId={recu.article.id}
+          peutMasquer={recu.article.is_author}
+        />
       </>
     );
   }
 
+  function titreDOnglet() {
+    if (recu?.statut === "article") return recu.article.title;
+    if (!id || recu?.statut === "introuvable") return "Article introuvable";
+    return "Article";
+  }
+
   return (
     <div className="container-custom">
+      <TitreDOnglet>{titreDOnglet()}</TitreDOnglet>
       <ErrorAlert message={recu?.statut === "erreur" ? recu.message : null} />
       {contenu()}
     </div>

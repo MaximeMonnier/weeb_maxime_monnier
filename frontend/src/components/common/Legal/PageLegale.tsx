@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import HeroTitle from "../../ui/Title/HeroTitle";
 import SectionTitle from "../../ui/Title/SectionTitle";
+import TitreDOnglet from "../../ui/Title/TitreDOnglet";
 
-const MISE_A_JOUR = "31 octobre 2026";
+const MISE_A_JOUR = "6 décembre 2026";
 
 export type SectionLegale = {
   titre: string;
@@ -18,6 +19,7 @@ type PageLegaleProps = {
 const PageLegale = ({ titre, introduction, sections }: PageLegaleProps) => {
   return (
     <div className="container-custom">
+      <TitreDOnglet>{titre}</TitreDOnglet>
       <div className="mb-10">
         <HeroTitle line1={<>{titre}</>} />
       </div>

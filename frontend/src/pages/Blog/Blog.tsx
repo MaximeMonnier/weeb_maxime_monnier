@@ -1,82 +1,66 @@
-import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { apiFetch } from "../../lib/api";
-import { statutDe, toFormErrors } from "../../lib/apiErrors";
+import { useRef, useState } from "react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useIsAuthenticated } from "../../hooks/useIsAuthenticated";
-import { LIEN_BLOG, LIEN_CONNEXION, etatDOrigine } from "../../lib/navigation";
+import { useCategories } from "../../hooks/useCategories";
+import { useListePaginee } from "../../hooks/useListePaginee";
+import {
+  LIEN_CONNEXION,
+  LIEN_MES_ARTICLES,
+  etatDOrigine,
+} from "../../lib/navigation";
+import { adresseAvecFiltres, normaliserRecherche } from "../../lib/recherche";
 import type { ArticleListItem } from "../../types/article";
-import ErrorAlert from "../../components/ui/Alert/ErrorAlert";
 import Button from "../../components/ui/Button/Button";
 import { buttonClasses } from "../../components/ui/Button/buttonClasses";
 import HeroTitle from "../../components/ui/Title/HeroTitle";
+import TitreDOnglet from "../../components/ui/Title/TitreDOnglet";
 import Modal from "../../components/ui/Modal/Modal";
-import ArticleCard from "../../components/common/Blog/ArticleCard";
+import SuccessAlert from "../../components/ui/Alert/SuccessAlert";
 import FormArticle, {
   type PoigneeFormArticle,
 } from "../../components/common/Blog/FormArticle";
-
-type Page<T> = {
-  count: number;
-  next: string | null;
-  previous: string | null;
-  results: T[];
-};
+import ListeDArticles from "../../components/common/Blog/ListeDArticles";
+import PucesCategories from "../../components/common/Blog/PucesCategories";
+import RechercheArticles from "../../components/common/Blog/RechercheArticles";
 
 const Blog = () => {
+  const [params, setParams] = useSearchParams();
+  const { pathname, search } = useLocation();
+  // L'adresse est la seule source de la recherche et de la catégorie : le retour arrière les restitue.
+  const q = normaliserRecherche(params.get("q") ?? "");
+  const category = normaliserRecherche(params.get("category") ?? "");
+  const categories = useCategories();
+  // Un slug inconnu (catégorie renommée, vieux lien) se nomme tel quel.
+  const nomDeLaCategorie =
+    categories?.find(({ slug }) => slug === category)?.name ?? category;
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [brouillonEnregistre, setBrouillonEnregistre] = useState(false);
   const formulaire = useRef<PoigneeFormArticle>(null);
   const isAuthenticated = useIsAuthenticated();
 
-  const [articles, setArticles] = useState<ArticleListItem[] | null>(null);
-  const [pageSuivante, setPageSuivante] = useState<number | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [erreur, setErreur] = useState<string | null>(null);
+  const {
+    elements: articles,
+    pageSuivante,
+    chargement: isLoading,
+    erreur,
+    voirPlus,
+    recharger,
+  } = useListePaginee<ArticleListItem>(
+    adresseAvecFiltres("/articles/", { q, category }),
+  );
 
-  // Compte les rechargements : une réponse partie avant le dernier n'est plus celle de la liste.
-  const rechargements = useRef(0);
-
-  // `next` est une URL absolue qu'apiFetch préfixerait deux fois : seule sa présence sert.
-  const loadArticles = (numero = 1) => {
-    if (numero === 1) rechargements.current += 1;
-    const rang = rechargements.current;
-    const estAJour = () => rang === rechargements.current;
-
-    apiFetch<Page<ArticleListItem>>(`/articles/?page=${numero}`)
-      .then((page) => {
-        if (!estAJour()) return;
-        setArticles((dejaAffiches) => {
-          if (numero === 1 || dejaAffiches === null) return page.results;
-          // Un article publié entre deux pages ramène le dernier de la précédente.
-          const ids = new Set(dejaAffiches.map((article) => article.id));
-          return [
-            ...dejaAffiches,
-            ...page.results.filter((article) => !ids.has(article.id)),
-          ];
-        });
-        setPageSuivante(page.next ? numero + 1 : null);
-        setErreur(null);
-      })
-      .catch((err: unknown) => {
-        if (!estAJour()) return;
-        // Un 404 au-delà de la page 1 : une suppression a raccourci la liste.
-        if (numero > 1 && statutDe(err) === 404) {
-          setPageSuivante(null);
-          setErreur(null);
-        } else {
-          setErreur(toFormErrors(err, []).formError);
-        }
-      })
-      .finally(() => {
-        if (estAJour()) setIsLoading(false);
-      });
-  };
-
-  useEffect(() => {
-    loadArticles();
-  }, []);
+  const rechercher = (saisie: string) =>
+    setParams((avant) => {
+      const suivants = new URLSearchParams(avant);
+      const terme = normaliserRecherche(saisie);
+      if (terme) suivants.set("q", terme);
+      else suivants.delete("q");
+      return suivants;
+    });
 
   return (
     <div className="container-custom">
+      <TitreDOnglet>Blog</TitreDOnglet>
       <HeroTitle
         align="left"
         line1={<>Nos articles vont vous plaire !</>}
@@ -101,7 +85,7 @@ const Blog = () => {
         ) : (
           <Link
             to={LIEN_CONNEXION.to}
-            state={etatDOrigine(LIEN_BLOG.to)}
+            state={etatDOrigine(pathname + search)}
             className={buttonClasses({
               size: "cta",
               className: "ml-4",
@@ -111,33 +95,44 @@ const Blog = () => {
           </Link>
         )}
       </div>
+      <SuccessAlert
+        message={
+          brouillonEnregistre && (
+            <>
+              Brouillon enregistré, visible de vous seul dans{" "}
+              <Link to={LIEN_MES_ARTICLES.to} className="underline">
+                {LIEN_MES_ARTICLES.label}
+              </Link>
+              .
+            </>
+          )
+        }
+      />
+      <RechercheArticles valeur={q} onRechercher={rechercher} />
+      {categories && categories.length > 0 && (
+        <nav aria-label="Catégories" className="mt-4">
+          <PucesCategories
+            categories={categories}
+            active={category}
+            barre={{ recherche: q }}
+          />
+        </nav>
+      )}
       <div className="mt-6 mb-16">
-        {articles?.length === 0 && (
-          <p className="text-ink-soft">Aucun article n'a encore été publié.</p>
-        )}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {articles?.map((article) => (
-            <ArticleCard key={article.id} article={article} />
-          ))}
-        </div>
-        <div className="mt-6">
-          <ErrorAlert message={erreur} />
-        </div>
-        {pageSuivante !== null && (
-          <div className="mt-8 flex justify-center">
-            <Button
-              variant="outline"
-              disabled={isLoading}
-              onClick={() => {
-                // Au clic : dans l'effet, un setState synchrone relancerait un rendu.
-                setIsLoading(true);
-                loadArticles(pageSuivante);
-              }}
-            >
-              Voir plus d'articles
-            </Button>
-          </div>
-        )}
+        <ListeDArticles
+          articles={articles}
+          messageSiVide={
+            q
+              ? `Aucun article ne correspond à « ${q} ».`
+              : category
+                ? `Aucun article dans la catégorie « ${nomDeLaCategorie} ».`
+                : "Aucun article n'a encore été publié."
+          }
+          erreur={erreur}
+          pageSuivante={pageSuivante}
+          chargement={isLoading}
+          onVoirPlus={voirPlus}
+        />
       </div>
 
       <Modal
@@ -154,11 +149,13 @@ const Blog = () => {
       >
         <FormArticle
           ref={formulaire}
-          onCreated={() => {
+          categories={categories ?? []}
+          onCreated={(article) => {
             setIsModalOpen(false);
-            // Sans verrou, « Voir plus » partirait au rang du rechargement et serait cru à jour.
-            setIsLoading(true);
-            loadArticles();
+            // La liste publique ne rend pas les brouillons : la recharger ne le montrerait pas.
+            const estBrouillon = article.status === "draft";
+            setBrouillonEnregistre(estBrouillon);
+            if (!estBrouillon) recharger();
           }}
         />
       </Modal>

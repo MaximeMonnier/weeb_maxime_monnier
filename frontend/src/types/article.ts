@@ -1,3 +1,12 @@
+export const STATUTS_ARTICLE = ["draft", "published"] as const;
+
+export type StatutArticle = (typeof STATUTS_ARTICLE)[number];
+
+export type Categorie = {
+  name: string;
+  slug: string;
+};
+
 export type Article = {
   id: number;
   title: string;
@@ -5,11 +14,21 @@ export type Article = {
   cover: string | null;
   author: string;
   is_author: boolean;
+  status: StatutArticle;
+  categories: Categorie[];
+  published_at: string | null;
   created_at: string;
   updated_at: string;
 };
 
-type ChampsDeListe = "id" | "title" | "cover" | "author" | "created_at";
+type ChampsDeListe =
+  | "id"
+  | "title"
+  | "cover"
+  | "author"
+  | "status"
+  | "categories"
+  | "created_at";
 
 export type ArticleListItem = Pick<Article, ChampsDeListe> & {
   excerpt: string;

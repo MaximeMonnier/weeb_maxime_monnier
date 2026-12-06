@@ -1,5 +1,5 @@
 type SuccessAlertProps = {
-  message?: string | null;
+  message?: React.ReactNode;
 };
 
 export default function SuccessAlert({ message }: SuccessAlertProps) {

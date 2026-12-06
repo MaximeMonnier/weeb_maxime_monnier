@@ -3,10 +3,10 @@ node_modules/
 dist/
 dist-ssr/
 
-# Traces de Playwright (elles contiennent le mot de passe de test) et parcours, inutiles à l'image.
+# Traces de Playwright : elles contiennent le mot de passe de test.
+# e2e/ reste dans le contexte : playwright.config.ts l'importe, et `tsc -b` compile les deux.
 test-results/
 playwright-report/
-e2e/
 
 # Un .env entré dans un layer resterait lisible dans `docker history`.
 .env*

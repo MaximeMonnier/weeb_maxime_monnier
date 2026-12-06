@@ -6,7 +6,6 @@ from django.core.files.storage import FileSystemStorage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import transaction
 from django.test import TestCase
-from django.test.client import BOUNDARY, MULTIPART_CONTENT, encode_multipart
 from django.urls import reverse
 from django.utils.html import escape
 from PIL import ExifTags, Image, ImageCms
@@ -16,7 +15,7 @@ from config.outils_de_test import MOT_DE_PASSE, compte, porteur, superutilisateu
 from ..admin import ArticleAdminForm
 from ..models import Article
 from ..couverture import TAILLE_COUVERTURE_MAX
-from .outils import couverture_stockee, fichiers_de_couverture, photo, png_au_texte_piege
+from .outils import couverture_stockee, fichiers_de_couverture, patch_multipart, photo, png_au_texte_piege
 
 
 class ArticleCouvertureTests(TestCase):
@@ -69,13 +68,7 @@ class ArticleEnvoiCouvertureTests(TestCase):
         )
 
     def modifier(self, article, champs):
-        # Le client de test n'encode en multipart que le POST.
-        return self.client.patch(
-            reverse("article-detail", args=[article.pk]),
-            encode_multipart(BOUNDARY, champs),
-            content_type=MULTIPART_CONTENT,
-            headers=porteur(self.auteur),
-        )
+        return patch_multipart(self.client, article, self.auteur, champs)
 
     def test_l_image_est_enregistree_sous_un_nom_aleatoire(self):
         response = self.creer(cover=photo("photo.jpg"))
@@ -185,7 +178,8 @@ class ArticleEnvoiCouvertureTests(TestCase):
         article = Article.objects.get(pk=self.creer(cover=photo()).json()["id"])
         couverture = article.cover.name
 
-        response = self.modifier(article, {"title": "Nouveau titre"})
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.modifier(article, {"title": "Nouveau titre"})
 
         self.assertEqual(response.status_code, 200)
         article.refresh_from_db()
@@ -263,6 +257,7 @@ class ArticleAdminCouvertureTests(TestCase):
                 "title": "Depuis l'admin",
                 "content": "Contenu d'essai.",
                 "author": self.superutilisateur.pk,
+                "status": Article.Statut.PUBLIE,
                 "cover": cover,
             },
         )
@@ -327,6 +322,7 @@ class ArticleAdminModificationTests(TestCase):
                 "title": "Retitré",
                 "content": "Contenu d'essai.",
                 "author": self.superutilisateur.pk,
+                "status": Article.Statut.PUBLIE,
                 **champs,
             },
         )
@@ -362,12 +358,7 @@ class ArticleImageOrphelineTests(TestCase):
 
     def test_l_image_remplacee_est_effacee(self):
         with self.captureOnCommitCallbacks(execute=True):
-            response = self.client.patch(
-                reverse("article-detail", args=[self.article.pk]),
-                encode_multipart(BOUNDARY, {"cover": photo()}),
-                content_type=MULTIPART_CONTENT,
-                headers=porteur(self.auteur),
-            )
+            response = patch_multipart(self.client, self.article, self.auteur, {"cover": photo()})
 
         self.assertEqual(response.status_code, 200)
         self.assertFalse(self.image_restee())
@@ -376,12 +367,7 @@ class ArticleImageOrphelineTests(TestCase):
 
     def test_l_image_retiree_est_effacee(self):
         with self.captureOnCommitCallbacks(execute=True):
-            response = self.client.patch(
-                reverse("article-detail", args=[self.article.pk]),
-                encode_multipart(BOUNDARY, {"cover": ""}),
-                content_type=MULTIPART_CONTENT,
-                headers=porteur(self.auteur),
-            )
+            response = patch_multipart(self.client, self.article, self.auteur, {"cover": ""})
 
         self.assertEqual(response.status_code, 200)
         self.assertIsNone(response.json()["cover"])
@@ -441,10 +427,3 @@ class ArticleImageOrphelineTests(TestCase):
 
         self.assertEqual(response.status_code, 204)
         self.assertFalse(Article.objects.exists())
-
-    def test_un_enregistrement_sans_changement_d_image_la_garde(self):
-        with self.captureOnCommitCallbacks(execute=True):
-            self.article.title = "Retitré"
-            self.article.save()
-
-        self.assertTrue(self.image_restee())

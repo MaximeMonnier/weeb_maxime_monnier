@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useCategories } from "../../../hooks/useCategories";
 import { apiFetch } from "../../../lib/api";
 import { statutDe, toFormErrors } from "../../../lib/apiErrors";
 import { LIEN_BLOG } from "../../../lib/navigation";
@@ -14,6 +15,29 @@ type ActionsDeLAuteurProps = {
   article: Article;
   onUpdated: (article: Article) => void;
 };
+
+type FormulaireDeModificationProps = {
+  article: Article;
+  onUpdated: (article: Article) => void;
+  ref: React.Ref<PoigneeFormArticle>;
+};
+
+// Monté à l'ouverture seulement : l'auteur qui ne modifie pas ne relit pas les catégories.
+function FormulaireDeModification({
+  article,
+  onUpdated,
+  ref,
+}: FormulaireDeModificationProps) {
+  const categories = useCategories();
+  return (
+    <FormArticle
+      ref={ref}
+      article={article}
+      categories={categories ?? []}
+      onUpdated={onUpdated}
+    />
+  );
+}
 
 export default function ActionsDeLAuteur({
   article,
@@ -71,7 +95,7 @@ export default function ActionsDeLAuteur({
       >
         {/* Remonté à chaque ouverture : un brouillon abandonné ne revient pas. */}
         {edition && (
-          <FormArticle
+          <FormulaireDeModification
             // Un enregistrement venu d'une fenêtre fermée de force remonte la rouverte sur l'article à jour.
             key={article.updated_at}
             ref={formulaire}

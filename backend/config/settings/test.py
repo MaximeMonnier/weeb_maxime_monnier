@@ -32,7 +32,7 @@ MEDIA_ROOT = Path(tempfile.mkdtemp(prefix='weeb-test-media-'))
 atexit.register(shutil.rmtree, MEDIA_ROOT, ignore_errors=True)
 
 
-# Seul le niveau monte (chaque refus 4xx écrirait sa ligne) : config/tests.py vérifie le handler.
+# Seul le niveau monte (chaque refus 4xx écrirait sa ligne) : config/tests/test_journaux.py vérifie le handler.
 LOGGING = {
     **LOGGING,
     'handlers': {'console': {**LOGGING['handlers']['console'], 'level': 'CRITICAL'}},

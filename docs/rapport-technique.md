@@ -124,6 +124,59 @@ Les listes sont paginées par 12 et ont toujours la même forme :
 En production, le site et l'API sont servis sur le même domaine : le front appelle `/api/`, et
 le nginx du serveur envoie ces adresses au conteneur Django.
 
+Le site ne télécharge d'abord que la page d'accueil : chaque autre page, avec ce qu'elle emploie (rendu Markdown, formulaires), est un fichier JavaScript à part, chargé à sa première visite.
+
+### Recherche plein texte
+
+`GET /api/articles/?q=formulaires` rend les articles publiés qui parlent de formulaires, du plus
+pertinent au moins pertinent. La recherche est confiée à PostgreSQL, pas codée en Python :
+
+- **PostgreSQL plutôt que SQLite** : PostgreSQL sait découper un texte en mots, les ramener à
+  leur racine selon la langue et les indexer. Django l'exploite par
+  `django.contrib.postgres.search`, réservé à PostgreSQL. SQLite n'a pas de dictionnaire
+  français, et sa recherche passe par une table à part, que Django ne gère pas.
+- **Configuration `french`** : « formulaires », « formulaire » et « Formulaire » deviennent tous
+  la racine `formulair`, et les mots vides (« le », « des ») sont ignorés. Le titre pèse plus
+  que le contenu (poids `A` contre `B`) dans le classement.
+- **Syntaxe du visiteur** : la requête est lue comme sur un moteur de recherche (`"mot exact"`,
+  `-mot` pour exclure, `or`), et coupée à 200 caractères.
+- **Index GIN d'expression** (`article_recherche_idx`) : un index inversé, qui donne pour chaque
+  racine la liste des articles qui la contiennent. Il porte sur l'expression même de la recherche
+  (titre et contenu en `french`) : aucune colonne n'est ajoutée à la table, et PostgreSQL ne
+  l'emploie que si la requête recalcule exactement la même expression, d'où une seule
+  définition, dans `articles/models.py`.
+
+**Mesure.** Requête de la liste pour `?q=formulaires`, tri par pertinence compris, hors
+pagination (ni `LIMIT 12` ni comptage), relevée par
+`EXPLAIN ANALYZE` le 4 décembre 2026 sur la base de développement (PostgreSQL 17.11, AMD Ryzen 7
+7735HS, WSL2). « Avec index » interdit la lecture de toute la table, « sans index » interdit les
+index. Les 3 000 articles reprennent en boucle les 30 de démonstration, dans une transaction
+annulée ensuite ; le mot cherché garde donc la même fréquence, un article sur dix.
+
+| Articles | Avec index | Sans index |
+|---|---|---|
+| 30 (3 trouvés) | `Bitmap Index Scan on article_recherche_idx` : 1,1 ms | `Seq Scan` : 8 à 10 ms |
+| 3 000 (300 trouvés) | `Bitmap Index Scan on article_recherche_idx` : 74 ms | `Seq Scan` : 800 à 900 ms |
+
+Extrait du plan avec index, à 3 000 articles :
+
+```text
+EXPLAIN ANALYZE
+Sort  (actual time=74.766..74.776 rows=300 loops=1)
+  ->  Nested Loop  (actual time=0.843..74.321 rows=300 loops=1)
+        ->  Bitmap Heap Scan on articles_article  (actual time=0.577..1.254 rows=300 loops=1)
+              ->  Bitmap Index Scan on article_recherche_idx  (actual time=0.546..0.547 rows=300 loops=1)
+Execution Time: 74.901 ms
+```
+
+Sans index, PostgreSQL découpe en mots les 3 000 articles pour en garder 300 : dix fois plus
+lent. Avec l'index, trouver les 300 articles prend un peu plus d'une milliseconde ; le reste
+du temps est le calcul de la pertinence, qui refait le découpage de chaque article trouvé.
+C'est le coût d'un index sans colonne ajoutée, et la raison pour laquelle la requête du
+visiteur est bornée.
+
+**Limite** : la recherche distingue les accents. « securite » ne trouve pas « sécurité ».
+
 ### Flux d'authentification JWT
 
 Un JWT (JSON Web Token) est un jeton signé par le serveur, que le navigateur renvoie à chaque
@@ -154,6 +207,7 @@ backend/
 ├── config/        le projet : réglages, routeur principal, sonde de santé
 ├── accounts/      les comptes et l'authentification
 ├── articles/      le blog
+├── comments/      les commentaires des articles
 ├── contact/       le formulaire de contact
 ├── locale/        les messages de simplejwt traduits en français
 └── manage.py      lance le serveur, les migrations, les tests
@@ -167,7 +221,7 @@ backend/
 | `settings/development.py` | mode debug, emails vers Mailpit |
 | `settings/test.py` | clé factice, emails gardés en mémoire, quotas éteints |
 | `settings/production.py` | debug coupé, HTTPS imposé, aucune valeur par défaut pour les secrets |
-| `urls.py` | répartit les adresses : `/api/auth/` vers `accounts`, `/api/` vers `articles` et `contact`, `/admin/` |
+| `urls.py` | répartit les adresses : `/api/auth/` vers `accounts`, `/api/` vers `articles`, `comments` et `contact`, `/admin/` |
 | `views.py` | `/health/`, la sonde qui vérifie que la base répond, utilisée par Docker |
 | `rapport_erreurs.py` | le rapport envoyé par email lors d'une erreur 500, sans donnée personnelle |
 
@@ -186,20 +240,24 @@ Chaque application regroupe un domaine et suit le même découpage :
 
 **`accounts`** — `CustomUser` remplace l'utilisateur de Django : on se connecte par email, sans
 nom d'utilisateur. `public_name` rend « Prénom Nom » (ou « Auteur anonyme »), seul nom montré aux visiteurs.
-`validators.py` impose la complexité du mot de passe. Les vues couvrent l'inscription, la
-connexion, le renouvellement des jetons, la réinitialisation et le changement du mot de passe,
-la suppression du compte.
+`validators.py` impose la complexité du mot de passe. `emails.py` rédige et envoie le lien de
+réinitialisation et l'avis de tentative d'inscription, une fois au plus par fenêtre. Les vues
+couvrent l'inscription, la connexion, le renouvellement des jetons, la réinitialisation et le
+changement du mot de passe, la suppression du compte.
 
-**`articles`** — `Article` porte un titre, un texte, une image facultative, un auteur et deux
-dates. `ArticleViewSet` fournit les cinq opérations (lister, lire, créer, modifier, supprimer).
+**`articles`** — `Article` porte un titre, un texte, une image facultative, un auteur, un statut
+(brouillon ou publié) et trois dates. `ArticleViewSet` fournit les cinq opérations (lister, lire,
+créer, modifier, supprimer) et une sixième, lister ses propres articles.
 La liste rend un extrait du texte, calculé par la base, au lieu du texte entier.
 `permissions.py` contient `IsOwnerOrReadOnly` : tout le monde lit, seul l'auteur modifie ou
 supprime. `signals.py` efface du disque l'image d'un article remplacée ou supprimée. La commande
-`peupler_articles` publie ou réécrit 30 articles de démonstration en sections Markdown ; `--production` l'ouvre à la base de production.
+`peupler_articles` publie ou réécrit 30 articles de démonstration en sections Markdown ; `--production` l'ouvre à la base de production. Le modèle `Article` a évolué par migration sur une base remplie : le statut et la date de publication ont été ajoutés, les articles existants marqués publiés à leur date de création. `Category` (nom, slug) classe les articles par une relation plusieurs-à-plusieurs, gérée dans l'admin ; la liste charge les catégories de toute une page en une requête (`prefetch_related`), au lieu d'une par article.
+
+**`comments`** — `Comment` rattache un texte de 2 à 2 000 caractères à un article et à son auteur, avec un drapeau `is_hidden`. `ArticleCommentsView` rend à tout visiteur les commentaires visibles d'un article et en crée un pour le membre connecté ; le brouillon d'un autre y répond 404, par la même règle que le détail d'article. `CommentModerationView` masque ou démasque un commentaire ; `permissions.py` contient `PeutModerer` : seuls l'auteur de l'article commenté et l'équipe le peuvent ; tout autre membre reçoit 403, ou 404 sous un brouillon. L'admin masque ou supprime un commentaire, sans le réécrire ni en créer.
 
 **`contact`** — `Contact` enregistre prénom, nom, email, sujet et message. `ContactCreateView`
 reçoit le formulaire sans connexion. La commande `purger_contacts` supprime les messages de plus
-de 90 jours.
+de 90 jours. L'admin les lit et les supprime, sans les modifier ni en créer.
 
 ## 4. Choix des dépendances
 
@@ -229,6 +287,7 @@ dépendances de celles-ci, figées pour que chaque installation soit identique.
 | lucide-react | 0.562 | icônes légères, importées une par une |
 | embla-carousel-react, -autoplay | 8.6 | carrousel de la page d'accueil, accessible et léger |
 | react-markdown | 10.1 | affiche le texte des articles écrit en Markdown, sans jamais interpréter de HTML brut |
+| react-error-boundary | 6.1 | affiche une page d'erreur dans le gabarit, au lieu d'un écran blanc, quand une page plante à l'affichage |
 | @tailwindcss/typography | 0.5 | met en forme un texte long (titres, listes, citations), branché sur les couleurs du thème |
 | typescript | 5.9 | typage : une erreur de forme de données se voit à la compilation |
 | vite, @vitejs/plugin-react | 7.3, 5.1 | serveur de développement rapide et construction du site |
@@ -261,7 +320,7 @@ Le bloc `overrides` de `package.json` impose une version corrigée à des dépen
 | Mot de passe oublié | `POST /api/auth/password-reset/` | envoie par email un lien vers `/reset-password` du site, avec un identifiant et un jeton à usage unique, lien valable une heure. Répond toujours `200`, que le compte existe ou non |
 | Nouveau mot de passe | `POST /api/auth/password-reset/confirm/` | vérifie le jeton, change le mot de passe et révoque toutes les sessions du compte |
 | Changement | `POST /api/auth/password-change/` | membre connecté, ancien mot de passe redonné ; ferme les autres sessions et rend une paire neuve |
-| Suppression | `DELETE /api/auth/account/` | membre connecté, mot de passe redonné ; supprime le compte et ses articles |
+| Suppression | `DELETE /api/auth/account/` | membre connecté, mot de passe redonné ; supprime le compte, ses articles et ses commentaires |
 
 Le mot de passe doit faire 8 à 128 caractères, ne pas être courant ni entièrement numérique, ne
 pas ressembler aux nom et email du compte, et contenir une majuscule, une minuscule et un
@@ -270,7 +329,7 @@ chiffre. Il est stocké haché par Django, jamais en clair.
 ### Gestion des permissions
 
 Le visiteur n'a pas de jeton ; le membre est connecté avec un compte validé ; l'auteur a écrit
-l'article visé. Un test (`backend/config/tests.py`) rejoue chaque profil sur chaque route.
+l'article visé. Un test (`backend/config/tests/test_acces.py`) rejoue chaque profil sur chaque route.
 
 | Méthode | Route | Accès | Rôle |
 |---|---|---|---|
@@ -281,26 +340,33 @@ l'article visé. Un test (`backend/config/tests.py`) rejoue chaque profil sur ch
 | `POST` | `/api/auth/password-reset/` | public | Envoie le lien par email. Répond toujours `200` |
 | `POST` | `/api/auth/password-reset/confirm/` | public | `uid`, `token`, nouveau mot de passe. Révoque tous les jetons |
 | `POST` | `/api/auth/password-change/` | connecté | Révoque les autres sessions, rend une paire neuve |
-| `DELETE` | `/api/auth/account/` | connecté | Mot de passe redonné. Supprime le compte et ses articles |
-| `GET` | `/api/articles/` | public | Liste paginée par 12 : `{count, next, previous, results}` |
-| `GET` | `/api/articles/{id}/` | public | Détail ; `cover` vaut une URL ou `null` |
-| `POST` | `/api/articles/` | connecté | `content` : de 10 à 20 000 caractères. `cover` facultative, en multipart : JPEG, PNG ou WebP lu dans le contenu, 5 Mo et 40 mégapixels au plus |
-| `PUT` `PATCH` `DELETE` | `/api/articles/{id}/` | auteur | `cover` vide, ou `null` en JSON, retire l'image |
+| `DELETE` | `/api/auth/account/` | connecté | Mot de passe redonné. Supprime le compte, ses articles et ses commentaires |
+| `GET` | `/api/articles/` | public | Liste paginée par 12 des articles **publiés** : `{count, next, previous, results}`. `?q=` : recherche plein texte en français, classée par pertinence ; `?category=<slug>` filtre par catégorie |
+| `GET` | `/api/articles/{id}/` | public | Détail ; `cover` vaut une URL ou `null`. Un brouillon répond `404` à tout autre que son auteur. |
+| `GET` | `/api/articles/mine/` | connecté | Les articles du compte connecté, brouillons compris, paginés, avec leur `status`. `?q=` comme la liste |
+| `POST` | `/api/articles/` | connecté | `content` : de 10 à 20 000 caractères. `cover` facultative, en multipart : JPEG, PNG ou WebP lu dans le contenu, 5 Mo et 40 mégapixels au plus ; `category_slugs` : liste de slugs, facultative, au plus autant que de catégories existantes |
+| `PUT` `PATCH` `DELETE` | `/api/articles/{id}/` | auteur | `cover` vide, ou `null` en JSON, retire l'image ; `category_slugs` remplace les catégories, une liste vide les retire toutes, absent, un `PATCH` les garde |
+| `GET` | `/api/articles/{id}/comments/` | public | Commentaires non masqués, du plus ancien au plus récent, paginés par 12 |
+| `POST` | `/api/articles/{id}/comments/` | connecté | `content` : de 2 à 2 000 caractères. Auteur et article fixés par le serveur |
+| `PATCH` | `/api/comments/{id}/` | auteur | `is_hidden` seul. Auteur de l'article commenté, ou membre de l'équipe ; tout autre membre reçoit `403`, ou `404` sous un brouillon |
+| `GET` | `/api/categories/` | public | Toutes les catégories, `[{name, slug}]`, sans pagination |
 | `POST` | `/api/contact/` | public | `message` : de 10 à 5 000 caractères |
 | `GET` | `/api/` | connecté | Index du routeur DRF : navigable en développement, JSON seul en production |
 
 L'auteur d'un article est toujours le compte connecté, fixé par le serveur : le client ne peut
 pas publier au nom d'un autre.
 
+Un article porte un statut, `draft` (brouillon) ou `published` (publié, par défaut). Un brouillon n'existe que pour son auteur : absent de la liste publique, il répond `404` à tout autre membre, même sur sa modification ; le visiteur reçoit `401` avant toute recherche. La date de publication (`published_at`) est posée par le serveur à la première publication.
+
 ### Sécurité des routes
 
 **Fermé par défaut.** Le réglage global de DRF exige un jeton (`IsAuthenticated`). Chaque route
-publique le dit explicitement dans sa vue (`AllowAny`, ou lecture libre pour les articles). Une
+publique le dit explicitement dans sa vue (`AllowAny`, ou lecture libre pour les articles et leurs commentaires). Une
 route oubliée est donc fermée, jamais ouverte par accident.
 
 **Limitation de débit.** Les routes sensibles ont un quota ; au-delà, l'API répond `429`. Par
 exemple 5 connexions par minute et par adresse IP, 3 demandes de réinitialisation par heure,
-20 écritures d'article par heure et par compte. Les quotas se règlent dans le `.env`. En
+20 écritures d'article et 10 commentaires par heure et par compte. Les quotas se règlent dans le `.env`. En
 production, les compteurs vivent dans une table de la base, partagée par les trois processus
 Gunicorn : gardés en mémoire, chacun aurait les siens et le plafond réel serait triplé.
 
@@ -328,18 +394,19 @@ requêtes, les adresses IP et l'email du compte.
 
 | Donnée | Quand | Finalité | Durée de conservation |
 |---|---|---|---|
-| prénom, nom, email, mot de passe haché | inscription | identifier le compte ; prénom et nom signent les articles publiés | tant que le compte existe |
+| prénom, nom, email, mot de passe haché | inscription | identifier le compte ; prénom et nom signent les articles et les commentaires publiés | tant que le compte existe |
 | titre, texte, image d'un article | publication | afficher le blog | tant que l'article et le compte existent |
+| texte d'un commentaire | envoi d'un commentaire | afficher la discussion sous l'article ; prénom et nom du compte le signent | tant que le commentaire, l'article et le compte existent ; masqué, il reste en base sans être montré |
 | prénom, nom, email, sujet, message | formulaire de contact | répondre au message | 90 jours, puis suppression automatique (`purger_contacts`, lancé chaque jour en production) |
 | jetons de connexion | connexion | garder la session ouverte | dans le navigateur, effacés à la déconnexion ; le serveur garde la liste des jetons de rafraîchissement émis et révoqués, rattachés au compte, purgée chaque jour une fois expirés |
 | préférence de thème | première visite, puis à chaque changement, pour tout visiteur | afficher le thème clair ou sombre | stockée dans le navigateur seulement |
 
-L'email n'est jamais affiché aux visiteurs : les articles sont signés « Prénom Nom ». Le site ne
+L'email n'est jamais affiché aux visiteurs : les articles et les commentaires sont signés « Prénom Nom ». Le site ne
 pose aucun cookie publicitaire et ne mesure pas l'audience. Les données ne sont cédées à aucun
 tiers ; seul le relais d'envoi d'emails reçoit l'adresse et le message de réinitialisation ou
 d'avis d'inscription.
 
-**Droits des utilisateurs.** Le membre supprime lui-même son compte et ses articles depuis la page
+**Droits des utilisateurs.** Le membre supprime lui-même son compte, ses articles et ses commentaires depuis la page
 « Supprimer mon compte ». L'accès, la rectification et toute autre demande passent par le
 formulaire de contact. La page « Politique de confidentialité » du site (`/privacy`) expose ces
 informations au visiteur.
@@ -375,3 +442,5 @@ Ces points sont connus.
   sans `bake` ; seuls npm et Chromium sont mis en cache.
 - **Aucun index ne sert l'ordre de la liste d'articles** (`created_at`, `id`) : sans enjeu au
   volume d'une démonstration, à poser avant un gros volume.
+- **La recherche distingue les accents** : « securite » ne trouve pas « sécurité » (§ 2,
+  « Recherche plein texte »).

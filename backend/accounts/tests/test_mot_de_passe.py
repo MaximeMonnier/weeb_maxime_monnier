@@ -6,7 +6,7 @@ from django.contrib.auth.management.commands import changepassword
 from django.core.cache import cache
 from django.core.management import call_command
 from django.db import transaction
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.throttling import ScopedRateThrottle
@@ -18,12 +18,19 @@ from config.outils_de_test import (
     compte,
     lien_de_reinitialisation,
     rafraichir,
+    se_connecter,
     superutilisateur,
 )
 
 from ..models import CustomUser
-from ..serializers import PasswordChangeSerializer
-from ..validators import PasswordComplexityValidator
+from ..serializers import (
+    AccountDeleteSerializer,
+    LoginSerializer,
+    PasswordChangeSerializer,
+    PasswordResetConfirmSerializer,
+    RegisterSerializer,
+)
+from ..validators import PasswordComplexityValidator, PasswordMaxLengthValidator
 from ..views import set_password_and_revoke
 
 
@@ -98,6 +105,23 @@ class PasswordValidationTests(TestCase):
                 )
 
 
+class PasswordWhitespaceTests(SimpleTestCase):
+    """Un champ qui retire les espaces des bords enregistrerait un autre mot de passe que celui tapé."""
+
+    def test_les_six_champs_gardent_les_espaces(self):
+        champs = (
+            (RegisterSerializer, "password"),
+            (PasswordResetConfirmSerializer, "new_password"),
+            (PasswordChangeSerializer, "current_password"),
+            (PasswordChangeSerializer, "new_password"),
+            (AccountDeleteSerializer, "password"),
+            (LoginSerializer, "password"),
+        )
+        for serializer, champ in champs:
+            with self.subTest(serializer=serializer.__name__, champ=champ):
+                self.assertFalse(serializer().fields[champ].trim_whitespace)
+
+
 class PasswordLengthTests(TestCase):
     """128 caractères passent, 129 non : la borne vit aux serializers."""
 
@@ -121,7 +145,7 @@ class PasswordLengthTests(TestCase):
         self.assertIn("128", response.json()[champ][0])
 
     def changer(self, corps):
-        jetons = self.post("login", {"email": self.user.email, "password": self.LIMITE}).json()
+        jetons = se_connecter(self.client, self.user.email, self.LIMITE).json()
         return self.post(
             "password-change", corps, HTTP_AUTHORIZATION=f"Bearer {jetons['access']}"
         )
@@ -184,11 +208,7 @@ class PasswordChangeTests(TestCase):
         cache.clear()
 
     def connecter(self, mot_de_passe):
-        return self.client.post(
-            reverse("login"),
-            {"email": self.membre.email, "password": mot_de_passe},
-            content_type="application/json",
-        )
+        return se_connecter(self.client, self.membre.email, mot_de_passe)
 
     def changer(self, corps, access=None):
         en_tetes = {"HTTP_AUTHORIZATION": f"Bearer {access}"} if access else {}
@@ -313,6 +333,34 @@ class MotDePasseHorsDuSiteTests(TestCase):
 
         self.assertEqual(response.status_code, 302)
         self.assertEqual(rafraichir(self.client, self.refresh).status_code, 401)
+
+    def test_l_admin_garde_les_espaces_des_bords(self):
+        self.client.force_login(superutilisateur())
+        avec_espace = self.NOUVEAU + " "
+
+        self.client.post(
+            reverse("admin:auth_user_password_change", args=[self.membre.pk]),
+            {"usable_password": "true", "password1": avec_espace, "password2": avec_espace},
+        )
+
+        self.assertEqual(se_connecter(self.client, self.membre.email, avec_espace).status_code, 200)
+
+    def test_l_admin_borne_la_longueur(self):
+        self.client.force_login(superutilisateur())
+        trop_long = "Aa1" + "x" * 126
+
+        response = self.client.post(
+            reverse("admin:auth_user_password_change", args=[self.membre.pk]),
+            {"usable_password": "true", "password1": trop_long, "password2": trop_long},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        # L'aide du formulaire répète le message : seule l'erreur du champ prouve le refus.
+        self.assertEqual(
+            response.context["form"].errors["password2"], [PasswordMaxLengthValidator.MESSAGE]
+        )
+        self.membre.refresh_from_db()
+        self.assertTrue(self.membre.check_password(MOT_DE_PASSE))
 
     def test_retirer_le_mot_de_passe_depuis_l_admin_coupe_les_sessions(self):
         self.client.force_login(superutilisateur())

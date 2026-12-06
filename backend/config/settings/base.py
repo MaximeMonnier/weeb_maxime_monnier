@@ -73,6 +73,8 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    # Exigée par GinIndex, qui porte l'index de recherche des articles.
+    'django.contrib.postgres',
 
     'rest_framework',
     'corsheaders',
@@ -83,6 +85,7 @@ INSTALLED_APPS = [
 
     'accounts',
     'articles',
+    'comments',
     'contact',
 ]
 
@@ -154,6 +157,9 @@ AUTH_PASSWORD_VALIDATORS = [
     {
         'NAME': 'accounts.validators.PasswordComplexityValidator',
     },
+    {
+        'NAME': 'accounts.validators.PasswordMaxLengthValidator',
+    },
 ]
 
 # Une heure : Django en donne trois jours, et une connexion n'invalide pas le lien.
@@ -206,6 +212,7 @@ REST_FRAMEWORK = {
         'account_delete': env_str('THROTTLE_ACCOUNT_DELETE', '5/hour'),
         'contact': env_str('THROTTLE_CONTACT', '5/hour'),
         'article_write': env_str('THROTTLE_ARTICLE_WRITE', '20/hour'),
+        'comment_write': env_str('THROTTLE_COMMENT_WRITE', '10/hour'),
     },
 }
 

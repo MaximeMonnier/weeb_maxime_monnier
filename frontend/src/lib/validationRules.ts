@@ -4,6 +4,11 @@ function longueur(value: string): number {
   return [...value.trim()].length;
 }
 
+// Le mot de passe garde ses espaces : le serveur ne les retire pas.
+function longueurMotDePasse(value: string): number {
+  return [...value].length;
+}
+
 // N'écarte que la faute de frappe évidente : l'API tranche le reste.
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -11,8 +16,8 @@ export function isValidEmail(value: string): boolean {
   return EMAIL.test(value);
 }
 
-// Copie de PasswordComplexityValidator : les deux doivent accepter les mêmes mots de passe.
-const COMPLEXITE = /(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/;
+// Mêmes classes que PasswordComplexityValidator, gardées par ReglesJumellesTests.
+const COMPLEXITE = /(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])/;
 
 export function isComplexPassword(value: string): boolean {
   return COMPLEXITE.test(value);
@@ -22,7 +27,7 @@ export function isComplexPassword(value: string): boolean {
 export const PASSWORD_MIN_LENGTH = 8;
 
 export function isLongEnoughPassword(value: string): boolean {
-  return longueur(value) >= PASSWORD_MIN_LENGTH;
+  return longueurMotDePasse(value) >= PASSWORD_MIN_LENGTH;
 }
 
 export function isConfirmedPassword(password: string, confirmation: string): boolean {
@@ -32,12 +37,14 @@ export function isConfirmedPassword(password: string, confirmation: string): boo
 export const TEXTE_LONGUEUR_MIN = 10;
 export const CONTENU_LONGUEUR_MAX = 20000;
 export const MESSAGE_LONGUEUR_MAX = 5000;
+export const COMMENTAIRE_LONGUEUR_MIN = 2;
+export const COMMENTAIRE_LONGUEUR_MAX = 2000;
 
-// Borne de MAX_PASSWORD_LENGTH (accounts/serializers.py) : au-delà, l'API refuse.
+// Borne de MAX_PASSWORD_LENGTH (accounts/validators.py) : au-delà, l'API refuse.
 export const PASSWORD_MAX_LENGTH = 128;
 
 export function isShortEnoughPassword(value: string): boolean {
-  return longueur(value) <= PASSWORD_MAX_LENGTH;
+  return longueurMotDePasse(value) <= PASSWORD_MAX_LENGTH;
 }
 
 export const EMAIL_REQUIS = "L'email est requis";
@@ -75,10 +82,15 @@ export function regleEmail(value: string): Regle {
 }
 
 // `sujet` ouvre la phrase : « Le message », « Le contenu ».
-export function regleTexte(value: string, sujet: string, maximum: number): Regle {
+export function regleTexte(
+  value: string,
+  sujet: string,
+  maximum: number,
+  minimum: number = TEXTE_LONGUEUR_MIN,
+): Regle {
   if (!value.trim()) return `${sujet} est requis`;
-  if (longueur(value) < TEXTE_LONGUEUR_MIN) {
-    return `${sujet} doit contenir au moins ${TEXTE_LONGUEUR_MIN} caractères`;
+  if (longueur(value) < minimum) {
+    return `${sujet} doit contenir au moins ${minimum} caractères`;
   }
   return longueur(value) > maximum
     ? `${sujet} doit contenir au plus ${maximum} caractères`

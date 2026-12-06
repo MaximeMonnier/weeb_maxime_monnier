@@ -14,6 +14,25 @@ export function retablirLeReseau() {
   globalThis.fetch = FETCH_ORIGINAL;
 }
 
+// Les catégories ont leur propre double : les réponses des autres appels restent dans l'ordre de `appelReseau`.
+export const appelCategories = vi.fn();
+
+export const PAGE_VIDE = { count: 0, next: null, previous: null, results: [] };
+
+// Les commentaires d'un article aussi : par défaut, une page vide.
+export const appelCommentaires = vi.fn();
+
+export function repondreSelonLAdresse() {
+  appelCommentaires.mockReset();
+  appelCommentaires.mockResolvedValue(reponse(200, PAGE_VIDE));
+  globalThis.fetch = ((url: string, options?: RequestInit) => {
+    if (url.endsWith("/categories/")) return appelCategories(url, options);
+    // La liste seule, `?page=` compris : le PATCH de `/comments/<id>/` reste à `appelReseau`.
+    if (/\/articles\/\d+\/comments\//.test(url)) return appelCommentaires(url, options);
+    return appelReseau(url, options);
+  }) as unknown as typeof fetch;
+}
+
 export function reponse(status: number, corps: unknown = {}) {
   return {
     ok: status >= 200 && status < 300,

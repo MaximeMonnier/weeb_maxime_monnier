@@ -9,6 +9,8 @@ const OFFLINE =
   "Le serveur est injoignable. Vérifiez votre connexion, puis réessayez.";
 const EXPIRED = "Votre session a expiré. Reconnectez-vous, puis recommencez.";
 const FORBIDDEN = "Vous n'avez pas les droits nécessaires pour cette action.";
+// Remplace le detail : get_object_or_404 de Django le rend en anglais.
+const NOT_FOUND = "Ce contenu n'est plus disponible.";
 const SERVER =
   "Le service est momentanément indisponible. Réessayez dans un instant.";
 const THROTTLED = "Trop de tentatives. Patientez avant de réessayer.";
@@ -90,6 +92,10 @@ export function toFormErrors<F extends string>(
 
   if (err.status === 403) {
     return { fieldErrors, formError: FORBIDDEN };
+  }
+
+  if (err.status === 404) {
+    return { fieldErrors, formError: NOT_FOUND };
   }
 
   // Repris tel quel : il porte le délai restant, qu'une reformulation perdrait.

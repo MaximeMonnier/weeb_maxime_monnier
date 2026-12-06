@@ -10,8 +10,9 @@ from django.utils import timezone
 
 from config.outils_de_test import compte, porteur, superutilisateur
 
-from ..models import LONGUEUR_CONTENU_MAX, LONGUEUR_CONTENU_MIN, Article
+from ..models import LONGUEUR_CONTENU_MAX, LONGUEUR_CONTENU_MIN, Article, Category
 from ..views import LONGUEUR_EXTRAIT
+from .outils import article_date
 
 
 class ArticleSignatureTests(TestCase):
@@ -66,21 +67,23 @@ class ArticleOrdreTests(TestCase):
     def setUp(self):
         auteur = compte("auteur@example.com")
         # Créés dans le désordre : sinon l'ordre des id suffirait et un Meta.ordering retiré passerait.
-        # auto_now_add écrase la date passée à create(), d'où l'UPDATE.
         for titre, jours in (("Intermédiaire", 1), ("Ancien", 2), ("Récent", 0)):
-            article = Article.objects.create(title=titre, content="Contenu.", author=auteur)
-            Article.objects.filter(pk=article.pk).update(
-                created_at=timezone.now() - timedelta(days=jours),
+            article_date(
+                timezone.now() - timedelta(days=jours),
+                title=titre, content="Contenu.", author=auteur,
             )
 
     def test_la_liste_va_du_plus_recent_au_plus_ancien(self):
-        response = self.client.get(reverse("article-list"))
+        # Un ?q= blanc est une liste ordinaire : le filtre de recherche ne s'arme pas.
+        for parametres in ({}, {"q": " "}):
+            with self.subTest(parametres=parametres):
+                response = self.client.get(reverse("article-list"), parametres)
 
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            [article["title"] for article in response.json()["results"]],
-            ["Récent", "Intermédiaire", "Ancien"],
-        )
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(
+                    [article["title"] for article in response.json()["results"]],
+                    ["Récent", "Intermédiaire", "Ancien"],
+                )
 
 
 class ArticleExtraitDeListeTests(TestCase):
@@ -101,7 +104,8 @@ class ArticleExtraitDeListeTests(TestCase):
         # Le jeu entier : ArticleCard lit aussi id, author et created_at (« Par undefined le Invalid Date »).
         self.assertEqual(
             sorted(article),
-            ["author", "cover", "created_at", "excerpt", "excerpt_truncated", "id", "title"],
+            ["author", "categories", "cover", "created_at", "excerpt", "excerpt_truncated", "id",
+             "status", "title"],
         )
         self.assertEqual(article["excerpt"], self.contenu[:LONGUEUR_EXTRAIT])
         self.assertEqual(len(article["excerpt"]), LONGUEUR_EXTRAIT)
@@ -160,14 +164,11 @@ class ArticlePaginationTests(TestCase):
         taille = settings.REST_FRAMEWORK["PAGE_SIZE"]
         total = taille + 3
         # Paires de même date, l'une à cheval sur la coupure : seul l'id les départage.
-        # L'UPDATE, parce qu'auto_now_add écrase la date.
         maintenant = timezone.now()
         for rang in range(total):
-            article = Article.objects.create(
+            article_date(
+                maintenant - timedelta(hours=(rang + 1) // 2),
                 title=f"Article {rang}", content="Contenu.", author=auteur,
-            )
-            Article.objects.filter(pk=article.pk).update(
-                created_at=maintenant - timedelta(hours=(rang + 1) // 2),
             )
         attendu = [
             article.pk for article in sorted(
@@ -312,25 +313,36 @@ class ArticleLongueurTests(TestCase):
 
 
 class ArticleCoutDesListesTests(TestCase):
-    """Le coût des deux listes ne dépend pas du nombre d'articles : l'auteur est joint, pas relu."""
+    """Le coût des listes (API, mes articles, admin) ne dépend pas du nombre d'articles : l'auteur est joint, pas relu."""
 
     def setUp(self):
         # Plusieurs auteurs comme une liste réelle ; un seul ferait tomber le test tout autant.
         self.auteurs = [compte(f"auteur{rang}@example.com") for rang in range(3)]
         self.admin = superutilisateur()
 
-    def publier(self, nombre):
-        """Ajoute `nombre` articles, répartis entre les auteurs."""
-        Article.objects.bulk_create([
-            Article(title=f"Article {rang}", content="Contenu.",
-                    author=self.auteurs[rang % len(self.auteurs)])
-            for rang in range(nombre)
+    def rattacher(self, articles):
+        """Deux catégories par article : sans elles, le prefetch_related ne se verrait pas."""
+        categories = [
+            Category.objects.get_or_create(slug=slug, defaults={"name": slug.title()})[0]
+            for slug in ("design", "code")
+        ]
+        Article.categories.through.objects.bulk_create([
+            Article.categories.through(article=article, category=categorie)
+            for article in articles for categorie in categories
         ])
 
-    def compter(self, url):
+    def publier(self, nombre):
+        """Ajoute `nombre` articles, répartis entre les auteurs."""
+        self.rattacher(Article.objects.bulk_create([
+            Article(title=f"Article {rang}", content="Contenu.", published_at=timezone.now(),
+                    author=self.auteurs[rang % len(self.auteurs)])
+            for rang in range(nombre)
+        ]))
+
+    def compter(self, url, en_tetes=None):
         """Le nombre de requêtes d'un GET, mesuré plutôt que supposé."""
         with CaptureQueriesContext(connection) as requetes:
-            reponse = self.client.get(url)
+            reponse = self.client.get(url, headers=en_tetes)
 
         self.assertEqual(reponse.status_code, 200)
         return len(requetes)
@@ -347,6 +359,30 @@ class ArticleCoutDesListesTests(TestCase):
         while suivante:
             with self.assertNumQueries(reference):
                 suivante = self.client.get(suivante).json()["next"]
+
+    def test_mes_articles_coutent_autant_a_30_articles_qu_a_3(self):
+        """Brouillons et publiés mêlés : le statut ne coûte rien de plus par ligne."""
+        url = reverse("article-mine")
+        auteur = self.auteurs[0]
+        en_tetes = porteur(auteur)
+
+        def ajouter(nombre):
+            self.rattacher(Article.objects.bulk_create([
+                Article(title=f"Article {rang}", content="Contenu.", author=auteur,
+                        status=Article.Statut.BROUILLON if rang % 2 else Article.Statut.PUBLIE,
+                        published_at=None if rang % 2 else timezone.now())
+                for rang in range(nombre)
+            ]))
+
+        ajouter(3)
+        reference = self.compter(url, en_tetes)
+
+        ajouter(27)
+
+        suivante = url
+        while suivante:
+            with self.assertNumQueries(reference):
+                suivante = self.client.get(suivante, headers=en_tetes).json()["next"]
 
     def test_la_liste_de_l_admin_coute_autant_a_30_articles_qu_a_3(self):
         # force_login : l'admin n'ouvre ses pages qu'à une session, l'API qu'au JWT.

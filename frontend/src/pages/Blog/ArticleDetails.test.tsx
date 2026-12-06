@@ -13,10 +13,13 @@ import "@testing-library/jest-dom/vitest";
 
 import ArticleDetails from "./ArticleDetails";
 import {
+  appelCategories,
+  appelCommentaires,
   appelReseau,
   couperLeReseau,
   dernierAppel,
   reponse,
+  repondreSelonLAdresse,
   retablirLeReseau,
 } from "../../test/reseau";
 import { simulerLesDialogues } from "../../test/modale";
@@ -29,6 +32,9 @@ const ARTICLE: Article = {
   cover: null,
   author: "Jean Dupont",
   is_author: false,
+  status: "published",
+  categories: [],
+  published_at: "2026-09-01T10:00:00Z",
   created_at: "2026-09-01T10:00:00Z",
   updated_at: "2026-09-01T10:00:00Z",
 };
@@ -53,7 +59,8 @@ const SERVICE_INDISPONIBLE =
 
 const RETOUR_AUX_ARTICLES = { name: "Retour aux articles" };
 
-const alerte = () => screen.getByRole("alert");
+// La première : la liste des commentaires, plus bas, a la sienne.
+const alerte = () => screen.getAllByRole("alert")[0];
 
 function rendreLeDetail(chemin = "/articles/1") {
   render(
@@ -71,6 +78,9 @@ function rendreLeDetail(chemin = "/articles/1") {
 beforeEach(() => {
   simulerLesDialogues();
   couperLeReseau();
+  appelCategories.mockReset();
+  appelCategories.mockResolvedValue(reponse(200, []));
+  repondreSelonLAdresse();
   appelReseau.mockResolvedValue(reponseArticle(ARTICLE));
 });
 
@@ -88,6 +98,10 @@ describe("ArticleDetails — article reçu", () => {
     expect(
       screen.getByText(ARTICLE.author, { exact: false }),
     ).toBeInTheDocument();
+    expect(screen.queryByText("Brouillon")).not.toBeInTheDocument();
+    expect(
+      await screen.findByText("Aucun commentaire pour l'instant."),
+    ).toBeInTheDocument();
     expect(screen.queryByText(CHARGEMENT)).not.toBeInTheDocument();
     expect(alerte()).toBeEmptyDOMElement();
     // L'adresse entière : sans barre finale, la production répond 301.
@@ -95,6 +109,41 @@ describe("ArticleDetails — article reçu", () => {
       `${import.meta.env.VITE_API_URL}/articles/1/`,
       expect.anything(),
     );
+  });
+
+  it("affiche les catégories de l'article", async () => {
+    appelReseau.mockResolvedValueOnce(
+      reponseArticle({
+        ...ARTICLE,
+        categories: [
+          { name: "Actualités", slug: "actualites" },
+          { name: "Tutoriels", slug: "tutoriels" },
+        ],
+      }),
+    );
+    rendreLeDetail();
+
+    expect(
+      await screen.findByRole("link", { name: "Actualités" }),
+    ).toHaveAttribute("href", "/blog?category=actualites");
+    expect(screen.getByRole("link", { name: "Tutoriels" })).toHaveAttribute(
+      "href",
+      "/blog?category=tutoriels",
+    );
+  });
+
+  it("affiche Brouillon sur un brouillon de l'auteur", async () => {
+    appelReseau.mockResolvedValueOnce(
+      reponseArticle({
+        ...ARTICLE,
+        is_author: true,
+        status: "draft",
+        published_at: null,
+      }),
+    );
+    rendreLeDetail();
+
+    expect(await screen.findByText("Brouillon")).toBeInTheDocument();
   });
 
   it("écrit la date en français", async () => {
@@ -321,6 +370,38 @@ describe("ArticleDetails — modification par l'auteur", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("ne propose de masquer un commentaire qu'à l'auteur de l'article", async () => {
+    const commentaire = {
+      id: 5,
+      content: "Un avis.",
+      author: "Marie Curie",
+      created_at: "2026-09-02T10:00:00Z",
+    };
+    appelCommentaires.mockResolvedValue(
+      reponse(200, { count: 1, next: null, previous: null, results: [commentaire] }),
+    );
+    const masquer = { name: /Masquer le commentaire/ };
+
+    rendreLeDetail();
+    await screen.findByText(commentaire.content);
+    expect(screen.queryByRole("button", masquer)).not.toBeInTheDocument();
+
+    cleanup();
+    appelReseau.mockResolvedValue(reponseArticle(ARTICLE_DE_L_AUTEUR));
+    rendreLeDetail();
+
+    expect(await screen.findByRole("button", masquer)).toBeInTheDocument();
+  });
+
+  it("ne lit pas les catégories tant que l'auteur ne modifie pas", async () => {
+    appelReseau.mockResolvedValueOnce(reponseArticle(ARTICLE_DE_L_AUTEUR));
+    rendreLeDetail();
+
+    await screen.findByRole("button", BOUTON_MODIFIER);
+
+    expect(appelCategories).not.toHaveBeenCalled();
+  });
+
   it("affiche l'article enregistré sans le recharger", async () => {
     const enregistre = {
       ...ARTICLE_DE_L_AUTEUR,
@@ -355,6 +436,24 @@ describe("ArticleDetails — modification par l'auteur", () => {
       screen.queryByLabelText("Titre de l'article"),
     ).not.toBeInTheDocument();
     expect(appelReseau).toHaveBeenCalledTimes(2);
+  });
+
+  it("coche dans la fenêtre de modification les catégories de l'article", async () => {
+    const DESIGN = { name: "Design", slug: "design" };
+    const CODE = { name: "Code", slug: "code" };
+    appelCategories.mockResolvedValue(reponse(200, [DESIGN, CODE]));
+    appelReseau.mockResolvedValueOnce(
+      reponseArticle({ ...ARTICLE_DE_L_AUTEUR, categories: [CODE] }),
+    );
+    rendreLeDetail();
+
+    await userEvent.click(await screen.findByRole("button", BOUTON_MODIFIER));
+
+    const groupe = within(
+      await screen.findByRole("group", { name: "Catégories" }),
+    );
+    expect(groupe.getByLabelText(DESIGN.name)).not.toBeChecked();
+    expect(groupe.getByLabelText(CODE.name)).toBeChecked();
   });
 
   it("garde la fenêtre ouverte tant que l'enregistrement est en cours", async () => {

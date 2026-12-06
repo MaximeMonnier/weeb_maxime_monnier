@@ -9,7 +9,7 @@ Site vitrine et blog en React/TypeScript. Installation complète, API, Docker et
 
 ## Technologies
 
-React 19.2 · TypeScript 5.9 · Vite 7.3 · React Router DOM 7.12 · Tailwind CSS 4.1 (config dans
+React 19.2 · TypeScript 5.9 · Vite 7.3 · React Router DOM 7.12 · react-error-boundary 6.1 · Tailwind CSS 4.1 (config dans
 `index.css`, aucun `tailwind.config.js`) · Lucide React · Embla Carousel 8.6 · react-markdown 10 + @tailwindcss/typography 0.5 (texte des articles) · Vitest 5 +
 Testing Library (`jsdom`) · Playwright 1.63.
 
@@ -30,7 +30,7 @@ npm run dev
 | `npm run preview` | Sert le build |
 | `npm run lint` | ESLint |
 | `npm test` | Vitest, sans base ni conteneur |
-| `npm run test:e2e` | Playwright contre la pile Compose de développement ; identifiants dans `E2E_EMAIL` et `E2E_PASSWORD` |
+| `npm run test:e2e` | Playwright contre la pile Compose de développement (connexion, inscription, blog) ; identifiants dans `E2E_EMAIL` et `E2E_PASSWORD` |
 
 ## Pages disponibles
 
@@ -39,11 +39,12 @@ npm run dev
 | `/` | Accueil |
 | `/about` | Présentation |
 | `/contact` | Formulaire de contact |
-| `/blog`, `/articles/:id` | Liste et détail des articles |
+| `/blog`, `/articles/:id` | Liste et détail des articles ; `?category=<slug>` filtre la liste par catégorie |
+| `/mes-articles` | Les articles du membre connecté, brouillons compris ; le visiteur est invité à se connecter |
 | `/login`, `/subscribe` | Connexion, inscription |
 | `/forgot-password` | Demande du lien de réinitialisation |
 | `/reset-password` | Nouveau mot de passe, depuis le lien du mail (`uid`, `token`). Ne pas renommer : les liens déjà envoyés casseraient |
-| `/change-password`, `/delete-account` | Membre connecté seulement ; le visiteur est renvoyé vers la connexion |
+| `/change-password`, `/delete-account` | Membre connecté seulement ; le visiteur est invité à se connecter |
 | `/terms`, `/privacy` | Conditions d'utilisation, confidentialité |
 | `/*` | 404 |
 
@@ -52,11 +53,11 @@ npm run dev
 ```
 src/
 ├── components/
-│   ├── common/      # métier, par domaine : Blog, Compte, Contact, Home, Legal, Login, Navigation, Subscribe, Vitrine, Footer, SocialLinks, ThemeToggle
-│   └── ui/          # générique, sans métier : Alert, Button, Cadre, Input, Logo, Modal, Title
-├── pages/           # une page par route
+│   ├── common/      # métier, par domaine : Blog, Commentaires, Compte, Contact, Home, Legal, Login, Navigation, Subscribe, Vitrine, Footer, SocialLinks, ThemeToggle
+│   └── ui/          # générique, sans métier : Alert, Button, Cadre, Input, Logo, Modal, PageDeMessage, Title
+├── pages/           # une page par route, plus PageEnErreur (repli de rendu)
 ├── layouts/         # MainLayout
-├── hooks/           # useForm, useIsAuthenticated, useTheme
+├── hooks/           # useCategories, useForm, useIsAuthenticated, useListePaginee, useTheme
 ├── lib/
 │   ├── api.ts             # apiFetch, seul point d'appel réseau
 │   ├── apiErrors.ts       # toFormErrors : refus de l'API -> messages du formulaire
@@ -71,6 +72,7 @@ src/
 ├── App.tsx          # routeur, sous MainLayout
 └── index.css        # thème et classes maison
 e2e/                 # parcours Playwright
+public/              # servi tel quel : favicon, robots.txt, sitemap.xml, og-image.jpg (origine https://weeb.kickster.fr écrite en dur, gardée par referencement.test.ts)
 ```
 
 Un test Vitest (`*.test.ts(x)`) vit à côté de sa source.
@@ -92,6 +94,7 @@ Un test Vitest (`*.test.ts(x)`) vit à côté de sa source.
 - **Tests** : aucune globale. Chaque fichier importe `describe`/`it`/`expect` de `vitest`, et un
   test rendu inscrit `afterEach(cleanup)`. Couper le réseau à `globalThis.fetch`, jamais à
   `apiFetch`.
+- **Pages** : chaque page pose son titre d'onglet par `TitreDOnglet` (« Blog · Weeb ») ; hors `Home`, elle est chargée à la demande (`lazy` dans `routes.tsx`), et un test qui rend son `element` l'enveloppe dans un `Suspense` et attend par `findBy…`.
 
 ## Design System
 

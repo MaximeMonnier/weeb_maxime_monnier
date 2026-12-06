@@ -2,7 +2,11 @@ import { Link, NavLink as RRNavLink } from "react-router-dom";
 import Button from "../../ui/Button/Button";
 import { buttonClasses } from "../../ui/Button/buttonClasses";
 import { cx } from "../../../lib/cx";
-import { LIEN_CONNEXION, LIEN_INSCRIPTION } from "../../../lib/navigation";
+import {
+  LIEN_CONNEXION,
+  LIEN_INSCRIPTION,
+  LIEN_MES_ARTICLES,
+} from "../../../lib/navigation";
 import type { NavItem } from "../../../types/navigation";
 
 type MobileMenuProps = {
@@ -32,7 +36,7 @@ export default function MobileMenu({
       <div className="bg-surface-alt border-t border-line">
         <div className="container-custom py-4">
           <div className="flex flex-col gap-2">
-            {navItems.map((item) => (
+            {(isAuthenticated ? [...navItems, LIEN_MES_ARTICLES] : navItems).map((item) => (
               <RRNavLink
                 key={item.to}
                 to={item.to}

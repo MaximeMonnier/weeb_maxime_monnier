@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   CONFIRMATION_REQUISE,
-  MOT_DE_PASSE_TROP_COURT,
   MOT_DE_PASSE_TROP_LONG,
   erreursDe,
   isComplexPassword,
@@ -26,6 +25,13 @@ describe("regleTexte", () => {
     expect(regleTexte("x".repeat(21), "Le message", 20)).toBe(
       "Le message doit contenir au plus 20 caractères",
     );
+  });
+
+  it("applique le minimum donné à la place de celui par défaut", () => {
+    expect(regleTexte("x", "Le commentaire", 20, 2)).toBe(
+      "Le commentaire doit contenir au moins 2 caractères",
+    );
+    expect(regleTexte("xx", "Le commentaire", 20, 2)).toBeUndefined();
   });
 });
 
@@ -62,8 +68,11 @@ describe("regleNouveauMotDePasse", () => {
     );
   });
 
-  it("ne compte pas les espaces des bords, que le serveur retire", () => {
-    expect(regleNouveauMotDePasse(" Abcdef1 ")).toBe(MOT_DE_PASSE_TROP_COURT);
+  it("compte les espaces des bords, que le serveur garde", () => {
+    expect(regleNouveauMotDePasse(" Abcdef1")).toBeUndefined();
+    expect(regleNouveauMotDePasse("Aa1" + "x".repeat(125) + " ")).toBe(
+      MOT_DE_PASSE_TROP_LONG,
+    );
   });
 
   it("compte un emoji pour un caractère, comme le serveur", () => {

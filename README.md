@@ -94,8 +94,17 @@ E2E_EMAIL=... E2E_PASSWORD=... npm run test:e2e
 npx playwright show-trace test-results/<cas>/trace.zip   # rejoue un échec
 ```
 
-Cinq connexions par minute au plus : relancée trop tôt, la suite reçoit un `429`. La trace
-contient le mot de passe en clair : ne pas la transmettre.
+Trois fichiers : `connexion.spec.ts` (connexion, refus, déconnexion), `inscription.spec.ts`
+(inscription, activation dans l'admin Django, première connexion) et `blog.spec.ts` (un
+article du brouillon à la suppression, puis recherche et filtre par catégorie). Le compte
+`E2E_EMAIL` doit être **superutilisateur** : il active dans l'admin le compte que le parcours
+vient d'inscrire. La recherche et le filtre lisent les articles de démonstration
+(`docker compose -f compose.dev.yaml exec backend python manage.py peupler_articles`).
+
+Un passage fait six connexions (trois dans `connexion.spec.ts`, deux dans
+`inscription.spec.ts`, une dans `blog.spec.ts`) et une inscription : avec les quotas par
+défaut, la sixième connexion de la minute reçoit un `429`. En local, poser `THROTTLE_LOGIN=30/min` dans le
+`.env` racine, puis relancer la pile ; la CI le pose elle-même. La trace contient le mot de passe en clair : ne pas la transmettre.
 
 ### Intégration continue
 
@@ -104,8 +113,8 @@ GHCR puis déploie (`docs/deploiement.md`).
 
 | Workflow | Ce qu'il lance |
 |---|---|
-| `tests.yml` | suite Django, migrations à jour, `check`, cohérence des versions (`scripts/verifier-versions.sh`) et `pip-audit` ; lint, Vitest, build et `npm audit` ; Playwright sur `compose.dev.yaml` |
-| `docker-images.yml` | les deux images (front en cible `prod`), contrôlées par `nginx -t` et `check --deploy` avant toute publication ; sur `main`, publication et déploiement |
+| `tests.yml` | suite Django, migrations à jour, `check`, cohérence des versions (`scripts/verifier-versions.sh`) et `pip-audit` ; lint, Vitest, build, rendu Markdown hors du script d'entrée (`scripts/verifier-paquet-entree.sh`) et `npm audit` ; Playwright sur `compose.dev.yaml` |
+| `docker-images.yml` | les deux images (front en cible `prod`), contrôlées par `nginx -t`, `check --deploy --fail-level WARNING` et un démarrage de l'API sur PostgreSQL jusqu'à `healthy` ; sur `main`, publication des deux images par SHA, puis déploiement ; `latest` n'avance qu'une fois les deux publiées |
 
 Images `ghcr.io/maximemonnier/weeb-backend` et `weeb-frontend`, étiquetées par SHA et `latest`.
 Une image nouvelle sur GHCR est privée : la rendre publique à la main.
@@ -181,8 +190,11 @@ Base : `http://localhost:8000/api/` en développement, `/api/` en production. Un
 n'obtient aucun jeton.
 
 Le tableau des routes, avec leur accès, est dans le [rapport technique](docs/rapport-technique.md#gestion-des-permissions).
+Recherche : `GET /api/articles/?q=<mots>`, en français, sur les articles publiés.
 
-L'auteur est rendu en « Prénom Nom », jamais par son email. Routes protégées :
+Chaque article rend ses catégories (`categories`) ; `GET /api/categories/` les liste toutes, et `GET /api/articles/?category=<slug>` filtre la liste. Les catégories se créent dans l'admin.
+
+L'auteur est rendu en « Prénom Nom », jamais par son email. Un article en brouillon (`status: "draft"`) n'est servi qu'à son auteur, qui retrouve tous ses articles par `GET /api/articles/mine/`. Routes protégées :
 `Authorization: Bearer <jeton d'accès>`. Messages d'erreur en français, ceux de simplejwt par
 `backend/locale/`. Après une modification du `.po`, recompiler le `.mo`, versionné :
 
@@ -210,7 +222,7 @@ Refus : `400` sous la clé du champ, `{"password": ["…"]}`.
 ### Le débit
 
 Au-delà du quota : `429` avec `Retry-After`. Quotas réglables dans le `.env` ; la lecture des
-articles n'est pas limitée.
+articles et des commentaires n'est pas limitée.
 
 | Route | Quota par défaut | Compté par | Variable |
 |---|---|---|---|
@@ -222,6 +234,7 @@ articles n'est pas limitée.
 | `DELETE /api/auth/account/` | 5 par heure | compte | `THROTTLE_ACCOUNT_DELETE` |
 | `POST /api/contact/` | 5 par heure | IP | `THROTTLE_CONTACT` |
 | `POST` `PUT` `PATCH /api/articles/` | 20 par heure | compte | `THROTTLE_ARTICLE_WRITE` |
+| `POST /api/articles/{id}/comments/` | 10 par heure | compte | `THROTTLE_COMMENT_WRITE` |
 
 ## Structure
 
@@ -236,9 +249,10 @@ articles n'est pas limitée.
 ├── compose.dev.yaml, compose.prod.yaml, compose.vps.yaml
 ├── scripts/deployer-vps.sh           # déploiement, lancé par la CI
 ├── scripts/verifier-versions.sh      # compare les copies des versions
+├── scripts/verifier-paquet-entree.sh # garde le rendu Markdown hors du premier script
 ├── backend/
 │   ├── config/                       # settings/, urls.py, views.py (/health/)
-│   ├── accounts/  articles/  contact/
+│   ├── accounts/  articles/  comments/  contact/
 │   ├── locale/                       # traductions de simplejwt
 │   ├── docker-entrypoint.sh          # migrations, table des quotas, statiques
 │   └── healthcheck.py                # sonde du conteneur
@@ -269,7 +283,7 @@ articles n'est pas limitée.
 | Inscrit mais impossible de se connecter | compte créé inactif : l'activer dans `/admin/` |
 | La réinitialisation n'envoie rien | compte inconnu, inactif, ou envoi raté : réponse identique. En développement, voir Mailpit |
 | `env file .env.prod not found` | `cp .env.prod.example .env.prod` |
-| Backend `unhealthy` | `logs backend`, puis `curl -H 'X-Forwarded-Proto: https' http://127.0.0.1:8001/health/` : `503` base injoignable, `400` `127.0.0.1` absent des hôtes, `301` `DJANGO_BEHIND_PROXY` à `0` |
+| Backend `unhealthy` | `logs backend`, puis `curl -H 'X-Forwarded-Proto: https' http://127.0.0.1:8001/health/` : `503` base injoignable, `301` `DJANGO_BEHIND_PROXY` à `0`. Sans `127.0.0.1` dans `DJANGO_ALLOWED_HOSTS`, le conteneur ne démarre pas : `logs backend` le dit |
 | L'API de production répond `301` | attendu sans nginx : ajouter `-H 'X-Forwarded-Proto: https'` |
 | Admin sans style en production | le volume `static_data` n'atteint pas le front |
 | `EACCES` sur `frontend/node_modules` | dossier vide laissé par la pile : `rmdir frontend/node_modules` |

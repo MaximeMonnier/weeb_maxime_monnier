@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes, useParams } from "react-router-dom";
+import {
+  MemoryRouter,
+  Route,
+  Routes,
+  useLocation,
+  useParams,
+} from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import ArticleCard from "./ArticleCard";
@@ -15,14 +21,25 @@ const ARTICLE: ArticleListItem = {
   excerpt_truncated: false,
   cover: null,
   author: "Jean Dupont",
+  status: "published",
+  categories: [],
   created_at: "2026-09-01T10:00:00Z",
 };
+
+const CATEGORIES = [
+  { name: "Actualités", slug: "actualites" },
+  { name: "Tutoriels", slug: "tutoriels" },
+];
 
 // Chemin lu dans ROUTES : renommer la route du détail fait tomber le test.
 const ROUTE_DU_DETAIL = ROUTES.find(({ path }) => path === "/articles/:id");
 
 function PageDuDetail() {
   return <p>Page du détail {useParams().id}</p>;
+}
+
+function PageDuBlog() {
+  return <p>Page du blog {useLocation().search}</p>;
 }
 
 afterEach(cleanup);
@@ -44,6 +61,68 @@ describe("ArticleCard", () => {
     expect(
       await screen.findByText(`Page du détail ${ARTICLE.id}`),
     ).toBeInTheDocument();
+  });
+
+  it("affiche ses catégories et mène au filtre", async () => {
+    render(
+      <MemoryRouter initialEntries={["/accueil"]}>
+        <Routes>
+          <Route
+            path="/accueil"
+            element={<ArticleCard article={{ ...ARTICLE, categories: CATEGORIES }} />}
+          />
+          <Route path="/blog" element={<PageDuBlog />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("Actualités")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("link", { name: "Tutoriels" }));
+
+    expect(
+      await screen.findByText("Page du blog ?category=tutoriels"),
+    ).toBeInTheDocument();
+  });
+
+  it("ne contient aucun lien imbriqué", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <ArticleCard article={{ ...ARTICLE, categories: CATEGORIES }} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getAllByRole("link")).toHaveLength(1 + CATEGORIES.length);
+    expect(container.querySelector("a a")).toBeNull();
+    // jsdom ne calcule pas les calques : ces classes sont la seule trace du lien étiré.
+    expect(container.querySelector("article")).toHaveClass("relative");
+    expect(screen.getByRole("link", { name: ARTICLE.title })).toHaveClass(
+      "after:absolute",
+      "after:inset-0",
+    );
+    expect(screen.getByRole("link", { name: "Tutoriels" })).toHaveClass(
+      "relative",
+      "z-10",
+    );
+  });
+
+  it("affiche Brouillon pour un brouillon", () => {
+    render(
+      <MemoryRouter>
+        <ArticleCard article={{ ...ARTICLE, status: "draft" }} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("Brouillon")).toBeInTheDocument();
+  });
+
+  it("n'affiche pas Brouillon pour un article publié", () => {
+    render(
+      <MemoryRouter>
+        <ArticleCard article={ARTICLE} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByText("Brouillon")).not.toBeInTheDocument();
   });
 
   it("affiche l'extrait en texte simple", () => {

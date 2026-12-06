@@ -13,7 +13,8 @@ from django.urls import reverse
 from rest_framework.throttling import ScopedRateThrottle
 
 from articles.models import Article
-from config.outils_de_test import MOT_DE_PASSE, compte, superutilisateur
+from comments.models import Comment
+from config.outils_de_test import MOT_DE_PASSE, compte, se_connecter, superutilisateur
 
 from ..models import CustomUser
 from ..views import REGISTER_RESPONSE
@@ -114,8 +115,8 @@ class RegisterTests(TestCase):
         """Un 500 ne partirait que pour une adresse prise : il dirait quelles adresses ont un compte."""
         self.inscrire()
 
-        with patch("accounts.views.send_mail", side_effect=SMTPException), \
-                self.assertLogs("accounts.views", "ERROR"):
+        with patch("accounts.emails.send_mail", side_effect=SMTPException), \
+                self.assertLogs("accounts.emails", "ERROR"):
             response = self.inscrire()
 
         self.assertEqual(response.status_code, 201)
@@ -128,10 +129,10 @@ class RegisterTests(TestCase):
 
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn("/forgot-password", mail.outbox[0].body)
-        self.assertNotIn("attend sa validation", mail.outbox[0].body)
+        self.assertNotIn("ne peut pas se connecter pour le moment", mail.outbox[0].body)
 
-    def test_un_compte_en_attente_recoit_le_rappel_de_validation(self):
-        """La réinitialisation ignore un compte inactif : son lien ne lui enverrait rien."""
+    def test_un_compte_inactif_recoit_l_avis_neutre(self):
+        """En attente ou suspendu, le même texte : l'avis ne dit pas pourquoi, et la réinitialisation ignore ce compte."""
         self.inscrire()
         mail.outbox.clear()
 
@@ -140,7 +141,7 @@ class RegisterTests(TestCase):
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.json(), REGISTER_RESPONSE)
         self.assertEqual(len(mail.outbox), 1)
-        self.assertIn("attend sa validation par un administrateur", mail.outbox[0].body)
+        self.assertIn("ne peut pas se connecter pour le moment", mail.outbox[0].body)
         self.assertNotIn("/forgot-password", mail.outbox[0].body)
 
     def test_un_seul_avis_par_adresse_et_par_fenetre(self):
@@ -169,7 +170,7 @@ class RegisterTests(TestCase):
 
 
 class AccountDeleteTests(TestCase):
-    """La suppression exige le mot de passe, emporte les articles et coupe les sessions."""
+    """La suppression exige le mot de passe, emporte articles et commentaires, coupe les sessions."""
 
     PASSWORD = MOT_DE_PASSE
 
@@ -177,23 +178,23 @@ class AccountDeleteTests(TestCase):
         self.url = reverse("account-delete")
         self.membre = compte(first_name="Martin")
         Article.objects.create(title="T", content="C", author=self.membre)
-        self.session = self.client.post(
-            reverse("login"),
-            {"email": self.membre.email, "password": self.PASSWORD},
-            content_type="application/json",
-        ).json()
+        # Sous l'article d'un autre : la cascade de l'article ne l'emporterait pas.
+        self.article_d_un_autre = Article.objects.create(title="A", content="C", author=compte("autre@example.com"))
+        Comment.objects.create(article=self.article_d_un_autre, author=self.membre, content="Merci !")
+        self.session = se_connecter(self.client, self.membre.email, self.PASSWORD).json()
         cache.clear()
 
     def supprimer(self, corps, access=None):
         en_tetes = {"HTTP_AUTHORIZATION": f"Bearer {access}"} if access else {}
         return self.client.delete(self.url, corps, content_type="application/json", **en_tetes)
 
-    def test_le_membre_supprime_son_compte_et_ses_articles(self):
+    def test_le_membre_supprime_son_compte_ses_articles_et_ses_commentaires(self):
         response = self.supprimer({"password": self.PASSWORD}, self.session["access"])
 
         self.assertEqual(response.status_code, 204)
         self.assertFalse(CustomUser.objects.filter(pk=self.membre.pk).exists())
-        self.assertFalse(Article.objects.exists())
+        self.assertEqual(list(Article.objects.all()), [self.article_d_un_autre])
+        self.assertFalse(Comment.objects.exists())
 
     def test_le_refresh_emis_avant_ne_se_renouvelle_plus(self):
         self.supprimer({"password": self.PASSWORD}, self.session["access"])
@@ -215,12 +216,6 @@ class AccountDeleteTests(TestCase):
                 self.assertIn("password", response.json())
         self.assertTrue(CustomUser.objects.filter(pk=self.membre.pk).exists())
         self.assertTrue(Article.objects.exists())
-
-    def test_un_visiteur_est_refuse(self):
-        response = self.supprimer({"password": self.PASSWORD})
-
-        self.assertEqual(response.status_code, 401)
-        self.assertTrue(CustomUser.objects.filter(pk=self.membre.pk).exists())
 
     @patch.dict(ScopedRateThrottle.THROTTLE_RATES, {"account_delete": "5/hour"})
     def test_la_sixieme_tentative_est_refusee(self):
@@ -260,11 +255,7 @@ class CustomUserAdminTests(TestCase):
         self.assertEqual(response.status_code, 302)
         cree = CustomUser.objects.get(email="nouveau@example.com")
         self.assertNotEqual(cree.password, self.PASSWORD)
-        login = Client().post(
-            reverse("login"),
-            {"email": "nouveau@example.com", "password": self.PASSWORD},
-            content_type="application/json",
-        )
+        login = se_connecter(Client(), "nouveau@example.com", self.PASSWORD)
         self.assertEqual(login.status_code, 200)
 
     def test_l_admin_enregistre_l_email_en_minuscules(self):

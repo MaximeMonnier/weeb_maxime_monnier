@@ -8,16 +8,23 @@ from rest_framework_simplejwt.settings import api_settings
 from django.db import transaction
 
 from .models import CustomUser
-from .validators import validate_password_strength
+from .validators import MAX_PASSWORD_LENGTH, validate_password_strength
 
-# Sans borne, un mot de passe de 2,5 Mo passerait entier au hachage, PBKDF2 compris.
-MAX_PASSWORD_LENGTH = 128
+
+class AuteurPublicField(serializers.CharField):
+    """Le nom public de l'auteur, seule identité publiée : jamais son email (/privacy)."""
+
+    def __init__(self, **kwargs):
+        super().__init__(source="author.public_name", read_only=True, **kwargs)
 
 
 class RegisterSerializer(serializers.ModelSerializer):
     """Valide les données d'inscription et crée l'utilisateur (mot de passe hashé, compte inactif)."""
 
-    password = serializers.CharField(write_only=True, max_length=MAX_PASSWORD_LENGTH)
+    # Espaces gardés, comme l'admin : un mot de passe posé là doit ouvrir la connexion ici.
+    password = serializers.CharField(
+        write_only=True, max_length=MAX_PASSWORD_LENGTH, trim_whitespace=False,
+    )
 
     class Meta:
         model = CustomUser
@@ -50,7 +57,9 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
     """Confirmation de réinitialisation : uid, token et nouveau mot de passe."""
     uid = serializers.CharField()
     token = serializers.CharField()
-    new_password = serializers.CharField(write_only=True, max_length=MAX_PASSWORD_LENGTH)
+    new_password = serializers.CharField(
+        write_only=True, max_length=MAX_PASSWORD_LENGTH, trim_whitespace=False,
+    )
 
     def validate(self, attrs):
         """Vérifie le mot de passe contre AUTH_PASSWORD_VALIDATORS, sans connaître le titulaire."""
@@ -59,15 +68,19 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
         return attrs
 
 
+def membre_sous_verrou(user):
+    """Relit et verrouille le compte connecté ; 401 s'il a été supprimé ou désactivé depuis l'authentification."""
+    membre = CustomUser.objects.verrouiller(pk=user.pk, is_active=True)
+    if membre is None:
+        # 401 comme RefreshSerializer, et non un 500.
+        raise AuthenticationFailed("Ce compte n'est plus actif.", code="no_active_account")
+    return membre
+
+
 def verifier_mot_de_passe_du_membre(serializer, value, message):
     """Refuse en 400 le mot de passe redonné qui n'est pas celui du membre, relu sous verrou."""
     # Hachage relu : celui de request.user date d'avant un changement concurrent. Hors transaction, lève.
-    membre = CustomUser.objects.select_for_update().filter(
-        pk=serializer.context["request"].user.pk, is_active=True,
-    ).first()
-    if membre is None:
-        # Supprimé ou désactivé pendant l'attente du verrou : 401, comme RefreshSerializer, et non un 500.
-        raise AuthenticationFailed("Ce compte n'est plus actif.", code="no_active_account")
+    membre = membre_sous_verrou(serializer.context["request"].user)
     # 400 et non 401 : apiFetch prendrait un 401 pour un jeton périmé et le renouvellerait.
     if not membre.check_password(value):
         raise serializers.ValidationError(message)
@@ -76,8 +89,12 @@ def verifier_mot_de_passe_du_membre(serializer, value, message):
 
 class PasswordChangeSerializer(serializers.Serializer):
     """Valide le changement : le mot de passe actuel d'abord, la robustesse du nouveau ensuite."""
-    current_password = serializers.CharField(write_only=True, max_length=MAX_PASSWORD_LENGTH)
-    new_password = serializers.CharField(write_only=True, max_length=MAX_PASSWORD_LENGTH)
+    current_password = serializers.CharField(
+        write_only=True, max_length=MAX_PASSWORD_LENGTH, trim_whitespace=False,
+    )
+    new_password = serializers.CharField(
+        write_only=True, max_length=MAX_PASSWORD_LENGTH, trim_whitespace=False,
+    )
 
     def validate_current_password(self, value):
         return verifier_mot_de_passe_du_membre(self, value, "Le mot de passe actuel est incorrect.")
@@ -92,7 +109,9 @@ class PasswordChangeSerializer(serializers.Serializer):
 
 class AccountDeleteSerializer(serializers.Serializer):
     """Valide la suppression du compte : le mot de passe redonné, et rien d'autre."""
-    password = serializers.CharField(write_only=True, max_length=MAX_PASSWORD_LENGTH)
+    password = serializers.CharField(
+        write_only=True, max_length=MAX_PASSWORD_LENGTH, trim_whitespace=False,
+    )
 
     def validate_password(self, value):
         return verifier_mot_de_passe_du_membre(self, value, "Le mot de passe est incorrect.")
@@ -104,15 +123,16 @@ class LoginSerializer(TokenObtainPairSerializer):
     def __init__(self, *args, **kwargs):
         # simplejwt crée ses champs dans __init__ : un attribut de classe serait écrasé.
         super().__init__(*args, **kwargs)
-        self.fields["password"] = PasswordField(max_length=MAX_PASSWORD_LENGTH)
+        self.fields["password"] = PasswordField(
+            max_length=MAX_PASSWORD_LENGTH, trim_whitespace=False,
+        )
 
     def validate(self, attrs):
         with transaction.atomic():
-            # Verrou partagé avec set_password_and_revoke : une connexion pendant un changement lit le nouveau hachage.
             # Pris avant l'authentification, un anonyme le tient le temps d'un hachage : le quota `login` le borne.
-            CustomUser.objects.select_for_update().filter(
+            CustomUser.objects.verrouiller(
                 email=CustomUser.objects.normalize_email(attrs.get(self.username_field, ""))
-            ).first()
+            )
             return super().validate(attrs)
 
 
@@ -123,9 +143,7 @@ class RefreshSerializer(TokenRefreshSerializer):
         user_id = self.token_class(attrs["refresh"]).payload.get(api_settings.USER_ID_CLAIM)
         with transaction.atomic():
             # Verrou avant que super() lise la liste noire : sinon une révocation en cours passerait.
-            CustomUser.objects.select_for_update().filter(
-                **{api_settings.USER_ID_FIELD: user_id}
-            ).first()
+            CustomUser.objects.verrouiller(**{api_settings.USER_ID_FIELD: user_id})
             # simplejwt n'intercepte pas l'absence du titulaire : apiFetch prendrait son 500 pour une panne.
             try:
                 return super().validate(attrs)

@@ -1,10 +1,12 @@
 import FormLogin from "../components/common/Login/FormLogin";
 import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
+import TitreDOnglet from "../components/ui/Title/TitreDOnglet";
 
 const Login = () => {
   return (
     <div className="container-custom">
+      <TitreDOnglet>Connexion</TitreDOnglet>
       <div className="flex flex-col items-center justify-center">
         <div>
           <HeroTitle

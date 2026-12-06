@@ -18,6 +18,7 @@ import {
   LIEN_CONNEXION,
   LIEN_CONTACT,
   LIEN_INSCRIPTION,
+  LIEN_MES_ARTICLES,
 } from "../../../lib/navigation";
 import type { NavItem } from "../../../types/navigation";
 
@@ -65,7 +66,7 @@ function NavBar() {
               <Link
                 to={CHEMINS.accueil}
                 className="rounded inline-flex items-center"
-                aria-label="Retour à l'accueil"
+                aria-label="weeb, retour à l'accueil"
                 onClick={closeMobileMenu}
               >
                 <Logo size="md" />
@@ -78,15 +79,21 @@ function NavBar() {
               <ThemeToggle isDark={isDark} onToggle={toggleTheme} />
 
               {isAuthenticated ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="ml-2"
-                  onClick={handleLogout}
-                >
-                  Se déconnecter
-                </Button>
+                <>
+                  <Link className="nav-link" to={LIEN_MES_ARTICLES.to}>
+                    {LIEN_MES_ARTICLES.label}
+                  </Link>
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="ml-2"
+                    onClick={handleLogout}
+                  >
+                    Se déconnecter
+                  </Button>
+                </>
               ) : (
                 <>
                   <Link className="nav-link" to={LIEN_CONNEXION.to}>

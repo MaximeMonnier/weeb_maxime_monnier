@@ -1,18 +1,30 @@
+from django.contrib.postgres.search import SearchQuery, SearchRank
+from django.db import transaction
 from django.db.models.functions import Left, Length
 from django.db.models.lookups import GreaterThan
-from rest_framework import viewsets
-from rest_framework.permissions import IsAuthenticatedOrReadOnly
-from .models import Article
-from .serializers import ArticleListSerializer, ArticleSerializer
+from django.shortcuts import get_object_or_404
+from rest_framework import generics, viewsets
+from rest_framework.decorators import action
+from rest_framework.permissions import AllowAny, IsAuthenticated, IsAuthenticatedOrReadOnly
+
+from accounts.serializers import membre_sous_verrou
+
+from .models import CONFIG_DE_RECHERCHE, VECTEUR_DE_RECHERCHE, Article, Category
+from .serializers import ArticleListSerializer, ArticleSerializer, CategorySerializer
 from .permissions import IsOwnerOrReadOnly
 
 LONGUEUR_EXTRAIT = 100
+LONGUEUR_RECHERCHE_MAX = 200
+
+# Les actions qui rendent des extraits et acceptent ?q= : un seul endroit pour le serializer et la requête.
+ACTIONS_DE_LISTE = ("list", "mine")
 
 
 class ArticleViewSet(viewsets.ModelViewSet):
-    """CRUD des articles : lecture PUBLIQUE, écriture réservée à l'auteur."""
-    # Sans jointure, la liste chercherait le public_name de l'auteur une fois par article.
-    queryset = Article.objects.select_related("author")
+    """CRUD des articles : lecture PUBLIQUE des articles publiés, écriture réservée à l'auteur."""
+    # Sans jointure, la liste chercherait le public_name de l'auteur une fois par article ;
+    # sans prefetch, ses catégories, une requête par article.
+    queryset = Article.objects.select_related("author").prefetch_related("categories")
     serializer_class = ArticleSerializer
     permission_classes = [IsAuthenticatedOrReadOnly, IsOwnerOrReadOnly]
     throttle_scope = "article_write"
@@ -24,14 +36,23 @@ class ArticleViewSet(viewsets.ModelViewSet):
         return []
 
     def get_serializer_class(self):
-        # La liste seule : le détail et l'écriture ont besoin du champ content.
-        if self.action == "list":
+        # Les listes seules : le détail et l'écriture ont besoin du champ content.
+        if self.action in ACTIONS_DE_LISTE:
             return ArticleListSerializer
         return super().get_serializer_class()
 
     def get_queryset(self):
         queryset = super().get_queryset()
+        user = self.request.user
         if self.action == "list":
+            queryset = self.filtrer_par_categorie(queryset.publies())
+        elif self.action == "mine":
+            queryset = queryset.filter(author=user)
+        else:
+            # Un brouillon d'un autre répond 404 : sa seule existence ne se révèle pas.
+            queryset = queryset.visibles_par(user)
+        if self.action in ACTIONS_DE_LISTE:
+            queryset = self.filtrer_par_recherche(queryset)
             # Sans l'annotate, content serait rechargé ligne par ligne ; sans le defer, il voyagerait entier.
             # La coupure se mesure ici : au front, il faudrait recopier LONGUEUR_EXTRAIT.
             return queryset.defer("content").annotate(
@@ -40,6 +61,55 @@ class ArticleViewSet(viewsets.ModelViewSet):
             )
         return queryset
 
+    def parametre(self, nom):
+        """Le paramètre d'URL `nom`, nettoyé ; vide s'il manque."""
+        # Un NUL fait lever psycopg : une 500 par requête anonyme, et un courriel aux admins.
+        return self.request.query_params.get(nom, "").replace("\x00", "").strip()
+
+    def filtrer_par_categorie(self, queryset):
+        """Les articles de la catégorie ?category=<slug> ; un slug inconnu n'en trouve aucun, sans ?category= tous."""
+        slug = self.parametre("category")
+        # Un seul slug par requête : la jointure ne double donc aucune ligne.
+        return queryset.filter(categories__slug=slug) if slug else queryset
+
+    def filtrer_par_recherche(self, queryset):
+        """Les articles qui répondent à ?q=, du plus pertinent au moins pertinent ; sans q, tous."""
+        recherche = self.parametre("q")
+        # Le rang refait le vecteur de chaque article trouvé : un q sans borne coûterait sans fin.
+        recherche = recherche[:LONGUEUR_RECHERCHE_MAX]
+        if not recherche:
+            return queryset
+        requete = SearchQuery(recherche, config=CONFIG_DE_RECHERCHE, search_type="websearch")
+        # alias, pas annotate : le tsvector de chaque article ne doit pas voyager dans le SELECT.
+        # Le rang départage la pertinence, l'ordre du modèle le reste : sans lui la pagination double un article.
+        return queryset.alias(
+            document=VECTEUR_DE_RECHERCHE,
+            rang=SearchRank(VECTEUR_DE_RECHERCHE, requete),
+        ).filter(document=requete).order_by("-rang", *Article._meta.ordering)
+
+    @action(detail=False, methods=["get"], permission_classes=[IsAuthenticated])
+    def mine(self, request):
+        """Tous les articles de l'auteur connecté, brouillons compris, paginés."""
+        page = self.paginate_queryset(self.get_queryset())
+        return self.get_paginated_response(self.get_serializer(page, many=True).data)
+
     def perform_create(self, serializer):
-        # L'auteur = l'utilisateur connecté. JAMAIS fourni par le client.
-        serializer.save(author=self.request.user)
+        # Compte relu sous verrou : supprimé depuis l'authentification, il ferait lever la clé étrangère en 500.
+        with transaction.atomic():
+            # L'auteur = l'utilisateur connecté. JAMAIS fourni par le client.
+            serializer.save(author=membre_sous_verrou(self.request.user))
+
+    def perform_update(self, serializer):
+        # Relus sous verrou : Django réinsère une ligne disparue depuis get_object(), l'article reviendrait.
+        with transaction.atomic():
+            membre_sous_verrou(self.request.user)
+            get_object_or_404(Article.objects.select_for_update(), pk=serializer.instance.pk)
+            serializer.save()
+
+
+class CategoryListView(generics.ListAPIView):
+    """Les catégories : lecture PUBLIQUE, non paginée (liste courte, lue entière par le blog et le formulaire)."""
+    queryset = Category.objects.all()
+    serializer_class = CategorySerializer
+    permission_classes = [AllowAny]
+    pagination_class = None
