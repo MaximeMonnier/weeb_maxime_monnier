@@ -103,9 +103,8 @@ vient d'inscrire. La recherche et le filtre lisent les articles de démonstratio
 
 Un passage fait six connexions (trois dans `connexion.spec.ts`, deux dans
 `inscription.spec.ts`, une dans `blog.spec.ts`) et une inscription : avec les quotas par
-défaut, la sixième connexion de la minute reçoit un `429`. En local, poser `THROTTLE_LOGIN=30/min` et
-`THROTTLE_REGISTER=30/hour` dans le `.env` racine, puis relancer la pile ; la CI les pose
-elle-même. La trace contient le mot de passe en clair : ne pas la transmettre.
+défaut, la sixième connexion de la minute reçoit un `429`. En local, poser `THROTTLE_LOGIN=30/min` dans le
+`.env` racine, puis relancer la pile ; la CI le pose elle-même. La trace contient le mot de passe en clair : ne pas la transmettre.
 
 ### Intégration continue
 
@@ -115,7 +114,7 @@ GHCR puis déploie (`docs/deploiement.md`).
 | Workflow | Ce qu'il lance |
 |---|---|
 | `tests.yml` | suite Django, migrations à jour, `check`, cohérence des versions (`scripts/verifier-versions.sh`) et `pip-audit` ; lint, Vitest, build et `npm audit` ; Playwright sur `compose.dev.yaml` |
-| `docker-images.yml` | les deux images (front en cible `prod`), contrôlées par `nginx -t` et `check --deploy` avant toute publication ; sur `main`, publication et déploiement |
+| `docker-images.yml` | les deux images (front en cible `prod`), contrôlées par `nginx -t`, `check --deploy --fail-level WARNING` et un démarrage de l'API sur PostgreSQL jusqu'à `healthy` ; sur `main`, publication par le seul job qui écrit sur GHCR, puis déploiement |
 
 Images `ghcr.io/maximemonnier/weeb-backend` et `weeb-frontend`, étiquetées par SHA et `latest`.
 Une image nouvelle sur GHCR est privée : la rendre publique à la main.
@@ -283,7 +282,7 @@ articles et des commentaires n'est pas limitée.
 | Inscrit mais impossible de se connecter | compte créé inactif : l'activer dans `/admin/` |
 | La réinitialisation n'envoie rien | compte inconnu, inactif, ou envoi raté : réponse identique. En développement, voir Mailpit |
 | `env file .env.prod not found` | `cp .env.prod.example .env.prod` |
-| Backend `unhealthy` | `logs backend`, puis `curl -H 'X-Forwarded-Proto: https' http://127.0.0.1:8001/health/` : `503` base injoignable, `400` `127.0.0.1` absent des hôtes, `301` `DJANGO_BEHIND_PROXY` à `0` |
+| Backend `unhealthy` | `logs backend`, puis `curl -H 'X-Forwarded-Proto: https' http://127.0.0.1:8001/health/` : `503` base injoignable, `301` `DJANGO_BEHIND_PROXY` à `0`. Sans `127.0.0.1` dans `DJANGO_ALLOWED_HOSTS`, le conteneur ne démarre pas : `logs backend` le dit |
 | L'API de production répond `301` | attendu sans nginx : ajouter `-H 'X-Forwarded-Proto: https'` |
 | Admin sans style en production | le volume `static_data` n'atteint pas le front |
 | `EACCES` sur `frontend/node_modules` | dossier vide laissé par la pile : `rmdir frontend/node_modules` |
