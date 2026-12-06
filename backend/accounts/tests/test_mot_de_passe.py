@@ -18,12 +18,13 @@ from config.outils_de_test import (
     compte,
     lien_de_reinitialisation,
     rafraichir,
+    se_connecter,
     superutilisateur,
 )
 
 from ..models import CustomUser
 from ..serializers import PasswordChangeSerializer
-from ..validators import PasswordComplexityValidator
+from ..validators import PasswordComplexityValidator, PasswordMaxLengthValidator
 from ..views import set_password_and_revoke
 
 
@@ -313,6 +314,31 @@ class MotDePasseHorsDuSiteTests(TestCase):
 
         self.assertEqual(response.status_code, 302)
         self.assertEqual(rafraichir(self.client, self.refresh).status_code, 401)
+
+    def test_l_admin_garde_les_espaces_des_bords(self):
+        self.client.force_login(superutilisateur())
+        avec_espace = self.NOUVEAU + " "
+
+        self.client.post(
+            reverse("admin:auth_user_password_change", args=[self.membre.pk]),
+            {"usable_password": "true", "password1": avec_espace, "password2": avec_espace},
+        )
+
+        self.assertEqual(se_connecter(self.client, self.membre.email, avec_espace).status_code, 200)
+
+    def test_l_admin_borne_la_longueur(self):
+        self.client.force_login(superutilisateur())
+        trop_long = "Aa1" + "x" * 126
+
+        response = self.client.post(
+            reverse("admin:auth_user_password_change", args=[self.membre.pk]),
+            {"usable_password": "true", "password1": trop_long, "password2": trop_long},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, PasswordMaxLengthValidator.MESSAGE)
+        self.membre.refresh_from_db()
+        self.assertTrue(self.membre.check_password(MOT_DE_PASSE))
 
     def test_retirer_le_mot_de_passe_depuis_l_admin_coupe_les_sessions(self):
         self.client.force_login(superutilisateur())

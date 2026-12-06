@@ -30,6 +30,13 @@ def porteur(user):
     return {"authorization": f"Bearer {AccessToken.for_user(user)}"}
 
 
+def se_connecter(client, email, password=MOT_DE_PASSE):
+    """POST de connexion ; la réponse, pour lire ses jetons ou son refus."""
+    return client.post(
+        reverse("login"), {"email": email, "password": password}, content_type="application/json"
+    )
+
+
 def rafraichir(client, refresh):
     """Rotation du refresh ; `str()` accepte un RefreshToken comme sa forme texte."""
     return client.post(

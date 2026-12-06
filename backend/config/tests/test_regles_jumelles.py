@@ -10,7 +10,7 @@ from django.contrib.auth.password_validation import (
 )
 from django.test import SimpleTestCase
 
-from accounts.serializers import MAX_PASSWORD_LENGTH
+from accounts.validators import MAX_PASSWORD_LENGTH
 from articles.models import LONGUEUR_CONTENU_MAX, LONGUEUR_CONTENU_MIN, Article
 from articles.couverture import FORMATS_COUVERTURE, TAILLE_COUVERTURE_MAX
 from comments.models import LONGUEUR_COMMENTAIRE_MAX, LONGUEUR_COMMENTAIRE_MIN

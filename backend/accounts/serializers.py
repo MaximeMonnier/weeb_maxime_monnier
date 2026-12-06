@@ -8,16 +8,16 @@ from rest_framework_simplejwt.settings import api_settings
 from django.db import transaction
 
 from .models import CustomUser
-from .validators import validate_password_strength
-
-# Sans borne, un mot de passe de 2,5 Mo passerait entier au hachage, PBKDF2 compris.
-MAX_PASSWORD_LENGTH = 128
+from .validators import MAX_PASSWORD_LENGTH, validate_password_strength
 
 
 class RegisterSerializer(serializers.ModelSerializer):
     """Valide les données d'inscription et crée l'utilisateur (mot de passe hashé, compte inactif)."""
 
-    password = serializers.CharField(write_only=True, max_length=MAX_PASSWORD_LENGTH)
+    # Espaces gardés, comme l'admin : un mot de passe posé là doit ouvrir la connexion ici.
+    password = serializers.CharField(
+        write_only=True, max_length=MAX_PASSWORD_LENGTH, trim_whitespace=False,
+    )
 
     class Meta:
         model = CustomUser
@@ -50,7 +50,9 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
     """Confirmation de réinitialisation : uid, token et nouveau mot de passe."""
     uid = serializers.CharField()
     token = serializers.CharField()
-    new_password = serializers.CharField(write_only=True, max_length=MAX_PASSWORD_LENGTH)
+    new_password = serializers.CharField(
+        write_only=True, max_length=MAX_PASSWORD_LENGTH, trim_whitespace=False,
+    )
 
     def validate(self, attrs):
         """Vérifie le mot de passe contre AUTH_PASSWORD_VALIDATORS, sans connaître le titulaire."""
@@ -76,8 +78,12 @@ def verifier_mot_de_passe_du_membre(serializer, value, message):
 
 class PasswordChangeSerializer(serializers.Serializer):
     """Valide le changement : le mot de passe actuel d'abord, la robustesse du nouveau ensuite."""
-    current_password = serializers.CharField(write_only=True, max_length=MAX_PASSWORD_LENGTH)
-    new_password = serializers.CharField(write_only=True, max_length=MAX_PASSWORD_LENGTH)
+    current_password = serializers.CharField(
+        write_only=True, max_length=MAX_PASSWORD_LENGTH, trim_whitespace=False,
+    )
+    new_password = serializers.CharField(
+        write_only=True, max_length=MAX_PASSWORD_LENGTH, trim_whitespace=False,
+    )
 
     def validate_current_password(self, value):
         return verifier_mot_de_passe_du_membre(self, value, "Le mot de passe actuel est incorrect.")
@@ -92,7 +98,9 @@ class PasswordChangeSerializer(serializers.Serializer):
 
 class AccountDeleteSerializer(serializers.Serializer):
     """Valide la suppression du compte : le mot de passe redonné, et rien d'autre."""
-    password = serializers.CharField(write_only=True, max_length=MAX_PASSWORD_LENGTH)
+    password = serializers.CharField(
+        write_only=True, max_length=MAX_PASSWORD_LENGTH, trim_whitespace=False,
+    )
 
     def validate_password(self, value):
         return verifier_mot_de_passe_du_membre(self, value, "Le mot de passe est incorrect.")
@@ -104,7 +112,9 @@ class LoginSerializer(TokenObtainPairSerializer):
     def __init__(self, *args, **kwargs):
         # simplejwt crée ses champs dans __init__ : un attribut de classe serait écrasé.
         super().__init__(*args, **kwargs)
-        self.fields["password"] = PasswordField(max_length=MAX_PASSWORD_LENGTH)
+        self.fields["password"] = PasswordField(
+            max_length=MAX_PASSWORD_LENGTH, trim_whitespace=False,
+        )
 
     def validate(self, attrs):
         with transaction.atomic():
