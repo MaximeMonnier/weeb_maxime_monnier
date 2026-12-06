@@ -7,10 +7,6 @@ export type FormErrors<T, E extends string = never> = Partial<
   Record<keyof T | E, string>
 >;
 
-type UseFormOptions = {
-  onChange?: () => void;
-};
-
 type SubmitOptions<T, E extends string, F extends (keyof T | E) & string> = {
   rules?: (values: T) => FormErrors<T, E>;
   fields: readonly F[];
@@ -35,17 +31,18 @@ function focaliserLePremierRefus(formulaire: EventTarget | null, refus: object) 
 export function useForm<
   T extends Record<string, string>,
   E extends string = never,
->(initialValues: T, { onChange }: UseFormOptions = {}) {
+>(initialValues: T) {
   const [formData, setFormData] = useState<T>(initialValues);
   const [errors, setErrors] = useState<FormErrors<T, E>>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [confirmation, setConfirmation] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   function handleChange(e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
     markChanged(name as keyof T);
-    onChange?.();
+    setConfirmation(null);
   }
 
   // Seul appel à faire pour un champ `E`, hors de `formData`.
@@ -66,6 +63,8 @@ export function useForm<
     { rules = SANS_REGLE, fields, send, unauthorized, translate }: SubmitOptions<T, E, F>,
   ) {
     e.preventDefault();
+    // Avant les règles : un refus ne doit pas s'afficher à côté du succès précédent.
+    setConfirmation(null);
     // React remet `currentTarget` à null dès que le gestionnaire rend la main : à lire avant `send`.
     const formulaire = e.currentTarget;
     const found = rules(formData);
@@ -98,6 +97,8 @@ export function useForm<
     setFormData,
     errors,
     formError,
+    confirmation,
+    setConfirmation,
     isSubmitting,
     handleChange,
     markChanged,

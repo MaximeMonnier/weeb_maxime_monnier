@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { ChampEmail, Input } from "../../ui/Input";
 import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
 import TextLink from "../Navigation/TextLink";
@@ -47,19 +46,17 @@ const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
   });
 
 const FormSubscribe = () => {
-  const [confirmation, setConfirmation] = useState<string | null>(null);
-
   const {
     formData,
     setFormData,
     errors,
     formError,
+    confirmation,
+    setConfirmation,
     isSubmitting,
     handleChange,
     submit,
-  } = useForm<FormData>(VALEURS_INITIALES, {
-    onChange: () => setConfirmation(null),
-  });
+  } = useForm<FormData>(VALEURS_INITIALES);
 
   const handleSubmit = (e: React.FormEvent) =>
     submit(e, {

@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { apiFetch } from "../lib/api";
 import { erreursDe, regleEmail } from "../lib/validationRules";
 import { useForm } from "../hooks/useForm";
@@ -19,10 +18,16 @@ const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
   erreursDe({ email: regleEmail(formData.email) });
 
 const ForgotPassword = () => {
-  const [confirmation, setConfirmation] = useState<string | null>(null);
-
-  const { formData, errors, formError, isSubmitting, handleChange, submit } =
-    useForm<FormData>(VALEURS_INITIALES);
+  const {
+    formData,
+    errors,
+    formError,
+    confirmation,
+    setConfirmation,
+    isSubmitting,
+    handleChange,
+    submit,
+  } = useForm<FormData>(VALEURS_INITIALES);
 
   const handleSubmit = (e: React.FormEvent) =>
     submit(e, {

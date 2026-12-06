@@ -282,15 +282,30 @@ describe("useForm — cycle d'envoi", () => {
   });
 });
 
-describe("useForm — rappel de frappe", () => {
-  it("prévient l'appelant à chaque frappe", () => {
-    const onChange = vi.fn();
-    const { result } = renderHook(() => useForm(CHAMPS_INITIAUX, { onChange }));
+describe("useForm — confirmation", () => {
+  it("efface la confirmation à la frappe", () => {
+    const { result } = renderHook(() => useForm(CHAMPS_INITIAUX));
 
+    act(() => result.current.setConfirmation("Message parti."));
     act(() => result.current.handleChange(frappe("input", "email", "j")));
-    act(() => result.current.handleChange(frappe("input", "email", "je")));
 
-    expect(onChange).toHaveBeenCalledTimes(2);
+    expect(result.current.confirmation).toBeNull();
+  });
+
+  // Les règles refusent ici l'envoi : la confirmation ne doit pas rester à côté du refus.
+  it("efface la confirmation au nouvel envoi", async () => {
+    const { result } = renderHook(() => useForm(CHAMPS_INITIAUX));
+
+    act(() => result.current.setConfirmation("Message parti."));
+    await act(() =>
+      result.current.submit(envoi(), {
+        rules: () => ({ email: "L'email est requis" }),
+        fields: [],
+        send: vi.fn(),
+      }),
+    );
+
+    expect(result.current.confirmation).toBeNull();
   });
 });
 

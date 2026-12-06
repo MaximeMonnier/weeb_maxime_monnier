@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { apiFetch } from "../lib/api";
 import { saveTokens } from "../lib/tokens";
 import {
@@ -44,19 +43,18 @@ const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
 
 const ChangePassword = () => {
   const isAuthenticated = useIsAuthenticated();
-  const [confirmation, setConfirmation] = useState<string | null>(null);
 
   const {
     formData,
     setFormData,
     errors,
     formError,
+    confirmation,
+    setConfirmation,
     isSubmitting,
     handleChange,
     submit,
-  } = useForm<FormData>(VALEURS_INITIALES, {
-    onChange: () => setConfirmation(null),
-  });
+  } = useForm<FormData>(VALEURS_INITIALES);
 
   const handleSubmit = (e: React.FormEvent) =>
     submit(e, {
