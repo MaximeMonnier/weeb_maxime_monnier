@@ -27,16 +27,14 @@ import {
   couperLeReseau,
   dernierAppel,
   reponse,
+  reponseDifferee,
+  reponsePage,
   repondreSelonLAdresse,
   retablirLeReseau,
 } from "../../test/reseau";
 import { ouvrirFenetre, simulerLesDialogues } from "../../test/modale";
 
 const ARTICLE_PLUS_ANCIEN = { ...ARTICLE, id: 2, title: "Article plus ancien" };
-
-function reponsePage(results: (typeof ARTICLE)[], next: string | null = null) {
-  return reponse(200, { count: results.length, next, previous: null, results });
-}
 
 const PAGE_2 = "http://localhost:8000/api/articles/?page=2";
 
@@ -257,14 +255,10 @@ describe("Blog — message d'ensemble de la fenêtre rouverte", () => {
   });
 
   it("refuse la fenêtre fermée avant la réponse de l'envoi", async () => {
-    let livrerLaReponse: (reponseHttp: unknown) => void = () => {};
+    const { promesse, livrer: livrerLaReponse } = reponseDifferee();
     appelReseau
       .mockResolvedValueOnce(reponsePage([ARTICLE]))
-      .mockReturnValueOnce(
-        new Promise((resolve) => {
-          livrerLaReponse = resolve;
-        }),
-      );
+      .mockReturnValueOnce(promesse);
     saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
     await afficherLeBlog();
     await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
@@ -282,14 +276,10 @@ describe("Blog — message d'ensemble de la fenêtre rouverte", () => {
   });
 
   it("le refus arrivé après une fermeture forcée disparaît à la réouverture", async () => {
-    let livrerLaReponse: (reponseHttp: unknown) => void = () => {};
+    const { promesse, livrer: livrerLaReponse } = reponseDifferee();
     appelReseau
       .mockResolvedValueOnce(reponsePage([ARTICLE]))
-      .mockReturnValueOnce(
-        new Promise((resolve) => {
-          livrerLaReponse = resolve;
-        }),
-      );
+      .mockReturnValueOnce(promesse);
     saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
     await afficherLeBlog();
     await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
@@ -355,14 +345,10 @@ describe("Blog — pages suivantes", () => {
 
   it("ignore une page arrivée après la publication", async () => {
     const page2 = reponsePage([ARTICLE_PLUS_ANCIEN]);
-    let livrerPage2: (reponseHttp: unknown) => void = () => {};
+    const { promesse, livrer: livrerPage2 } = reponseDifferee();
     appelReseau
       .mockResolvedValueOnce(reponsePage([ARTICLE], PAGE_2))
-      .mockReturnValueOnce(
-        new Promise((resolve) => {
-          livrerPage2 = resolve;
-        }),
-      )
+      .mockReturnValueOnce(promesse)
       .mockResolvedValueOnce(reponse(201))
       .mockResolvedValueOnce(reponsePage([ARTICLE_PUBLIE, ARTICLE]));
     saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
@@ -725,12 +711,8 @@ describe("Blog — premier chargement", () => {
   });
 
   it("n'annonce la liste vide qu'une fois la première page arrivée", async () => {
-    let livrer: (reponse: unknown) => void = () => {};
-    appelReseau.mockReturnValueOnce(
-      new Promise((resolve) => {
-        livrer = resolve;
-      }),
-    );
+    const { promesse, livrer } = reponseDifferee();
+    appelReseau.mockReturnValueOnce(promesse);
     rendreLeBlog();
 
     expect(screen.queryByText(LISTE_VIDE)).not.toBeInTheDocument();

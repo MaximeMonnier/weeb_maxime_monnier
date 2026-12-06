@@ -19,6 +19,19 @@ export const appelCategories = vi.fn();
 
 export const PAGE_VIDE = { count: 0, next: null, previous: null, results: [] };
 
+export function reponsePage(results: unknown[], next: string | null = null) {
+  return reponse(200, { count: results.length, next, previous: null, results });
+}
+
+// Une réponse du réseau retenue : `livrer` la rend à qui l'attend.
+export function reponseDifferee() {
+  let livrer: (valeur: unknown) => void = () => {};
+  const promesse = new Promise<unknown>((resoudre) => {
+    livrer = resoudre;
+  });
+  return { promesse, livrer };
+}
+
 // Les commentaires d'un article aussi : par défaut, une page vide.
 export const appelCommentaires = vi.fn();
 

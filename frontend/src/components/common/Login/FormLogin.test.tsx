@@ -9,6 +9,7 @@ import {
   appelReseau,
   couperLeReseau,
   reponse,
+  reponseDifferee,
   requeteEnvoyee,
   retablirLeReseau,
 } from "../../../test/reseau";
@@ -151,12 +152,8 @@ describe("FormLogin — réponse de l'API", () => {
 describe("FormLogin — envoi en cours", () => {
   it("annonce l'attente et ferme le bouton jusqu'à la réponse", async () => {
     // Réponse retenue : le libellé d'attente ne s'affiche que pendant l'attente.
-    let repondre: (reponseHttp: unknown) => void = () => {};
-    appelReseau.mockReturnValue(
-      new Promise((resolve) => {
-        repondre = resolve;
-      }),
-    );
+    const { promesse, livrer } = reponseDifferee();
+    appelReseau.mockReturnValue(promesse);
     afficherFormulaire();
 
     await remplirEtEnvoyer("jean.dupont@example.com", "motdepasse123");
@@ -164,7 +161,7 @@ describe("FormLogin — envoi en cours", () => {
     expect(bouton()).toHaveTextContent("Veuillez patienter…");
     expect(bouton()).toBeDisabled();
 
-    repondre(reponse(200, { access: "jeton-acces", refresh: "renouvellement" }));
+    livrer(reponse(200, { access: "jeton-acces", refresh: "renouvellement" }));
     expect(await screen.findByText("Page d'accueil")).toBeInTheDocument();
   });
 });

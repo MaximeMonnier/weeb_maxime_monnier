@@ -11,6 +11,7 @@ import {
   appelReseau,
   couperLeReseau,
   reponse,
+  reponsePage,
   retablirLeReseau,
 } from "../../test/reseau";
 
@@ -22,10 +23,6 @@ const BROUILLON: ArticleListItem = {
   title: "Mon brouillon",
   status: "draft",
 };
-
-function reponsePage(results: ArticleListItem[]) {
-  return reponse(200, { count: results.length, next: null, previous: null, results });
-}
 
 function rendreLaPage() {
   render(

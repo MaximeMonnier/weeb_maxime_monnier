@@ -6,6 +6,8 @@ import {
   appelReseau,
   couperLeReseau,
   reponse,
+  reponseDifferee,
+  reponsePage,
   retablirLeReseau,
 } from "../test/reseau";
 
@@ -13,14 +15,7 @@ type Element = { id: number };
 
 const BASE = import.meta.env.VITE_API_URL;
 
-function reponsePage(ids: number[], next: string | null = null) {
-  return reponse(200, {
-    count: ids.length,
-    next,
-    previous: null,
-    results: ids.map((id) => ({ id })),
-  });
-}
+const elementsDe = (...ids: number[]): Element[] => ids.map((id) => ({ id }));
 
 const ids = (elements: Element[] | null) => elements?.map((e) => e.id);
 
@@ -36,15 +31,11 @@ afterEach(() => {
 
 describe("useListePaginee", () => {
   it("vide la liste à un changement d'adresse et ignore la page tardive de l'ancienne", async () => {
-    let repondreALAncienne!: (valeur: unknown) => void;
+    const { promesse, livrer: repondreALAncienne } = reponseDifferee();
     appelReseau
-      .mockResolvedValueOnce(reponsePage([1], `${BASE}/articles/?page=2`))
-      .mockReturnValueOnce(
-        new Promise((resoudre) => {
-          repondreALAncienne = resoudre;
-        }),
-      )
-      .mockResolvedValueOnce(reponsePage([2]));
+      .mockResolvedValueOnce(reponsePage(elementsDe(1), `${BASE}/articles/?page=2`))
+      .mockReturnValueOnce(promesse)
+      .mockResolvedValueOnce(reponsePage(elementsDe(2)));
     const { result, rerender } = renderHook(
       ({ url }) => useListePaginee<Element>(url),
       { initialProps: { url: "/articles/" } },
@@ -58,14 +49,14 @@ describe("useListePaginee", () => {
     await waitFor(() => expect(ids(result.current.elements)).toEqual([2]));
 
     await act(async () => {
-      repondreALAncienne(reponsePage([3]));
+      repondreALAncienne(reponsePage(elementsDe(3)));
     });
     expect(ids(result.current.elements)).toEqual([2]);
   });
 
   it("ne garde rien de l'ancienne adresse quand la première page de la nouvelle échoue", async () => {
     appelReseau
-      .mockResolvedValueOnce(reponsePage([1], `${BASE}/articles/?page=2`))
+      .mockResolvedValueOnce(reponsePage(elementsDe(1), `${BASE}/articles/?page=2`))
       .mockResolvedValueOnce(reponse(500));
     const { result, rerender } = renderHook(
       ({ url }) => useListePaginee<Element>(url),
@@ -82,9 +73,9 @@ describe("useListePaginee", () => {
 
   it("repart de la page 1 sur recharger()", async () => {
     appelReseau
-      .mockResolvedValueOnce(reponsePage([1], `${BASE}/articles/?page=2`))
-      .mockResolvedValueOnce(reponsePage([2], `${BASE}/articles/?page=3`))
-      .mockResolvedValueOnce(reponsePage([9, 1]));
+      .mockResolvedValueOnce(reponsePage(elementsDe(1), `${BASE}/articles/?page=2`))
+      .mockResolvedValueOnce(reponsePage(elementsDe(2), `${BASE}/articles/?page=3`))
+      .mockResolvedValueOnce(reponsePage(elementsDe(9, 1)));
     const { result } = renderHook(() => useListePaginee<Element>("/articles/"));
     await waitFor(() => expect(result.current.pageSuivante).toBe(2));
 
@@ -98,8 +89,8 @@ describe("useListePaginee", () => {
 
   it("ajoute page=<n> à une adresse qui porte déjà une requête, sans doubler le « ? »", async () => {
     appelReseau
-      .mockResolvedValueOnce(reponsePage([1], `${BASE}/articles/?q=a&page=2`))
-      .mockResolvedValueOnce(reponsePage([2]));
+      .mockResolvedValueOnce(reponsePage(elementsDe(1), `${BASE}/articles/?q=a&page=2`))
+      .mockResolvedValueOnce(reponsePage(elementsDe(2)));
     const { result } = renderHook(() =>
       useListePaginee<Element>("/articles/?q=a&category=b"),
     );
