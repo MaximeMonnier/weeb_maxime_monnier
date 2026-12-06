@@ -121,6 +121,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm run build
 
+      # Un import direct d'une page remettrait le rendu Markdown dans le premier paquet chargé.
+      - name: Rendu Markdown hors du script d'entrée
+        if: ${{ !cancelled() }}
+        run: bash ../scripts/verifier-paquet-entree.sh dist
+
       # Sans `--omit=dev` : l'outillage de build et de test s'exécute ici.
       - name: Audit des dépendances
         if: ${{ !cancelled() }}
