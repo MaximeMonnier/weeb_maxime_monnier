@@ -56,6 +56,18 @@ class RotationConcurrenteTests(CourseTestCase):
     def test_le_refresh_emis_pendant_une_reinitialisation_est_revoque(self):
         self.assertEqual(rafraichir(Client(), self.rotation_puis(self.reinitialiser)).status_code, 401)
 
+    def test_le_refresh_rendu_par_un_changement_tombe_avec_le_changement_suivant(self):
+        # Tombe si le refresh s'émet après le verrou : la révocation de l'admin passerait avant lui.
+        def changer_par_l_admin():
+            membre = CustomUser.objects.get(pk=self.membre.pk)
+            membre.set_password("PoseParLAdmin789")
+            membre.save()
+
+        changement, _ = self.course(self.changer, changer_par_l_admin, RefreshToken, "for_user")
+
+        self.assertEqual(changement.status_code, 200)
+        self.assertEqual(rafraichir(Client(), changement.json()["refresh"]).status_code, 401)
+
     def test_une_rotation_arrivee_pendant_le_changement_est_refusee(self):
         # Tombe si la liste noire est lue avant le verrou : la rotation émettrait un refresh survivant.
         revocation, rotation = self.course(
