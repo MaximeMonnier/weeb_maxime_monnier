@@ -87,13 +87,16 @@ class CategoryApiTests(TestCase):
     def test_la_creation_accepte_des_slugs_en_json(self):
         reponse = self.client.post(
             reverse("article-list"),
-            {"title": "Neuf", "content": "Contenu d'essai.", "category_slugs": ["design"]},
+            {"title": "Neuf", "content": "Contenu d'essai.", "category_slugs": ["design", "qualite"]},
             content_type="application/json",
             headers=porteur(self.auteur),
         )
 
         self.assertEqual(reponse.status_code, 201)
-        self.assertEqual(reponse.json()["categories"], [{"name": "Design", "slug": "design"}])
+        self.assertEqual(
+            reponse.json()["categories"],
+            [{"name": "Design", "slug": "design"}, {"name": "Qualité", "slug": "qualite"}],
+        )
         self.assertNotIn("category_slugs", reponse.json())
 
     def test_un_slug_inconnu_est_refuse_sur_son_champ(self):
