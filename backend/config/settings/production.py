@@ -1,4 +1,4 @@
-"""Réglages de production : aucun repli, tout vient de l'environnement."""
+"""Réglages de production : les variables vitales sont exigées, les autres ont un défaut sûr."""
 
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.csp import CSP
@@ -17,6 +17,11 @@ if not ALLOWED_HOSTS:
     raise ImproperlyConfigured(
         "La variable d'environnement DJANGO_ALLOWED_HOSTS est absente ou vide. "
         "Renseigne les noms de domaine servis par l'API, séparés par des virgules."
+    )
+# La sonde du conteneur (healthcheck.py) interroge 127.0.0.1 : absent, chaque passage reçoit un 400.
+if '127.0.0.1' not in ALLOWED_HOSTS:
+    raise ImproperlyConfigured(
+        "DJANGO_ALLOWED_HOSTS doit contenir 127.0.0.1, l'hôte qu'interroge la sonde de santé du conteneur."
     )
 
 # Vide accepté : même domaine, pas de CORS. Un front sur son propre domaine doit y figurer.
@@ -58,7 +63,12 @@ EMAIL_USE_TLS = env_bool('EMAIL_USE_TLS', True)
 # Exigée : héritée, elle enverrait les liens des emails vers `localhost` sans rien faire échouer.
 FRONTEND_URL = env_required('FRONTEND_URL').rstrip('/')
 
+# Exigé : le repli de base.py enverrait depuis un domaine que le relais rejette en silence.
+DEFAULT_FROM_EMAIL = env_required('DEFAULT_FROM_EMAIL')
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
+
 # Sans destinataire, une 500 ne laisse qu'une ligne dans des journaux que personne ne lit.
+# Relu et non hérité : les tests rechargent ce module seul, sous un autre environnement que base.py.
 ADMINS = env_list('DJANGO_ADMINS')
 if not ADMINS:
     raise ImproperlyConfigured(

@@ -14,7 +14,8 @@ from config.settings import base
 
 ENVIRONNEMENT_DE_PRODUCTION = {
     "DJANGO_SECRET_KEY": "cle-factice",
-    "DJANGO_ALLOWED_HOSTS": "weeb.example",
+    "DJANGO_ALLOWED_HOSTS": "weeb.example,127.0.0.1",
+    "DEFAULT_FROM_EMAIL": "no-reply@weeb.example",
     "DJANGO_ADMINS": "equipe@weeb.example",
     "DJANGO_BEHIND_PROXY": "0",
     "EMAIL_HOST": "smtp.weeb.example",
@@ -63,6 +64,17 @@ class ReglagesDeProductionTests(SimpleTestCase):
         with self.assertRaisesMessage(ImproperlyConfigured, "DJANGO_ALLOWED_HOSTS"):
             reglages_de_production(DJANGO_ALLOWED_HOSTS="")
 
+    def test_sans_l_hote_de_la_sonde_le_demarrage_est_refuse(self):
+        with self.assertRaisesMessage(ImproperlyConfigured, "127.0.0.1"):
+            reglages_de_production(DJANGO_ALLOWED_HOSTS="weeb.example")
+
     def test_sans_destinataire_des_500_le_demarrage_est_refuse(self):
         with self.assertRaisesMessage(ImproperlyConfigured, "DJANGO_ADMINS"):
             reglages_de_production(DJANGO_ADMINS="")
+
+    def test_sans_expediteur_le_demarrage_est_refuse(self):
+        with self.assertRaisesMessage(ImproperlyConfigured, "DEFAULT_FROM_EMAIL"):
+            reglages_de_production(DEFAULT_FROM_EMAIL="")
+
+    def test_le_rapport_des_500_part_de_l_expediteur(self):
+        self.assertEqual(reglages_de_production().SERVER_EMAIL, "no-reply@weeb.example")
