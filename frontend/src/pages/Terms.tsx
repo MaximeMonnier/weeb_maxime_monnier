@@ -40,9 +40,9 @@ const SECTIONS: SectionLegale[] = [
         article mais jamais un commentaire. Vous modifiez ou supprimez vous-même
         vos articles depuis leur page. L'auteur d'un article peut masquer les
         commentaires publiés sous celui-ci, et l'équipe du projet tout
-        commentaire. Un article ou un commentaire publié porte le prénom et le nom de son auteur, à la vue de
-        tous ; votre adresse électronique, elle, ne paraît nulle part sur le
-        site. En publiant, vous garantissez que vos textes sont les vôtres, que
+        commentaire. Un article ou un commentaire publié porte le prénom et le
+        nom de son auteur, à la vue de tous ; votre adresse électronique, elle,
+        ne paraît nulle part sur le site. En publiant, vous garantissez que vos textes sont les vôtres, que
         vous avez le droit de publier vos images, et que les uns comme les
         autres ne portent atteinte à personne. Tout contenu illicite, injurieux
         ou contraire au droit d'auteur peut être retiré sans préavis.
