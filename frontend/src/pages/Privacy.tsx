@@ -28,13 +28,14 @@ const SECTIONS: SectionLegale[] = [
     contenu: (
       <>
         L'adresse électronique identifie votre compte à la connexion et reçoit,
-        si vous le demandez, le lien de réinitialisation de votre mot de passe ;
-        elle n'est affichée nulle part sur le site. Les prénom et nom du compte
-        signent les articles et les commentaires que vous publiez, et tout
-        visiteur les voit : ce sont les seuls endroits du site où ils paraissent
-        en dehors de l'interface d'administration. Ceux du formulaire de contact
-        nous servent à vous répondre, avec votre message. Ne publiez ni article
-        ni commentaire si vous ne souhaitez pas rendre votre prénom et votre nom
+        si vous le demandez, le lien de réinitialisation de votre mot de passe,
+        ainsi qu'un avis si quelqu'un tente de s'inscrire avec elle ; elle n'est
+        affichée nulle part sur le site. Les prénom et nom du compte signent les
+        articles et les commentaires que vous publiez, et tout visiteur les
+        voit : ce sont les seuls endroits du site où ils paraissent en dehors de
+        l'interface d'administration. Ceux du formulaire de contact nous servent
+        à vous répondre, avec votre message. Ne publiez ni article ni
+        commentaire si vous ne souhaitez pas rendre votre prénom et votre nom
         publics.
       </>
     ),
@@ -59,9 +60,9 @@ const SECTIONS: SectionLegale[] = [
         d'administration, comptes, articles et commentaires compris, pour le
         faire fonctionner. Une seule information est publique : le prénom et le
         nom qui signent un article ou un commentaire, lisibles par tout visiteur
-        du blog. Le courrier
-        électronique de réinitialisation transite par un serveur d'envoi, qui ne
-        reçoit que votre adresse et le message lui-même.
+        du blog. Les courriers électroniques de réinitialisation et d'avis
+        d'inscription transitent par un serveur d'envoi, qui ne reçoit que votre
+        adresse et le message lui-même.
       </>
     ),
   },

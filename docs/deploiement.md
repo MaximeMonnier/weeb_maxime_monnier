@@ -229,5 +229,3 @@ Pas encore en place ; le choix est fait, la mise en œuvre viendra plus tard.
   de `restrict,command="/home/apps/docker/apps/weeb/scripts/deployer-vps.sh ${SSH_ORIGINAL_COMMAND##* }"` :
   seul le SHA, dernier mot envoyé par la CI, passe au script, qui le valide. Volée, la clé
   n'ouvrira plus de shell.
-- **Images de couverture jusqu'à 6 Mo** : `client_max_body_size 6m;` dans `location /api/` et `location /admin/`
-  (§ « Sur le VPS »), contrôlé par un envoi de 5 Mo (`201`) puis de 7 Mo (`413`).

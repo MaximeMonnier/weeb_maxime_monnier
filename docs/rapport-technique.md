@@ -240,9 +240,10 @@ Chaque application regroupe un domaine et suit le même découpage :
 
 **`accounts`** — `CustomUser` remplace l'utilisateur de Django : on se connecte par email, sans
 nom d'utilisateur. `public_name` rend « Prénom Nom » (ou « Auteur anonyme »), seul nom montré aux visiteurs.
-`validators.py` impose la complexité du mot de passe. Les vues couvrent l'inscription, la
-connexion, le renouvellement des jetons, la réinitialisation et le changement du mot de passe,
-la suppression du compte.
+`validators.py` impose la complexité du mot de passe. `emails.py` rédige et envoie le lien de
+réinitialisation et l'avis de tentative d'inscription, une fois au plus par fenêtre. Les vues
+couvrent l'inscription, la connexion, le renouvellement des jetons, la réinitialisation et le
+changement du mot de passe, la suppression du compte.
 
 **`articles`** — `Article` porte un titre, un texte, une image facultative, un auteur, un statut
 (brouillon ou publié) et trois dates. `ArticleViewSet` fournit les cinq opérations (lister, lire,
@@ -252,11 +253,11 @@ La liste rend un extrait du texte, calculé par la base, au lieu du texte entier
 supprime. `signals.py` efface du disque l'image d'un article remplacée ou supprimée. La commande
 `peupler_articles` publie ou réécrit 30 articles de démonstration en sections Markdown ; `--production` l'ouvre à la base de production. Le modèle `Article` a évolué par migration sur une base remplie : le statut et la date de publication ont été ajoutés, les articles existants marqués publiés à leur date de création. `Category` (nom, slug) classe les articles par une relation plusieurs-à-plusieurs, gérée dans l'admin ; la liste charge les catégories de toute une page en une requête (`prefetch_related`), au lieu d'une par article.
 
-**`comments`** — `Comment` rattache un texte de 2 à 2 000 caractères à un article et à son auteur, avec un drapeau `is_hidden`. `ArticleCommentsView` rend à tout visiteur les commentaires visibles d'un article et en crée un pour le membre connecté ; le brouillon d'un autre y répond 404, par la même règle que le détail d'article. `CommentModerationView` masque ou démasque un commentaire ; `permissions.py` contient `PeutModerer` : seuls l'auteur de l'article commenté et l'équipe le peuvent.
+**`comments`** — `Comment` rattache un texte de 2 à 2 000 caractères à un article et à son auteur, avec un drapeau `is_hidden`. `ArticleCommentsView` rend à tout visiteur les commentaires visibles d'un article et en crée un pour le membre connecté ; le brouillon d'un autre y répond 404, par la même règle que le détail d'article. `CommentModerationView` masque ou démasque un commentaire ; `permissions.py` contient `PeutModerer` : seuls l'auteur de l'article commenté et l'équipe le peuvent, et sous le brouillon d'un autre la réponse est 404. L'admin masque ou supprime un commentaire, sans le réécrire ni en créer.
 
 **`contact`** — `Contact` enregistre prénom, nom, email, sujet et message. `ContactCreateView`
 reçoit le formulaire sans connexion. La commande `purger_contacts` supprime les messages de plus
-de 90 jours.
+de 90 jours. L'admin les lit et les supprime, sans les modifier ni en créer.
 
 ## 4. Choix des dépendances
 
@@ -347,7 +348,7 @@ l'article visé. Un test (`backend/config/tests/test_acces.py`) rejoue chaque pr
 | `PUT` `PATCH` `DELETE` | `/api/articles/{id}/` | auteur | `cover` vide, ou `null` en JSON, retire l'image ; `category_slugs` remplace les catégories, une liste vide les retire toutes, absent, un `PATCH` les garde |
 | `GET` | `/api/articles/{id}/comments/` | public | Commentaires non masqués, du plus ancien au plus récent, paginés par 12 |
 | `POST` | `/api/articles/{id}/comments/` | connecté | `content` : de 2 à 2 000 caractères. Auteur et article fixés par le serveur |
-| `PATCH` | `/api/comments/{id}/` | auteur | `is_hidden` seul. Auteur de l'article commenté, ou membre de l'équipe |
+| `PATCH` | `/api/comments/{id}/` | auteur | `is_hidden` seul. Auteur de l'article commenté, ou membre de l'équipe ; `404` sous le brouillon d'un autre |
 | `GET` | `/api/categories/` | public | Toutes les catégories, `[{name, slug}]`, sans pagination |
 | `POST` | `/api/contact/` | public | `message` : de 10 à 5 000 caractères |
 | `GET` | `/api/` | connecté | Index du routeur DRF : navigable en développement, JSON seul en production |
