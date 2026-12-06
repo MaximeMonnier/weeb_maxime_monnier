@@ -414,12 +414,12 @@ describe("FormArticle — modification d'un article", () => {
     updated_at: "2026-09-01T10:00:00Z",
   };
 
-  function afficherEdition(article: Article = ARTICLE) {
+  function afficherEdition(article: Article = ARTICLE, categories = CATEGORIES) {
     const onUpdated = vi.fn();
     render(
       <FormArticle
         article={article}
-        categories={CATEGORIES}
+        categories={categories}
         onUpdated={onUpdated}
       />,
     );
@@ -494,6 +494,23 @@ describe("FormArticle — modification d'un article", () => {
     expect(requeteEnvoyee().corps).toMatchObject({
       category_slugs: [TUTORIELS.slug, ACTUALITES.slug],
     });
+  });
+
+  it.each([
+    ["retire de l'envoi une catégorie disparue de la liste", [ACTUALITES], [ACTUALITES.slug]],
+    ["n'envoie aucun classement quand la liste n'a pas pu être lue", [], undefined],
+  ])("%s", async (_cas, liste, slugsAttendus) => {
+    const classe = { ...ARTICLE, categories: [ACTUALITES, TUTORIELS] };
+    appelReseau.mockResolvedValue(reponse(200, classe));
+    const onUpdated = afficherEdition(classe, liste);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Enregistrer les modifications" }),
+    );
+
+    await waitFor(() => expect(onUpdated).toHaveBeenCalledTimes(1));
+    const { corps } = requeteEnvoyee() as { corps: Record<string, unknown> };
+    expect(corps.category_slugs).toEqual(slugsAttendus);
   });
 
   describe("avec une image enregistrée", () => {
