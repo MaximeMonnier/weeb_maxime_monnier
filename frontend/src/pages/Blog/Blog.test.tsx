@@ -786,6 +786,8 @@ describe("Blog — premier chargement", () => {
     );
     rendreLeBlog();
 
-    await waitFor(() => expect(alerte()).toHaveTextContent("Introuvable."));
+    await waitFor(() =>
+      expect(alerte()).toHaveTextContent("Ce contenu n'est plus disponible."),
+    );
   });
 });

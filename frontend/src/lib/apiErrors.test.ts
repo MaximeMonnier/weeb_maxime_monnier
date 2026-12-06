@@ -141,13 +141,22 @@ describe("toFormErrors — panne du service et du réseau", () => {
     },
   );
 
-  it("reprend le detail d'un statut qu'aucune branche ne traite", () => {
+  it("remplace le detail anglais d'un 404", () => {
     const { formError } = toFormErrors(
-      { status: 404, data: { detail: "Article introuvable." } },
+      { status: 404, data: { detail: "No Article matches the given query." } },
       CHAMPS,
     );
 
-    expect(formError).toBe("Article introuvable.");
+    expect(formError).toBe("Ce contenu n'est plus disponible.");
+  });
+
+  it("reprend le detail d'un statut qu'aucune branche ne traite", () => {
+    const { formError } = toFormErrors(
+      { status: 409, data: { detail: "Conflit." } },
+      CHAMPS,
+    );
+
+    expect(formError).toBe("Conflit.");
   });
 
   it("traite le rejet de fetch, qui n'est pas un ApiError, comme un serveur injoignable", () => {
