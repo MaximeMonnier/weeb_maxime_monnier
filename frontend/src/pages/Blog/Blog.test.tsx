@@ -14,6 +14,7 @@ import {
   Route,
   Routes,
   useLocation,
+  useNavigate,
 } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
@@ -55,10 +56,14 @@ function PageDeConnexion() {
 
 function SondeDAdresse() {
   const { pathname, search } = useLocation();
+  const naviguer = useNavigate();
   return (
     <>
       <p data-testid="adresse">{`${pathname}${search}`}</p>
       <Link to="/blog?q=autre">Autre adresse</Link>
+      <button type="button" onClick={() => naviguer(-1)}>
+        Page précédente
+      </button>
     </>
   );
 }
@@ -355,6 +360,20 @@ describe("Blog — recherche", () => {
     );
     expect(adresse()).toHaveTextContent("/blog?q=formulaires");
     expect(champ).toHaveFocus();
+  });
+
+  it("la même recherche n'ajoute pas d'entrée d'historique", async () => {
+    await afficherLeBlog();
+    await userEvent.click(screen.getByRole("link", { name: "Autre adresse" }));
+    await waitFor(() =>
+      expect(screen.getByLabelText(CHAMP_DE_RECHERCHE)).toHaveValue("autre"),
+    );
+
+    await userEvent.type(screen.getByLabelText(CHAMP_DE_RECHERCHE), "{Enter}");
+    await userEvent.click(screen.getByRole("button", { name: "Page précédente" }));
+
+    // Une entrée de trop ramènerait à la même recherche au lieu du blog entier.
+    expect(adresse()).toHaveTextContent(/^\/blog$/);
   });
 
   it("une adresse avec q ouvre la page déjà filtrée", async () => {

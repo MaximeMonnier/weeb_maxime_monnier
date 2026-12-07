@@ -50,14 +50,17 @@ const Blog = () => {
     adresseAvecFiltres("/articles/", { q, category }),
   );
 
-  const rechercher = (saisie: string) =>
+  const rechercher = (saisie: string) => {
+    const terme = normaliserRecherche(saisie);
+    // Relancer la même recherche empilerait une entrée identique dans l'historique.
+    if (terme === q) return;
     setParams((avant) => {
       const suivants = new URLSearchParams(avant);
-      const terme = normaliserRecherche(saisie);
       if (terme) suivants.set("q", terme);
       else suivants.delete("q");
       return suivants;
     });
+  };
 
   return (
     <div className="container-custom">
