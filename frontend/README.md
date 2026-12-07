@@ -83,7 +83,7 @@ Un test Vitest (`*.test.ts(x)`) vit à côté de sa source.
 ## Conventions
 
 - **Réseau** : tout passe par `apiFetch<T>()`. Une liste revient paginée
-  (`{count, next, previous, results}`), jamais en tableau.
+  (`{count, next, previous, results}`), jamais en tableau, sauf `/categories/`, liste courte lue entière.
 - **Jetons** : seul `lib/tokens.ts` touche aux jetons du `localStorage`, sinon
   `useIsAuthenticated` n'est pas prévenu ; le thème y est écrit par `useTheme`.
 - **Formulaires** : `useForm` porte champs, erreurs, confirmation et envoi ; les champs sont dans un
