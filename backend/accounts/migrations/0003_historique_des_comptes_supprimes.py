@@ -19,7 +19,7 @@ def effacer_l_historique_des_comptes_supprimes(apps, schema_editor):
     )
     orphelins = [
         pk for pk, texte in jetons.values_list("pk", "object_repr")
-        if texte.rsplit(" ", 1)[-1] not in emails
+        if texte.rsplit(" ", 1)[-1].lower() not in emails
     ]
     LogEntry.objects.filter(pk__in=orphelins).delete()
 

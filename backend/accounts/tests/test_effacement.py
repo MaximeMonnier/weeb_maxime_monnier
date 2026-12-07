@@ -108,6 +108,21 @@ class HistoriqueDesComptesSupprimesTests(TestCase):
 
         self.assertEqual(self.textes(), lignes_du_voisin)
 
+    def test_historique_note_avant_les_emails_en_minuscules_reste(self):
+        """Une ligne d'avant la migration 0002 garde ses majuscules : son compte, lui, existe toujours."""
+        texte = self.texte_du_jeton(compte("jean@x.fr")).replace("jean@", "Jean@")
+        self.noter(BlacklistedToken, 1, texte)
+        migration = importlib.import_module("accounts.migrations.0003_historique_des_comptes_supprimes")
+
+        with self.subTest("migration"):
+            migration.effacer_l_historique_des_comptes_supprimes(django_apps, None)
+            self.assertEqual(self.textes(), {texte})
+        with self.subTest("signal"):
+            LogEntry.objects.all().delete()
+            self.noter(BlacklistedToken, 1, texte)
+            compte("anne@x.fr").delete()
+            self.assertEqual(self.textes(), {texte})
+
     def test_historique_des_comptes_deja_supprimes_efface_par_la_migration(self):
         lignes_gardees = self.noter_le_compte_et_son_jeton(compte("garde@x.fr"))
         ancien = compte("ancien@x.fr")
