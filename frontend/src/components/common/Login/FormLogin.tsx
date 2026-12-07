@@ -17,9 +17,10 @@ import {
 import { saveTokens } from "../../../lib/tokens";
 import type { Jetons } from "../../../lib/tokens";
 import { useForm } from "../../../hooks/useForm";
+import { useNavigationSiMonte } from "../../../hooks/useNavigationSiMonte";
 import type { FormErrors } from "../../../hooks/useForm";
 import ErrorAlert from "../../ui/Alert/ErrorAlert";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 
 type FormData = {
   email: string;
@@ -40,7 +41,7 @@ const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
   });
 
 const FormLogin = () => {
-  const navigate = useNavigate();
+  const navigate = useNavigationSiMonte();
   const { state } = useLocation();
 
   const { formData, errors, formError, isSubmitting, handleChange, submit } =
@@ -62,7 +63,8 @@ const FormLogin = () => {
           }),
         });
         saveTokens(data);
-        navigate(cheminDOrigine(state) ?? CHEMINS.accueil);
+        // replace : « Précédent » rouvrirait la connexion d'une session déjà ouverte.
+        navigate(cheminDOrigine(state) ?? CHEMINS.accueil, { replace: true });
       },
     });
 

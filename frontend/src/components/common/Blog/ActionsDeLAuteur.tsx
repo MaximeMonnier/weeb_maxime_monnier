@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { useCategories } from "../../../hooks/useCategories";
+import { useNavigationSiMonte } from "../../../hooks/useNavigationSiMonte";
 import { apiFetch } from "../../../lib/api";
 import { statutDe, toFormErrors } from "../../../lib/apiErrors";
 import { LIEN_BLOG } from "../../../lib/navigation";
@@ -46,7 +46,7 @@ export default function ActionsDeLAuteur({
   // Un objet neuf par ouverture : la réponse d'une fenêtre fermée de force ne referme pas la suivante.
   const [edition, setEdition] = useState<object | null>(null);
   const formulaire = useRef<PoigneeFormArticle>(null);
-  const navigate = useNavigate();
+  const navigate = useNavigationSiMonte();
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);

@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import {
+  MemoryRouter,
+  RouterProvider,
+  Route,
+  Routes,
+  createMemoryRouter,
+} from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import FormLogin from "./FormLogin";
@@ -24,6 +30,20 @@ function afficherFormulaire(etat?: unknown) {
       </Routes>
     </MemoryRouter>,
   );
+}
+
+// Un routeur à données : seul lui laisse le test changer de page et revenir en arrière.
+function afficherAvecHistorique(historique: string[]) {
+  const router = createMemoryRouter(
+    [
+      { path: "/login", element: <FormLogin /> },
+      { path: "/", element: <p>Page d'accueil</p> },
+      { path: "/blog", element: <p>Page du blog</p> },
+    ],
+    { initialEntries: historique },
+  );
+  render(<RouterProvider router={router} />);
+  return router;
 }
 
 const champEmail = () => screen.getByLabelText("Adresse email");
@@ -163,5 +183,36 @@ describe("FormLogin — envoi en cours", () => {
 
     livrer(reponse(200, { access: "jeton-acces", refresh: "renouvellement" }));
     expect(await screen.findByText("Page d'accueil")).toBeInTheDocument();
+  });
+});
+
+describe("FormLogin — navigation après la réponse", () => {
+  it("ne ramène pas qui a quitté la page", async () => {
+    const { promesse, livrer } = reponseDifferee();
+    appelReseau.mockReturnValue(promesse);
+    const router = afficherAvecHistorique(["/login"]);
+
+    await remplirEtEnvoyer("jean.dupont@example.com", "motdepasse123");
+    await act(() => router.navigate("/blog"));
+    const livree = reponse(200, { access: "jeton-acces", refresh: "renouvellement" });
+    livrer(livree);
+    await waitFor(() => expect(livree.json).toHaveBeenCalled());
+    await act(async () => {});
+
+    expect(screen.getByText("Page du blog")).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/blog");
+  });
+
+  it("remplace la connexion dans l'historique", async () => {
+    appelReseau.mockResolvedValue(
+      reponse(200, { access: "jeton-acces", refresh: "renouvellement" }),
+    );
+    const router = afficherAvecHistorique(["/blog", "/login"]);
+
+    await remplirEtEnvoyer("jean.dupont@example.com", "motdepasse123");
+    expect(await screen.findByText("Page d'accueil")).toBeInTheDocument();
+    await act(() => router.navigate(-1));
+
+    expect(router.state.location.pathname).toBe("/blog");
   });
 });
