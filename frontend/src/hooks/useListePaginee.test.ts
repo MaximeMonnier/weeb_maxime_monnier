@@ -383,6 +383,30 @@ describe("useListePaginee — retour arrière", () => {
     await waitFor(() => expect(ids(result.current.elements)).toEqual([2]));
   });
 
+  it("après un oubli, ne garde la liste affichée qu'une fois rechargée", async () => {
+    appelReseau
+      .mockResolvedValueOnce(reponsePage(elementsDe(1), `${BASE}/articles/?page=2`))
+      .mockResolvedValueOnce(reponsePage(elementsDe(2)))
+      .mockResolvedValueOnce(reponsePage(elementsDe(3)))
+      .mockResolvedValueOnce(reponsePage(elementsDe(4)));
+    const premiere = liste("/articles/", "a");
+    await waitFor(() => expect(premiere.result.current.pageSuivante).toBe(2));
+    oublierLesListes();
+    act(() => premiere.result.current.voirPlus());
+    await waitFor(() => expect(ids(premiere.result.current.elements)).toEqual([1, 2]));
+    premiere.unmount();
+
+    const deuxieme = liste("/articles/", "a");
+    await waitFor(() => expect(ids(deuxieme.result.current.elements)).toEqual([3]));
+    oublierLesListes();
+    act(() => deuxieme.result.current.recharger());
+    await waitFor(() => expect(ids(deuxieme.result.current.elements)).toEqual([4]));
+    deuxieme.unmount();
+
+    expect(ids(liste("/articles/", "a").result.current.elements)).toEqual([4]);
+    expect(appelReseau).toHaveBeenCalledTimes(4);
+  });
+
   it("rend la dernière liste confirmée à qui part pendant « voir plus » ou après son échec", async () => {
     const { promesse, livrer } = reponseDifferee();
     appelReseau
