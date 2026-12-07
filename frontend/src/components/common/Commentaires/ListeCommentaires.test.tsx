@@ -98,23 +98,24 @@ describe("ListeCommentaires", () => {
     expect(screen.queryByRole("button", VOIR_PLUS)).not.toBeInTheDocument();
   });
 
-  it("recharge la liste après la publication d'un membre", async () => {
+  it("montre le commentaire publié même quand il reste des pages", async () => {
     saveTokens({ access: "a", refresh: "r" });
     appelReseau
-      .mockResolvedValueOnce(reponsePage([]))
-      .mockResolvedValueOnce(reponse(201))
-      .mockResolvedValueOnce(reponsePage([PREMIER]));
+      .mockResolvedValueOnce(reponsePage([PREMIER], "http://api/suivante"))
+      .mockResolvedValueOnce(reponse(201, SECOND));
     afficher();
-    await screen.findByText("Aucun commentaire pour l'instant.");
+    await screen.findByText(PREMIER.content);
 
-    await userEvent.type(screen.getByLabelText("Votre commentaire"), PREMIER.content);
+    await userEvent.type(screen.getByLabelText("Votre commentaire"), SECOND.content);
     await userEvent.click(screen.getByRole("button", { name: "Publier le commentaire" }));
 
-    expect(await screen.findByText(PREMIER.content, { selector: "p" })).toBeInTheDocument();
+    expect(await screen.findByText(SECOND.content, { selector: "p" })).toBeInTheDocument();
+    expect(screen.getByText(PREMIER.content)).toBeInTheDocument();
+    expect(screen.getByRole("button", VOIR_PLUS)).toBeInTheDocument();
+    expect(screen.getByText("Votre commentaire est publié.")).toBeInTheDocument();
     expect(screen.getByLabelText("Votre commentaire")).toHaveValue("");
-    expect(dernierAppel().url).toBe(
-      `${import.meta.env.VITE_API_URL}/articles/7/comments/?page=1`,
-    );
+    // Le POST est le dernier appel : la liste n'a pas été relue.
+    expect(appelReseau).toHaveBeenCalledTimes(2);
   });
 
   it("affiche le HTML d'un commentaire comme du texte", async () => {

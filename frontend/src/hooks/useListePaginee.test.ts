@@ -193,3 +193,57 @@ describe("useListePaginee — page suivante", () => {
     expect(result.current.erreur).toBeNull();
   });
 });
+
+describe("useListePaginee — ajouter", () => {
+  const PAGE_2 = `${BASE}/articles/?page=2`;
+
+  it("garde un élément ajouté en fin de liste, sans doublon quand sa page arrive", async () => {
+    appelReseau
+      .mockResolvedValueOnce(reponsePage(elementsDe(1), PAGE_2))
+      .mockResolvedValueOnce(reponsePage(elementsDe(2, 3)));
+    const { result } = renderHook(() => useListePaginee<Element>("/articles/"));
+    await waitFor(() => expect(result.current.pageSuivante).toBe(2));
+
+    act(() => result.current.ajouter({ id: 2 }));
+    expect(ids(result.current.elements)).toEqual([1, 2]);
+
+    act(() => result.current.voirPlus());
+    await waitFor(() => expect(result.current.pageSuivante).toBeNull());
+    expect(ids(result.current.elements)).toEqual([1, 2, 3]);
+  });
+
+  it("garde un élément ajouté avant l'arrivée de la première page, sans doublon", async () => {
+    const { promesse, livrer } = reponseDifferee();
+    appelReseau.mockReturnValueOnce(promesse);
+    const { result } = renderHook(() => useListePaginee<Element>("/articles/"));
+
+    act(() => result.current.ajouter({ id: 2 }));
+    expect(ids(result.current.elements)).toEqual([2]);
+
+    await act(async () => {
+      livrer(reponsePage(elementsDe(1, 2)));
+    });
+    expect(ids(result.current.elements)).toEqual([1, 2]);
+  });
+
+  it("vide les éléments ajoutés sur recharger() et à un changement d'adresse", async () => {
+    appelReseau
+      .mockResolvedValueOnce(reponsePage(elementsDe(1)))
+      .mockResolvedValueOnce(reponsePage(elementsDe(1)))
+      .mockResolvedValueOnce(reponsePage(elementsDe(5)));
+    const { result, rerender } = renderHook(
+      ({ url }) => useListePaginee<Element>(url),
+      { initialProps: { url: "/articles/" } },
+    );
+    await waitFor(() => expect(ids(result.current.elements)).toEqual([1]));
+
+    act(() => result.current.ajouter({ id: 2 }));
+    act(() => result.current.recharger());
+    await waitFor(() => expect(result.current.chargement).toBe(false));
+    expect(ids(result.current.elements)).toEqual([1]);
+
+    act(() => result.current.ajouter({ id: 3 }));
+    rerender({ url: "/articles/?q=x" });
+    await waitFor(() => expect(ids(result.current.elements)).toEqual([5]));
+  });
+});

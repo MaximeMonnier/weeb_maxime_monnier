@@ -25,7 +25,7 @@ export default function ListeCommentaires({
   articleId,
   peutMasquer = false,
 }: ListeCommentairesProps) {
-  const { elements, pageSuivante, chargement, erreur, voirPlus, recharger } =
+  const { elements, pageSuivante, chargement, erreur, voirPlus, recharger, ajouter } =
     useListePaginee<Commentaire>(`/articles/${articleId}/comments/`);
   const [aMasquer, setAMasquer] = useState<Commentaire | null>(null);
   const [masquageEnCours, setMasquageEnCours] = useState(false);
@@ -120,7 +120,7 @@ export default function ListeCommentaires({
           ))}
         </ul>
       </HabillageListePaginee>
-      <FormCommentaire articleId={articleId} onCree={recharger} />
+      <FormCommentaire articleId={articleId} onCree={ajouter} />
       <Modal
         open={aMasquer !== null}
         title="Masquer le commentaire"
