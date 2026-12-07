@@ -14,6 +14,7 @@ import {
   regleEmail,
   regleRequise,
 } from "../../../lib/validationRules";
+import { oublierLesListes } from "../../../lib/memoireDesListes";
 import { saveTokens } from "../../../lib/tokens";
 import type { Jetons } from "../../../lib/tokens";
 import { useForm } from "../../../hooks/useForm";
@@ -62,6 +63,8 @@ const FormLogin = () => {
             password: values.password,
           }),
         });
+        // La page reste ouverte à un membre connecté : un autre lirait ses brouillons par « Précédent ».
+        oublierLesListes();
         saveTokens(data);
         // replace : « Précédent » rouvrirait la connexion d'une session déjà ouverte.
         navigate(cheminDOrigine(state) ?? CHEMINS.accueil, { replace: true });

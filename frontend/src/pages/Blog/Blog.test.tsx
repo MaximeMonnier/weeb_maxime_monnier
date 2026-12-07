@@ -361,6 +361,11 @@ describe("Blog — retour arrière", () => {
     await waitFor(() => expect(appelReseau).toHaveBeenCalledTimes(4));
     expect(parametres(dernierAppel().url).get("q")).toBe("autre");
     expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
+
+    // La liste d'avant l'envoi n'a pas l'article publié : elle est relue.
+    await reculer();
+    await waitFor(() => expect(appelReseau).toHaveBeenCalledTimes(5));
+    expect(parametres(dernierAppel().url).get("q")).toBeNull();
   });
 });
 

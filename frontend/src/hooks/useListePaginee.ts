@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch } from "../lib/api";
 import { statutDe, toFormErrors } from "../lib/apiErrors";
-import { listeRetenue, retenirLaListe } from "../lib/memoireDesListes";
+import { listeRetenue, retenirLaListe, versionDesListes } from "../lib/memoireDesListes";
 import type { Page } from "../types/pagination";
 
 // `rang` : le rechargement en cours à l'ajout. Le suivant rend l'élément, ou dit qu'il n'est plus.
@@ -10,6 +10,9 @@ type Ajout<T> = { element: T; rang: number };
 type Etat<T> = {
   // Adresse qui a produit l'état : la réponse d'une autre adresse ne le touche pas.
   url: string;
+  entree: string | undefined;
+  // Version de la mémoire au départ de la première page : périmée, la liste n'y retourne pas.
+  version: number;
   elements: T[] | null;
   // Posés par `ajouter`, hors des pages : ils suivent la liste sans repasser par l'API.
   ajouts: Ajout<T>[];
@@ -28,6 +31,8 @@ function etatDeDepart<T>(url: string, entree: string | undefined): Etat<T> {
   if (retenu) return { ...retenu, retenu: true };
   return {
     url,
+    entree,
+    version: versionDesListes(),
     elements: null,
     ajouts: [],
     pageSuivante: null,
@@ -43,7 +48,8 @@ function etatDeDepart<T>(url: string, entree: string | undefined): Etat<T> {
 export function useListePaginee<T extends { id: number }>(url: string, entree?: string) {
   const [etat, setEtat] = useState<Etat<T>>(() => etatDeDepart(url, entree));
   // Pendant le rendu, et non dans un effet : l'ancienne liste ne s'affiche pas sous la nouvelle adresse.
-  if (etat.url !== url) setEtat(etatDeDepart(url, entree));
+  // Une autre entrée à la même adresse est un clic vers la page affichée : il relit l'API.
+  if (etat.url !== url || etat.entree !== entree) setEtat(etatDeDepart(url, entree));
 
   // Compte les rechargements : une réponse partie avant le dernier n'est plus celle de la liste.
   const rechargements = useRef(0);
@@ -54,6 +60,7 @@ export function useListePaginee<T extends { id: number }>(url: string, entree?: 
   const charger = useCallback((adresse: string, numero: number) => {
     if (numero === 1) rechargements.current += 1;
     const rang = rechargements.current;
+    const version = versionDesListes();
 
     const appliquer = (suite: (avant: Etat<T>) => Etat<T>) => {
       if (rang !== rechargements.current) return;
@@ -67,6 +74,7 @@ export function useListePaginee<T extends { id: number }>(url: string, entree?: 
           const ids = new Set(dejaAffiches.map((element) => element.id));
           return {
             ...avant,
+            version: numero === 1 ? version : avant.version,
             // Un élément publié entre deux pages ramène le dernier de la précédente.
             elements: [
               ...dejaAffiches,
@@ -96,14 +104,15 @@ export function useListePaginee<T extends { id: number }>(url: string, entree?: 
   useEffect(() => {
     adresseAffichee.current = url;
     if (!etat.retenu) charger(url, 1);
-  }, [charger, url, etat.retenu]);
+    // Aucune lecture ne part : celle de l'entrée quittée ne doit pas toucher la liste rendue.
+    else rechargements.current += 1;
+  }, [charger, url, entree, etat.retenu]);
 
   // Ni en attente ni en échec : le retour arrière ne rend qu'une liste confirmée par l'API.
   useEffect(() => {
-    if (entree && etat.elements && !etat.chargement && !etat.erreur) {
-      retenirLaListe(entree, etat.url, etat);
-    }
-  }, [entree, etat]);
+    if (!etat.entree || !etat.elements || etat.chargement || etat.erreur) return;
+    if (etat.version === versionDesListes()) retenirLaListe(etat.entree, etat.url, etat);
+  }, [etat]);
 
   // Au clic, hors de l'effet : un setState synchrone y relancerait un rendu.
   const demarrer = (adresse: string, numero: number) => {

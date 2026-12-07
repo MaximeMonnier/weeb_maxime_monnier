@@ -349,20 +349,61 @@ describe("useListePaginee — retour arrière", () => {
     expect(appelReseau).toHaveBeenCalledTimes(3);
   });
 
-  it("ne garde pas une liste dont le rechargement n'a pas abouti", async () => {
+  it("relit l'API à la même adresse sous une autre entrée, et ignore la page tardive de la quittée", async () => {
+    const { promesse, livrer } = reponseDifferee();
     appelReseau
-      .mockResolvedValueOnce(reponsePage(elementsDe(1)))
-      .mockResolvedValueOnce(reponse(500))
-      .mockResolvedValueOnce(reponsePage(elementsDe(2, 1)));
+      .mockResolvedValueOnce(reponsePage(elementsDe(1), `${BASE}/articles/?page=2`))
+      .mockResolvedValueOnce(reponsePage(elementsDe(2, 1), `${BASE}/articles/?page=2`))
+      .mockReturnValueOnce(promesse);
+    const { result, rerender } = liste("/articles/", "a");
+    await waitFor(() => expect(ids(result.current.elements)).toEqual([1]));
+
+    rerender({ url: "/articles/", entree: "b" });
+    await waitFor(() => expect(ids(result.current.elements)).toEqual([2, 1]));
+
+    act(() => result.current.voirPlus());
+    rerender({ url: "/articles/", entree: "a" });
+    await act(async () => livrer(reponsePage(elementsDe(7))));
+    expect(ids(result.current.elements)).toEqual([1]);
+  });
+
+  it("ne garde pas une liste demandée avant l'oubli et arrivée après", async () => {
+    const { promesse, livrer } = reponseDifferee();
+    appelReseau
+      .mockReturnValueOnce(promesse)
+      .mockResolvedValueOnce(reponsePage(elementsDe(2)));
     const premiere = liste("/articles/", "a");
-    await waitFor(() => expect(ids(premiere.result.current.elements)).toEqual([1]));
     oublierLesListes();
-    act(() => premiere.result.current.recharger());
-    await waitFor(() => expect(premiere.result.current.erreur).not.toBeNull());
+    await act(async () => livrer(reponsePage(elementsDe(1))));
+    expect(ids(premiere.result.current.elements)).toEqual([1]);
     premiere.unmount();
 
     const { result } = liste("/articles/", "a");
 
-    await waitFor(() => expect(ids(result.current.elements)).toEqual([2, 1]));
+    await waitFor(() => expect(ids(result.current.elements)).toEqual([2]));
+  });
+
+  it("rend la dernière liste confirmée à qui part pendant « voir plus » ou après son échec", async () => {
+    const { promesse, livrer } = reponseDifferee();
+    appelReseau
+      .mockResolvedValueOnce(reponsePage(elementsDe(1), `${BASE}/articles/?page=2`))
+      .mockReturnValueOnce(promesse)
+      .mockResolvedValueOnce(reponse(500));
+    const premiere = liste("/articles/", "a");
+    await waitFor(() => expect(premiere.result.current.pageSuivante).toBe(2));
+    act(() => premiere.result.current.voirPlus());
+    premiere.unmount();
+    await act(async () => livrer(reponsePage(elementsDe(2))));
+
+    const deuxieme = liste("/articles/", "a");
+    // Encore en attente, le bouton resterait désactivé sans qu'aucune réponse ne vienne.
+    expect(deuxieme.result.current.chargement).toBe(false);
+    act(() => deuxieme.result.current.voirPlus());
+    await waitFor(() => expect(deuxieme.result.current.erreur).not.toBeNull());
+    deuxieme.unmount();
+
+    const { result } = liste("/articles/", "a");
+    expect(result.current.erreur).toBeNull();
+    expect(ids(result.current.elements)).toEqual([1]);
   });
 });

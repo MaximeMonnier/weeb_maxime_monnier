@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { act, cleanup, renderHook } from "@testing-library/react";
 
 import { useIsAuthenticated } from "./useIsAuthenticated";
+import { listeRetenue, retenirLaListe } from "../lib/memoireDesListes";
 import { clearTokens, saveTokens } from "../lib/tokens";
 
 const JETONS = { access: "jeton-acces", refresh: "jeton-renouvellement" };
@@ -66,8 +67,9 @@ describe("useIsAuthenticated — écritures du module", () => {
   });
 
   // `storage` n'est émis que dans les autres onglets : envoyé à la main.
-  it("suit un effacement fait dans un autre onglet", () => {
+  it("suit un effacement fait dans un autre onglet, et oublie les listes lues", () => {
     saveTokens(JETONS);
+    retenirLaListe("a", "/articles/mine/", {});
     const { result } = suivreLesRendus();
 
     localStorage.removeItem("refresh");
@@ -76,5 +78,6 @@ describe("useIsAuthenticated — écritures du module", () => {
     });
 
     expect(result.current).toBe(false);
+    expect(listeRetenue("a", "/articles/mine/")).toBeUndefined();
   });
 });
