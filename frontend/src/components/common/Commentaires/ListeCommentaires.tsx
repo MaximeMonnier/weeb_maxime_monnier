@@ -7,7 +7,7 @@ import ErrorAlert from "../../ui/Alert/ErrorAlert";
 import SuccessAlert from "../../ui/Alert/SuccessAlert";
 import Button from "../../ui/Button/Button";
 import HabillageListePaginee from "../../ui/Liste/HabillageListePaginee";
-import Modal from "../../ui/Modal/Modal";
+import ModalDeConfirmation from "../../ui/Modal/ModalDeConfirmation";
 import SignatureArticle from "../Blog/SignatureArticle";
 import FormCommentaire from "./FormCommentaire";
 
@@ -121,36 +121,18 @@ export default function ListeCommentaires({
         </ul>
       </HabillageListePaginee>
       <FormCommentaire articleId={articleId} onCree={ajouter} />
-      <Modal
+      <ModalDeConfirmation
         open={aMasquer !== null}
         title="Masquer le commentaire"
+        action="Masquer"
+        erreur={erreurDansLaFenetre}
+        enCours={masquageEnCours}
+        onConfirmer={() => aMasquer && masquer(aMasquer)}
         onClose={() => setAMasquer(null)}
-        // Le PATCH parti ne se rappelle pas : Échap reste muet jusqu'à la réponse.
-        onCancel={(e) => {
-          if (masquageEnCours) e.preventDefault();
-        }}
       >
-        <ErrorAlert message={erreurDansLaFenetre} />
-        <p className="mb-6">
-          Le commentaire de {aMasquer?.author} ne sera plus visible sur le site,
-          et vous ne pourrez pas l'afficher de nouveau.
-        </p>
-        <div className="flex justify-end gap-4">
-          <Button
-            variant="outline"
-            disabled={masquageEnCours}
-            onClick={() => setAMasquer(null)}
-          >
-            Annuler
-          </Button>
-          <Button
-            disabled={masquageEnCours}
-            onClick={() => aMasquer && masquer(aMasquer)}
-          >
-            Masquer
-          </Button>
-        </div>
-      </Modal>
+        Le commentaire de {aMasquer?.author} ne sera plus visible sur le site,
+        et vous ne pourrez pas l'afficher de nouveau.
+      </ModalDeConfirmation>
     </section>
   );
 }
