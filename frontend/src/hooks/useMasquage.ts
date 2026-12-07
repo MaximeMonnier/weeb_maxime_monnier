@@ -12,7 +12,7 @@ type Issue = { succes: boolean; message: string | null };
 // `recharger` relit la liste une fois le masquage tranché par le serveur.
 export function useMasquage(recharger: () => void) {
   const [aMasquer, setAMasquer] = useState<Commentaire | null>(null);
-  // Les commentaires dont le PATCH est parti : la réponse d'un autre ne grise pas la fenêtre ouverte.
+  // Les commentaires dont le PATCH est parti : l'attente d'un autre ne grise pas la fenêtre ouverte.
   const [envoyes, setEnvoyes] = useState<readonly number[]>([]);
   const [erreur, setErreur] = useState<string | null>(null);
   // Un objet neuf par masquage : deux fois le même message ramènent quand même le focus.
