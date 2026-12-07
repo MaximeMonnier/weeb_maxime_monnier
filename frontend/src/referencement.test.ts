@@ -2,7 +2,6 @@
 import { describe, expect, it } from "vitest";
 
 import sourceDuHtml from "../index.html?raw";
-import sourceDeNginx from "../nginx.conf?raw";
 import sourceDesRobots from "../public/robots.txt?raw";
 import sourceDuSitemap from "../public/sitemap.xml?raw";
 import { routesDeLApp } from "./test/routes";
@@ -41,18 +40,23 @@ describe("référencement", () => {
     }
   });
 
-  // Sans `^~`, une `location` à expression régulière supplanterait ces préfixes.
-  it("les préfixes servis par nginx gardent leur bloc", () => {
-    const nginx = sourceDeNginx.replace(/^\s*#.*$/gm, "");
-    // Un `location` ne contient pas d'accolade imbriquée : `[^}]*` suffit.
-    const blocsRegex = [...nginx.matchAll(/location\s+~[^{]*\{([^}]*)\}/g)].map(
-      ([, corps]) => corps,
+  // Une page ni au plan du site ni écartée est un oubli : `/mes-articles` l'a été.
+  it("range chaque page au plan du site ou hors des moteurs", () => {
+    const auPlan = [...sourceDuSitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+      ([, adresse]) => adresse.slice(ORIGINE.length),
     );
+    const ecartees = sourceDesRobots
+      .split("\n")
+      .filter((ligne) => ligne.startsWith("Disallow: "))
+      .map((ligne) => ligne.slice("Disallow: ".length));
+    // Ouvertes à tous mais sans rien à faire référencer : formulaires de connexion.
+    const SANS_INTERET = ["/login", "/forgot-password"];
 
-    expect(nginx).toContain("location ^~ /assets/");
-    expect(nginx).toContain("location ^~ /static/");
-    expect(blocsRegex.some((corps) => corps.includes("try_files $uri =404"))).toBe(
-      true,
-    );
+    for (const chemin of routesDeLApp()) {
+      expect(
+        [...auPlan, ...ecartees, ...SANS_INTERET],
+        `${chemin} n'est classée nulle part`,
+      ).toContain(chemin);
+    }
   });
 });

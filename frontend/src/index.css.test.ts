@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import sourceDuCss from "./index.css?raw";
 
 // `.dark` n'est posée par aucun `className` : c'est le script d'index.html, hors de `src/`.
-import sourceDuHtml from "../index.html?raw";
+import { SCRIPTS_EN_LIGNE } from "./test/scriptEnLigne";
 
 const SOURCES = import.meta.glob<string>("./**/*.{ts,tsx}", {
   query: "?raw",
@@ -100,12 +100,8 @@ function variantesDe(source: string) {
     );
 }
 
-function jetonsDuHtml(source: string): string[] {
-  // Hors des `<script>`, `//` ouvre une URL et non un commentaire.
-  return [...source.matchAll(/<script>([\s\S]*?)<\/script>/g)].flatMap(
-    ([, code]) => jetonsDe(code),
-  );
-}
+// Seuls les scripts d'index.html sont lus : ailleurs, `//` y ouvre une URL et non un commentaire.
+const JETONS_DU_HTML = SCRIPTS_EN_LIGNE.flatMap(jetonsDe);
 
 const FICHIERS = Object.entries(SOURCES).filter(
   ([chemin]) => !/\.test\.tsx?$/.test(chemin),
@@ -117,7 +113,7 @@ const VARIANTES = FICHIERS.flatMap(([chemin, source]) =>
 
 const CLASSES_POSEES = new Set([
   ...FICHIERS.flatMap(([, source]) => jetonsDe(source)),
-  ...jetonsDuHtml(sourceDuHtml),
+  ...JETONS_DU_HTML,
 ]);
 
 describe("index.css", () => {
@@ -143,7 +139,7 @@ describe("index.css", () => {
     expect(CLASSES_MAISON).toContain("nav-link");
     expect(FICHIERS.length).toBeGreaterThan(40);
     expect(VARIANTES.map(({ jeton }) => jeton)).toContain("hover:underline");
-    expect(jetonsDuHtml(sourceDuHtml)).toContain("dark");
+    expect(JETONS_DU_HTML).toContain("dark");
   });
 });
 
