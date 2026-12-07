@@ -4,12 +4,10 @@ import { buttonClasses } from "../../ui/Button/buttonClasses";
 import { useCarrousel } from "../../../hooks/useCarrousel";
 import { IMAGES_VITRINE } from "../Vitrine/images";
 
-// `aria-disabled` et non `disabled` : au bout, la flèche garde le focus clavier.
 const BOUTON_FLECHE = buttonClasses({
   variant: "outline",
   size: "icon",
   rond: true,
-  className: "aria-disabled:opacity-50 aria-disabled:cursor-not-allowed",
 });
 
 const CADRE_SLIDE = "aspect-[1100/661] w-full rounded-lg object-cover";
@@ -69,6 +67,7 @@ const Slider = () => {
           type="button"
           onClick={goToPrev}
           onFocus={arreterAuFocus}
+          // `aria-disabled` et non `disabled` : au bout, la flèche garde le focus clavier.
           aria-disabled={!canPrev}
           aria-label="Slide précédente"
           className={BOUTON_FLECHE}
