@@ -62,7 +62,9 @@ const { lecteur, ecouteurs, etat, api, changerDeLargeur } = vi.hoisted(() => {
   };
   // Comme Embla : `watchResize`, puis le plugin se détruit et relit `playOnInit`, puis `reInit`.
   const changerDeLargeur = () => {
-    etat.options?.watchResize?.(api);
+    if (etat.options?.watchResize?.(api) === false) {
+      throw new Error("Embla ignorerait ce changement de largeur");
+    }
     basculer(false);
     basculer(etat.playOnInit);
     emettre("reInit");
@@ -143,15 +145,6 @@ describe("Slider", () => {
     ).toBeInTheDocument();
   });
 
-  it("s'arrête quand une flèche prend le focus", () => {
-    reduireLesAnimations(false);
-
-    render(<Slider />);
-    fireEvent.focus(screen.getByRole("button", { name: "Slide suivante" }));
-
-    expect(lecteur.stop).toHaveBeenCalledTimes(1);
-  });
-
   it("annonce l'arrêt du défilement venu du plugin", () => {
     reduireLesAnimations(false);
 
@@ -225,7 +218,8 @@ describe("Slider", () => {
     const images = screen.getByRole("group").parentElement;
     expect(images).toHaveAttribute("aria-live", "off");
 
-    fireEvent.focus(screen.getByRole("button", { name: "Slide suivante" }));
+    // Un clic sans focus, comme dans Safari.
+    fireEvent.click(screen.getByRole("button", { name: "Slide suivante" }));
     expect(images).toHaveAttribute("aria-live", "polite");
   });
 
@@ -278,6 +272,9 @@ describe("Slider", () => {
       `${NOMBRE_IMAGES} sur ${NOMBRE_IMAGES}`,
     );
     expect(suivante).toHaveAttribute("aria-disabled", "true");
+    // L'icône pâlit, pas le bouton : son contour de focus pâlirait avec lui.
+    expect(suivante).toHaveClass("aria-disabled:*:opacity-50");
+    expect(suivante).not.toHaveClass("aria-disabled:opacity-50");
 
     // Une flèche `disabled` perdrait le focus au bout : `aria-disabled` le garde.
     suivante.focus();

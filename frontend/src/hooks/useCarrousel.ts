@@ -34,16 +34,23 @@ export function useCarrousel() {
     [autoplay],
   );
 
-  const goToPrev = () => emblaApi?.scrollPrev();
-  const goToNext = () => emblaApi?.scrollNext();
+  // Le plugin n'écoute que le focus d'une slide, or elles ne portent que des images.
+  const arreter = () => emblaApi?.plugins().autoplay?.stop();
+  // Arrêt au clic aussi : Safari ne donne pas le focus à un bouton touché.
+  const goToPrev = () => {
+    arreter();
+    emblaApi?.scrollPrev();
+  };
+  const goToNext = () => {
+    arreter();
+    emblaApi?.scrollNext();
+  };
 
   const basculerPause = () => {
     const lecteur = emblaApi?.plugins().autoplay;
     if (enPause) lecteur?.play();
     else lecteur?.stop();
   };
-  // Le plugin n'écoute que le focus d'une slide, or elles ne portent que des images.
-  const arreterAuFocus = () => emblaApi?.plugins().autoplay?.stop();
 
   useEffect(() => {
     if (!emblaApi) return;
@@ -87,6 +94,6 @@ export function useCarrousel() {
     goToPrev,
     goToNext,
     basculerPause,
-    arreterAuFocus,
+    arreter,
   };
 }

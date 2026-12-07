@@ -32,7 +32,7 @@ const Slider = () => {
     goToPrev,
     goToNext,
     basculerPause,
-    arreterAuFocus,
+    arreter,
   } = useCarrousel();
 
   return (
@@ -67,7 +67,7 @@ const Slider = () => {
         <button
           type="button"
           onClick={goToPrev}
-          onFocus={arreterAuFocus}
+          onFocus={arreter}
           // `aria-disabled` et non `disabled` : au bout, la flèche garde le focus clavier.
           aria-disabled={!canPrev}
           aria-label="Slide précédente"
@@ -79,7 +79,7 @@ const Slider = () => {
         <button
           type="button"
           onClick={goToNext}
-          onFocus={arreterAuFocus}
+          onFocus={arreter}
           aria-disabled={!canNext}
           aria-label="Slide suivante"
           className={BOUTON_FLECHE}
