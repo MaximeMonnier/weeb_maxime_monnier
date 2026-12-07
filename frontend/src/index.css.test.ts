@@ -135,6 +135,12 @@ describe("index.css", () => {
   });
 
   // Sans ce cas, une glob muette rendrait les précédents verts.
+  it("fige l'animation de la bande quand elle est en pause", () => {
+    expect(blocDe(".en-pause .marquee-group")).toContain(
+      "animation-play-state: paused",
+    );
+  });
+
   it("lit bien les sources qu'il prétend contrôler", () => {
     expect(CLASSES_MAISON).toContain("nav-link");
     expect(FICHIERS.length).toBeGreaterThan(40);
