@@ -6,6 +6,7 @@ import TitreDOnglet from "../components/ui/Title/TitreDOnglet";
 import { CHEMINS } from "../lib/navigation";
 
 // Le repli n'appelle pas resetErrorBoundary : toute navigation, même vers la même adresse, remet la zone à zéro.
+// Sauf une page dont le téléchargement a échoué : `lazy` garde l'échec, seul le rechargement la redemande.
 export default function PageEnErreur() {
   return (
     <>

@@ -32,7 +32,7 @@ function afficherFormulaire(etat?: unknown) {
   );
 }
 
-// Un routeur à données : seul lui laisse le test changer de page et revenir en arrière.
+// Un routeur à données : le test change de page et revient en arrière sans bouton d'essai.
 function afficherAvecHistorique(historique: string[]) {
   const router = createMemoryRouter(
     [
