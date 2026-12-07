@@ -10,7 +10,14 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from rest_framework.throttling import ScopedRateThrottle
 
-from config.outils_de_test import compte, porteur, superutilisateur
+from config.outils_de_test import (
+    compte,
+    jouer_la_migration,
+    noter,
+    porteur,
+    superutilisateur,
+    textes_de_l_historique,
+)
 
 from .models import LONGUEUR_MESSAGE_MAX, LONGUEUR_MESSAGE_MIN, Contact
 
@@ -150,7 +157,8 @@ class ContactAdminTests(TestCase):
     def setUp(self):
         self.contact = Contact.objects.create(**MESSAGE)
         # force_login : l'admin n'ouvre ses pages qu'à une session, l'API qu'au JWT.
-        self.client.force_login(superutilisateur())
+        self.admin = superutilisateur()
+        self.client.force_login(self.admin)
         self.fiche = reverse("admin:contact_contact_change", args=[self.contact.pk])
 
     def test_la_fiche_se_lit_sans_se_modifier(self):
@@ -165,10 +173,34 @@ class ContactAdminTests(TestCase):
     def test_l_admin_ne_cree_pas_de_message(self):
         self.assertEqual(self.client.get(reverse("admin:contact_contact_add")).status_code, 403)
 
-    def test_un_message_se_supprime(self):
+    def test_un_message_se_supprime_et_son_sujet_avec_lui(self):
+        noter(self.admin, Contact, self.contact.pk, MESSAGE["subject"])
+        self.assertIn(MESSAGE["subject"], textes_de_l_historique())
+
         self.client.post(reverse("admin:contact_contact_delete", args=[self.contact.pk]), {"post": "yes"})
 
         self.assertFalse(Contact.objects.exists())
+        # L'admin note aussi sa propre suppression : le signal l'efface avec les autres lignes.
+        self.assertEqual(textes_de_l_historique(), set())
+
+
+class ContactHistoriqueTests(TestCase):
+    """Le sujet d'un message supprimé avant le signal ne reste pas dans l'historique de l'administration."""
+
+    def test_historique_des_messages_deja_supprimes_efface_par_la_migration(self):
+        admin = superutilisateur()
+        contact = Contact.objects.create(**MESSAGE)
+        noter(admin, Contact, contact.pk, MESSAGE["subject"])
+        # Une ligne d'avant le signal : son message n'existe plus.
+        noter(admin, Contact, 987654, "Un ancien sujet")
+        self.assertEqual(textes_de_l_historique(), {MESSAGE["subject"], "Un ancien sujet"})
+
+        jouer_la_migration(
+            "contact.migrations.0005_historique_des_messages_supprimes",
+            "effacer_l_historique_des_messages_supprimes",
+        )
+
+        self.assertEqual(textes_de_l_historique(), {MESSAGE["subject"]})
 
 
 class ContactThrottleTests(TestCase):
