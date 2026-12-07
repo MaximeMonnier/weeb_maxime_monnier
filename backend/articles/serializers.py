@@ -1,3 +1,4 @@
+from django.db import models
 from rest_framework import serializers
 
 from accounts.serializers import AuteurPublicField
@@ -8,7 +9,14 @@ from .couverture import (
     controler_la_taille,
     preparer_couverture,
 )
-from .models import Article, Category
+from .models import Article, Category, sans_retour_chariot
+
+
+class ContenuField(serializers.CharField):
+    """Un texte long dont les sauts de ligne sont ramenés à un caractère avant les validateurs, donc avant les bornes."""
+
+    def to_internal_value(self, data):
+        return sans_retour_chariot(super().to_internal_value(data))
 
 
 class CouvertureField(serializers.ImageField):
@@ -66,6 +74,12 @@ class ChoixDeCategories(serializers.ManyRelatedField):
 
 class ArticleSerializer(serializers.ModelSerializer):
     """Article complet, pour le détail et l'écriture."""
+
+    # `content` est le seul TextField du modèle.
+    serializer_field_mapping = {
+        **serializers.ModelSerializer.serializer_field_mapping,
+        models.TextField: ContenuField,
+    }
 
     author = AuteurPublicField()
     # allow_null : un `cover` vide en multipart arrive en None, et retire l'image.

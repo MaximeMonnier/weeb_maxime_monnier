@@ -10,6 +10,11 @@ from django.utils import timezone
 LONGUEUR_CONTENU_MIN = 10
 LONGUEUR_CONTENU_MAX = 20000
 
+
+def sans_retour_chariot(texte):
+    """Ramène le saut de ligne d'un formulaire (retour chariot + saut de ligne) à un seul caractère, comme les bornes le comptent."""
+    return texte.replace("\r\n", "\n")
+
 CONFIG_DE_RECHERCHE = "french"
 
 # Lu par l'index et par la vue : PostgreSQL n'emploie l'index que si les deux expressions sont identiques.

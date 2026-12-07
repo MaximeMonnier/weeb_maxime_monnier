@@ -3,7 +3,7 @@ from django.contrib import admin
 from django.core.files.uploadedfile import UploadedFile
 
 from .couverture import MESSAGES_COUVERTURE, CouvertureRefusee, preparer_couverture
-from .models import Article, Category
+from .models import Article, Category, sans_retour_chariot
 
 
 class ArticleAdminForm(forms.ModelForm):
@@ -12,6 +12,10 @@ class ArticleAdminForm(forms.ModelForm):
     class Meta:
         model = Article
         fields = ("title", "content", "cover", "author", "status", "categories")
+
+    def clean_content(self):
+        # Passe avant les validateurs du modèle, qui jugent la longueur à `_post_clean`.
+        return sans_retour_chariot(self.cleaned_data["content"])
 
     def clean_cover(self):
         fichier = self.cleaned_data["cover"]
