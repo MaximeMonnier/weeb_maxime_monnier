@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { Input } from "../../ui/Input";
 import Button from "../../ui/Button/Button";
 import { TEXTE_AIDE_COUVERTURE, TYPES_IMAGE, type ChoixDeCouverture } from "./couverture";
@@ -21,12 +20,6 @@ const ChampCouverture = ({
   onRetirer,
 }: ChampCouvertureProps) => {
   const apercuChoisi = image !== null && image !== "retiree" ? image.apercu : null;
-  useEffect(
-    () => () => {
-      if (apercuChoisi) URL.revokeObjectURL(apercuChoisi);
-    },
-    [apercuChoisi],
-  );
   const apercu =
     apercuChoisi ?? (image === "retiree" ? null : apercuDeLArticle);
 

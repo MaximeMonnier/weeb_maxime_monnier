@@ -1,40 +1,21 @@
-import { useImperativeHandle, useRef, useState } from "react";
+import { useImperativeHandle, useState } from "react";
 import { Checkbox, Input, Textarea } from "../../ui/Input";
 import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
 import { apiFetch } from "../../../lib/api";
-import { statutDe, type FormApiErrors } from "../../../lib/apiErrors";
-import {
-  CONTENU_LONGUEUR_MAX,
-  erreursDe,
-  regleRequise,
-  regleTexte,
-} from "../../../lib/validationRules";
 import { useForm } from "../../../hooks/useForm";
-import type { FormErrors } from "../../../hooks/useForm";
+import { useCouverture } from "../../../hooks/useCouverture";
 import ErrorAlert from "../../ui/Alert/ErrorAlert";
-import type {
-  Article,
-  Categorie,
-  StatutArticle,
-} from "../../../types/article";
-import { ARTICLE_SUPPRIME } from "./messages";
+import type { Article, Categorie } from "../../../types/article";
 import ChampCategories from "./ChampCategories";
 import ChampCouverture from "./ChampCouverture";
-import { regleImage, type ChoixDeCouverture } from "./couverture";
-
-// Pas `FormData` : le nom masquerait celui du navigateur, qui porte l'image.
-type Saisie = {
-  title: string;
-  content: string;
-};
-
-const CHAMPS = [
-  "title",
-  "content",
-  "cover",
-  "status",
-  "category_slugs",
-] as const;
+import {
+  CHAMPS,
+  corpsDeLEnvoi,
+  reglesDeSaisie,
+  slugsAEnvoyer,
+  traduireRefusEdition,
+  type Saisie,
+} from "./envoiArticle";
 
 const AIDE_MARKDOWN =
   "Mise en forme Markdown : ## Titre de section · - élément de liste · **gras** · [texte du lien](https://…). Une ligne vide sépare deux paragraphes.";
@@ -43,50 +24,6 @@ const VALEURS_INITIALES: Saisie = {
   title: "",
   content: "",
 };
-
-const reglesDeSaisie = (
-  formData: Saisie,
-  image: ChoixDeCouverture,
-): FormErrors<Saisie, "cover"> =>
-  erreursDe({
-    title: regleRequise(formData.title, "Le titre est requis"),
-    content: regleTexte(formData.content, "Le contenu", CONTENU_LONGUEUR_MAX),
-    cover: regleImage(image),
-  });
-
-// Sans liste, rien n'a pu être choisi : absent de l'envoi, `category_slugs` garde le classement en base.
-// Avec elle, une catégorie disparue n'a plus de case : envoyée, l'API refuserait sans recours.
-function slugsAEnvoyer(choisis: string[], categories: Categorie[]) {
-  if (categories.length === 0) return undefined;
-  return choisis.filter((choisi) => categories.some(({ slug }) => slug === choisi));
-}
-
-// Multipart seulement quand l'image change : le JSON ne la touche pas.
-function corpsDeLEnvoi(
-  values: Saisie,
-  image: ChoixDeCouverture,
-  status: StatutArticle,
-  slugs: string[] | undefined,
-): BodyInit {
-  if (image === null) {
-    return JSON.stringify({
-      title: values.title,
-      content: values.content,
-      status,
-      category_slugs: slugs,
-    });
-  }
-  const corps = new FormData();
-  corps.append("title", values.title);
-  corps.append("content", values.content);
-  corps.append("status", status);
-  // Une seule entrée vide quand rien n'est coché : l'API vide alors les catégories.
-  if (slugs?.length === 0) corps.append("category_slugs", "");
-  for (const slug of slugs ?? []) corps.append("category_slugs", slug);
-  // Vide : l'API reçoit None et retire l'image.
-  corps.append("cover", image === "retiree" ? "" : image.fichier);
-  return corps;
-}
 
 const BOUTON_BROUILLON = "Enregistrer le brouillon";
 
@@ -103,15 +40,6 @@ const LIBELLES = {
       "Vous devez être connecté pour modifier cet article, et votre session a peut-être expiré. Copiez votre texte avant de vous reconnecter : il ne sera pas conservé.",
   },
 };
-
-function traduireRefusEdition(
-  refus: FormApiErrors<(typeof CHAMPS)[number]>,
-  err: unknown,
-) {
-  return statutDe(err) === 404
-    ? { ...refus, formError: ARTICLE_SUPPRIME }
-    : refus;
-}
 
 // Ce que le parent peut demander au formulaire sans le remonter : la saisie reste.
 export type PoigneeFormArticle = {
@@ -155,30 +83,14 @@ const FormArticle = ({
     effacerLesErreurs: clearErrors,
     envoiEnCours: () => isSubmitting,
   }));
-  const [image, setImage] = useState<ChoixDeCouverture>(null);
+  const { image, champ, choisir, retirer, vider } = useCouverture(
+    article?.cover,
+    () => markChanged("cover"),
+  );
   const [brouillon, setBrouillon] = useState(article?.status === "draft");
   const [slugsChoisis, setSlugsChoisis] = useState(
     () => article?.categories.map(({ slug }) => slug) ?? [],
   );
-  const champImage = useRef<HTMLInputElement>(null);
-
-  function choisirImage(e: React.ChangeEvent<HTMLInputElement>) {
-    const fichier = e.target.files?.[0];
-    setImage(fichier ? { fichier, apercu: URL.createObjectURL(fichier) } : null);
-    markChanged("cover");
-  }
-
-  function viderImage() {
-    setImage(article?.cover ? "retiree" : null);
-    if (champImage.current) champImage.current.value = "";
-    markChanged("cover");
-  }
-
-  // Le bouton « Retirer » disparaît avec l'aperçu : sans focus déplacé, il se perdrait.
-  function retirerImage() {
-    viderImage();
-    champImage.current?.focus();
-  }
 
   function choisirBrouillon(e: React.ChangeEvent<HTMLInputElement>) {
     setBrouillon(e.target.checked);
@@ -216,7 +128,7 @@ const FormArticle = ({
         }
         const cree = await apiFetch<Article>("/articles/", { method: "POST", body });
         setFormData(VALEURS_INITIALES);
-        viderImage();
+        vider();
         setBrouillon(false);
         setSlugsChoisis([]);
         onCreated?.(cree);
@@ -250,12 +162,12 @@ const FormArticle = ({
         />
 
         <ChampCouverture
-          ref={champImage}
+          ref={champ}
           image={image}
           apercuDeLArticle={article?.cover ?? null}
           error={errors.cover}
-          onChange={choisirImage}
-          onRetirer={retirerImage}
+          onChange={choisir}
+          onRetirer={retirer}
         />
 
         <ChampCategories
