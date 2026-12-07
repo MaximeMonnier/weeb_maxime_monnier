@@ -9,8 +9,16 @@ describe("sansMarqueCoupee", () => {
     ["un gras coupé", "Du **gras coup", "Du gras coup"],
     ["un gras dont la fermeture est à moitié écrite", "Du **gras*", "Du gras"],
     ["un code coupé", "Un `code coup", "Un code coup"],
+    ["un gras après un code qui contient une étoile", "Du `a*b` et **gr", "Du `a*b` et gr"],
   ])("retire la marque ouverte de %s", (_cas, extrait, attendu) => {
     expect(sansMarqueCoupee(extrait)).toBe(attendu);
+  });
+
+  it("garde un bloc de code coupé, que le Markdown ferme de lui-même", () => {
+    const extrait = "Voici :\n\n```js\nconst a = 1;";
+
+    expect(sansMarqueCoupee(extrait)).toBe(extrait);
+    expect(sansMarqueCoupee(`Un [lien\n\n\`\`\`js\nx`)).toBe("Un lien\n\n```js\nx");
   });
 
   it("laisse un extrait aux marques fermées tel quel", () => {
