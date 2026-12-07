@@ -47,7 +47,8 @@ const Slider = () => {
       </div>
 
       <div className="embla__viewport" ref={emblaRef}>
-        <div className="embla__container">
+        {/* Muet pendant le défilement : chaque image couperait la lecture de la page. */}
+        <div className="embla__container" aria-live={enPause ? "polite" : "off"}>
           {SLIDES.map(({ image, cadre }, rang) => (
             <div
               key={image.src}
