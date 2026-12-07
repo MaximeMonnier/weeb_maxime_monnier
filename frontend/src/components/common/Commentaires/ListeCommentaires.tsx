@@ -1,7 +1,6 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef } from "react";
 import { useListePaginee } from "../../../hooks/useListePaginee";
-import { apiFetch } from "../../../lib/api";
-import { statutDe, toFormErrors } from "../../../lib/apiErrors";
+import { useMasquage } from "../../../hooks/useMasquage";
 import type { Commentaire } from "../../../types/commentaire";
 import ErrorAlert from "../../ui/Alert/ErrorAlert";
 import SuccessAlert from "../../ui/Alert/SuccessAlert";
@@ -10,10 +9,6 @@ import HabillageListePaginee from "../../ui/Liste/HabillageListePaginee";
 import ModalDeConfirmation from "../../ui/Modal/ModalDeConfirmation";
 import SignatureArticle from "../Blog/SignatureArticle";
 import FormCommentaire from "./FormCommentaire";
-
-const COMMENTAIRE_MASQUE = "Le commentaire est masqué.";
-const COMMENTAIRE_SUPPRIME =
-  "Ce commentaire n'existe plus : il a été supprimé entre-temps.";
 
 type ListeCommentairesProps = {
   articleId: number;
@@ -27,11 +22,8 @@ export default function ListeCommentaires({
 }: ListeCommentairesProps) {
   const { elements, pageSuivante, chargement, erreur, voirPlus, recharger, ajouter } =
     useListePaginee<Commentaire>(`/articles/${articleId}/comments/`);
-  const [aMasquer, setAMasquer] = useState<Commentaire | null>(null);
-  const [masquageEnCours, setMasquageEnCours] = useState(false);
-  const [erreurDansLaFenetre, setErreurDansLaFenetre] = useState<string | null>(null);
-  // Un objet neuf par masquage : deux fois le même message ramènent quand même le focus.
-  const [issue, setIssue] = useState<{ succes: boolean; message: string } | null>(null);
+  const { aMasquer, enCours, erreur: erreurDansLaFenetre, issue, demander, annuler, confirmer } =
+    useMasquage(recharger);
   const titre = useRef<HTMLHeadingElement>(null);
   const prefixe = useId();
 
@@ -39,36 +31,6 @@ export default function ListeCommentaires({
   useEffect(() => {
     if (issue) titre.current?.focus();
   }, [issue]);
-
-  function ouvrirLaConfirmation(commentaire: Commentaire) {
-    setErreurDansLaFenetre(null);
-    setIssue(null);
-    setAMasquer(commentaire);
-  }
-
-  function terminer(succes: boolean, message: string) {
-    setAMasquer(null);
-    setIssue({ succes, message });
-    recharger();
-  }
-
-  async function masquer(commentaire: Commentaire) {
-    setMasquageEnCours(true);
-    setErreurDansLaFenetre(null);
-    try {
-      await apiFetch(`/comments/${commentaire.id}/`, {
-        method: "PATCH",
-        body: JSON.stringify({ is_hidden: true }),
-      });
-      terminer(true, COMMENTAIRE_MASQUE);
-    } catch (err) {
-      // Le 404 de Django est en anglais et ne dit pas pourquoi.
-      if (statutDe(err) === 404) terminer(false, COMMENTAIRE_SUPPRIME);
-      else setErreurDansLaFenetre(toFormErrors(err, []).formError);
-    } finally {
-      setMasquageEnCours(false);
-    }
-  }
 
   return (
     <section aria-labelledby="titre-commentaires" className="mt-12">
@@ -111,7 +73,7 @@ export default function ListeCommentaires({
                   aria-label={`Masquer le commentaire de ${commentaire.author}`}
                   // Deux commentaires du même auteur : le texte départage les boutons.
                   aria-describedby={`${prefixe}-${commentaire.id}`}
-                  onClick={() => ouvrirLaConfirmation(commentaire)}
+                  onClick={() => demander(commentaire)}
                 >
                   Masquer
                 </Button>
@@ -126,9 +88,9 @@ export default function ListeCommentaires({
         title="Masquer le commentaire"
         action="Masquer"
         erreur={erreurDansLaFenetre}
-        enCours={masquageEnCours}
-        onConfirmer={() => aMasquer && masquer(aMasquer)}
-        onClose={() => setAMasquer(null)}
+        enCours={enCours}
+        onConfirmer={confirmer}
+        onClose={annuler}
       >
         Le commentaire de {aMasquer?.author} ne sera plus visible sur le site,
         et vous ne pourrez pas l'afficher de nouveau.

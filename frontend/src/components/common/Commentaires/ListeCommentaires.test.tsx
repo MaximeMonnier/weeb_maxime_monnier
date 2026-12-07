@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
@@ -13,6 +13,7 @@ import {
   dernierAppel,
   PAGE_VIDE,
   reponse,
+  reponseDifferee,
   reponsePage,
   retablirLeReseau,
 } from "../../../test/reseau";
@@ -206,5 +207,48 @@ describe("ListeCommentaires", () => {
     expect(screen.queryByText(/No Comment matches/)).not.toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     await screen.findByText("Aucun commentaire pour l'instant.");
+  });
+
+  describe("réponse d'un masquage arrivée après la fermeture de sa fenêtre", () => {
+    // Masque le premier, ferme sa fenêtre de force (le second Échap de Chrome), ouvre celle du second.
+    async function ouvrirLeSecondPendantQueLePremierAttend() {
+      const { promesse, livrer } = reponseDifferee();
+      appelReseau
+        .mockResolvedValueOnce(reponsePage([PREMIER, SECOND]))
+        .mockReturnValueOnce(promesse)
+        .mockResolvedValueOnce(reponsePage([SECOND]));
+      afficher(true);
+
+      await userEvent.click(await screen.findByRole("button", MASQUER_PREMIER));
+      await userEvent.click(fenetre().getByRole("button", { name: "Masquer" }));
+      const dialogue = screen.getByRole("dialog", { name: "Masquer le commentaire" });
+      act(() => (dialogue as HTMLDialogElement).close());
+      await userEvent.click(
+        screen.getByRole("button", { name: "Masquer le commentaire de Marie Curie" }),
+      );
+      return livrer;
+    }
+
+    it("laisse ouverte la confirmation d'un autre commentaire", async () => {
+      const livrer = await ouvrirLeSecondPendantQueLePremierAttend();
+
+      await act(async () => livrer(reponse(200, { id: 1, is_hidden: true })));
+
+      await waitFor(() => expect(screen.queryByText(PREMIER.content)).not.toBeInTheDocument());
+      expect(fenetre().getByText(/Le commentaire de Marie Curie/)).toBeInTheDocument();
+      expect(fenetre().getByRole("button", { name: "Masquer" })).toBeEnabled();
+      expect(screen.getByRole("status")).toHaveTextContent("Le commentaire est masqué.");
+    });
+
+    it("montre un refus au-dessus de la liste, pas dans la confirmation d'un autre", async () => {
+      const livrer = await ouvrirLeSecondPendantQueLePremierAttend();
+      const refus = "Vous n'avez pas les droits nécessaires pour cette action.";
+
+      await act(async () => livrer(reponse(403, { detail: "Interdit." })));
+
+      expect(await screen.findByText(refus)).toBeInTheDocument();
+      expect(fenetre().queryByText(refus)).not.toBeInTheDocument();
+      expect(fenetre().getByText(/Le commentaire de Marie Curie/)).toBeInTheDocument();
+    });
   });
 });
