@@ -297,6 +297,10 @@
   will-change: transform;
 }
 
+.en-pause .marquee-group {
+  animation-play-state: paused;
+}
+
 /* Hors de @theme, donc toujours émis. */
 @keyframes marquee-scroll {
   0% {

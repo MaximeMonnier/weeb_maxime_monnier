@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, isInaccessible, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  isInaccessible,
+  render,
+  screen,
+} from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 
 import LogoBanner from "./LogoBanner";
@@ -33,6 +39,31 @@ describe("LogoBanner", () => {
     const logos = Array.from(container.querySelectorAll("svg"));
     expect(logos).toHaveLength(MARQUES.length * 2);
     expect(logos.filter((logo) => !isInaccessible(logo))).toEqual([]);
+  });
+
+  it("met le bandeau en pause puis le relance", () => {
+    const { container } = render(<LogoBanner />);
+    const piste = container.querySelector(".marquee-track");
+    expect(piste).not.toHaveClass("en-pause");
+
+    fireEvent.click(screen.getByRole("button", { name: "Mettre en pause" }));
+    expect(piste).toHaveClass("en-pause");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Reprendre le défilement" }),
+    );
+    expect(piste).not.toHaveClass("en-pause");
+    expect(
+      screen.getByRole("button", { name: "Mettre en pause" }),
+    ).toBeInTheDocument();
+  });
+
+  it("nomme la section du bandeau", () => {
+    render(<LogoBanner />);
+
+    expect(
+      screen.getByRole("region", { name: "Bandeau des marques" }),
+    ).toBeInTheDocument();
   });
 
   it("dessine chaque logo à la couleur du texte", () => {

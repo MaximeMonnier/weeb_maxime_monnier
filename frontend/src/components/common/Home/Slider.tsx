@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import BoutonPause from "../../ui/Button/BoutonPause";
 import { buttonClasses } from "../../ui/Button/buttonClasses";
 import { IMAGES_VITRINE } from "../Vitrine/images";
 
@@ -134,13 +135,7 @@ const Slider = () => {
           <ChevronRight size={20} strokeWidth={2.2} />
         </button>
 
-        <button
-          type="button"
-          onClick={basculerPause}
-          className={buttonClasses({ variant: "ghost", size: "sm" })}
-        >
-          {enPause ? "Reprendre le défilement" : "Mettre en pause"}
-        </button>
+        <BoutonPause enPause={enPause} onClick={basculerPause} />
       </div>
     </div>
   );

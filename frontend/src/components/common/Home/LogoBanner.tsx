@@ -1,5 +1,7 @@
-import type { ComponentType } from "react";
+import { useState, type ComponentType } from "react";
 
+import BoutonPause from "../../ui/Button/BoutonPause";
+import { cx } from "../../../lib/cx";
 import {
   LogoArtVenue,
   LogoShells,
@@ -41,10 +43,12 @@ const LogoItem = ({
 };
 
 export default function LogoBanner() {
+  const [enPause, setEnPause] = useState(false);
+
   return (
-    <section className="w-full py-6">
+    <section aria-label="Bandeau des marques" className="w-full py-6">
       <div className="marquee-mask">
-        <div className="marquee-track">
+        <div className={cx("marquee-track", enPause && "en-pause")}>
           {/* La copie ne sert qu'à boucler : masquée aux lecteurs d'écran. */}
           {[false, true].map((isLoopCopy) => (
             <div key={String(isLoopCopy)} className="marquee-group">
@@ -58,6 +62,13 @@ export default function LogoBanner() {
             </div>
           ))}
         </div>
+      </div>
+
+      <div className="mt-4 flex justify-center motion-reduce:hidden">
+        <BoutonPause
+          enPause={enPause}
+          onClick={() => setEnPause((courante) => !courante)}
+        />
       </div>
     </section>
   );
