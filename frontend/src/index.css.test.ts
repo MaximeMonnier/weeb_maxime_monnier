@@ -139,6 +139,10 @@ describe("index.css", () => {
     );
   });
 
+  it("garde le contour de focus des champs", () => {
+    expect(blocDe(".form-input:focus")).not.toContain("outline");
+  });
+
   // Sans ce cas, une glob muette rendrait les précédents verts.
   it("lit bien les sources qu'il prétend contrôler", () => {
     expect(CLASSES_MAISON).toContain("nav-link");

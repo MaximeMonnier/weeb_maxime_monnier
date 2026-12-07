@@ -44,6 +44,8 @@
 
 @layer base {
   .dark {
+    color-scheme: dark;
+
     --color-surface: oklch(0.18 0.07 250);
     --color-surface-alt: oklch(0.25 0.033 264);
     --color-surface-hover: oklch(0.3 0.02 250);
@@ -113,7 +115,6 @@
   }
 
   .form-input:focus {
-    outline: none;
     border-color: var(--color-accent);
     box-shadow: var(--shadow-focus-primary);
     background-color: var(--color-field-focus);
