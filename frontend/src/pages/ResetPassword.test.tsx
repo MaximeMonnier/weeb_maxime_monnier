@@ -96,6 +96,7 @@ describe("ResetPassword", () => {
         "Votre mot de passe est modifié.",
       ),
     );
+    expect(screen.getByRole("status")).toHaveFocus();
     expect(screen.queryByLabelText("Nouveau mot de passe")).not.toBeInTheDocument();
     const { url, corps } = requeteEnvoyee();
     expect(url).toMatch(/\/auth\/password-reset\/confirm\/$/);

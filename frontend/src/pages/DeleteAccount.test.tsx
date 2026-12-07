@@ -76,6 +76,7 @@ describe("DeleteAccount — membre connecté", () => {
         "Votre compte est supprimé, avec vos articles et vos commentaires.",
       ),
     );
+    expect(screen.getByRole("status")).toHaveFocus();
     expect(screen.queryByLabelText("Mot de passe")).toBeNull();
     expect(screen.queryByText(/réservée aux membres/)).toBeNull();
     const { url, methode, corps } = requeteEnvoyee();
