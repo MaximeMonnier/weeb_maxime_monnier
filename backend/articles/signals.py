@@ -1,10 +1,14 @@
-"""Verrouille l'article avant sa suppression, et efface du disque l'image qu'aucun ne désigne plus."""
+"""Signaux de l'article : verrou avant suppression, puis image du disque et historique de l'admin effacés avec lui."""
 
 from django.db import transaction
 from django.db.models.signals import post_delete, post_save, pre_delete, pre_save
 from django.dispatch import receiver
 
+from config.historique_admin import effacer_l_historique_de_l_objet
+
 from .models import Article
+
+post_delete.connect(effacer_l_historique_de_l_objet, sender=Article)
 
 
 def effacer_apres_validation(storage, nom):
