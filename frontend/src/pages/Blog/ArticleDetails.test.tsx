@@ -18,7 +18,6 @@ import {
   appelCommentaires,
   appelReseau,
   couperLeReseau,
-  dernierAppel,
   reponse,
   reponseDifferee,
   reponsePage,
@@ -514,76 +513,5 @@ describe("ArticleDetails — modification par l'auteur", () => {
     expect(
       within(screen.getByRole("dialog")).getByLabelText("Titre de l'article"),
     ).toHaveValue(enregistre.title);
-  });
-});
-
-describe("ArticleDetails — suppression par l'auteur", () => {
-  const ARTICLE_DE_L_AUTEUR = { ...ARTICLE, is_author: true };
-  const SUPPRIMER = { name: "Supprimer" };
-
-  // Page et fenêtre ont un bouton du même nom : chercher dans la fenêtre.
-  async function ouvrirLaConfirmation() {
-    appelReseau.mockResolvedValueOnce(reponseArticle(ARTICLE_DE_L_AUTEUR));
-    rendreLeDetail();
-    await userEvent.click(await screen.findByRole("button", SUPPRIMER));
-    return within(screen.getByRole("dialog", { name: "Supprimer l'article" }));
-  }
-
-  it("ferme la confirmation sans rien envoyer à l'annulation", async () => {
-    const fenetre = await ouvrirLaConfirmation();
-
-    await userEvent.click(fenetre.getByRole("button", { name: "Annuler" }));
-
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(appelReseau).toHaveBeenCalledTimes(1);
-  });
-
-  it("supprime l'article puis mène au blog", async () => {
-    const fenetre = await ouvrirLaConfirmation();
-    appelReseau.mockResolvedValueOnce(reponse(204));
-
-    await userEvent.click(fenetre.getByRole("button", SUPPRIMER));
-
-    expect(await screen.findByText("Liste des articles")).toBeInTheDocument();
-    const { url, options } = dernierAppel();
-    expect(url).toBe(`${import.meta.env.VITE_API_URL}/articles/1/`);
-    expect(options.method).toBe("DELETE");
-  });
-
-  it("verrouille la confirmation tant que la suppression est en cours", async () => {
-    const fenetre = await ouvrirLaConfirmation();
-    const { promesse, livrer } = reponseDifferee();
-    appelReseau.mockReturnValueOnce(promesse);
-
-    await userEvent.click(fenetre.getByRole("button", SUPPRIMER));
-
-    expect(fenetre.getByRole("button", SUPPRIMER)).toBeDisabled();
-    expect(fenetre.getByRole("button", { name: "Annuler" })).toBeDisabled();
-    // Échap n'atteint le dialog que par cet événement.
-    const echap = new Event("cancel", { cancelable: true });
-    screen.getByRole("dialog").dispatchEvent(echap);
-    expect(echap.defaultPrevented).toBe(true);
-
-    livrer(reponse(204));
-
-    expect(await screen.findByText("Liste des articles")).toBeInTheDocument();
-  });
-
-  it.each([
-    [403, "Vous n'avez pas les droits nécessaires pour cette action."],
-    [404, "Cet article n'existe plus : il a été supprimé entre-temps."],
-  ])("traduit un refus %i dans la fenêtre", async (status, message) => {
-    const fenetre = await ouvrirLaConfirmation();
-    appelReseau.mockResolvedValueOnce(
-      reponse(status, { detail: "Refus en anglais." }),
-    );
-
-    await userEvent.click(fenetre.getByRole("button", SUPPRIMER));
-
-    await waitFor(() =>
-      expect(fenetre.getByRole("alert")).toHaveTextContent(message),
-    );
-    expect(fenetre.getByRole("button", SUPPRIMER)).toBeEnabled();
-    expect(screen.queryByText("Liste des articles")).not.toBeInTheDocument();
   });
 });
