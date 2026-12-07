@@ -26,7 +26,7 @@ function sansEtoileOuverte(texte: string) {
 
     if (derniereOuverte !== -1 && /\S/.test(avant)) {
       ouvertes.splice(derniereOuverte, 1);
-    } else if (!/\s/.test(apres) && !estUnRenvoi(avant, apres)) {
+    } else if (!/^\*+\s/.test(texte.slice(index)) && !estUnRenvoi(avant, apres)) {
       ouvertes.push({ marque, index });
     }
   }

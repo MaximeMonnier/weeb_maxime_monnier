@@ -39,6 +39,10 @@ describe("sansMarqueCoupee", () => {
     expect(sansMarqueCoupee("(prix*) et la suite")).toBe("(prix*) et la suite");
   });
 
+  it("garde une ligne de séparation", () => {
+    expect(sansMarqueCoupee("Haut\n***\nBas **gr")).toBe("Haut\n***\nBas gr");
+  });
+
   it("garde une marque échappée", () => {
     expect(sansMarqueCoupee("2 \\* 3 et **gr")).toBe("2 \\* 3 et gr");
     expect(sansMarqueCoupee("Un \\[note et **gr")).toBe("Un \\[note et gr");
