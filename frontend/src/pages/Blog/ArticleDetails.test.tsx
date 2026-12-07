@@ -233,7 +233,7 @@ describe("ArticleDetails — article reçu", () => {
       livrer(reponseArticle(ARTICLE));
 
       expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
-      expect(annonce).toBeEmptyDOMElement();
+      await waitFor(() => expect(annonce).toBeEmptyDOMElement());
     } finally {
       defiler.mockRestore();
     }
