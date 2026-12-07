@@ -33,7 +33,7 @@ import {
   repondreSelonLAdresse,
   retablirLeReseau,
 } from "../../test/reseau";
-import { ouvrirFenetre, simulerLesDialogues } from "../../test/modale";
+import { simulerLesDialogues } from "../../test/modale";
 
 const ARTICLE_PLUS_ANCIEN = { ...ARTICLE, id: 2, title: "Article plus ancien" };
 
@@ -149,19 +149,6 @@ describe("Blog — création d'article", () => {
     expect(screen.getByText("Origine : /blog")).toBeInTheDocument();
   });
 
-  it("ouvre la fenêtre de création à l'utilisateur connecté", async () => {
-    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
-    await afficherLeBlog();
-
-    expect(
-      screen.queryByRole("link", LIEN_DE_CONNEXION),
-    ).not.toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
-
-    expect(ouvrirFenetre).toHaveBeenCalledOnce();
-  });
-
   it("donne au formulaire de création les catégories déjà lues pour la barre", async () => {
     saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
     await afficherLeBlog();
@@ -182,6 +169,9 @@ describe("Blog — création d'article", () => {
     saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
     rendreLeBlog("/blog?category=design");
     expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", LIEN_DE_CONNEXION),
+    ).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
     const fenetre = document.querySelector("dialog");
     expect(fenetre).toHaveAttribute("open");
@@ -573,46 +563,6 @@ describe("Blog — titre de la page", () => {
 });
 
 describe("Blog — premier chargement", () => {
-  it("ne suspend que l'extrait que l'API dit coupé", async () => {
-    const ARTICLE_COUPE = {
-      ...ARTICLE_PLUS_ANCIEN,
-      excerpt: "Le début d'un long article",
-      excerpt_truncated: true,
-    };
-    appelReseau.mockResolvedValueOnce(reponsePage([ARTICLE, ARTICLE_COUPE]));
-    await afficherLeBlog();
-
-    expect(screen.getByText(ARTICLE.excerpt)).toBeInTheDocument();
-    expect(
-      screen.queryByText(`${ARTICLE.excerpt}...`),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByText(`${ARTICLE_COUPE.excerpt}...`),
-    ).toBeInTheDocument();
-  });
-
-  it("montre l'image d'un article, et un cadre de même ratio à celui qui n'en a pas", async () => {
-    const ARTICLE_ILLUSTRE = {
-      ...ARTICLE_PLUS_ANCIEN,
-      cover: "http://localhost:8000/media/articles/couverture.jpg",
-    };
-    appelReseau.mockResolvedValueOnce(reponsePage([ARTICLE, ARTICLE_ILLUSTRE]));
-    await afficherLeBlog();
-
-    const enTete = (titre: string) =>
-      screen.getByText(titre).closest("article")?.firstElementChild;
-
-    const image = enTete(ARTICLE_ILLUSTRE.title);
-    expect(image?.tagName).toBe("IMG");
-    expect(image).toHaveAttribute("src", ARTICLE_ILLUSTRE.cover);
-    expect(image).toHaveAttribute("loading", "lazy");
-    expect(image).toHaveClass("aspect-video");
-
-    const cadre = enTete(ARTICLE.title);
-    expect(cadre?.tagName).toBe("DIV");
-    expect(cadre).toHaveClass("aspect-video");
-  });
-
   it("annonce dans la même zone le chargement puis la liste vide", async () => {
     const { promesse, livrer } = reponseDifferee();
     appelReseau.mockReturnValueOnce(promesse);

@@ -139,6 +139,52 @@ describe("ArticleCard", () => {
     ).toBeInTheDocument();
   });
 
+  it("ne suspend que l'extrait que l'API dit coupé", () => {
+    const { rerender } = render(
+      <MemoryRouter>
+        <ArticleCard article={ARTICLE} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText(ARTICLE.excerpt)).toBeInTheDocument();
+    expect(
+      screen.queryByText(`${ARTICLE.excerpt}...`),
+    ).not.toBeInTheDocument();
+
+    rerender(
+      <MemoryRouter>
+        <ArticleCard article={{ ...ARTICLE, excerpt_truncated: true }} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText(`${ARTICLE.excerpt}...`)).toBeInTheDocument();
+  });
+
+  it("montre l'image d'un article, et un cadre de même ratio à celui qui n'en a pas", () => {
+    const couverture = "http://localhost:8000/media/articles/couverture.jpg";
+    const { container, rerender } = render(
+      <MemoryRouter>
+        <ArticleCard article={{ ...ARTICLE, cover: couverture }} />
+      </MemoryRouter>,
+    );
+
+    const image = container.querySelector("article")?.firstElementChild;
+    expect(image?.tagName).toBe("IMG");
+    expect(image).toHaveAttribute("src", couverture);
+    expect(image).toHaveAttribute("loading", "lazy");
+    expect(image).toHaveClass("aspect-video");
+
+    rerender(
+      <MemoryRouter>
+        <ArticleCard article={{ ...ARTICLE, cover: null }} />
+      </MemoryRouter>,
+    );
+
+    const cadre = container.querySelector("article")?.firstElementChild;
+    expect(cadre?.tagName).toBe("DIV");
+    expect(cadre).toHaveClass("aspect-video");
+  });
+
   it("n'affiche pas la marque qu'une coupe laisse ouverte, et seulement sur un extrait coupé", () => {
     render(
       <MemoryRouter>
