@@ -9,7 +9,7 @@ Site vitrine et blog en React/TypeScript. Installation complète, API, Docker et
 
 ## Technologies
 
-React 19.2 · TypeScript 5.9 · Vite 7.3 · React Router DOM 7.12 · react-error-boundary 6.1 · Tailwind CSS 4.1 (config dans
+React 19.2 · TypeScript 5.9 · Vite 7.3 · React Router DOM 7.18 · react-error-boundary 6.1 · Tailwind CSS 4.1 (config dans
 `index.css`, aucun `tailwind.config.js`) · Lucide React · Embla Carousel 8.6 · react-markdown 10 + @tailwindcss/typography 0.5 (texte des articles) · Vitest 5 +
 Testing Library (`jsdom`) · Playwright 1.63.
 
@@ -39,7 +39,7 @@ npm run dev
 | `/` | Accueil |
 | `/about` | Présentation |
 | `/contact` | Formulaire de contact |
-| `/blog`, `/articles/:id` | Liste et détail des articles ; `?category=<slug>` filtre la liste par catégorie |
+| `/blog`, `/articles/:id` | Liste et détail des articles ; `?q=<mots>` cherche dans les articles, `?category=<slug>` filtre la liste par catégorie |
 | `/mes-articles` | Les articles du membre connecté, brouillons compris ; le visiteur est invité à se connecter |
 | `/login`, `/subscribe` | Connexion, inscription |
 | `/forgot-password` | Demande du lien de réinitialisation |
@@ -53,21 +53,24 @@ npm run dev
 ```
 src/
 ├── components/
-│   ├── common/      # métier, par domaine : Blog, Commentaires, Compte, Contact, Home, Legal, Login, Navigation, Subscribe, Vitrine, Footer, SocialLinks, ThemeToggle
-│   └── ui/          # générique, sans métier : Alert, Button, Cadre, Input, Logo, Modal, PageDeMessage, Title
+│   ├── common/      # métier, par domaine : Blog, Commentaires, Compte, Contact, Home, Legal, Login, Navigation, Subscribe, Vitrine, Footer, ThemeToggle
+│   └── ui/          # générique, sans métier : Alert, Button, Cadre, Input, Liste, Logo, Modal, PageDeMessage, Title
 ├── pages/           # une page par route, plus PageEnErreur (repli de rendu)
 ├── layouts/         # MainLayout
-├── hooks/           # useCategories, useCouverture, useForm, useIsAuthenticated, useListePaginee, useTheme
+├── hooks/           # useCarrousel, useCategories, useCouverture, useFocusApresAttente, useFocusSurMessage, useForm, useIsAuthenticated, useListePaginee, useMasquage, useNavigationSiMonte, useTheme
 ├── lib/
-│   ├── api.ts             # apiFetch, seul point d'appel réseau
-│   ├── apiErrors.ts       # toFormErrors : refus de l'API -> messages du formulaire
-│   ├── cx.ts              # assemblage de classes conditionnelles
-│   ├── navigation.ts      # CHEMINS et LIEN_* : tout chemin interne
-│   ├── session.ts         # logout : révoque le refresh, puis efface les jetons
-│   ├── tokens.ts          # seul accès aux jetons JWT
-│   └── validationRules.ts # règles partagées entre formulaires
+│   ├── api.ts              # apiFetch, seul point d'appel réseau
+│   ├── apiErrors.ts        # toFormErrors : refus de l'API -> messages du formulaire
+│   ├── cx.ts               # assemblage de classes conditionnelles
+│   ├── focus.ts            # rend le focus du clavier, s'il est retombé sur la page
+│   ├── memoireDesListes.ts # listes lues, rendues au retour arrière
+│   ├── navigation.ts       # CHEMINS et LIEN_* : tout chemin interne
+│   ├── recherche.ts        # ?q= et ?category= : terme normalisé, adresse filtrée
+│   ├── session.ts          # logout : révoque le refresh, puis efface les jetons
+│   ├── tokens.ts           # seul accès aux jetons JWT
+│   └── validationRules.ts  # règles partagées entre formulaires
 ├── types/           # types partagés
-├── test/            # aides partagées des tests : reseau (fetch), modale (dialog), routes
+├── test/            # aides partagées des tests : articles (article d'exemple), css, focus (perte du focus), modale (dialog), reseau (fetch), routes, scriptEnLigne
 ├── routes.tsx       # ROUTES : chemin et page, la ligne * en dernier
 ├── App.tsx          # routeur, sous MainLayout
 └── index.css        # thème et classes maison
@@ -80,11 +83,12 @@ Un test Vitest (`*.test.ts(x)`) vit à côté de sa source.
 ## Conventions
 
 - **Réseau** : tout passe par `apiFetch<T>()`. Une liste revient paginée
-  (`{count, next, previous, results}`), jamais en tableau.
-- **Jetons** : seul `lib/tokens.ts` écrit dans `localStorage`, sinon `useIsAuthenticated` n'est
-  pas prévenu.
-- **Formulaires** : `useForm` porte champs, erreurs et envoi ; les règles sont une fonction pure
-  hors du composant, passée à `submit(e, { rules, fields, send })`. Un refus de l'API passe par
+  (`{count, next, previous, results}`), jamais en tableau, sauf `/categories/`, liste courte lue entière.
+- **Jetons** : seul `lib/tokens.ts` touche aux jetons du `localStorage`, sinon
+  `useIsAuthenticated` n'est pas prévenu ; le thème y est écrit par `useTheme`.
+- **Formulaires** : `useForm` porte champs, erreurs, confirmation et envoi ; les champs sont dans un
+  `fieldset` désactivé pendant l'envoi, et le bouton est `BoutonEnvoi`. Les règles sont une
+  fonction pure hors du composant, passée à `submit(e, { rules, fields, send })`. Un refus de l'API passe par
   `toFormErrors` ; un libellé propre au formulaire par les options `unauthorized` (le `401`) ou
   `translate`. Modèle : `FormContact.tsx`.
 - **Liens de navigation** : tout chemin interne vient de `CHEMINS` ou d'un `LIEN_*` de
@@ -101,10 +105,10 @@ Un test Vitest (`*.test.ts(x)`) vit à côté de sa source.
 ### Classes maison
 
 Dans `index.css` : `.form-label`, `.form-label-required`, `.form-input` (`.error`),
-`.form-textarea`, `.form-error-message`, `.form-helper-text`, `.form-alert-error`,
+`.form-textarea`, `.form-error-message`, `.form-helper-text`, `.form-alert`, `.form-alert-error`,
 `.form-alert-success`, `.nav-link` (`.active`), `.footer`, `.footer-link`, `.touch-target`,
 `.container-custom`, `.embla__viewport`, `.embla__container`,
-`.embla__slide`, `.marquee-mask`, `.marquee-group`, `.marquee-track`.
+`.embla__slide`, `.marquee-mask`, `.marquee-group`, `.marquee-track`, `.en-pause`.
 
 Tailwind n'y décline **aucune variante** : `hover:nav-link` ne produit rien, et
 `index.css.test.ts` le refuse.
@@ -112,7 +116,7 @@ Tailwind n'y décline **aucune variante** : `hover:nav-link` ne produit rien, et
 ### Variables CSS
 
 Valeur claire dans `@theme`, redéfinie sous `.dark`. Une couleur absente de `.dark` garderait
-sa valeur claire sans que le navigateur le signale : `index.css.test.ts` le refuse. On lit les utilitaires (`bg-surface-alt`, `text-ink-soft`,
+sa valeur claire sans que le navigateur le signale : `index.css.test.ts` le refuse. `palette.test.ts` contrôle les contrastes. On lit les utilitaires (`bg-surface-alt`, `text-ink-soft`,
 `border-line`), jamais de paire `dark:` ni de classe à valeur arbitraire sur une variable de rôle.
 Le texte d'un article porte `prose prose-theme` : `@utility prose-theme` branche les couleurs de @tailwindcss/typography sur ces variables.
 
