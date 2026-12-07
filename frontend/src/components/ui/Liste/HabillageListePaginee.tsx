@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import ErrorAlert from "../Alert/ErrorAlert";
 import BoutonVoirPlus from "../Button/BoutonVoirPlus";
 
@@ -25,6 +25,7 @@ export default function HabillageListePaginee({
   onVoirPlus,
   children,
 }: HabillageListePagineeProps) {
+  const finDeListe = useRef<HTMLParagraphElement>(null);
   const annonce =
     nombre === null && chargement ? "Chargement…" : nombre === 0 ? messageSiVide : null;
 
@@ -39,10 +40,17 @@ export default function HabillageListePaginee({
         <ErrorAlert message={erreur} />
       </div>
       {pageSuivante !== null && (
-        <BoutonVoirPlus chargement={chargement} onClick={onVoirPlus}>
+        <BoutonVoirPlus
+          chargement={chargement}
+          onClick={onVoirPlus}
+          finDeListe={finDeListe}
+        >
           {libelleVoirPlus}
         </BoutonVoirPlus>
       )}
+      <p ref={finDeListe} tabIndex={-1} className="sr-only">
+        {nombre !== null && nombre > 0 && pageSuivante === null && "Fin de la liste."}
+      </p>
     </>
   );
 }

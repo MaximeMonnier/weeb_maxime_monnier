@@ -3,6 +3,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 
 import ModalDeConfirmation from "./ModalDeConfirmation";
+import { perdreLeFocus } from "../../../test/focus";
 import { simulerLesDialogues } from "../../../test/modale";
 
 const fenetre = (enCours: boolean) => (
@@ -20,9 +21,6 @@ const fenetre = (enCours: boolean) => (
 );
 
 const bouton = (name: string) => screen.getByRole("button", { name });
-
-// jsdom garde le focus d'un élément désactivé, un navigateur le retire.
-const perdreLeFocus = () => act(() => (document.activeElement as HTMLElement).blur());
 
 beforeEach(simulerLesDialogues);
 afterEach(cleanup);
