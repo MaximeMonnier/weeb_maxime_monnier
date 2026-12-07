@@ -1,5 +1,6 @@
 import { ChampEmail, ChampsPrenomNom } from "../../ui/Input";
 import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
+import SaisieVerrouillee from "../../ui/Button/SaisieVerrouillee";
 import TextLink from "../Navigation/TextLink";
 import { apiFetch } from "../../../lib/api";
 import { CHEMINS, LIEN_CONNEXION } from "../../../lib/navigation";
@@ -85,7 +86,7 @@ const FormSubscribe = () => {
       <ErrorAlert message={formError} />
       <SuccessAlert message={confirmation} />
 
-      <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
+      <SaisieVerrouillee enCours={isSubmitting}>
         <ChampsPrenomNom
           firstName={formData.first_name}
           lastName={formData.last_name}
@@ -130,7 +131,7 @@ const FormSubscribe = () => {
           Vous avez déjà un compte ?{" "}
           <TextLink to={LIEN_CONNEXION.to}>{LIEN_CONNEXION.label}</TextLink>
         </div>
-      </fieldset>
+      </SaisieVerrouillee>
     </form>
   );
 };

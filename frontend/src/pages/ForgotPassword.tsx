@@ -4,6 +4,7 @@ import { useForm } from "../hooks/useForm";
 import type { FormErrors } from "../hooks/useForm";
 import { ChampEmail } from "../components/ui/Input";
 import BoutonEnvoi from "../components/ui/Button/BoutonEnvoi";
+import SaisieVerrouillee from "../components/ui/Button/SaisieVerrouillee";
 import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import TitreDOnglet from "../components/ui/Title/TitreDOnglet";
@@ -57,7 +58,7 @@ const ForgotPassword = () => {
             <form onSubmit={handleSubmit} noValidate>
               <ErrorAlert message={formError} />
 
-              <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
+              <SaisieVerrouillee enCours={isSubmitting}>
                 <ChampEmail
                   value={formData.email}
                   onChange={handleChange}
@@ -67,7 +68,7 @@ const ForgotPassword = () => {
                 <BoutonEnvoi enCours={isSubmitting} fullWidth>
                   Réinitialiser mon mot de passe
                 </BoutonEnvoi>
-              </fieldset>
+              </SaisieVerrouillee>
             </form>
           )}
         </Cadre>

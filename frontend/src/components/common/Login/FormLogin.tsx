@@ -1,5 +1,6 @@
 import { ChampEmail } from "../../ui/Input";
 import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
+import SaisieVerrouillee from "../../ui/Button/SaisieVerrouillee";
 import TextLink from "../Navigation/TextLink";
 import ChampMotDePasseActuel from "../Compte/ChampMotDePasseActuel";
 import { apiFetch } from "../../../lib/api";
@@ -75,7 +76,7 @@ const FormLogin = () => {
     <form onSubmit={handleSubmit} noValidate>
       <ErrorAlert message={formError} />
 
-      <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
+      <SaisieVerrouillee enCours={isSubmitting}>
         <ChampEmail
           value={formData.email}
           onChange={handleChange}
@@ -103,7 +104,7 @@ const FormLogin = () => {
           Pas encore de compte ?{" "}
           <TextLink to={LIEN_INSCRIPTION.to}>{LIEN_INSCRIPTION.label}</TextLink>
         </div>
-      </fieldset>
+      </SaisieVerrouillee>
     </form>
   );
 };

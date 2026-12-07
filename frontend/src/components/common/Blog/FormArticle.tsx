@@ -1,6 +1,7 @@
 import { useImperativeHandle, useState } from "react";
 import { Checkbox, Input, Textarea } from "../../ui/Input";
 import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
+import SaisieVerrouillee from "../../ui/Button/SaisieVerrouillee";
 import { apiFetch } from "../../../lib/api";
 import { oublierLesListes } from "../../../lib/memoireDesListes";
 import { useForm } from "../../../hooks/useForm";
@@ -140,7 +141,7 @@ const FormArticle = ({
 
   return (
     <form onSubmit={handleSubmit}>
-      <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
+      <SaisieVerrouillee enCours={isSubmitting}>
         <Input
           label="Titre de l'article"
           name="title"
@@ -195,7 +196,7 @@ const FormArticle = ({
             {!article && brouillon ? BOUTON_BROUILLON : libelles.bouton}
           </BoutonEnvoi>
         </div>
-      </fieldset>
+      </SaisieVerrouillee>
     </form>
   );
 };

@@ -9,6 +9,7 @@ import {
 import { useForm } from "../hooks/useForm";
 import type { FormErrors } from "../hooks/useForm";
 import BoutonEnvoi from "../components/ui/Button/BoutonEnvoi";
+import SaisieVerrouillee from "../components/ui/Button/SaisieVerrouillee";
 import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import TitreDOnglet from "../components/ui/Title/TitreDOnglet";
@@ -101,7 +102,7 @@ const ResetPassword = () => {
               <form onSubmit={handleSubmit}>
                 <ErrorAlert message={formError} />
 
-                <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
+                <SaisieVerrouillee enCours={isSubmitting}>
                   <ChampsNouveauMotDePasse
                     name="new_password"
                     label="Nouveau mot de passe"
@@ -116,7 +117,7 @@ const ResetPassword = () => {
                   <BoutonEnvoi enCours={isSubmitting} fullWidth>
                     Valider le nouveau mot de passe
                   </BoutonEnvoi>
-                </fieldset>
+                </SaisieVerrouillee>
               </form>
 
               <p className="mt-6 text-center text-sm">

@@ -1,5 +1,6 @@
 import { ChampEmail, ChampsPrenomNom, Input, Textarea } from "../../ui/Input";
 import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
+import SaisieVerrouillee from "../../ui/Button/SaisieVerrouillee";
 import TextLink from "../Navigation/TextLink";
 import { apiFetch } from "../../../lib/api";
 import { CHEMINS } from "../../../lib/navigation";
@@ -89,7 +90,7 @@ const FormContact = () => {
       <ErrorAlert message={formError} />
       <SuccessAlert message={confirmation} />
 
-      <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
+      <SaisieVerrouillee enCours={isSubmitting}>
         <ChampsPrenomNom
           firstName={formData.first_name}
           lastName={formData.last_name}
@@ -136,7 +137,7 @@ const FormContact = () => {
         </div>
 
         <BoutonEnvoi enCours={isSubmitting}>Envoyer le message</BoutonEnvoi>
-      </fieldset>
+      </SaisieVerrouillee>
     </form>
   );
 };
