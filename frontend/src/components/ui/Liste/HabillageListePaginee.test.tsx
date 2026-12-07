@@ -5,12 +5,16 @@ import "@testing-library/jest-dom/vitest";
 import HabillageListePaginee from "./HabillageListePaginee";
 import { perdreLeFocus } from "../../../test/focus";
 
-const liste = (chargement: boolean, pageSuivante: number | null) => (
+const liste = (
+  chargement: boolean,
+  pageSuivante: number | null,
+  erreur: string | null = null,
+) => (
   <HabillageListePaginee
     nombre={12}
     messageSiVide="Rien."
     libelleVoirPlus="Voir plus"
-    erreur={null}
+    erreur={erreur}
     pageSuivante={pageSuivante}
     chargement={chargement}
     onVoirPlus={() => {}}
@@ -46,5 +50,14 @@ describe("HabillageListePaginee — focus après « Voir plus »", () => {
     rerender(liste(false, null));
 
     expect(screen.getByText("Fin de la liste.")).toHaveFocus();
+  });
+
+  it("n'annonce pas la fin d'une liste en attente ou en échec", () => {
+    const { rerender } = render(liste(true, null));
+    expect(screen.queryByText("Fin de la liste.")).not.toBeInTheDocument();
+
+    rerender(liste(false, null, "Service indisponible."));
+
+    expect(screen.queryByText("Fin de la liste.")).not.toBeInTheDocument();
   });
 });

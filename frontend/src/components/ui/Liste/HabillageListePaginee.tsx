@@ -26,6 +26,8 @@ export default function HabillageListePaginee({
   children,
 }: HabillageListePagineeProps) {
   const finDeListe = useRef<HTMLParagraphElement>(null);
+  // Un élément ajouté peut s'afficher sans que la liste ait été lue.
+  const toutEstLu = !!nombre && pageSuivante === null && !chargement && !erreur;
   const annonce =
     nombre === null && chargement ? "Chargement…" : nombre === 0 ? messageSiVide : null;
 
@@ -49,7 +51,7 @@ export default function HabillageListePaginee({
         </BoutonVoirPlus>
       )}
       <p ref={finDeListe} tabIndex={-1} className="sr-only">
-        {nombre !== null && nombre > 0 && pageSuivante === null && "Fin de la liste."}
+        {toutEstLu && "Fin de la liste."}
       </p>
     </>
   );
