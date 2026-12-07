@@ -1,9 +1,13 @@
 import importlib
+from io import StringIO
 
 from django.apps import apps as django_apps
 from django.contrib.admin.models import CHANGE, LogEntry
 from django.contrib.contenttypes.models import ContentType
-from django.test import TestCase
+from django.core.cache import caches
+from django.core.management import call_command
+from django.db import connection
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
 
@@ -98,3 +102,39 @@ class HistoriqueDesComptesSupprimesTests(TestCase):
         self.assertEqual(
             self.textes(), {"garde@x.fr", "Blacklisted token for garde@x.fr"},
         )
+
+
+TABLE = "cache_quotas_test"
+CACHE_EN_BASE = {
+    "default": {"BACKEND": "django.core.cache.backends.db.DatabaseCache", "LOCATION": TABLE},
+}
+
+
+class PurgerQuotasTests(TestCase):
+    """La commande purger_quotas efface les compteurs expirés, adresses IP comprises, et laisse les autres."""
+
+    def purger(self):
+        sortie = StringIO()
+        call_command("purger_quotas", stdout=sortie)
+        return sortie.getvalue()
+
+    def test_purger_quotas_efface_les_expires_et_garde_les_autres(self):
+        with override_settings(CACHES=CACHE_EN_BASE):
+            call_command("createcachetable")
+            caches["default"].set("expire", 1, timeout=-1)
+            caches["default"].set("en_cours", 2, timeout=3600)
+            caches["default"].set("sans_fin", 3, timeout=None)
+
+            sortie = self.purger()
+
+            with connection.cursor() as curseur:
+                curseur.execute(f"SELECT cache_key FROM {TABLE}")
+                cles = {ligne[0] for ligne in curseur.fetchall()}
+        self.assertEqual(cles, {":1:en_cours", ":1:sans_fin"})
+        self.assertIn("1 quota(s)", sortie)
+
+    def test_purger_quotas_ne_fait_rien_hors_cache_en_base(self):
+        """Le cache en mémoire du développement et des tests : aucune table, aucune erreur."""
+        sortie = self.purger()
+
+        self.assertIn("pas en base", sortie)

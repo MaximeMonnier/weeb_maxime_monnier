@@ -85,7 +85,7 @@ services:
       retries: 6
       start_period: 30s
 
-  # Contacts de plus de 90 jours (durée promise par /privacy) et jetons expirés, toutes les 24 h.
+  # Contacts de plus de 90 jours (durée promise par /privacy), jetons et quotas expirés, toutes les 24 h.
   purge:
     image: "ghcr.io/maximemonnier/weeb-backend:${IMAGE_TAG:-latest}"
 
@@ -101,6 +101,7 @@ services:
         while :; do
           python manage.py purger_contacts
           python manage.py flushexpiredtokens
+          python manage.py purger_quotas
           echo "Jetons expirés purgés."
           sleep 86400
         done
