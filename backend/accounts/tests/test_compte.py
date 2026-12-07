@@ -1,9 +1,7 @@
-import importlib
 import re
 from smtplib import SMTPException
 from unittest.mock import Mock, patch
 
-from django.apps import apps as django_apps
 from django.core import mail
 from django.core.cache import cache
 from django.db import connection
@@ -14,7 +12,7 @@ from rest_framework.throttling import ScopedRateThrottle
 
 from articles.models import Article
 from comments.models import Comment
-from config.outils_de_test import MOT_DE_PASSE, compte, se_connecter, superutilisateur
+from config.outils_de_test import MOT_DE_PASSE, compte, jouer_la_migration, se_connecter, superutilisateur
 
 from ..models import CustomUser
 from ..views import REGISTER_RESPONSE
@@ -327,9 +325,8 @@ class EmailEnMinusculesAuModeleTests(TestCase):
 class EmailEnMinusculesMigrationTests(TestCase):
     """La migration 0002 passe les emails en minuscules, ou s'arrête sur une collision de casse."""
 
-    def setUp(self):
-        migration = importlib.import_module("accounts.migrations.0002_email_en_minuscules")
-        self.passer_en_minuscules = migration.passer_en_minuscules
+    def passer_en_minuscules(self):
+        jouer_la_migration("accounts.migrations.0002_email_en_minuscules", "passer_en_minuscules")
 
     def forcer(self, membre, email):
         # update() contourne save() : le seul moyen de reproduire un compte d'avant la normalisation.
@@ -339,7 +336,7 @@ class EmailEnMinusculesMigrationTests(TestCase):
         membre = compte("membre@example.com")
         self.forcer(membre, "Membre@Example.COM")
 
-        self.passer_en_minuscules(django_apps, None)
+        self.passer_en_minuscules()
 
         membre.refresh_from_db()
         self.assertEqual(membre.email, "membre@example.com")
@@ -352,7 +349,7 @@ class EmailEnMinusculesMigrationTests(TestCase):
         self.forcer(autre, "C@x.fr")
 
         with self.assertRaisesMessage(RuntimeError, "a@x.fr"):
-            self.passer_en_minuscules(django_apps, None)
+            self.passer_en_minuscules()
 
         # Aucune écriture avant l'arrêt : l'autre compte garde sa casse.
         self.assertEqual(
