@@ -102,7 +102,7 @@ services:
           python manage.py purger_contacts
           python manage.py flushexpiredtokens
           python manage.py purger_quotas
-          echo "Jetons expirés purgés."
+          echo "Purge du jour terminée."
           sleep 86400
         done
 
