@@ -54,11 +54,12 @@ npm run dev
 src/
 ├── components/
 │   ├── common/      # métier, par domaine : Blog, Commentaires, Compte, Contact, Home, Legal, Login, Navigation, Subscribe, Vitrine, Footer, ThemeToggle
-│   └── ui/          # générique, sans métier : Alert, Button, Cadre, Input, Liste, Logo, Modal, PageDeMessage, Title
+│   └── ui/          # générique, sans métier : Alert, Attente, Button, Cadre, Input, Liste, Logo, Modal, PageDeMessage, Title
 ├── pages/           # une page par route, plus PageEnErreur (repli de rendu)
 ├── layouts/         # MainLayout
 ├── hooks/           # useCarrousel, useCategories, useCouverture, useFocusApresAttente, useFocusSurMessage, useForm, useIsAuthenticated, useListePaginee, useMasquage, useNavigationSiMonte, useTheme
 ├── lib/
+│   ├── annonceAttente.ts   # contexte : une page annonce son attente dans la zone du gabarit
 │   ├── api.ts              # apiFetch, seul point d'appel réseau
 │   ├── apiErrors.ts        # toFormErrors : refus de l'API -> messages du formulaire
 │   ├── cx.ts               # assemblage de classes conditionnelles
