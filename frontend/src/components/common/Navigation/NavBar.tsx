@@ -40,9 +40,10 @@ function NavBar() {
   const closeMobileMenu = () => setIsMobileMenuOpen(false);
 
   const handleLogout = async () => {
-    await logout();
     closeMobileMenu();
+    // Avant la réponse : après, elle ramènerait à l'accueil qui est déjà parti ailleurs.
     navigate(CHEMINS.accueil);
+    await logout();
   };
 
   return (
