@@ -20,7 +20,7 @@ MAIL_RETRY_WINDOW = 60
 
 def send_account_mail(user, kind, window, subject, message, failure):
     """Écrit au titulaire, un `kind` au plus par fenêtre ; un échec se journalise sous `failure`, sans lever."""
-    # Clé sur l'id : le cache de production garde les clés expirées, l'email y survivrait au compte.
+    # Clé sur l'id : le cache de production garde les clés expirées jusqu'à la purge du jour, l'email y survivrait au compte.
     cle = f"{kind}:{user.pk}"
     if not cache.add(cle, True, window):
         return
