@@ -1,7 +1,6 @@
 import { useId } from "react";
 import { cx } from "../../../lib/cx";
 
-// Input et Textarea transmettent tout : les valeurs par défaut se posent ici seulement.
 export type FieldProps = {
   label?: string;
   error?: string;
@@ -28,8 +27,8 @@ export default function FormField({
   label,
   error,
   helperText,
-  required = false,
-  fullWidth = false,
+  required,
+  fullWidth,
   id,
   className,
   children,

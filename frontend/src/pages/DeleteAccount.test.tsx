@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
@@ -65,13 +65,20 @@ describe("DeleteAccount — membre connecté", () => {
     expect(avertissement).toHaveTextContent("vos commentaires");
   });
 
-  it("efface les jetons et ramène à l'accueil une fois le compte supprimé", async () => {
+  it("confirme la suppression", async () => {
     appelReseau.mockResolvedValue(reponse(204));
     afficherPage();
 
     await confirmerAvec("BonSecret123");
 
-    expect(await screen.findByText("Page d'accueil")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Votre compte est supprimé, avec vos articles et vos commentaires.",
+      ),
+    );
+    expect(screen.getByRole("status")).toHaveFocus();
+    expect(screen.queryByLabelText("Mot de passe")).toBeNull();
+    expect(screen.queryByText(/réservée aux membres/)).toBeNull();
     const { url, methode, corps } = requeteEnvoyee();
     const { entetes } = dernierAppel();
     expect(url).toMatch(/\/auth\/account\/$/);
@@ -80,6 +87,39 @@ describe("DeleteAccount — membre connecté", () => {
     expect(corps).toEqual({ password: "BonSecret123" });
     expect(localStorage.getItem("access")).toBeNull();
     expect(localStorage.getItem("refresh")).toBeNull();
+
+    await userEvent.click(screen.getByRole("link", { name: "Retour à l'accueil" }));
+
+    expect(await screen.findByText("Page d'accueil")).toBeInTheDocument();
+  });
+
+  it("bloque la saisie pendant l'envoi", async () => {
+    appelReseau.mockReturnValue(new Promise(() => {}));
+    afficherPage();
+
+    await confirmerAvec("BonSecret123");
+
+    expect(screen.getByLabelText("Mot de passe")).toBeDisabled();
+  });
+
+  it("ne dit rien du compte quand la session expire, seulement de la demande", async () => {
+    // Le 401 de l'API, puis le renouvellement refusé : la session se ferme sous le formulaire.
+    appelReseau.mockResolvedValue(reponse(401, { detail: "Jeton expiré." }));
+    afficherPage();
+
+    await confirmerAvec("BonSecret123");
+
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Votre session a expiré : cette demande n'a pas été traitée. Reconnectez-vous pour vérifier votre compte.",
+      ),
+    );
+    expect(screen.getByRole("alert")).toHaveFocus();
+    expect(screen.queryByLabelText("Mot de passe")).toBeNull();
+    expect(screen.getByRole("link", { name: "Connectez-vous" })).toHaveAttribute(
+      "href",
+      "/login",
+    );
   });
 
   it("range le refus du mot de passe sous son champ et garde la session", async () => {

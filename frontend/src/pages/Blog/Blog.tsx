@@ -4,12 +4,13 @@ import { useIsAuthenticated } from "../../hooks/useIsAuthenticated";
 import { useCategories } from "../../hooks/useCategories";
 import { useListePaginee } from "../../hooks/useListePaginee";
 import {
+  CHEMINS,
   LIEN_CONNEXION,
   LIEN_MES_ARTICLES,
   etatDOrigine,
 } from "../../lib/navigation";
 import { adresseAvecFiltres, normaliserRecherche } from "../../lib/recherche";
-import type { ArticleListItem } from "../../types/article";
+import type { Article, ArticleListItem } from "../../types/article";
 import Button from "../../components/ui/Button/Button";
 import { buttonClasses } from "../../components/ui/Button/buttonClasses";
 import HeroTitle from "../../components/ui/Title/HeroTitle";
@@ -25,7 +26,7 @@ import RechercheArticles from "../../components/common/Blog/RechercheArticles";
 
 const Blog = () => {
   const [params, setParams] = useSearchParams();
-  const { pathname, search } = useLocation();
+  const { pathname, search, key } = useLocation();
   // L'adresse est la seule source de la recherche et de la catégorie : le retour arrière les restitue.
   const q = normaliserRecherche(params.get("q") ?? "");
   const category = normaliserRecherche(params.get("category") ?? "");
@@ -34,7 +35,7 @@ const Blog = () => {
   const nomDeLaCategorie =
     categories?.find(({ slug }) => slug === category)?.name ?? category;
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [brouillonEnregistre, setBrouillonEnregistre] = useState(false);
+  const [articleEcrit, setArticleEcrit] = useState<Article | null>(null);
   const formulaire = useRef<PoigneeFormArticle>(null);
   const isAuthenticated = useIsAuthenticated();
 
@@ -47,16 +48,20 @@ const Blog = () => {
     recharger,
   } = useListePaginee<ArticleListItem>(
     adresseAvecFiltres("/articles/", { q, category }),
+    key,
   );
 
-  const rechercher = (saisie: string) =>
+  const rechercher = (saisie: string) => {
+    const terme = normaliserRecherche(saisie);
+    // Relancer la même recherche empilerait une entrée identique dans l'historique.
+    if (terme === q) return;
     setParams((avant) => {
       const suivants = new URLSearchParams(avant);
-      const terme = normaliserRecherche(saisie);
       if (terme) suivants.set("q", terme);
       else suivants.delete("q");
       return suivants;
     });
+  };
 
   return (
     <div className="container-custom">
@@ -74,9 +79,10 @@ const Blog = () => {
           <Button
             variant="primary"
             className="ml-4"
-            // Vidé aussi à l'ouverture : Chrome laisse un second Échap fermer pendant l'envoi.
+            // Vidé à l'ouverture : Chrome laisse un second Échap fermer pendant l'envoi.
             onClick={() => {
               formulaire.current?.effacerLesErreurs();
+              setArticleEcrit(null);
               setIsModalOpen(true);
             }}
           >
@@ -97,7 +103,8 @@ const Blog = () => {
       </div>
       <SuccessAlert
         message={
-          brouillonEnregistre && (
+          articleEcrit &&
+          (articleEcrit.status === "draft" ? (
             <>
               Brouillon enregistré, visible de vous seul dans{" "}
               <Link to={LIEN_MES_ARTICLES.to} className="underline">
@@ -105,7 +112,14 @@ const Blog = () => {
               </Link>
               .
             </>
-          )
+          ) : (
+            <>
+              Article publié :{" "}
+              <Link to={CHEMINS.article(articleEcrit.id)} className="underline">
+                {articleEcrit.title}
+              </Link>
+            </>
+          ))
         }
       />
       <RechercheArticles valeur={q} onRechercher={rechercher} />
@@ -138,11 +152,8 @@ const Blog = () => {
       <Modal
         open={isModalOpen}
         title="Nouvel article"
-        onClose={() => {
-          setIsModalOpen(false);
-          formulaire.current?.effacerLesErreurs();
-        }}
-        // Fermée en plein envoi, la fenêtre recevrait le refus à retardement, à sa réouverture.
+        onClose={() => setIsModalOpen(false)}
+        // Fermée en plein envoi, la fenêtre perdrait le refus.
         onCancel={(e) => {
           if (formulaire.current?.envoiEnCours()) e.preventDefault();
         }}
@@ -152,10 +163,9 @@ const Blog = () => {
           categories={categories ?? []}
           onCreated={(article) => {
             setIsModalOpen(false);
+            setArticleEcrit(article);
             // La liste publique ne rend pas les brouillons : la recharger ne le montrerait pas.
-            const estBrouillon = article.status === "draft";
-            setBrouillonEnregistre(estBrouillon);
-            if (!estBrouillon) recharger();
+            if (article.status !== "draft") recharger();
           }}
         />
       </Modal>

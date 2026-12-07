@@ -1,7 +1,11 @@
+import { oublierLesListes } from "./memoireDesListes";
+
 // Seul fichier à toucher aux jetons, sinon les abonnés ne sont pas prévenus.
 // Renommer une clé déconnecterait toutes les sessions ouvertes.
 const CLE_ACCES = "access";
 const CLE_RENOUVELLEMENT = "refresh";
+
+export type Jetons = { access: string; refresh: string };
 
 type Abonne = () => void;
 
@@ -19,7 +23,7 @@ export function getRefreshToken(): string | null {
   return localStorage.getItem(CLE_RENOUVELLEMENT);
 }
 
-export function saveTokens(tokens: { access: string; refresh: string }): void {
+export function saveTokens(tokens: Jetons): void {
   localStorage.setItem(CLE_ACCES, tokens.access);
   localStorage.setItem(CLE_RENOUVELLEMENT, tokens.refresh);
   prevenirAbonnes();
@@ -28,6 +32,7 @@ export function saveTokens(tokens: { access: string; refresh: string }): void {
 export function clearTokens(): void {
   localStorage.removeItem(CLE_ACCES);
   localStorage.removeItem(CLE_RENOUVELLEMENT);
+  oublierLesListes();
   prevenirAbonnes();
 }
 
@@ -38,7 +43,10 @@ function concerneLesJetons(evenement: StorageEvent): boolean {
 
 export function subscribeToTokens(abonne: Abonne): () => void {
   const surAutreOnglet = (evenement: StorageEvent) => {
-    if (concerneLesJetons(evenement)) abonne();
+    if (!concerneLesJetons(evenement)) return;
+    // Un autre membre a pu s'y connecter.
+    oublierLesListes();
+    abonne();
   };
 
   abonnes.add(abonne);

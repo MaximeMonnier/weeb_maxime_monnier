@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { Input } from "../../ui/Input";
-import Button from "../../ui/Button/Button";
+import { ChampEmail, ChampsPrenomNom } from "../../ui/Input";
+import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
+import SaisieVerrouillee from "../../ui/Button/SaisieVerrouillee";
 import TextLink from "../Navigation/TextLink";
 import { apiFetch } from "../../../lib/api";
 import { CHEMINS, LIEN_CONNEXION } from "../../../lib/navigation";
@@ -47,19 +47,17 @@ const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
   });
 
 const FormSubscribe = () => {
-  const [confirmation, setConfirmation] = useState<string | null>(null);
-
   const {
     formData,
     setFormData,
     errors,
     formError,
+    confirmation,
+    setConfirmation,
     isSubmitting,
     handleChange,
     submit,
-  } = useForm<FormData>(VALEURS_INITIALES, {
-    onChange: () => setConfirmation(null),
-  });
+  } = useForm<FormData>(VALEURS_INITIALES);
 
   const handleSubmit = (e: React.FormEvent) =>
     submit(e, {
@@ -88,46 +86,20 @@ const FormSubscribe = () => {
       <ErrorAlert message={formError} />
       <SuccessAlert message={confirmation} />
 
-      <div className="space-y-6">
-        <div className="flex gap-4">
-          <Input
-            label="Prénom"
-            name="first_name"
-            type="text"
-            autoComplete="given-name"
-            placeholder="Jean"
-            value={formData.first_name}
-            onChange={handleChange}
-            error={errors.first_name}
-            required
-            fullWidth
-          />
-          <Input
-            label="Nom"
-            name="last_name"
-            type="text"
-            autoComplete="family-name"
-            placeholder="Dupont"
-            value={formData.last_name}
-            onChange={handleChange}
-            error={errors.last_name}
-            required
-            fullWidth
-          />
-        </div>
+      <SaisieVerrouillee enCours={isSubmitting}>
+        <ChampsPrenomNom
+          firstName={formData.first_name}
+          lastName={formData.last_name}
+          firstNameError={errors.first_name}
+          lastNameError={errors.last_name}
+          onChange={handleChange}
+        />
 
-        <Input
-          label="Adresse email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          placeholder="jean.dupont@example.com"
+        <ChampEmail
           value={formData.email}
           onChange={handleChange}
           error={errors.email}
           helperText="Nous ne partagerons jamais votre email"
-          required
-          fullWidth
         />
 
         <ChampsNouveauMotDePasse
@@ -151,23 +123,15 @@ const FormSubscribe = () => {
           .
         </div>
 
-        <div className="flex justify-center">
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            disabled={isSubmitting}
-            fullWidth
-          >
-            {isSubmitting ? "Création du compte..." : "Créer mon compte"}
-          </Button>
-        </div>
+        <BoutonEnvoi enCours={isSubmitting} fullWidth>
+          Créer mon compte
+        </BoutonEnvoi>
 
         <div className="text-center text-sm text-ink-soft">
           Vous avez déjà un compte ?{" "}
           <TextLink to={LIEN_CONNEXION.to}>{LIEN_CONNEXION.label}</TextLink>
         </div>
-      </div>
+      </SaisieVerrouillee>
     </form>
   );
 };

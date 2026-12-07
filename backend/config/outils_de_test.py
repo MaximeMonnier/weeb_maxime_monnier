@@ -1,10 +1,14 @@
-"""Aides partagées par les tests de toutes les apps : comptes, jetons, lien de réinitialisation, courses."""
+"""Aides partagées par les tests de toutes les apps : comptes, jetons, lien de réinitialisation, historique, courses."""
 
+import importlib
 import re
 import threading
 import time
 from unittest.mock import patch
 
+from django.apps import apps as django_apps
+from django.contrib.admin.models import CHANGE, LogEntry
+from django.contrib.contenttypes.models import ContentType
 from django.core import mail
 from django.db import connection
 from django.test import Client, TransactionTestCase
@@ -55,6 +59,24 @@ def supprimer_le_compte(user, password=MOT_DE_PASSE):
         reverse("account-delete"), {"password": password},
         content_type="application/json", headers=porteur(user),
     )
+
+
+def noter(user, modele, object_id, texte):
+    """Une ligne d'historique de l'administration, telle que l'admin l'écrit après une action."""
+    return LogEntry.objects.create(
+        user=user, content_type=ContentType.objects.get_for_model(modele),
+        object_id=str(object_id), object_repr=texte, action_flag=CHANGE,
+    )
+
+
+def textes_de_l_historique():
+    """Les textes que l'historique de l'administration garde, toutes lignes confondues."""
+    return set(LogEntry.objects.values_list("object_repr", flat=True))
+
+
+def jouer_la_migration(module, fonction):
+    """Exécute la fonction d'une migration de données sur la base de test ; `module` : « app.migrations.0003_nom »."""
+    getattr(importlib.import_module(module), fonction)(django_apps, None)
 
 
 def lien_de_reinitialisation():

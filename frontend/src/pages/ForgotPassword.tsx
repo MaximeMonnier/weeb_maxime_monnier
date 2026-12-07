@@ -1,10 +1,10 @@
-import { useState } from "react";
 import { apiFetch } from "../lib/api";
 import { erreursDe, regleEmail } from "../lib/validationRules";
 import { useForm } from "../hooks/useForm";
 import type { FormErrors } from "../hooks/useForm";
-import { Input } from "../components/ui/Input";
-import Button from "../components/ui/Button/Button";
+import { ChampEmail } from "../components/ui/Input";
+import BoutonEnvoi from "../components/ui/Button/BoutonEnvoi";
+import SaisieVerrouillee from "../components/ui/Button/SaisieVerrouillee";
 import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import TitreDOnglet from "../components/ui/Title/TitreDOnglet";
@@ -19,10 +19,16 @@ const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
   erreursDe({ email: regleEmail(formData.email) });
 
 const ForgotPassword = () => {
-  const [confirmation, setConfirmation] = useState<string | null>(null);
-
-  const { formData, errors, formError, isSubmitting, handleChange, submit } =
-    useForm<FormData>(VALEURS_INITIALES);
+  const {
+    formData,
+    errors,
+    formError,
+    confirmation,
+    setConfirmation,
+    isSubmitting,
+    handleChange,
+    submit,
+  } = useForm<FormData>(VALEURS_INITIALES);
 
   const handleSubmit = (e: React.FormEvent) =>
     submit(e, {
@@ -47,39 +53,22 @@ const ForgotPassword = () => {
         />
 
         <Cadre>
-          <SuccessAlert message={confirmation} />
+          <SuccessAlert message={confirmation} focus />
           {confirmation ? null : (
             <form onSubmit={handleSubmit} noValidate>
               <ErrorAlert message={formError} />
 
-              <div className="space-y-6">
-                <Input
-                  label="Adresse email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="jean.dupont@example.com"
+              <SaisieVerrouillee enCours={isSubmitting}>
+                <ChampEmail
                   value={formData.email}
                   onChange={handleChange}
                   error={errors.email}
-                  required
-                  fullWidth
                 />
 
-                <div className="flex justify-center">
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    size="lg"
-                    disabled={isSubmitting}
-                    fullWidth
-                  >
-                    {isSubmitting
-                      ? "Veuillez patienter…"
-                      : "Réinitialiser mon mot de passe"}
-                  </Button>
-                </div>
-              </div>
+                <BoutonEnvoi enCours={isSubmitting} fullWidth>
+                  Réinitialiser mon mot de passe
+                </BoutonEnvoi>
+              </SaisieVerrouillee>
             </form>
           )}
         </Cadre>

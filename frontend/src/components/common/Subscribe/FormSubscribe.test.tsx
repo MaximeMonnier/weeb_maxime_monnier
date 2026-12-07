@@ -85,12 +85,41 @@ describe("FormSubscribe — refus avant tout appel", () => {
   });
 });
 
+describe("FormSubscribe — refus de l'API", () => {
+  it("range sous son champ le refus de l'API", async () => {
+    const refus = "Saisissez une adresse e-mail valide.";
+    appelReseau.mockResolvedValue(reponse(400, { email: [refus] }));
+    afficherFormulaire();
+
+    await remplirEtEnvoyer();
+
+    await waitFor(() => expect(champEmail()).toHaveAccessibleDescription(refus));
+    expect(screen.getByRole("alert")).toBeEmptyDOMElement();
+    expect(zoneDeSucces()).toBeEmptyDOMElement();
+  });
+});
+
+describe("FormSubscribe — envoi en cours", () => {
+  it("bloque la saisie pendant l'envoi", async () => {
+    appelReseau.mockReturnValue(new Promise(() => {}));
+    afficherFormulaire();
+
+    await remplirEtEnvoyer();
+
+    expect(champPrenom()).toBeDisabled();
+    expect(champNom()).toBeDisabled();
+    expect(champEmail()).toBeDisabled();
+    expect(champMotDePasse()).toBeDisabled();
+    expect(champConfirmation()).toBeDisabled();
+  });
+});
+
 describe("FormSubscribe — inscription acceptée", () => {
   beforeEach(() => {
     appelReseau.mockResolvedValue(reponse(201, { detail: "Inscription reçue." }));
   });
 
-  it("annonce le même message que l'adresse soit nouvelle ou déjà prise", async () => {
+  it("confirme l'inscription par un message qui ne dit pas si l'adresse est prise", async () => {
     afficherFormulaire();
 
     await remplirEtEnvoyer();

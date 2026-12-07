@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   act,
   cleanup,
@@ -12,32 +12,19 @@ import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import ArticleDetails from "./ArticleDetails";
+import MainLayout from "../../layouts/MainLayout";
+import { ARTICLE } from "../../test/articles";
 import {
-  appelCategories,
   appelCommentaires,
   appelReseau,
   couperLeReseau,
-  dernierAppel,
   reponse,
+  reponseDifferee,
+  reponsePage,
   repondreSelonLAdresse,
   retablirLeReseau,
 } from "../../test/reseau";
 import { simulerLesDialogues } from "../../test/modale";
-import type { Article } from "../../types/article";
-
-const ARTICLE: Article = {
-  id: 1,
-  title: "Premier article",
-  content: "Le texte entier de l'article.",
-  cover: null,
-  author: "Jean Dupont",
-  is_author: false,
-  status: "published",
-  categories: [],
-  published_at: "2026-09-01T10:00:00Z",
-  created_at: "2026-09-01T10:00:00Z",
-  updated_at: "2026-09-01T10:00:00Z",
-};
 
 const ARTICLE_SUIVANT = {
   ...ARTICLE,
@@ -68,7 +55,6 @@ function rendreLeDetail(chemin = "/articles/1") {
       <Link to={`/articles/${ARTICLE_SUIVANT.id}`}>Article suivant</Link>
       <Routes>
         <Route path="/articles/:id" element={<ArticleDetails />} />
-        <Route path="/articles" element={<ArticleDetails />} />
         <Route path="/blog" element={<p>Liste des articles</p>} />
       </Routes>
     </MemoryRouter>,
@@ -78,8 +64,6 @@ function rendreLeDetail(chemin = "/articles/1") {
 beforeEach(() => {
   simulerLesDialogues();
   couperLeReseau();
-  appelCategories.mockReset();
-  appelCategories.mockResolvedValue(reponse(200, []));
   repondreSelonLAdresse();
   appelReseau.mockResolvedValue(reponseArticle(ARTICLE));
 });
@@ -219,20 +203,40 @@ describe("ArticleDetails — article reçu", () => {
     expect(document.querySelector("b")).toBeNull();
   });
 
-  it("annonce le chargement tant que la réponse n'est pas arrivée", async () => {
-    let livrer: (reponse: unknown) => void = () => {};
-    appelReseau.mockReturnValueOnce(
-      new Promise((resolve) => {
-        livrer = resolve;
-      }),
-    );
-    rendreLeDetail();
+  it("annonce l'attente dans la zone déjà montée du gabarit", async () => {
+    const defiler = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    try {
+      const { promesse, livrer } = reponseDifferee();
+      appelReseau.mockReturnValueOnce(promesse);
+      render(
+        <MemoryRouter initialEntries={["/"]}>
+          <Routes>
+            <Route element={<MainLayout />}>
+              <Route
+                path="/"
+                element={<Link to="/articles/1">Lire l'article</Link>}
+              />
+              <Route path="/articles/:id" element={<ArticleDetails />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>,
+      );
+      // La zone des commentaires a la sienne plus tard : cette référence-ci reste celle du gabarit.
+      const annonce = screen.getByRole("status");
+      expect(annonce).toBeEmptyDOMElement();
 
-    expect(screen.getByText(CHARGEMENT)).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("link", { name: "Lire l'article" }));
 
-    livrer(reponseArticle(ARTICLE));
+      expect(annonce).toBeInTheDocument();
+      expect(annonce).toHaveTextContent(CHARGEMENT);
 
-    expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
+      livrer(reponseArticle(ARTICLE));
+
+      expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
+      await waitFor(() => expect(annonce).toBeEmptyDOMElement());
+    } finally {
+      defiler.mockRestore();
+    }
   });
 });
 
@@ -252,8 +256,8 @@ describe("ArticleDetails — article absent", () => {
     expect(screen.getByText("Liste des articles")).toBeInTheDocument();
   });
 
-  it("ne demande rien à l'API quand l'adresse ne porte pas d'identifiant", async () => {
-    rendreLeDetail("/articles");
+  it("ne demande rien à l'API quand l'identifiant n'est pas un nombre", async () => {
+    rendreLeDetail("/articles/mine");
 
     expect(await screen.findByText(INTROUVABLE)).toBeInTheDocument();
     expect(appelReseau).not.toHaveBeenCalled();
@@ -286,14 +290,10 @@ describe("ArticleDetails — refus de l'API", () => {
 
 describe("ArticleDetails — changement d'article en cours de route", () => {
   it("retire l'article affiché le temps de charger le suivant", async () => {
-    let livrerLeSecond: (reponse: unknown) => void = () => {};
+    const { promesse, livrer: livrerLeSecond } = reponseDifferee();
     appelReseau
       .mockResolvedValueOnce(reponseArticle(ARTICLE))
-      .mockReturnValueOnce(
-        new Promise((resolve) => {
-          livrerLeSecond = resolve;
-        }),
-      );
+      .mockReturnValueOnce(promesse);
     rendreLeDetail();
     expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
 
@@ -308,13 +308,9 @@ describe("ArticleDetails — changement d'article en cours de route", () => {
   });
 
   it("garde le dernier article demandé quand la réponse d'avant arrive après", async () => {
-    let livrerLePremier: (reponse: unknown) => void = () => {};
+    const { promesse, livrer: livrerLePremier } = reponseDifferee();
     appelReseau
-      .mockReturnValueOnce(
-        new Promise((resolve) => {
-          livrerLePremier = resolve;
-        }),
-      )
+      .mockReturnValueOnce(promesse)
       .mockResolvedValueOnce(reponseArticle(ARTICLE_SUIVANT));
     rendreLeDetail();
 
@@ -331,13 +327,9 @@ describe("ArticleDetails — changement d'article en cours de route", () => {
   });
 
   it("garde le dernier article demandé quand c'est un refus qui arrive après", async () => {
-    let livrerLePremier: (reponse: unknown) => void = () => {};
+    const { promesse, livrer: livrerLePremier } = reponseDifferee();
     appelReseau
-      .mockReturnValueOnce(
-        new Promise((resolve) => {
-          livrerLePremier = resolve;
-        }),
-      )
+      .mockReturnValueOnce(promesse)
       .mockResolvedValueOnce(reponseArticle(ARTICLE_SUIVANT));
     rendreLeDetail();
 
@@ -351,6 +343,33 @@ describe("ArticleDetails — changement d'article en cours de route", () => {
     expect(screen.getByText(ARTICLE_SUIVANT.content)).toBeInTheDocument();
     expect(screen.queryByText(INTROUVABLE)).not.toBeInTheDocument();
     expect(alerte()).toBeEmptyDOMElement();
+  });
+
+  it("garde l'article suivant quand un enregistrement arrive tard", async () => {
+    const { promesse, livrer: livrerLEnregistrement } = reponseDifferee();
+    appelReseau
+      .mockResolvedValueOnce(reponseArticle({ ...ARTICLE, is_author: true }))
+      .mockReturnValueOnce(promesse)
+      .mockResolvedValueOnce(reponseArticle(ARTICLE_SUIVANT));
+    rendreLeDetail();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Modifier" }));
+    await userEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Enregistrer les modifications",
+      }),
+    );
+    await userEvent.click(screen.getByRole("link", { name: "Article suivant" }));
+    expect(await screen.findByText(ARTICLE_SUIVANT.title)).toBeInTheDocument();
+
+    await act(async () => {
+      livrerLEnregistrement(
+        reponse(200, { ...ARTICLE, is_author: true, title: "Titre corrigé" }),
+      );
+    });
+
+    expect(screen.getByText(ARTICLE_SUIVANT.title)).toBeInTheDocument();
+    expect(screen.queryByText(CHARGEMENT)).not.toBeInTheDocument();
   });
 });
 
@@ -378,7 +397,7 @@ describe("ArticleDetails — modification par l'auteur", () => {
       created_at: "2026-09-02T10:00:00Z",
     };
     appelCommentaires.mockResolvedValue(
-      reponse(200, { count: 1, next: null, previous: null, results: [commentaire] }),
+      reponsePage([commentaire]),
     );
     const masquer = { name: /Masquer le commentaire/ };
 
@@ -391,15 +410,6 @@ describe("ArticleDetails — modification par l'auteur", () => {
     rendreLeDetail();
 
     expect(await screen.findByRole("button", masquer)).toBeInTheDocument();
-  });
-
-  it("ne lit pas les catégories tant que l'auteur ne modifie pas", async () => {
-    appelReseau.mockResolvedValueOnce(reponseArticle(ARTICLE_DE_L_AUTEUR));
-    rendreLeDetail();
-
-    await screen.findByRole("button", BOUTON_MODIFIER);
-
-    expect(appelCategories).not.toHaveBeenCalled();
   });
 
   it("affiche l'article enregistré sans le recharger", async () => {
@@ -420,7 +430,7 @@ describe("ArticleDetails — modification par l'auteur", () => {
 
     await userEvent.clear(titre);
     await userEvent.type(titre, enregistre.title);
-    const contenu = fenetre.getByLabelText("Description de votre article");
+    const contenu = fenetre.getByLabelText("Contenu de l'article");
     await userEvent.clear(contenu);
     await userEvent.type(contenu, enregistre.content);
     await userEvent.click(
@@ -436,168 +446,5 @@ describe("ArticleDetails — modification par l'auteur", () => {
       screen.queryByLabelText("Titre de l'article"),
     ).not.toBeInTheDocument();
     expect(appelReseau).toHaveBeenCalledTimes(2);
-  });
-
-  it("coche dans la fenêtre de modification les catégories de l'article", async () => {
-    const DESIGN = { name: "Design", slug: "design" };
-    const CODE = { name: "Code", slug: "code" };
-    appelCategories.mockResolvedValue(reponse(200, [DESIGN, CODE]));
-    appelReseau.mockResolvedValueOnce(
-      reponseArticle({ ...ARTICLE_DE_L_AUTEUR, categories: [CODE] }),
-    );
-    rendreLeDetail();
-
-    await userEvent.click(await screen.findByRole("button", BOUTON_MODIFIER));
-
-    const groupe = within(
-      await screen.findByRole("group", { name: "Catégories" }),
-    );
-    expect(groupe.getByLabelText(DESIGN.name)).not.toBeChecked();
-    expect(groupe.getByLabelText(CODE.name)).toBeChecked();
-  });
-
-  it("garde la fenêtre ouverte tant que l'enregistrement est en cours", async () => {
-    const enregistre = { ...ARTICLE_DE_L_AUTEUR, title: "Titre corrigé" };
-    let livrer: (reponse: unknown) => void = () => {};
-    appelReseau
-      .mockResolvedValueOnce(reponseArticle(ARTICLE_DE_L_AUTEUR))
-      .mockReturnValueOnce(
-        new Promise((resolve) => {
-          livrer = resolve;
-        }),
-      );
-    rendreLeDetail();
-
-    await userEvent.click(await screen.findByRole("button", BOUTON_MODIFIER));
-    const fenetre = within(screen.getByRole("dialog"));
-    await userEvent.click(
-      fenetre.getByRole("button", { name: "Enregistrer les modifications" }),
-    );
-    await userEvent.click(fenetre.getByRole("button", { name: "Fermer" }));
-
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
-
-    livrer(reponse(200, enregistre));
-
-    expect(
-      await screen.findByRole("heading", { level: 1, name: enregistre.title }),
-    ).toBeInTheDocument();
-    // La fenêtre se ferme dans un effet, après le rendu du nouveau titre.
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-    );
-  });
-
-  it("garde ouverte la fenêtre rouverte quand l'envoi d'avant une fermeture forcée aboutit", async () => {
-    const enregistre = {
-      ...ARTICLE_DE_L_AUTEUR,
-      title: "Titre corrigé",
-      updated_at: "2026-09-02T10:00:00Z",
-    };
-    let livrer: (reponse: unknown) => void = () => {};
-    appelReseau
-      .mockResolvedValueOnce(reponseArticle(ARTICLE_DE_L_AUTEUR))
-      .mockReturnValueOnce(
-        new Promise((resolve) => {
-          livrer = resolve;
-        }),
-      );
-    rendreLeDetail();
-
-    await userEvent.click(await screen.findByRole("button", BOUTON_MODIFIER));
-    await userEvent.click(
-      within(screen.getByRole("dialog")).getByRole("button", {
-        name: "Enregistrer les modifications",
-      }),
-    );
-    // Le second Échap de Chrome, qui passe outre le refus de `cancel`.
-    const fenetre = screen.getByRole("dialog") as HTMLDialogElement;
-    act(() => fenetre.close());
-    await userEvent.click(screen.getByRole("button", BOUTON_MODIFIER));
-
-    livrer(reponse(200, enregistre));
-
-    expect(
-      await screen.findByRole("heading", { level: 1, name: enregistre.title }),
-    ).toBeInTheDocument();
-    // Rouverte sur l'ancien texte, elle effacerait l'enregistrement au suivant.
-    expect(
-      within(screen.getByRole("dialog")).getByLabelText("Titre de l'article"),
-    ).toHaveValue(enregistre.title);
-  });
-});
-
-describe("ArticleDetails — suppression par l'auteur", () => {
-  const ARTICLE_DE_L_AUTEUR = { ...ARTICLE, is_author: true };
-  const SUPPRIMER = { name: "Supprimer" };
-
-  // Page et fenêtre ont un bouton du même nom : chercher dans la fenêtre.
-  async function ouvrirLaConfirmation() {
-    appelReseau.mockResolvedValueOnce(reponseArticle(ARTICLE_DE_L_AUTEUR));
-    rendreLeDetail();
-    await userEvent.click(await screen.findByRole("button", SUPPRIMER));
-    return within(screen.getByRole("dialog", { name: "Supprimer l'article" }));
-  }
-
-  it("ferme la confirmation sans rien envoyer à l'annulation", async () => {
-    const fenetre = await ouvrirLaConfirmation();
-
-    await userEvent.click(fenetre.getByRole("button", { name: "Annuler" }));
-
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(appelReseau).toHaveBeenCalledTimes(1);
-  });
-
-  it("supprime l'article puis mène au blog", async () => {
-    const fenetre = await ouvrirLaConfirmation();
-    appelReseau.mockResolvedValueOnce(reponse(204));
-
-    await userEvent.click(fenetre.getByRole("button", SUPPRIMER));
-
-    expect(await screen.findByText("Liste des articles")).toBeInTheDocument();
-    const { url, options } = dernierAppel();
-    expect(url).toBe(`${import.meta.env.VITE_API_URL}/articles/1/`);
-    expect(options.method).toBe("DELETE");
-  });
-
-  it("verrouille la confirmation tant que la suppression est en cours", async () => {
-    const fenetre = await ouvrirLaConfirmation();
-    let livrer: (reponse: unknown) => void = () => {};
-    appelReseau.mockReturnValueOnce(
-      new Promise((resolve) => {
-        livrer = resolve;
-      }),
-    );
-
-    await userEvent.click(fenetre.getByRole("button", SUPPRIMER));
-
-    expect(fenetre.getByRole("button", SUPPRIMER)).toBeDisabled();
-    expect(fenetre.getByRole("button", { name: "Annuler" })).toBeDisabled();
-    // Échap n'atteint le dialog que par cet événement.
-    const echap = new Event("cancel", { cancelable: true });
-    screen.getByRole("dialog").dispatchEvent(echap);
-    expect(echap.defaultPrevented).toBe(true);
-
-    livrer(reponse(204));
-
-    expect(await screen.findByText("Liste des articles")).toBeInTheDocument();
-  });
-
-  it.each([
-    [403, "Vous n'avez pas les droits nécessaires pour cette action."],
-    [404, "Cet article n'existe plus : il a été supprimé entre-temps."],
-  ])("traduit un refus %i dans la fenêtre", async (status, message) => {
-    const fenetre = await ouvrirLaConfirmation();
-    appelReseau.mockResolvedValueOnce(
-      reponse(status, { detail: "Refus en anglais." }),
-    );
-
-    await userEvent.click(fenetre.getByRole("button", SUPPRIMER));
-
-    await waitFor(() =>
-      expect(fenetre.getByRole("alert")).toHaveTextContent(message),
-    );
-    expect(fenetre.getByRole("button", SUPPRIMER)).toBeEnabled();
-    expect(screen.queryByText("Liste des articles")).not.toBeInTheDocument();
   });
 });

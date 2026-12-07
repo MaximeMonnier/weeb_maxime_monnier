@@ -1,6 +1,8 @@
-import { Input } from "../../ui/Input";
-import Button from "../../ui/Button/Button";
+import { ChampEmail } from "../../ui/Input";
+import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
+import SaisieVerrouillee from "../../ui/Button/SaisieVerrouillee";
 import TextLink from "../Navigation/TextLink";
+import ChampMotDePasseActuel from "../Compte/ChampMotDePasseActuel";
 import { apiFetch } from "../../../lib/api";
 import {
   CHEMINS,
@@ -13,11 +15,14 @@ import {
   regleEmail,
   regleRequise,
 } from "../../../lib/validationRules";
+import { oublierLesListes } from "../../../lib/memoireDesListes";
 import { saveTokens } from "../../../lib/tokens";
+import type { Jetons } from "../../../lib/tokens";
 import { useForm } from "../../../hooks/useForm";
+import { useNavigationSiMonte } from "../../../hooks/useNavigationSiMonte";
 import type { FormErrors } from "../../../hooks/useForm";
 import ErrorAlert from "../../ui/Alert/ErrorAlert";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 
 type FormData = {
   email: string;
@@ -38,7 +43,7 @@ const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
   });
 
 const FormLogin = () => {
-  const navigate = useNavigate();
+  const navigate = useNavigationSiMonte();
   const { state } = useLocation();
 
   const { formData, errors, formError, isSubmitting, handleChange, submit } =
@@ -52,18 +57,18 @@ const FormLogin = () => {
       unauthorized:
         "Connexion impossible. Vérifiez votre email et votre mot de passe ; un compte tout juste créé doit d'abord être validé par un administrateur.",
       send: async (values) => {
-        const data = await apiFetch<{ access: string; refresh: string }>(
-          "/auth/login/",
-          {
-            method: "POST",
-            body: JSON.stringify({
-              email: values.email,
-              password: values.password,
-            }),
-          },
-        );
+        const data = await apiFetch<Jetons>("/auth/login/", {
+          method: "POST",
+          body: JSON.stringify({
+            email: values.email,
+            password: values.password,
+          }),
+        });
+        // La page reste ouverte à un membre connecté : un autre lirait ses brouillons par « Précédent ».
+        oublierLesListes();
         saveTokens(data);
-        navigate(cheminDOrigine(state) ?? CHEMINS.accueil);
+        // replace : « Précédent » rouvrirait la connexion d'une session déjà ouverte.
+        navigate(cheminDOrigine(state) ?? CHEMINS.accueil, { replace: true });
       },
     });
 
@@ -71,31 +76,18 @@ const FormLogin = () => {
     <form onSubmit={handleSubmit} noValidate>
       <ErrorAlert message={formError} />
 
-      <div className="space-y-6">
-        <Input
-          label="Adresse email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          placeholder="jean.dupont@example.com"
+      <SaisieVerrouillee enCours={isSubmitting}>
+        <ChampEmail
           value={formData.email}
           onChange={handleChange}
           error={errors.email}
-          required
-          fullWidth
         />
 
-        <Input
-          label="Mot de passe"
+        <ChampMotDePasseActuel
           name="password"
-          type="password"
-          autoComplete="current-password"
-          placeholder="••••••••"
           value={formData.password}
-          onChange={handleChange}
           error={errors.password}
-          required
-          fullWidth
+          onChange={handleChange}
         />
 
         <div className="flex justify-end">
@@ -104,23 +96,15 @@ const FormLogin = () => {
           </TextLink>
         </div>
 
-        <div className="flex justify-center">
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            disabled={isSubmitting}
-            fullWidth
-          >
-            {isSubmitting ? "Connexion..." : "Se connecter"}
-          </Button>
-        </div>
+        <BoutonEnvoi enCours={isSubmitting} fullWidth>
+          Se connecter
+        </BoutonEnvoi>
 
         <div className="text-center text-sm text-ink-soft">
           Pas encore de compte ?{" "}
           <TextLink to={LIEN_INSCRIPTION.to}>{LIEN_INSCRIPTION.label}</TextLink>
         </div>
-      </div>
+      </SaisieVerrouillee>
     </form>
   );
 };

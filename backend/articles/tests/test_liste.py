@@ -12,7 +12,7 @@ from config.outils_de_test import compte, porteur, superutilisateur
 
 from ..models import LONGUEUR_CONTENU_MAX, LONGUEUR_CONTENU_MIN, Article, Category
 from ..views import LONGUEUR_EXTRAIT
-from .outils import article_date
+from .outils import article_date, photo
 
 
 class ArticleSignatureTests(TestCase):
@@ -303,6 +303,40 @@ class ArticleLongueurTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertFalse(Article.objects.filter(title="Depuis l'admin").exists())
+
+    def texte_au_maximum_avec_sauts_de_ligne(self):
+        """Exactement au maximum, saut de ligne compté pour un caractère."""
+        return "C\n" * (LONGUEUR_CONTENU_MAX // 2 - 1) + "CC"
+
+    def test_les_sauts_de_ligne_d_un_envoi_avec_image_comptent_pour_un(self):
+        """Un formulaire avec fichier envoie chaque saut de ligne en `\\r\\n`."""
+        texte = self.texte_au_maximum_avec_sauts_de_ligne()
+
+        response = self.client.post(
+            reverse("article-list"),
+            {"title": "Avec image", "content": texte.replace("\n", "\r\n"), "cover": photo()},
+            headers=porteur(self.auteur),
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(Article.objects.get(title="Avec image").content, texte)
+
+    def test_les_sauts_de_ligne_de_l_admin_comptent_pour_un(self):
+        """Le navigateur envoie aussi du `\\r\\n` depuis le champ de l'admin."""
+        admin = superutilisateur()
+        self.client.force_login(admin)
+        texte = self.texte_au_maximum_avec_sauts_de_ligne()
+
+        response = self.client.post(
+            reverse("admin:articles_article_add"),
+            {
+                "title": "Depuis l'admin", "content": texte.replace("\n", "\r\n"),
+                "author": admin.pk, "status": Article.Statut.PUBLIE,
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Article.objects.get(title="Depuis l'admin").content, texte)
 
     def test_un_titre_plus_long_que_le_champ_est_refuse(self):
         response = self.creer("Contenu d'essai.", title="T" * 201)

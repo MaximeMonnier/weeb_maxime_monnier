@@ -114,7 +114,7 @@ GHCR puis déploie (`docs/deploiement.md`).
 | Workflow | Ce qu'il lance |
 |---|---|
 | `tests.yml` | suite Django, migrations à jour, `check`, cohérence des versions (`scripts/verifier-versions.sh`) et `pip-audit` ; lint, Vitest, build, rendu Markdown hors du script d'entrée (`scripts/verifier-paquet-entree.sh`) et `npm audit` ; Playwright sur `compose.dev.yaml` |
-| `docker-images.yml` | les deux images (front en cible `prod`), contrôlées par `nginx -t`, `check --deploy --fail-level WARNING` et un démarrage de l'API sur PostgreSQL jusqu'à `healthy` ; sur `main`, publication des deux images par SHA, puis déploiement ; `latest` n'avance qu'une fois les deux publiées |
+| `docker-images.yml` | les deux images (front en cible `prod`), contrôlées par `nginx -t`, un démarrage du front dont cinq réponses sont comparées (statut et cache), `check --deploy --fail-level WARNING` et un démarrage de l'API sur PostgreSQL jusqu'à `healthy` ; sur `main`, publication des deux images par SHA, puis déploiement ; `latest` n'avance qu'une fois les deux publiées |
 
 Images `ghcr.io/maximemonnier/weeb-backend` et `weeb-frontend`, étiquetées par SHA et `latest`.
 Une image nouvelle sur GHCR est privée : la rendre publique à la main.
@@ -129,6 +129,7 @@ Une image nouvelle sur GHCR est privée : la rendre publique à la main.
 | `python manage.py purger_contacts` | Supprime les messages de contact de plus de 90 jours (`--dry-run` : compte) |
 | `python manage.py peupler_articles --production` | Publie ou réécrit les 30 articles de démonstration sur une base de production ; sans l'option, la commande s'arrête si `DEBUG` vaut faux |
 | `python manage.py flushexpiredtokens` | Purge les jetons expirés de la liste noire |
+| `python manage.py purger_quotas` | Efface les quotas expirés, adresses IP comprises, quand le cache est en base (production) |
 | `python manage.py check --deploy` | Contrôle la sécurité avant mise en ligne |
 
 ### Frontend (depuis `frontend/`)

@@ -1,12 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  CONFIRMATION_REQUISE,
-  MOT_DE_PASSE_TROP_LONG,
   erreursDe,
-  isComplexPassword,
-  isLongEnoughPassword,
-  isShortEnoughPassword,
   regleConfirmation,
   regleNouveauMotDePasse,
   regleTexte,
@@ -35,56 +30,48 @@ describe("regleTexte", () => {
   });
 });
 
-describe("longueur du mot de passe", () => {
-  it("accepte 128 caractères et refuse le 129e", () => {
-    const limite = "Aa1" + "x".repeat(125);
-    expect(isShortEnoughPassword(limite)).toBe(true);
-    expect(isShortEnoughPassword(limite + "x")).toBe(false);
-  });
-
-  it("refuse 7 caractères et accepte 8", () => {
-    expect(isLongEnoughPassword("Aa1xxxx")).toBe(false);
-    expect(isLongEnoughPassword("Aa1xxxxx")).toBe(true);
-  });
-});
-
-describe("complexité du mot de passe", () => {
-  it.each(["motdepassesansrien", "motdepasse123", "MOTDEPASSE123"])(
-    "refuse %s",
-    (motDePasse) => {
-      expect(isComplexPassword(motDePasse)).toBe(false);
-    },
-  );
-
-  it("accepte une majuscule, une minuscule et un chiffre", () => {
-    expect(isComplexPassword("MotDePasseValide123")).toBe(true);
-  });
-});
-
 describe("regleNouveauMotDePasse", () => {
-  it("refuse 129 caractères avec le message de la borne haute", () => {
-    expect(regleNouveauMotDePasse("Aa1" + "x".repeat(126))).toBe(
-      MOT_DE_PASSE_TROP_LONG,
+  it("refuse 7 caractères et accepte 8", () => {
+    expect(regleNouveauMotDePasse("Aa1xxxx")).toBe(
+      "Le mot de passe doit contenir au moins 8 caractères",
     );
+    expect(regleNouveauMotDePasse("Aa1xxxxx")).toBeUndefined();
   });
 
   it("compte les espaces des bords, que le serveur garde", () => {
     expect(regleNouveauMotDePasse(" Abcdef1")).toBeUndefined();
     expect(regleNouveauMotDePasse("Aa1" + "x".repeat(125) + " ")).toBe(
-      MOT_DE_PASSE_TROP_LONG,
+      "Le mot de passe doit contenir au plus 128 caractères",
     );
   });
 
   it("compte un emoji pour un caractère, comme le serveur", () => {
     expect(regleNouveauMotDePasse("Aa1" + "😀".repeat(125))).toBeUndefined();
   });
+
+  it.each(["motdepassesansrien", "motdepasse123", "MOTDEPASSE123"])(
+    "refuse %s, sans majuscule, minuscule ou chiffre",
+    (motDePasse) => {
+      expect(regleNouveauMotDePasse(motDePasse)).toBe(
+        "Le mot de passe doit contenir au moins une majuscule, une minuscule et un chiffre",
+      );
+    },
+  );
 });
 
 describe("regleConfirmation", () => {
   it("exige la confirmation", () => {
-    expect(regleConfirmation("Abcdefg1", "")).toBe(CONFIRMATION_REQUISE);
+    expect(regleConfirmation("Abcdefg1", "")).toBe(
+      "La confirmation du mot de passe est requise",
+    );
   });
 
+  it("refuse une confirmation différente et accepte la même", () => {
+    expect(regleConfirmation("Abcdefg1", "Abcdefg2")).toBe(
+      "Les mots de passe ne correspondent pas",
+    );
+    expect(regleConfirmation("Abcdefg1", "Abcdefg1")).toBeUndefined();
+  });
 });
 
 describe("erreursDe", () => {

@@ -12,6 +12,8 @@ import "@testing-library/jest-dom/vitest";
 import FormArticle from "./FormArticle";
 import type { Article, Categorie } from "../../../types/article";
 import { TAILLE_IMAGE_MAX, TEXTE_AIDE_COUVERTURE } from "./couverture";
+import { listeRetenue, retenirLaListe } from "../../../lib/memoireDesListes";
+import { ARTICLE } from "../../../test/articles";
 import {
   appelReseau,
   champsMultipart,
@@ -34,7 +36,7 @@ function afficherFormulaire() {
 }
 
 const champTitre = () => screen.getByLabelText("Titre de l'article");
-const champContenu = () => screen.getByLabelText("Description de votre article");
+const champContenu = () => screen.getByLabelText("Contenu de l'article");
 const alerte = () => screen.getByRole("alert");
 const champImage = () => screen.getByLabelText("Image de couverture");
 const apercu = () => screen.queryByAltText("Aperçu de l'image de couverture");
@@ -55,11 +57,17 @@ const TITRE = "Mon premier article";
 const CONTENU = "Un contenu assez long pour passer.";
 
 // Saisies non vides : les règles du formulaire refusent tout champ vide.
-async function remplirEtEnvoyer(titre: string, contenu: string) {
+async function remplirEtEnvoyer(
+  titre: string,
+  contenu: string,
+  bouton = "Publier l'article",
+) {
   await userEvent.type(champTitre(), titre);
   await userEvent.type(champContenu(), contenu);
-  await userEvent.click(screen.getByRole("button", { name: "Publier l'article" }));
+  await userEvent.click(screen.getByRole("button", { name: bouton }));
 }
+
+const BOUTON_BROUILLON = "Enregistrer le brouillon";
 
 beforeEach(() => {
   couperLeReseau();
@@ -138,6 +146,18 @@ describe("FormArticle — réponse de l'API", () => {
     expect(onCreated).not.toHaveBeenCalled();
   });
 
+  it("bloque la saisie pendant l'envoi", async () => {
+    appelReseau.mockReturnValue(new Promise(() => {}));
+    afficherFormulaire();
+
+    await remplirEtEnvoyer(TITRE, CONTENU);
+
+    expect(champTitre()).toBeDisabled();
+    expect(champContenu()).toBeDisabled();
+    expect(caseBrouillon()).toBeDisabled();
+    expect(caseCategorie(ACTUALITES.name)).toBeDisabled();
+  });
+
   it("annonce une session finie sur un 401", async () => {
     appelReseau.mockResolvedValue(reponse(401, { detail: "Token invalide" }));
     afficherFormulaire();
@@ -150,6 +170,11 @@ describe("FormArticle — réponse de l'API", () => {
       ),
     );
     expect(appelReseau).toHaveBeenCalledTimes(1);
+    // Au-dessus du bouton : en haut du formulaire, le refus serait hors de vue dans la fenêtre.
+    expect(alerte().closest("fieldset")).not.toBeNull();
+    expect(alerte().nextElementSibling).toContainElement(
+      screen.getByRole("button", { name: "Publier l'article" }),
+    );
   });
 });
 
@@ -173,12 +198,22 @@ describe("FormArticle — statut de l'article", () => {
     );
   });
 
+  it("nomme le bouton selon la case brouillon", async () => {
+    afficherFormulaire();
+
+    expect(screen.getByRole("button", { name: "Publier l'article" })).toBeInTheDocument();
+    await userEvent.click(caseBrouillon());
+    expect(screen.getByRole("button", { name: BOUTON_BROUILLON })).toBeInTheDocument();
+    await userEvent.click(caseBrouillon());
+    expect(screen.getByRole("button", { name: "Publier l'article" })).toBeInTheDocument();
+  });
+
   it("une case cochée envoie un brouillon", async () => {
     appelReseau.mockResolvedValue(reponse(201));
     afficherFormulaire();
 
     await userEvent.click(caseBrouillon());
-    await remplirEtEnvoyer(TITRE, CONTENU);
+    await remplirEtEnvoyer(TITRE, CONTENU, BOUTON_BROUILLON);
 
     await waitFor(() => expect(appelReseau).toHaveBeenCalledTimes(1));
     expect(requeteEnvoyee().corps).toEqual({
@@ -195,7 +230,7 @@ describe("FormArticle — statut de l'article", () => {
 
     await utilisateur().upload(champImage(), PHOTO);
     await userEvent.click(caseBrouillon());
-    await remplirEtEnvoyer(TITRE, CONTENU);
+    await remplirEtEnvoyer(TITRE, CONTENU, BOUTON_BROUILLON);
 
     await waitFor(() => expect(appelReseau).toHaveBeenCalledTimes(1));
     expect(champsMultipart()).toMatchObject({ status: "draft", cover: PHOTO });
@@ -206,7 +241,7 @@ describe("FormArticle — statut de l'article", () => {
     const onCreated = afficherFormulaire();
 
     await userEvent.click(caseBrouillon());
-    await remplirEtEnvoyer(TITRE, CONTENU);
+    await remplirEtEnvoyer(TITRE, CONTENU, BOUTON_BROUILLON);
 
     await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
     expect(caseBrouillon()).not.toBeChecked();
@@ -232,7 +267,8 @@ describe("FormArticle — classement de l'article", () => {
   it("n'affiche aucun groupe quand la liste est vide", () => {
     render(<FormArticle categories={[]} />);
 
-    expect(screen.queryByRole("group")).not.toBeInTheDocument();
+    // Le `fieldset` du formulaire est lui-même un groupe, sans nom.
+    expect(screen.queryByRole("group", { name: "Catégories" })).not.toBeInTheDocument();
   });
 
   it("coche des catégories et les envoie en JSON", async () => {
@@ -264,19 +300,6 @@ describe("FormArticle — classement de l'article", () => {
 
     await waitFor(() => expect(appelReseau).toHaveBeenCalledTimes(1));
     expect(slugsMultipart()).toEqual([ACTUALITES.slug, TUTORIELS.slug]);
-  });
-
-  it("envoie une entrée vide quand les catégories sont toutes décochées", async () => {
-    appelReseau.mockResolvedValue(reponse(201));
-    afficherFormulaire();
-
-    await utilisateur().upload(champImage(), PHOTO);
-    await userEvent.click(caseCategorie(ACTUALITES.name));
-    await userEvent.click(caseCategorie(ACTUALITES.name));
-    await remplirEtEnvoyer(TITRE, CONTENU);
-
-    await waitFor(() => expect(appelReseau).toHaveBeenCalledTimes(1));
-    expect(slugsMultipart()).toEqual([""]);
   });
 
   it("décoche tout après une création réussie", async () => {
@@ -334,6 +357,15 @@ describe("FormArticle — image de couverture", () => {
       cover: PHOTO,
     });
     expect(apercu()).not.toBeInTheDocument();
+  });
+
+  it("donne le focus au champ image après un retrait", async () => {
+    afficherFormulaire();
+
+    await utilisateur().upload(champImage(), PHOTO);
+    await userEvent.click(boutonRetirer());
+
+    expect(champImage()).toHaveFocus();
   });
 
   it("revient au JSON quand l'image choisie est retirée", async () => {
@@ -400,20 +432,6 @@ describe("FormArticle — image de couverture", () => {
 });
 
 describe("FormArticle — modification d'un article", () => {
-  const ARTICLE = {
-    id: 7,
-    title: "Titre actuel",
-    content: "Le texte actuel de l'article.",
-    cover: null,
-    author: "Jean Dupont",
-    is_author: true,
-    status: "published" as const,
-    categories: [],
-    published_at: "2026-09-01T10:00:00Z",
-    created_at: "2026-09-01T10:00:00Z",
-    updated_at: "2026-09-01T10:00:00Z",
-  };
-
   function afficherEdition(article: Article = ARTICLE, categories = CATEGORIES) {
     const onUpdated = vi.fn();
     render(
@@ -436,13 +454,6 @@ describe("FormArticle — modification d'un article", () => {
     );
   }
 
-  it("préremplit les champs avec l'article actuel", () => {
-    afficherEdition();
-
-    expect(champTitre()).toHaveValue(ARTICLE.title);
-    expect(champContenu()).toHaveValue(ARTICLE.content);
-  });
-
   it("envoie le titre, le contenu et le statut en PATCH vers l'article", async () => {
     const enregistre = { ...ARTICLE, title: TITRE, content: CONTENU };
     appelReseau.mockResolvedValue(reponse(200, enregistre));
@@ -452,7 +463,7 @@ describe("FormArticle — modification d'un article", () => {
 
     await waitFor(() => expect(onUpdated).toHaveBeenCalledWith(enregistre));
     expect(requeteEnvoyee()).toEqual({
-      url: expect.stringMatching(/\/articles\/7\/$/),
+      url: expect.stringMatching(/\/articles\/1\/$/),
       methode: "PATCH",
       corps: {
         title: TITRE,
@@ -463,12 +474,26 @@ describe("FormArticle — modification d'un article", () => {
     });
   });
 
+  it("oublie les listes lues, qui montreraient l'ancien titre au retour arrière", async () => {
+    appelReseau.mockResolvedValue(reponse(200, ARTICLE));
+    retenirLaListe("a", "/articles/", {});
+    afficherEdition();
+
+    await remplacerEtEnregistrer(TITRE, CONTENU);
+
+    await waitFor(() => expect(listeRetenue("a", "/articles/")).toBeUndefined());
+  });
+
   it("l'édition d'un brouillon coche la case, la décocher publie", async () => {
     const brouillon = { ...ARTICLE, status: "draft" as const, published_at: null };
     appelReseau.mockResolvedValue(reponse(200, { ...brouillon, status: "published" }));
     const onUpdated = afficherEdition(brouillon);
 
     expect(caseBrouillon()).toBeChecked();
+    // En modification, la case cochée ne change pas le nom du bouton.
+    expect(
+      screen.getByRole("button", { name: "Enregistrer les modifications" }),
+    ).toBeInTheDocument();
     await userEvent.click(caseBrouillon());
     await userEvent.click(
       screen.getByRole("button", { name: "Enregistrer les modifications" }),
@@ -516,32 +541,20 @@ describe("FormArticle — modification d'un article", () => {
   describe("avec une image enregistrée", () => {
     const ILLUSTRE = { ...ARTICLE, cover: "http://api.test/media/couverture.webp" };
 
-    function afficherIllustre(article: Article = ILLUSTRE, categories = CATEGORIES) {
-      const onUpdated = vi.fn();
-      render(
-        <FormArticle
-          article={article}
-          categories={categories}
-          onUpdated={onUpdated}
-        />,
-      );
-      return onUpdated;
-    }
-
     const enregistrer = () =>
       userEvent.click(
         screen.getByRole("button", { name: "Enregistrer les modifications" }),
       );
 
     it("montre l'image actuelle", () => {
-      afficherIllustre();
+      afficherEdition(ILLUSTRE);
 
       expect(apercu()).toHaveAttribute("src", ILLUSTRE.cover);
     });
 
     it("garde le JSON quand l'image n'est pas touchée", async () => {
       appelReseau.mockResolvedValue(reponse(200, ILLUSTRE));
-      afficherIllustre();
+      afficherEdition(ILLUSTRE);
 
       await enregistrer();
 
@@ -557,7 +570,7 @@ describe("FormArticle — modification d'un article", () => {
     it("envoie un champ image vide quand elle est retirée", async () => {
       const enregistre = { ...ILLUSTRE, cover: null };
       appelReseau.mockResolvedValue(reponse(200, enregistre));
-      const onUpdated = afficherIllustre();
+      const onUpdated = afficherEdition(ILLUSTRE);
 
       await userEvent.click(boutonRetirer());
       expect(apercu()).not.toBeInTheDocument();
@@ -577,7 +590,7 @@ describe("FormArticle — modification d'un article", () => {
     it("garde le classement quand l'image change sans liste de catégories", async () => {
       const classe = { ...ILLUSTRE, categories: [TUTORIELS] };
       appelReseau.mockResolvedValue(reponse(200, classe));
-      const onUpdated = afficherIllustre(classe, []);
+      const onUpdated = afficherEdition(classe, []);
 
       await userEvent.click(boutonRetirer());
       await enregistrer();
@@ -589,7 +602,7 @@ describe("FormArticle — modification d'un article", () => {
 
     it("envoie la nouvelle image à la place de l'actuelle", async () => {
       appelReseau.mockResolvedValue(reponse(200, ILLUSTRE));
-      afficherIllustre();
+      afficherEdition(ILLUSTRE);
 
       await utilisateur().upload(champImage(), PHOTO);
       expect(apercu()).toHaveAttribute("src", "blob:photo.jpg");

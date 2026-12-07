@@ -2,9 +2,9 @@
 // Le `crypto` de jsdom n'a pas de `subtle` : le hash se calcule sous Node.
 import { describe, expect, it } from "vitest";
 
-import sourceDuHtml from "../index.html?raw";
 import sourceDeNginx from "../nginx.conf?raw";
 import sourceDesEntetes from "../securite.conf?raw";
+import { SCRIPTS_EN_LIGNE } from "./test/scriptEnLigne";
 
 async function hashCsp(script: string): Promise<string> {
   const empreinte = await crypto.subtle.digest(
@@ -18,10 +18,6 @@ const SANS_COMMENTAIRES = (source: string) => source.replace(/^\s*#.*$/gm, "");
 
 const NGINX = SANS_COMMENTAIRES(sourceDeNginx);
 const INCLUSION = "include /etc/nginx/securite.conf;";
-
-const SCRIPTS_EN_LIGNE = [
-  ...sourceDuHtml.matchAll(/<script>([\s\S]*?)<\/script>/g),
-].map(([, code]) => code);
 
 const VALEUR_DE_CSP = NGINX.match(/set \$csp "([^"]+)";/)?.[1];
 
@@ -39,7 +35,7 @@ const BLOCS_LOCATION = [...NGINX.matchAll(/location\s[^{]*\{([^}]*)\}/g)].map(
 );
 const HORS_LOCATION = NGINX.replace(/location\s[^{]*\{[^}]*\}/g, "");
 
-describe("Content-Security-Policy de nginx.conf", () => {
+describe("nginx.conf", () => {
   it("autorise le script en ligne d'index.html par son hash", async () => {
     const hash = await hashCsp(SCRIPTS_EN_LIGNE[0]);
 
@@ -60,6 +56,43 @@ describe("Content-Security-Policy de nginx.conf", () => {
     for (const corps of blocsAvecEntetes) {
       expect(corps).toContain(INCLUSION);
     }
+  });
+
+  // L'aperçu d'une image choisie est une adresse `blob:`.
+  it("permet l'aperçu d'une image choisie", () => {
+    for (const entete of ENTETES_CSP) {
+      const imgSrc = entete
+        ?.split(";")
+        .map((directive) => directive.trim())
+        .find((directive) => directive.startsWith("img-src "));
+
+      expect(imgSrc?.split(" ")).toContain("blob:");
+    }
+  });
+
+  // `always` poserait l'en-tête aussi sur un 404 : le navigateur garderait un an un fichier absent un instant.
+  it("ne met jamais une erreur en cache", () => {
+    const cachesLongs = [
+      ...NGINX.matchAll(/add_header\s+Cache-Control\s+"[^"]*max-age=[^"]*"([^;]*);/g),
+    ];
+
+    expect(cachesLongs.length).toBeGreaterThanOrEqual(2);
+    for (const [ligne, suite] of cachesLongs) {
+      expect(suite, ligne).not.toContain("always");
+    }
+  });
+
+  // Sans `^~`, une `location` à expression régulière supplanterait ces préfixes.
+  it("les préfixes servis par nginx gardent leur bloc", () => {
+    const blocsRegex = [...NGINX.matchAll(/location\s+~[^{]*\{([^}]*)\}/g)].map(
+      ([, corps]) => corps,
+    );
+
+    expect(NGINX).toContain("location ^~ /assets/");
+    expect(NGINX).toContain("location ^~ /static/");
+    expect(blocsRegex.some((corps) => corps.includes("try_files $uri =404"))).toBe(
+      true,
+    );
   });
 
   // Sans ce cas, une expression muette rendrait les précédents verts.

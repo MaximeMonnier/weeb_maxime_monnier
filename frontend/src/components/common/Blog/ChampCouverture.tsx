@@ -1,12 +1,10 @@
-import { useEffect } from "react";
 import { Input } from "../../ui/Input";
 import Button from "../../ui/Button/Button";
-import { TEXTE_AIDE_COUVERTURE, TYPES_IMAGE, type ChoixDeCouverture } from "./couverture";
+import { TEXTE_AIDE_COUVERTURE, TYPES_IMAGE } from "./couverture";
 
 type ChampCouvertureProps = {
   ref: React.Ref<HTMLInputElement>;
-  image: ChoixDeCouverture;
-  apercuDeLArticle: string | null;
+  apercu: string | null;
   error?: string;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onRetirer: () => void;
@@ -14,22 +12,11 @@ type ChampCouvertureProps = {
 
 const ChampCouverture = ({
   ref,
-  image,
-  apercuDeLArticle,
+  apercu,
   error,
   onChange,
   onRetirer,
 }: ChampCouvertureProps) => {
-  const apercuChoisi = image !== null && image !== "retiree" ? image.apercu : null;
-  useEffect(
-    () => () => {
-      if (apercuChoisi) URL.revokeObjectURL(apercuChoisi);
-    },
-    [apercuChoisi],
-  );
-  const apercu =
-    apercuChoisi ?? (image === "retiree" ? null : apercuDeLArticle);
-
   return (
     <>
       <Input

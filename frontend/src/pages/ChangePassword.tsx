@@ -1,6 +1,6 @@
-import { useState } from "react";
 import { apiFetch } from "../lib/api";
-import { saveTokens } from "../lib/tokens";
+import { getRefreshToken, saveTokens } from "../lib/tokens";
+import type { Jetons } from "../lib/tokens";
 import {
   MOT_DE_PASSE_ACTUEL_REQUIS,
   erreursDe,
@@ -11,13 +11,14 @@ import {
 import { useForm } from "../hooks/useForm";
 import type { FormErrors } from "../hooks/useForm";
 import { useIsAuthenticated } from "../hooks/useIsAuthenticated";
-import { Input } from "../components/ui/Input";
-import Button from "../components/ui/Button/Button";
+import BoutonEnvoi from "../components/ui/Button/BoutonEnvoi";
+import SaisieVerrouillee from "../components/ui/Button/SaisieVerrouillee";
 import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import TitreDOnglet from "../components/ui/Title/TitreDOnglet";
 import ErrorAlert from "../components/ui/Alert/ErrorAlert";
 import SuccessAlert from "../components/ui/Alert/SuccessAlert";
+import ChampMotDePasseActuel from "../components/common/Compte/ChampMotDePasseActuel";
 import ChampsNouveauMotDePasse from "../components/common/Compte/ChampsNouveauMotDePasse";
 import ReserveAuxMembres from "../components/common/Compte/ReserveAuxMembres";
 
@@ -44,37 +45,37 @@ const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
 
 const ChangePassword = () => {
   const isAuthenticated = useIsAuthenticated();
-  const [confirmation, setConfirmation] = useState<string | null>(null);
 
   const {
     formData,
     setFormData,
     errors,
     formError,
+    confirmation,
+    setConfirmation,
     isSubmitting,
     handleChange,
     submit,
-  } = useForm<FormData>(VALEURS_INITIALES, {
-    onChange: () => setConfirmation(null),
-  });
+  } = useForm<FormData>(VALEURS_INITIALES);
 
   const handleSubmit = (e: React.FormEvent) =>
     submit(e, {
       rules: reglesDeSaisie,
       fields: CHAMPS,
+      // Le renouvellement refusé a fermé la session : le formulaire part, ce message reste.
+      unauthorized:
+        "Votre session a expiré : votre mot de passe n'a pas été changé. Reconnectez-vous, puis recommencez.",
       send: async (values) => {
-        const reponse = await apiFetch<{ access: string; refresh: string }>(
-          "/auth/password-change/",
-          {
-            method: "POST",
-            body: JSON.stringify({
-              current_password: values.current_password,
-              new_password: values.new_password,
-            }),
-          },
-        );
+        const reponse = await apiFetch<Jetons>("/auth/password-change/", {
+          method: "POST",
+          body: JSON.stringify({
+            current_password: values.current_password,
+            new_password: values.new_password,
+          }),
+        });
         // L'API a révoqué tous les refresh du compte : sans ces jetons, la session meurt.
-        saveTokens(reponse);
+        // Déconnecté pendant l'envoi, on ne rouvre pas la session.
+        if (getRefreshToken()) saveTokens(reponse);
         setFormData(VALEURS_INITIALES);
         setConfirmation(
           "Votre mot de passe est modifié. Vos autres appareils devront se reconnecter.",
@@ -92,25 +93,20 @@ const ChangePassword = () => {
         />
 
         <Cadre>
+          <ErrorAlert message={formError} focus />
+          {/* Hors du formulaire : une session fermée pendant l'envoi l'emporterait avec lui. */}
+          <SuccessAlert message={confirmation} focus={!isAuthenticated} />
           {!isAuthenticated ? (
             <ReserveAuxMembres action="pour changer votre mot de passe" />
           ) : (
             <form onSubmit={handleSubmit}>
-              <ErrorAlert message={formError} />
-              <SuccessAlert message={confirmation} />
-
-              <div className="space-y-6">
-                <Input
-                  label="Mot de passe actuel"
+              <SaisieVerrouillee enCours={isSubmitting}>
+                <ChampMotDePasseActuel
                   name="current_password"
-                  type="password"
-                  autoComplete="current-password"
-                  placeholder="••••••••"
+                  label="Mot de passe actuel"
                   value={formData.current_password}
-                  onChange={handleChange}
                   error={errors.current_password}
-                  required
-                  fullWidth
+                  onChange={handleChange}
                 />
 
                 <ChampsNouveauMotDePasse
@@ -124,18 +120,10 @@ const ChangePassword = () => {
                   onChange={handleChange}
                 />
 
-                <div className="flex justify-center">
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    size="lg"
-                    disabled={isSubmitting}
-                    fullWidth
-                  >
-                    {isSubmitting ? "Veuillez patienter…" : "Changer le mot de passe"}
-                  </Button>
-                </div>
-              </div>
+                <BoutonEnvoi enCours={isSubmitting} fullWidth>
+                  Changer le mot de passe
+                </BoutonEnvoi>
+              </SaisieVerrouillee>
             </form>
           )}
         </Cadre>

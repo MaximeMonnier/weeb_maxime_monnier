@@ -1,6 +1,5 @@
 node_modules
 dist
-dist-ssr
 *.local
 # Playwright : traces des échecs, et rapport HTML d'un `--reporter=html`.
 playwright-report/

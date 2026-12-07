@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
@@ -13,6 +13,8 @@ import {
   dernierAppel,
   PAGE_VIDE,
   reponse,
+  reponseDifferee,
+  reponsePage,
   retablirLeReseau,
 } from "../../../test/reseau";
 import type { Commentaire } from "../../../types/commentaire";
@@ -33,10 +35,6 @@ const SECOND: Commentaire = {
 
 const VOIR_PLUS = { name: "Voir plus de commentaires" };
 
-function page(results: Commentaire[], next: string | null = null) {
-  return reponse(200, { count: results.length, next, previous: null, results });
-}
-
 // Le formulaire sous la liste porte un lien de connexion : il lui faut un routeur.
 function afficher(peutMasquer?: boolean) {
   return render(
@@ -47,6 +45,9 @@ function afficher(peutMasquer?: boolean) {
 }
 
 const MASQUER_PREMIER = { name: "Masquer le commentaire de Jean Dupont" };
+
+// La liste a sa propre zone `status` : celle du masquage se désigne par son texte.
+const zoneDuMasquage = () => screen.getByText("Le commentaire est masqué.");
 
 const fenetre = () => within(screen.getByRole("dialog", { name: "Masquer le commentaire" }));
 
@@ -75,7 +76,7 @@ describe("ListeCommentaires", () => {
   });
 
   it("affiche chaque commentaire signé « Par … le … »", async () => {
-    appelReseau.mockResolvedValue(page([PREMIER, SECOND]));
+    appelReseau.mockResolvedValue(reponsePage([PREMIER, SECOND]));
     afficher();
 
     expect(await screen.findByText(PREMIER.content)).toBeInTheDocument();
@@ -87,8 +88,8 @@ describe("ListeCommentaires", () => {
 
   it("ajoute la page suivante au clic sur « Voir plus de commentaires »", async () => {
     appelReseau
-      .mockResolvedValueOnce(page([PREMIER], "http://api/suivante"))
-      .mockResolvedValueOnce(page([SECOND]));
+      .mockResolvedValueOnce(reponsePage([PREMIER], "http://api/suivante"))
+      .mockResolvedValueOnce(reponsePage([SECOND]));
     afficher();
 
     await userEvent.click(await screen.findByRole("button", VOIR_PLUS));
@@ -101,28 +102,29 @@ describe("ListeCommentaires", () => {
     expect(screen.queryByRole("button", VOIR_PLUS)).not.toBeInTheDocument();
   });
 
-  it("recharge la liste après la publication d'un membre", async () => {
+  it("montre le commentaire publié même quand il reste des pages", async () => {
     saveTokens({ access: "a", refresh: "r" });
     appelReseau
-      .mockResolvedValueOnce(page([]))
-      .mockResolvedValueOnce(reponse(201))
-      .mockResolvedValueOnce(page([PREMIER]));
+      .mockResolvedValueOnce(reponsePage([PREMIER], "http://api/suivante"))
+      .mockResolvedValueOnce(reponse(201, SECOND));
     afficher();
-    await screen.findByText("Aucun commentaire pour l'instant.");
+    await screen.findByText(PREMIER.content);
 
-    await userEvent.type(screen.getByLabelText("Votre commentaire"), PREMIER.content);
+    await userEvent.type(screen.getByLabelText("Votre commentaire"), SECOND.content);
     await userEvent.click(screen.getByRole("button", { name: "Publier le commentaire" }));
 
-    expect(await screen.findByText(PREMIER.content, { selector: "p" })).toBeInTheDocument();
+    expect(await screen.findByText(SECOND.content, { selector: "p" })).toBeInTheDocument();
+    expect(screen.getByText(PREMIER.content)).toBeInTheDocument();
+    expect(screen.getByRole("button", VOIR_PLUS)).toBeInTheDocument();
+    expect(screen.getByText("Votre commentaire est publié.")).toBeInTheDocument();
     expect(screen.getByLabelText("Votre commentaire")).toHaveValue("");
-    expect(dernierAppel().url).toBe(
-      `${import.meta.env.VITE_API_URL}/articles/7/comments/?page=1`,
-    );
+    // Le POST est le dernier appel : la liste n'a pas été relue.
+    expect(appelReseau).toHaveBeenCalledTimes(2);
   });
 
   it("affiche le HTML d'un commentaire comme du texte", async () => {
     const balise = { ...PREMIER, content: "<b>gras</b>" };
-    appelReseau.mockResolvedValue(page([balise]));
+    appelReseau.mockResolvedValue(reponsePage([balise]));
     const { container } = afficher();
 
     expect(await screen.findByText("<b>gras</b>")).toBeInTheDocument();
@@ -131,9 +133,9 @@ describe("ListeCommentaires", () => {
 
   it("Masquer demande confirmation, envoie is_hidden puis recharge et rend le focus au titre", async () => {
     appelReseau
-      .mockResolvedValueOnce(page([PREMIER, SECOND]))
+      .mockResolvedValueOnce(reponsePage([PREMIER, SECOND]))
       .mockResolvedValueOnce(reponse(200, { id: 1, is_hidden: true }))
-      .mockResolvedValueOnce(page([SECOND]));
+      .mockResolvedValueOnce(reponsePage([SECOND]));
     afficher(true);
 
     await userEvent.click(await screen.findByRole("button", MASQUER_PREMIER));
@@ -150,12 +152,12 @@ describe("ListeCommentaires", () => {
     expect(dernierAppel().url).toBe(
       `${import.meta.env.VITE_API_URL}/articles/7/comments/?page=1`,
     );
-    expect(screen.getByRole("status")).toHaveTextContent("Le commentaire est masqué.");
+    expect(zoneDuMasquage()).toHaveAttribute("role", "status");
     expect(screen.getByRole("heading", { name: "Commentaires" })).toHaveFocus();
   });
 
   it("Annuler ferme la confirmation sans rien envoyer", async () => {
-    appelReseau.mockResolvedValueOnce(page([PREMIER]));
+    appelReseau.mockResolvedValueOnce(reponsePage([PREMIER]));
     afficher(true);
 
     await userEvent.click(await screen.findByRole("button", MASQUER_PREMIER));
@@ -168,7 +170,7 @@ describe("ListeCommentaires", () => {
 
   it("décrit chaque bouton Masquer par le texte de son commentaire", async () => {
     const autre = { ...SECOND, author: PREMIER.author };
-    appelReseau.mockResolvedValueOnce(page([PREMIER, autre]));
+    appelReseau.mockResolvedValueOnce(reponsePage([PREMIER, autre]));
     afficher(true);
 
     const boutons = await screen.findAllByRole("button", MASQUER_PREMIER);
@@ -178,7 +180,7 @@ describe("ListeCommentaires", () => {
 
   it("Masquer garde le commentaire et dit le refus quand le serveur répond 403", async () => {
     appelReseau
-      .mockResolvedValueOnce(page([PREMIER]))
+      .mockResolvedValueOnce(reponsePage([PREMIER]))
       .mockResolvedValueOnce(reponse(403, { detail: "Interdit." }));
     afficher(true);
 
@@ -194,9 +196,9 @@ describe("ListeCommentaires", () => {
 
   it("dit qu'un commentaire supprimé entre-temps n'existe plus, sans le message du serveur", async () => {
     appelReseau
-      .mockResolvedValueOnce(page([PREMIER]))
+      .mockResolvedValueOnce(reponsePage([PREMIER]))
       .mockResolvedValueOnce(reponse(404, { detail: "No Comment matches the given query." }))
-      .mockResolvedValueOnce(page([]));
+      .mockResolvedValueOnce(reponsePage([]));
     afficher(true);
 
     await userEvent.click(await screen.findByRole("button", MASQUER_PREMIER));
@@ -208,5 +210,60 @@ describe("ListeCommentaires", () => {
     expect(screen.queryByText(/No Comment matches/)).not.toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     await screen.findByText("Aucun commentaire pour l'instant.");
+  });
+
+  describe("réponse d'un masquage arrivée après la fermeture de sa fenêtre", () => {
+    // Masque le premier, ferme sa fenêtre de force (le second Échap de Chrome), ouvre celle du second.
+    async function ouvrirLeSecondPendantQueLePremierAttend() {
+      const { promesse, livrer } = reponseDifferee();
+      appelReseau
+        .mockResolvedValueOnce(reponsePage([PREMIER, SECOND]))
+        .mockReturnValueOnce(promesse)
+        .mockResolvedValueOnce(reponsePage([SECOND]));
+      afficher(true);
+
+      await userEvent.click(await screen.findByRole("button", MASQUER_PREMIER));
+      await userEvent.click(fenetre().getByRole("button", { name: "Masquer" }));
+      const dialogue = screen.getByRole("dialog", { name: "Masquer le commentaire" });
+      act(() => (dialogue as HTMLDialogElement).close());
+      await userEvent.click(
+        screen.getByRole("button", { name: "Masquer le commentaire de Marie Curie" }),
+      );
+      return livrer;
+    }
+
+    it("laisse ouverte la confirmation d'un autre commentaire", async () => {
+      const livrer = await ouvrirLeSecondPendantQueLePremierAttend();
+
+      await act(async () => livrer(reponse(200, { id: 1, is_hidden: true })));
+
+      await waitFor(() => expect(screen.queryByText(PREMIER.content)).not.toBeInTheDocument());
+      expect(fenetre().getByText(/Le commentaire de Marie Curie/)).toBeInTheDocument();
+      expect(fenetre().getByRole("button", { name: "Masquer" })).toBeEnabled();
+      expect(zoneDuMasquage()).toHaveAttribute("role", "status");
+    });
+
+    it("montre un refus au-dessus de la liste, pas dans la confirmation d'un autre", async () => {
+      const livrer = await ouvrirLeSecondPendantQueLePremierAttend();
+      const refus = "Vous n'avez pas les droits nécessaires pour cette action.";
+
+      await act(async () => livrer(reponse(403, { detail: "Interdit." })));
+
+      expect(await screen.findByText(refus)).toBeInTheDocument();
+      expect(fenetre().queryByText(refus)).not.toBeInTheDocument();
+      expect(fenetre().getByText(/Le commentaire de Marie Curie/)).toBeInTheDocument();
+    });
+
+    it("laisse le focus à qui écrit un commentaire", async () => {
+      saveTokens({ access: "a", refresh: "r" });
+      const livrer = await ouvrirLeSecondPendantQueLePremierAttend();
+      await userEvent.click(fenetre().getByRole("button", { name: "Annuler" }));
+      await userEvent.type(screen.getByLabelText("Votre commentaire"), "En cours");
+
+      await act(async () => livrer(reponse(200, { id: 1, is_hidden: true })));
+
+      await waitFor(() => expect(screen.queryByText(PREMIER.content)).not.toBeInTheDocument());
+      expect(screen.getByLabelText("Votre commentaire")).toHaveFocus();
+    });
   });
 });

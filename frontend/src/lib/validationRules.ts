@@ -12,53 +12,53 @@ function longueurMotDePasse(value: string): number {
 // N'écarte que la faute de frappe évidente : l'API tranche le reste.
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function isValidEmail(value: string): boolean {
+function isValidEmail(value: string): boolean {
   return EMAIL.test(value);
 }
 
 // Mêmes classes que PasswordComplexityValidator, gardées par ReglesJumellesTests.
 const COMPLEXITE = /(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])/;
 
-export function isComplexPassword(value: string): boolean {
+function isComplexPassword(value: string): boolean {
   return COMPLEXITE.test(value);
 }
 
-// Défaut de MinimumLengthValidator : à aligner si `base.py` lui donne un `min_length`.
-export const PASSWORD_MIN_LENGTH = 8;
+// Défaut de MinimumLengthValidator.
+const PASSWORD_MIN_LENGTH = 8;
 
-export function isLongEnoughPassword(value: string): boolean {
+// Borne de MAX_PASSWORD_LENGTH (accounts/validators.py) : au-delà, l'API refuse.
+const PASSWORD_MAX_LENGTH = 128;
+
+function isLongEnoughPassword(value: string): boolean {
   return longueurMotDePasse(value) >= PASSWORD_MIN_LENGTH;
 }
 
-export function isConfirmedPassword(password: string, confirmation: string): boolean {
+function isConfirmedPassword(password: string, confirmation: string): boolean {
   return password === confirmation;
 }
 
-export const TEXTE_LONGUEUR_MIN = 10;
+const TEXTE_LONGUEUR_MIN = 10;
 export const CONTENU_LONGUEUR_MAX = 20000;
 export const MESSAGE_LONGUEUR_MAX = 5000;
 export const COMMENTAIRE_LONGUEUR_MIN = 2;
 export const COMMENTAIRE_LONGUEUR_MAX = 2000;
 
-// Borne de MAX_PASSWORD_LENGTH (accounts/validators.py) : au-delà, l'API refuse.
-export const PASSWORD_MAX_LENGTH = 128;
-
-export function isShortEnoughPassword(value: string): boolean {
+function isShortEnoughPassword(value: string): boolean {
   return longueurMotDePasse(value) <= PASSWORD_MAX_LENGTH;
 }
 
-export const EMAIL_REQUIS = "L'email est requis";
-export const EMAIL_INVALIDE = "L'email n'est pas valide";
+const EMAIL_REQUIS = "L'email est requis";
+const EMAIL_INVALIDE = "L'email n'est pas valide";
 export const PRENOM_REQUIS = "Le prénom est requis";
 export const NOM_REQUIS = "Le nom est requis";
 export const MOT_DE_PASSE_REQUIS = "Le mot de passe est requis";
 export const MOT_DE_PASSE_ACTUEL_REQUIS = "Le mot de passe actuel est requis";
-export const MOT_DE_PASSE_TROP_COURT = `Le mot de passe doit contenir au moins ${PASSWORD_MIN_LENGTH} caractères`;
-export const MOT_DE_PASSE_TROP_LONG = `Le mot de passe doit contenir au plus ${PASSWORD_MAX_LENGTH} caractères`;
-export const MOT_DE_PASSE_SIMPLE =
+const MOT_DE_PASSE_TROP_COURT = `Le mot de passe doit contenir au moins ${PASSWORD_MIN_LENGTH} caractères`;
+const MOT_DE_PASSE_TROP_LONG = `Le mot de passe doit contenir au plus ${PASSWORD_MAX_LENGTH} caractères`;
+const MOT_DE_PASSE_SIMPLE =
   "Le mot de passe doit contenir au moins une majuscule, une minuscule et un chiffre";
-export const CONFIRMATION_REQUISE = "La confirmation du mot de passe est requise";
-export const CONFIRMATION_DIFFERENTE = "Les mots de passe ne correspondent pas";
+const CONFIRMATION_REQUISE = "La confirmation du mot de passe est requise";
+const CONFIRMATION_DIFFERENTE = "Les mots de passe ne correspondent pas";
 export const AIDE_MOT_DE_PASSE = `Au moins ${PASSWORD_MIN_LENGTH} caractères avec majuscule, minuscule et chiffre`;
 
 type Regle = string | undefined;

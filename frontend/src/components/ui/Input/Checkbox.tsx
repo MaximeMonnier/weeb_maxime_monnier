@@ -31,10 +31,7 @@ export default function Checkbox({
           <input
             ref={ref}
             type="checkbox"
-            id={attributes.id}
-            aria-invalid={attributes["aria-invalid"]}
-            aria-required={attributes["aria-required"]}
-            aria-describedby={attributes["aria-describedby"]}
+            {...attributes}
             {...props}
             className={cx(
               "size-4 shrink-0 cursor-pointer accent-accent",

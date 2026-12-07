@@ -1,13 +1,14 @@
 import { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { useCategories } from "../../../hooks/useCategories";
+import { useNavigationSiMonte } from "../../../hooks/useNavigationSiMonte";
 import { apiFetch } from "../../../lib/api";
 import { statutDe, toFormErrors } from "../../../lib/apiErrors";
+import { oublierLesListes } from "../../../lib/memoireDesListes";
 import { LIEN_BLOG } from "../../../lib/navigation";
 import type { Article } from "../../../types/article";
-import ErrorAlert from "../../ui/Alert/ErrorAlert";
 import Button from "../../ui/Button/Button";
 import Modal from "../../ui/Modal/Modal";
+import ModalDeConfirmation from "../../ui/Modal/ModalDeConfirmation";
 import FormArticle, { type PoigneeFormArticle } from "./FormArticle";
 import { ARTICLE_SUPPRIME } from "./messages";
 
@@ -46,7 +47,7 @@ export default function ActionsDeLAuteur({
   // Un objet neuf par ouverture : la réponse d'une fenêtre fermée de force ne referme pas la suivante.
   const [edition, setEdition] = useState<object | null>(null);
   const formulaire = useRef<PoigneeFormArticle>(null);
-  const navigate = useNavigate();
+  const navigate = useNavigationSiMonte();
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -62,6 +63,7 @@ export default function ActionsDeLAuteur({
     setDeleteError(null);
     try {
       await apiFetch<null>(`/articles/${articleId}/`, { method: "DELETE" });
+      oublierLesListes();
       // replace : le retour arrière rouvrirait un article effacé.
       navigate(LIEN_BLOG.to, { replace: true });
     } catch (err) {
@@ -107,32 +109,17 @@ export default function ActionsDeLAuteur({
           />
         )}
       </Modal>
-      <Modal
+      <ModalDeConfirmation
         open={isConfirmingDelete}
         title="Supprimer l'article"
+        action="Supprimer"
+        erreur={deleteError}
+        enCours={isDeleting}
+        onConfirmer={() => supprimer(article.id)}
         onClose={() => setIsConfirmingDelete(false)}
-        // Le DELETE parti ne se rappelle pas : Échap reste muet jusqu'à la réponse.
-        onCancel={(e) => {
-          if (isDeleting) e.preventDefault();
-        }}
       >
-        <ErrorAlert message={deleteError} />
-        <p className="mb-6">
-          La suppression est définitive : l'article ne pourra pas être récupéré.
-        </p>
-        <div className="flex justify-end gap-4">
-          <Button
-            variant="outline"
-            disabled={isDeleting}
-            onClick={() => setIsConfirmingDelete(false)}
-          >
-            Annuler
-          </Button>
-          <Button disabled={isDeleting} onClick={() => supprimer(article.id)}>
-            Supprimer
-          </Button>
-        </div>
-      </Modal>
+        La suppression est définitive : l'article ne pourra pas être récupéré.
+      </ModalDeConfirmation>
     </>
   );
 }

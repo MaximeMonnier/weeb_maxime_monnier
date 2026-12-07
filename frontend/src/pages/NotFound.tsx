@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Home, Search } from "lucide-react";
 import { buttonClasses } from "../components/ui/Button/buttonClasses";
+import Encadre from "../components/ui/Cadre/Encadre";
 import PageDeMessage from "../components/ui/PageDeMessage/PageDeMessage";
 import TitreDOnglet from "../components/ui/Title/TitreDOnglet";
 import { CHEMINS, LIEN_CONTACT } from "../lib/navigation";
@@ -32,7 +33,7 @@ const NotFound = () => {
           </>
         }
         aide={
-          <div className="mt-12 p-6 bg-surface-alt rounded-lg border border-line">
+          <Encadre className="mt-12">
             <h3 className="text-lg font-semibold text-ink mb-2">
               Besoin d'aide ?
             </h3>
@@ -40,7 +41,7 @@ const NotFound = () => {
               Si vous pensez qu'il s'agit d'une erreur, n'hésitez pas à nous
               contacter pour nous signaler le problème.
             </p>
-          </div>
+          </Encadre>
         }
       />
     </>

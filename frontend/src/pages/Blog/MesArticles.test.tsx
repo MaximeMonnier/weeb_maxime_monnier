@@ -1,29 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { MemoryRouter, RouterProvider, createMemoryRouter } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import MesArticles from "./MesArticles";
 import { saveTokens } from "../../lib/tokens";
 import type { ArticleListItem } from "../../types/article";
+import { ARTICLE_DE_LISTE } from "../../test/articles";
 import {
   appelReseau,
   couperLeReseau,
   reponse,
+  reponsePage,
   retablirLeReseau,
 } from "../../test/reseau";
 
-const ARTICLE_PUBLIE: ArticleListItem = {
-  id: 1,
-  title: "Mon article publié",
-  excerpt: "Un extrait de test.",
-  excerpt_truncated: false,
-  cover: null,
-  author: "Jean Dupont",
-  status: "published",
-  categories: [],
-  created_at: "2026-09-01T10:00:00Z",
-};
+const ARTICLE_PUBLIE = { ...ARTICLE_DE_LISTE, title: "Mon article publié" };
 
 const BROUILLON: ArticleListItem = {
   ...ARTICLE_PUBLIE,
@@ -31,10 +23,6 @@ const BROUILLON: ArticleListItem = {
   title: "Mon brouillon",
   status: "draft",
 };
-
-function reponsePage(results: ArticleListItem[]) {
-  return reponse(200, { count: results.length, next: null, previous: null, results });
-}
 
 function rendreLaPage() {
   render(
@@ -85,6 +73,26 @@ describe("MesArticles", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       "Mes articles",
     );
+  });
+
+  it("rend ses articles sans les relire au retour arrière", async () => {
+    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    const router = createMemoryRouter(
+      [
+        { path: "/mes-articles", element: <MesArticles /> },
+        { path: "/ailleurs", element: <p>Page ailleurs</p> },
+      ],
+      { initialEntries: ["/mes-articles"] },
+    );
+    render(<RouterProvider router={router} />);
+    await screen.findByText(BROUILLON.title);
+    await act(() => router.navigate("/ailleurs"));
+    expect(screen.queryByText(BROUILLON.title)).not.toBeInTheDocument();
+
+    await act(() => router.navigate(-1));
+
+    expect(screen.getByText(BROUILLON.title)).toBeInTheDocument();
+    expect(appelReseau).toHaveBeenCalledOnce();
   });
 
   it("une session expirée ramène au message réservé aux membres", async () => {

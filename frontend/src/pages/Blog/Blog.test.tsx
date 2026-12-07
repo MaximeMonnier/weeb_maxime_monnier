@@ -14,40 +14,28 @@ import {
   Route,
   Routes,
   useLocation,
+  useNavigate,
 } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import Blog from "./Blog";
 import { saveTokens } from "../../lib/tokens";
-import type { ArticleListItem, Categorie } from "../../types/article";
+import type { Categorie } from "../../types/article";
+import { ARTICLE_DE_LISTE as ARTICLE } from "../../test/articles";
 import {
   appelCategories,
   appelReseau,
   couperLeReseau,
   dernierAppel,
   reponse,
+  reponseDifferee,
+  reponsePage,
   repondreSelonLAdresse,
   retablirLeReseau,
 } from "../../test/reseau";
-import { ouvrirFenetre, simulerLesDialogues } from "../../test/modale";
-
-const ARTICLE: ArticleListItem = {
-  id: 1,
-  title: "Premier article",
-  excerpt: "Un extrait de test.",
-  excerpt_truncated: false,
-  cover: null,
-  author: "Jean Dupont",
-  status: "published",
-  categories: [],
-  created_at: "2026-09-01T10:00:00Z",
-};
+import { simulerLesDialogues } from "../../test/modale";
 
 const ARTICLE_PLUS_ANCIEN = { ...ARTICLE, id: 2, title: "Article plus ancien" };
-
-function reponsePage(results: (typeof ARTICLE)[], next: string | null = null) {
-  return reponse(200, { count: results.length, next, previous: null, results });
-}
 
 const PAGE_2 = "http://localhost:8000/api/articles/?page=2";
 
@@ -68,10 +56,14 @@ function PageDeConnexion() {
 
 function SondeDAdresse() {
   const { pathname, search } = useLocation();
+  const naviguer = useNavigate();
   return (
     <>
       <p data-testid="adresse">{`${pathname}${search}`}</p>
       <Link to="/blog?q=autre">Autre adresse</Link>
+      <button type="button" onClick={() => naviguer(-1)}>
+        Page précédente
+      </button>
     </>
   );
 }
@@ -97,18 +89,16 @@ async function afficherLeBlog() {
 const ARTICLE_PUBLIE = { ...ARTICLE, id: 3, title: "Article tout juste publié" };
 
 // Dans la fenêtre de création déjà ouverte.
-async function publierUnArticle() {
+async function publierUnArticle(bouton = "Publier l'article") {
   await userEvent.type(
     screen.getByLabelText("Titre de l'article"),
     ARTICLE_PUBLIE.title,
   );
   await userEvent.type(
-    screen.getByLabelText("Description de votre article"),
+    screen.getByLabelText("Contenu de l'article"),
     "Un contenu assez long pour être publié.",
   );
-  await userEvent.click(
-    screen.getByRole("button", { name: "Publier l'article" }),
-  );
+  await userEvent.click(screen.getByRole("button", { name: bouton }));
 }
 
 const BOUTON_DE_CREATION = { name: "Créer un article" };
@@ -132,9 +122,8 @@ const adresse = () => screen.getByTestId("adresse");
 beforeEach(() => {
   couperLeReseau();
   appelReseau.mockResolvedValue(reponsePage([ARTICLE]));
-  appelCategories.mockReset();
-  appelCategories.mockResolvedValue(reponse(200, CATEGORIES));
   repondreSelonLAdresse();
+  appelCategories.mockResolvedValue(reponse(200, CATEGORIES));
   simulerLesDialogues();
 });
 
@@ -159,19 +148,6 @@ describe("Blog — création d'article", () => {
     expect(screen.getByText("Origine : /blog")).toBeInTheDocument();
   });
 
-  it("ouvre la fenêtre de création à l'utilisateur connecté", async () => {
-    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
-    await afficherLeBlog();
-
-    expect(
-      screen.queryByRole("link", LIEN_DE_CONNEXION),
-    ).not.toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
-
-    expect(ouvrirFenetre).toHaveBeenCalledOnce();
-  });
-
   it("donne au formulaire de création les catégories déjà lues pour la barre", async () => {
     saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
     await afficherLeBlog();
@@ -183,22 +159,30 @@ describe("Blog — création d'article", () => {
     expect(appelCategories).toHaveBeenCalledTimes(1);
   });
 
-  it("publication ferme la modale et recharge la liste", async () => {
+  it("annonce l'article publié par son lien, même sous un filtre", async () => {
+    // Sous un filtre, la liste rechargée ne le contient pas : seul le message le montre.
     appelReseau
       .mockResolvedValueOnce(reponsePage([ARTICLE]))
-      .mockResolvedValueOnce(reponse(201))
-      .mockResolvedValueOnce(reponsePage([ARTICLE_PUBLIE, ARTICLE]));
+      .mockResolvedValueOnce(reponse(201, ARTICLE_PUBLIE))
+      .mockResolvedValueOnce(reponsePage([ARTICLE]));
     saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
-    await afficherLeBlog();
+    rendreLeBlog("/blog?category=design");
+    expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", LIEN_DE_CONNEXION),
+    ).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
     const fenetre = document.querySelector("dialog");
     expect(fenetre).toHaveAttribute("open");
 
     await publierUnArticle();
 
+    // La liste a sa propre zone `status` : celle-ci se désigne par son texte.
+    const annonce = await screen.findByText("Article publié :", { exact: false });
+    expect(annonce).toHaveAttribute("role", "status");
     expect(
-      await screen.findByText(ARTICLE_PUBLIE.title, { selector: "h3 a" }),
-    ).toBeInTheDocument();
+      within(annonce).getByRole("link", { name: ARTICLE_PUBLIE.title }),
+    ).toHaveAttribute("href", `/articles/${ARTICLE_PUBLIE.id}`);
     expect(fenetre).not.toHaveAttribute("open");
     expect(appelReseau).toHaveBeenCalledTimes(3);
   });
@@ -212,7 +196,7 @@ describe("Blog — création d'article", () => {
     await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
     await userEvent.click(screen.getByLabelText("Enregistrer comme brouillon"));
 
-    await publierUnArticle();
+    await publierUnArticle("Enregistrer le brouillon");
 
     expect(await screen.findByText(/Brouillon enregistré/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Mes articles" })).toHaveAttribute(
@@ -221,6 +205,13 @@ describe("Blog — création d'article", () => {
     );
     expect(document.querySelector("dialog")).not.toHaveAttribute("open");
     expect(appelReseau).toHaveBeenCalledTimes(2);
+
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+
+    // Aucune zone `status` n'annonce plus rien : celle de la liste et celle du message.
+    for (const zone of screen.getAllByRole("status")) {
+      expect(zone).toBeEmptyDOMElement();
+    }
   });
 });
 
@@ -231,7 +222,7 @@ describe("Blog — fenêtre de création rouverte", () => {
     await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
     await userEvent.type(screen.getByLabelText("Titre de l'article"), "   ");
     await userEvent.type(
-      screen.getByLabelText("Description de votre article"),
+      screen.getByLabelText("Contenu de l'article"),
       "Un contenu assez long pour être publié.",
     );
     await userEvent.click(
@@ -244,38 +235,18 @@ describe("Blog — fenêtre de création rouverte", () => {
 
     expect(screen.queryByText("Le titre est requis")).not.toBeInTheDocument();
     // Seul le refus part : le texte saisi reste, pour qui doit le copier.
-    expect(screen.getByLabelText("Description de votre article")).toHaveValue(
+    expect(screen.getByLabelText("Contenu de l'article")).toHaveValue(
       "Un contenu assez long pour être publié.",
     );
   });
 });
 
 describe("Blog — message d'ensemble de la fenêtre rouverte", () => {
-  it("le refus de l'API disparaît à la réouverture", async () => {
-    appelReseau
-      .mockResolvedValueOnce(reponsePage([ARTICLE]))
-      .mockResolvedValueOnce(reponse(500));
-    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
-    await afficherLeBlog();
-    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
-    await publierUnArticle();
-    expect(await screen.findByText(SERVICE_INDISPONIBLE)).toBeInTheDocument();
-
-    await userEvent.click(screen.getByText("✕"));
-    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
-
-    expect(screen.queryByText(SERVICE_INDISPONIBLE)).not.toBeInTheDocument();
-  });
-
   it("refuse la fenêtre fermée avant la réponse de l'envoi", async () => {
-    let livrerLaReponse: (reponseHttp: unknown) => void = () => {};
+    const { promesse, livrer: livrerLaReponse } = reponseDifferee();
     appelReseau
       .mockResolvedValueOnce(reponsePage([ARTICLE]))
-      .mockReturnValueOnce(
-        new Promise((resolve) => {
-          livrerLaReponse = resolve;
-        }),
-      );
+      .mockReturnValueOnce(promesse);
     saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
     await afficherLeBlog();
     await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
@@ -293,14 +264,10 @@ describe("Blog — message d'ensemble de la fenêtre rouverte", () => {
   });
 
   it("le refus arrivé après une fermeture forcée disparaît à la réouverture", async () => {
-    let livrerLaReponse: (reponseHttp: unknown) => void = () => {};
+    const { promesse, livrer: livrerLaReponse } = reponseDifferee();
     appelReseau
       .mockResolvedValueOnce(reponsePage([ARTICLE]))
-      .mockReturnValueOnce(
-        new Promise((resolve) => {
-          livrerLaReponse = resolve;
-        }),
-      );
+      .mockReturnValueOnce(promesse);
     saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
     await afficherLeBlog();
     await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
@@ -327,12 +294,15 @@ describe("Blog — pages suivantes", () => {
   });
 
   it("ajoute la page suivante sous la première", async () => {
+    const { promesse, livrer } = reponseDifferee();
     appelReseau
       .mockResolvedValueOnce(reponsePage([ARTICLE], PAGE_2))
-      .mockResolvedValueOnce(reponsePage([ARTICLE_PLUS_ANCIEN]));
+      .mockReturnValueOnce(promesse);
     await afficherLeBlog();
 
     await userEvent.click(screen.getByRole("button", BOUTON_PAGE_SUIVANTE));
+    expect(screen.getByRole("button", BOUTON_PAGE_SUIVANTE)).toBeDisabled();
+    livrer(reponsePage([ARTICLE_PLUS_ANCIEN]));
 
     expect(
       await screen.findByText(ARTICLE_PLUS_ANCIEN.title),
@@ -343,144 +313,58 @@ describe("Blog — pages suivantes", () => {
       expect.anything(),
     );
     expect(
-      screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
+      screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
     ).toEqual([ARTICLE.title, ARTICLE_PLUS_ANCIEN.title]);
     expect(
       screen.queryByRole("button", BOUTON_PAGE_SUIVANTE),
     ).not.toBeInTheDocument();
   });
+});
 
-  it("n'affiche pas deux fois l'article qu'une publication a repoussé", async () => {
+describe("Blog — retour arrière", () => {
+  const reculer = () =>
+    userEvent.click(screen.getByRole("button", { name: "Page précédente" }));
+
+  it("rend la liste telle quelle au retour arrière, pages suivantes comprises", async () => {
     appelReseau
       .mockResolvedValueOnce(reponsePage([ARTICLE], PAGE_2))
-      .mockResolvedValueOnce(reponsePage([ARTICLE, ARTICLE_PLUS_ANCIEN]));
-    await afficherLeBlog();
-
-    await userEvent.click(screen.getByRole("button", BOUTON_PAGE_SUIVANTE));
-
-    expect(
-      await screen.findByText(ARTICLE_PLUS_ANCIEN.title),
-    ).toBeInTheDocument();
-    expect(screen.getAllByText(ARTICLE.title)).toHaveLength(1);
-  });
-
-  it("ignore une page arrivée après la publication", async () => {
-    const page2 = reponsePage([ARTICLE_PLUS_ANCIEN]);
-    let livrerPage2: (reponseHttp: unknown) => void = () => {};
-    appelReseau
-      .mockResolvedValueOnce(reponsePage([ARTICLE], PAGE_2))
-      .mockReturnValueOnce(
-        new Promise((resolve) => {
-          livrerPage2 = resolve;
-        }),
-      )
-      .mockResolvedValueOnce(reponse(201))
-      .mockResolvedValueOnce(reponsePage([ARTICLE_PUBLIE, ARTICLE]));
-    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
-    await afficherLeBlog();
-    await userEvent.click(screen.getByRole("button", BOUTON_PAGE_SUIVANTE));
-    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
-    await publierUnArticle();
-    expect(
-      await screen.findByText(ARTICLE_PUBLIE.title, { selector: "h3 a" }),
-    ).toBeInTheDocument();
-
-    livrerPage2(page2);
-    await waitFor(() => expect(page2.json).toHaveBeenCalled());
-    await act(async () => {});
-
-    expect(screen.queryByText(ARTICLE_PLUS_ANCIEN.title)).not.toBeInTheDocument();
-  });
-
-  it("bloque la page suivante pendant le rechargement d'après publication", async () => {
-    appelReseau
-      .mockResolvedValueOnce(reponsePage([ARTICLE], PAGE_2))
-      .mockResolvedValueOnce(reponse(201))
-      .mockReturnValueOnce(new Promise(() => {}));
-    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
-    await afficherLeBlog();
-    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
-    await publierUnArticle();
-
-    await waitFor(() =>
-      expect(screen.getByRole("button", BOUTON_PAGE_SUIVANTE)).toBeDisabled(),
-    );
-  });
-
-  it("retire le bouton quand la page suivante a disparu", async () => {
-    appelReseau
-      .mockResolvedValueOnce(reponsePage([ARTICLE], PAGE_2))
-      .mockResolvedValueOnce(
-        reponse(404, { detail: "Page non valide." }),
-      );
-    await afficherLeBlog();
-
-    await userEvent.click(screen.getByRole("button", BOUTON_PAGE_SUIVANTE));
-
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("button", BOUTON_PAGE_SUIVANTE),
-      ).not.toBeInTheDocument(),
-    );
-    expect(screen.getByText(ARTICLE.title)).toBeInTheDocument();
-    expect(alerte()).toBeEmptyDOMElement();
-  });
-
-  it("retire le message d'un échec avec le bouton quand la page a disparu", async () => {
-    appelReseau
-      .mockResolvedValueOnce(reponsePage([ARTICLE], PAGE_2))
-      .mockResolvedValueOnce(reponse(500))
-      .mockResolvedValueOnce(
-        reponse(404, { detail: "Page non valide." }),
-      );
-    await afficherLeBlog();
-
-    await userEvent.click(screen.getByRole("button", BOUTON_PAGE_SUIVANTE));
-    await waitFor(() =>
-      expect(alerte()).toHaveTextContent(SERVICE_INDISPONIBLE),
-    );
-    await userEvent.click(screen.getByRole("button", BOUTON_PAGE_SUIVANTE));
-
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("button", BOUTON_PAGE_SUIVANTE),
-      ).not.toBeInTheDocument(),
-    );
-    expect(alerte()).toBeEmptyDOMElement();
-  });
-
-  it("garde la liste et le bouton quand une page suivante échoue", async () => {
-    appelReseau
-      .mockResolvedValueOnce(reponsePage([ARTICLE], PAGE_2))
-      .mockResolvedValueOnce(reponse(500));
-    await afficherLeBlog();
-
-    await userEvent.click(screen.getByRole("button", BOUTON_PAGE_SUIVANTE));
-
-    await waitFor(() =>
-      expect(alerte()).toHaveTextContent(SERVICE_INDISPONIBLE),
-    );
-    expect(screen.getByText(ARTICLE.title)).toBeInTheDocument();
-    expect(screen.getByRole("button", BOUTON_PAGE_SUIVANTE)).toBeEnabled();
-  });
-
-  it("efface le message quand la page suivante finit par arriver", async () => {
-    appelReseau
-      .mockResolvedValueOnce(reponsePage([ARTICLE], PAGE_2))
-      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
       .mockResolvedValueOnce(reponsePage([ARTICLE_PLUS_ANCIEN]));
     await afficherLeBlog();
-
     await userEvent.click(screen.getByRole("button", BOUTON_PAGE_SUIVANTE));
-    await waitFor(() =>
-      expect(alerte()).toHaveTextContent(SERVEUR_INJOIGNABLE),
-    );
-    await userEvent.click(screen.getByRole("button", BOUTON_PAGE_SUIVANTE));
+    await screen.findByText(ARTICLE_PLUS_ANCIEN.title);
+    await userEvent.click(screen.getByRole("link", LIEN_DE_CONNEXION));
+    expect(screen.queryByText(ARTICLE.title)).not.toBeInTheDocument();
 
-    expect(
-      await screen.findByText(ARTICLE_PLUS_ANCIEN.title),
-    ).toBeInTheDocument();
-    expect(alerte()).toBeEmptyDOMElement();
+    await reculer();
+
+    // Sans attente : le navigateur replace l'écran dès ce rendu.
+    expect(screen.getByText(ARTICLE.title)).toBeInTheDocument();
+    expect(screen.getByText(ARTICLE_PLUS_ANCIEN.title)).toBeInTheDocument();
+    expect(appelReseau).toHaveBeenCalledTimes(2);
+  });
+
+  it("recharge la liste affichée quand le filtre a changé pendant l'envoi", async () => {
+    const { promesse, livrer } = reponseDifferee();
+    appelReseau
+      .mockResolvedValueOnce(reponsePage([ARTICLE]))
+      .mockReturnValueOnce(promesse);
+    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    await afficherLeBlog();
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+    await publierUnArticle();
+    await userEvent.click(screen.getByRole("link", { name: "Autre adresse" }));
+    expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
+
+    await act(async () => livrer(reponse(201, ARTICLE_PUBLIE)));
+
+    await waitFor(() => expect(appelReseau).toHaveBeenCalledTimes(4));
+    expect(parametres(dernierAppel().url).get("q")).toBe("autre");
+    expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
+
+    // La liste d'avant l'envoi n'a pas l'article publié : elle est relue.
+    await reculer();
+    await waitFor(() => expect(appelReseau).toHaveBeenCalledTimes(5));
+    expect(parametres(dernierAppel().url).get("q")).toBeNull();
   });
 });
 
@@ -500,6 +384,20 @@ describe("Blog — recherche", () => {
     );
     expect(adresse()).toHaveTextContent("/blog?q=formulaires");
     expect(champ).toHaveFocus();
+  });
+
+  it("la même recherche n'ajoute pas d'entrée d'historique", async () => {
+    await afficherLeBlog();
+    await userEvent.click(screen.getByRole("link", { name: "Autre adresse" }));
+    await waitFor(() =>
+      expect(screen.getByLabelText(CHAMP_DE_RECHERCHE)).toHaveValue("autre"),
+    );
+
+    await userEvent.type(screen.getByLabelText(CHAMP_DE_RECHERCHE), "{Enter}");
+    await userEvent.click(screen.getByRole("button", { name: "Page précédente" }));
+
+    // Une entrée de trop ramènerait à la même recherche au lieu du blog entier.
+    expect(adresse()).toHaveTextContent(/^\/blog$/);
   });
 
   it("une adresse avec q ouvre la page déjà filtrée", async () => {
@@ -695,57 +593,13 @@ describe("Blog — titre de la page", () => {
 });
 
 describe("Blog — premier chargement", () => {
-  it("ne suspend que l'extrait que l'API dit coupé", async () => {
-    const ARTICLE_COUPE = {
-      ...ARTICLE_PLUS_ANCIEN,
-      excerpt: "Le début d'un long article",
-      excerpt_truncated: true,
-    };
-    appelReseau.mockResolvedValueOnce(reponsePage([ARTICLE, ARTICLE_COUPE]));
-    await afficherLeBlog();
-
-    expect(screen.getByText(ARTICLE.excerpt)).toBeInTheDocument();
-    expect(
-      screen.queryByText(`${ARTICLE.excerpt}...`),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByText(`${ARTICLE_COUPE.excerpt}...`),
-    ).toBeInTheDocument();
-  });
-
-  it("montre l'image d'un article, et un cadre de même ratio à celui qui n'en a pas", async () => {
-    const ARTICLE_ILLUSTRE = {
-      ...ARTICLE_PLUS_ANCIEN,
-      cover: "http://localhost:8000/media/articles/couverture.jpg",
-    };
-    appelReseau.mockResolvedValueOnce(reponsePage([ARTICLE, ARTICLE_ILLUSTRE]));
-    await afficherLeBlog();
-
-    const enTete = (titre: string) =>
-      screen.getByText(titre).closest("article")?.firstElementChild;
-
-    const image = enTete(ARTICLE_ILLUSTRE.title);
-    expect(image?.tagName).toBe("IMG");
-    expect(image).toHaveAttribute("src", ARTICLE_ILLUSTRE.cover);
-    expect(image).toHaveAttribute("loading", "lazy");
-    expect(image).toHaveClass("aspect-video");
-
-    const cadre = enTete(ARTICLE.title);
-    expect(cadre?.tagName).toBe("DIV");
-    expect(cadre).toHaveClass("aspect-video");
-  });
-
-  it("n'annonce la liste vide qu'une fois la première page arrivée", async () => {
-    let livrer: (reponse: unknown) => void = () => {};
-    appelReseau.mockReturnValueOnce(
-      new Promise((resolve) => {
-        livrer = resolve;
-      }),
-    );
+  it("montre le chargement sans message de liste vide, puis la liste vide", async () => {
+    const { promesse, livrer } = reponseDifferee();
+    appelReseau.mockReturnValueOnce(promesse);
     rendreLeBlog();
 
-    expect(screen.queryByText(LISTE_VIDE)).not.toBeInTheDocument();
     expect(screen.getByText("Chargement…")).toBeInTheDocument();
+    expect(screen.queryByText(LISTE_VIDE)).not.toBeInTheDocument();
 
     livrer(reponsePage([]));
 

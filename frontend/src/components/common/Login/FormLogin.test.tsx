@@ -1,14 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import {
+  MemoryRouter,
+  RouterProvider,
+  Route,
+  Routes,
+  createMemoryRouter,
+} from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import FormLogin from "./FormLogin";
+import { listeRetenue, retenirLaListe } from "../../../lib/memoireDesListes";
 import {
   appelReseau,
   couperLeReseau,
   reponse,
+  reponseDifferee,
   requeteEnvoyee,
   retablirLeReseau,
 } from "../../../test/reseau";
@@ -23,6 +31,20 @@ function afficherFormulaire(etat?: unknown) {
       </Routes>
     </MemoryRouter>,
   );
+}
+
+// Un routeur à données : le test change de page et revient en arrière sans bouton d'essai.
+function afficherAvecHistorique(historique: string[]) {
+  const router = createMemoryRouter(
+    [
+      { path: "/login", element: <FormLogin /> },
+      { path: "/", element: <p>Page d'accueil</p> },
+      { path: "/blog", element: <p>Page du blog</p> },
+    ],
+    { initialEntries: historique },
+  );
+  render(<RouterProvider router={router} />);
+  return router;
 }
 
 const champEmail = () => screen.getByLabelText("Adresse email");
@@ -103,6 +125,19 @@ describe("FormLogin — réponse de l'API", () => {
     expect(localStorage.getItem("refresh")).toBe("jeton-renouvellement");
   });
 
+  it("oublie les listes lues par le membre d'avant", async () => {
+    appelReseau.mockResolvedValue(
+      reponse(200, { access: "jeton-acces", refresh: "jeton-renouvellement" }),
+    );
+    retenirLaListe("a", "/articles/mine/", {});
+    afficherFormulaire();
+
+    await remplirEtEnvoyer("jean.dupont@example.com", "motdepasse123");
+
+    expect(await screen.findByText("Page d'accueil")).toBeInTheDocument();
+    expect(listeRetenue("a", "/articles/mine/")).toBeUndefined();
+  });
+
   it("ramène à la page d'origine après la connexion", async () => {
     appelReseau.mockResolvedValue(
       reponse(200, { access: "jeton-acces", refresh: "jeton-renouvellement" }),
@@ -150,21 +185,58 @@ describe("FormLogin — réponse de l'API", () => {
 
 describe("FormLogin — envoi en cours", () => {
   it("annonce l'attente et ferme le bouton jusqu'à la réponse", async () => {
-    // Réponse retenue : « Connexion... » ne s'affiche que pendant l'attente.
-    let repondre: (reponseHttp: unknown) => void = () => {};
-    appelReseau.mockReturnValue(
-      new Promise((resolve) => {
-        repondre = resolve;
-      }),
-    );
+    // Réponse retenue : le libellé d'attente ne s'affiche que pendant l'attente.
+    const { promesse, livrer } = reponseDifferee();
+    appelReseau.mockReturnValue(promesse);
     afficherFormulaire();
 
     await remplirEtEnvoyer("jean.dupont@example.com", "motdepasse123");
 
-    expect(bouton()).toHaveTextContent("Connexion...");
+    expect(bouton()).toHaveTextContent("Veuillez patienter…");
     expect(bouton()).toBeDisabled();
 
-    repondre(reponse(200, { access: "jeton-acces", refresh: "renouvellement" }));
+    livrer(reponse(200, { access: "jeton-acces", refresh: "renouvellement" }));
     expect(await screen.findByText("Page d'accueil")).toBeInTheDocument();
+  });
+
+  it("bloque la saisie pendant l'envoi", async () => {
+    appelReseau.mockReturnValue(new Promise(() => {}));
+    afficherFormulaire();
+
+    await remplirEtEnvoyer("jean.dupont@example.com", "motdepasse123");
+
+    expect(champEmail()).toBeDisabled();
+    expect(champMotDePasse()).toBeDisabled();
+  });
+});
+
+describe("FormLogin — navigation après la réponse", () => {
+  it("ne ramène pas qui a quitté la page", async () => {
+    const { promesse, livrer } = reponseDifferee();
+    appelReseau.mockReturnValue(promesse);
+    const router = afficherAvecHistorique(["/login"]);
+
+    await remplirEtEnvoyer("jean.dupont@example.com", "motdepasse123");
+    await act(() => router.navigate("/blog"));
+    const livree = reponse(200, { access: "jeton-acces", refresh: "renouvellement" });
+    livrer(livree);
+    await waitFor(() => expect(livree.json).toHaveBeenCalled());
+    await act(async () => {});
+
+    expect(screen.getByText("Page du blog")).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/blog");
+  });
+
+  it("remplace la connexion dans l'historique", async () => {
+    appelReseau.mockResolvedValue(
+      reponse(200, { access: "jeton-acces", refresh: "renouvellement" }),
+    );
+    const router = afficherAvecHistorique(["/blog", "/login"]);
+
+    await remplirEtEnvoyer("jean.dupont@example.com", "motdepasse123");
+    expect(await screen.findByText("Page d'accueil")).toBeInTheDocument();
+    await act(() => router.navigate(-1));
+
+    expect(router.state.location.pathname).toBe("/blog");
   });
 });

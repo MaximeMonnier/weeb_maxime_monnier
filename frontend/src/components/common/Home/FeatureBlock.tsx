@@ -1,12 +1,11 @@
 import SectionTitle from "../../ui/Title/SectionTitle";
 import TextCtaLink from "../../ui/Title/TextCtaLink";
-import { cx } from "../../../lib/cx";
 
 type FeatureBlockProps = {
-  eyebrow?: string;
+  eyebrow: string;
   titleLine1: React.ReactNode;
   titleLine2?: React.ReactNode;
-  description?: string;
+  description: string;
   ctaLabel: string;
   ctaHref: string;
   imageSrc: string;
@@ -29,12 +28,10 @@ export default function FeatureBlock({
     <section className="py-12 md:py-16">
       <div className="container-custom">
         <div className="grid items-center gap-10 md:grid-cols-2">
-          <div className={reverse ? "md:order-2" : "md:order-1"}>
-            {eyebrow ? (
-              <p className=" text-[12px] font-semibold tracking-[0.14em] uppercase">
-                {eyebrow}
-              </p>
-            ) : null}
+          <div className={reverse ? "md:order-2" : undefined}>
+            <p className="text-[12px] font-semibold tracking-[0.14em] uppercase">
+              {eyebrow}
+            </p>
 
             <div className="mt-3">
               <SectionTitle
@@ -45,33 +42,22 @@ export default function FeatureBlock({
               />
             </div>
 
-            {description ? (
-              <p className="mt-4 max-w-prose text-ink-soft text-sm sm:text-base leading-relaxed">
-                {description}
-              </p>
-            ) : null}
+            <p className="mt-4 max-w-prose text-ink-soft text-sm sm:text-base leading-relaxed">
+              {description}
+            </p>
 
             <div className="mt-6">
-              <TextCtaLink href={ctaHref} hoverAccent>
-                {ctaLabel}
-              </TextCtaLink>
+              <TextCtaLink href={ctaHref}>{ctaLabel}</TextCtaLink>
             </div>
           </div>
 
-          <div className={reverse ? "md:order-1" : "md:order-2"}>
-            <div
-              className={cx(
-                "flex justify-center",
-                reverse ? "md:justify-start" : "md:justify-end",
-              )}
-            >
-              <img
-                src={imageSrc}
-                alt={imageAlt}
-                loading="lazy"
-                className="w-full rounded-lg h-100 object-cover"
-              />
-            </div>
+          <div className={reverse ? "md:order-1" : undefined}>
+            <img
+              src={imageSrc}
+              alt={imageAlt}
+              loading="lazy"
+              className="w-full rounded-lg h-100 object-cover"
+            />
           </div>
         </div>
       </div>

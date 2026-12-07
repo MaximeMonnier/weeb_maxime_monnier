@@ -1,15 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import ChangePassword from "./ChangePassword";
+import { logout } from "../lib/session";
 import {
   appelReseau,
   couperLeReseau,
   dernierAppel,
   reponse,
+  reponseDifferee,
   requeteEnvoyee,
   retablirLeReseau,
 } from "../test/reseau";
@@ -79,6 +81,61 @@ describe("ChangePassword — membre connecté", () => {
     expect(screen.getByRole("status")).toHaveTextContent("mot de passe est modifié");
   });
 
+  it("bloque la saisie pendant l'envoi", async () => {
+    appelReseau.mockReturnValue(new Promise(() => {}));
+    afficherPage();
+
+    await remplirEtEnvoyer("AncienSecret123", "NouveauSecret456");
+
+    expect(screen.getByLabelText("Mot de passe actuel")).toBeDisabled();
+    expect(screen.getByLabelText("Nouveau mot de passe")).toBeDisabled();
+    expect(screen.getByLabelText("Confirmer le nouveau mot de passe")).toBeDisabled();
+  });
+
+  it("ne reconnecte pas qui s'est déconnecté pendant l'envoi", async () => {
+    const { promesse, livrer } = reponseDifferee();
+    const neuve = reponse(200, { access: "acces-neuf", refresh: "refresh-neuf" });
+    appelReseau.mockImplementation((url: string) =>
+      url.endsWith("/auth/password-change/")
+        ? promesse
+        : Promise.resolve(reponse(200)),
+    );
+    afficherPage();
+
+    await remplirEtEnvoyer("AncienSecret123", "NouveauSecret456");
+    await act(() => logout());
+    livrer(neuve);
+    await waitFor(() => expect(neuve.json).toHaveBeenCalled());
+    await act(async () => {});
+
+    expect(localStorage.getItem("access")).toBeNull();
+    expect(localStorage.getItem("refresh")).toBeNull();
+    // Le formulaire est parti avec la session : la confirmation, elle, reste à lire.
+    expect(screen.queryByLabelText("Mot de passe actuel")).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent("mot de passe est modifié");
+    expect(screen.getByRole("status")).toHaveFocus();
+  });
+
+  it("dit que rien n'a changé quand la session expire", async () => {
+    // Le 401 de l'API, puis le renouvellement refusé : la session se ferme sous le formulaire.
+    appelReseau.mockResolvedValue(reponse(401, { detail: "Jeton expiré." }));
+    afficherPage();
+
+    await remplirEtEnvoyer("AncienSecret123", "NouveauSecret456");
+
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Votre session a expiré : votre mot de passe n'a pas été changé. Reconnectez-vous, puis recommencez.",
+      ),
+    );
+    expect(screen.getByRole("alert")).toHaveFocus();
+    expect(screen.queryByLabelText("Mot de passe actuel")).toBeNull();
+    expect(screen.getByRole("link", { name: "Connectez-vous" })).toHaveAttribute(
+      "href",
+      "/login",
+    );
+  });
+
   it("range le refus du mot de passe actuel sous son champ", async () => {
     appelReseau.mockResolvedValue(
       reponse(400, { current_password: ["Le mot de passe actuel est incorrect."] }),
@@ -90,6 +147,23 @@ describe("ChangePassword — membre connecté", () => {
     expect(screen.getByLabelText("Mot de passe actuel")).toHaveAccessibleDescription(
       "Le mot de passe actuel est incorrect.",
     );
+    expect(localStorage.getItem("refresh")).toBe("refresh-avant");
+  });
+
+  it("range sous son champ le refus du nouveau mot de passe", async () => {
+    appelReseau.mockResolvedValue(
+      reponse(400, { new_password: ["Ce mot de passe est trop courant."] }),
+    );
+    afficherPage();
+
+    await remplirEtEnvoyer("AncienSecret123", "NouveauSecret456");
+
+    await waitFor(() =>
+      expect(screen.getByLabelText("Nouveau mot de passe")).toHaveAccessibleDescription(
+        "Ce mot de passe est trop courant.",
+      ),
+    );
+    expect(screen.getByRole("alert")).toBeEmptyDOMElement();
     expect(localStorage.getItem("refresh")).toBe("refresh-avant");
   });
 

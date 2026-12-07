@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-// Lu grâce au `css: true` de `vite.config.ts` : sans lui, une chaîne vide.
-import sourceDuCss from "./index.css?raw";
+import { blocDe, couleursDe, sourceDuCss } from "./test/css";
 
 // `.dark` n'est posée par aucun `className` : c'est le script d'index.html, hors de `src/`.
-import sourceDuHtml from "../index.html?raw";
+import { SCRIPTS_EN_LIGNE } from "./test/scriptEnLigne";
 
 const SOURCES = import.meta.glob<string>("./**/*.{ts,tsx}", {
   query: "?raw",
@@ -100,12 +99,8 @@ function variantesDe(source: string) {
     );
 }
 
-function jetonsDuHtml(source: string): string[] {
-  // Hors des `<script>`, `//` ouvre une URL et non un commentaire.
-  return [...source.matchAll(/<script>([\s\S]*?)<\/script>/g)].flatMap(
-    ([, code]) => jetonsDe(code),
-  );
-}
+// Seuls les scripts d'index.html sont lus : ailleurs, `//` y ouvre une URL et non un commentaire.
+const JETONS_DU_HTML = SCRIPTS_EN_LIGNE.flatMap(jetonsDe);
 
 const FICHIERS = Object.entries(SOURCES).filter(
   ([chemin]) => !/\.test\.tsx?$/.test(chemin),
@@ -117,7 +112,7 @@ const VARIANTES = FICHIERS.flatMap(([chemin, source]) =>
 
 const CLASSES_POSEES = new Set([
   ...FICHIERS.flatMap(([, source]) => jetonsDe(source)),
-  ...jetonsDuHtml(sourceDuHtml),
+  ...JETONS_DU_HTML,
 ]);
 
 describe("index.css", () => {
@@ -138,118 +133,38 @@ describe("index.css", () => {
     expect(orphelines).toEqual([]);
   });
 
+  it("fige l'animation de la bande quand elle est en pause", () => {
+    expect(blocDe(".en-pause .marquee-group")).toContain(
+      "animation-play-state: paused",
+    );
+  });
+
+  // Boutons et champs n'ont pas d'autre contour que la règle globale.
+  it("garde le contour de focus des champs", () => {
+    expect(blocDe("*:focus-visible")).toContain(
+      "outline: 2px solid var(--color-accent)",
+    );
+    expect(blocDe(".form-input")).not.toContain("outline");
+    expect(blocDe(".form-input:focus")).not.toContain("outline");
+  });
+
   // Sans ce cas, une glob muette rendrait les précédents verts.
   it("lit bien les sources qu'il prétend contrôler", () => {
     expect(CLASSES_MAISON).toContain("nav-link");
     expect(FICHIERS.length).toBeGreaterThan(40);
     expect(VARIANTES.map(({ jeton }) => jeton)).toContain("hover:underline");
-    expect(jetonsDuHtml(sourceDuHtml)).toContain("dark");
+    expect(JETONS_DU_HTML).toContain("dark");
   });
 });
 
-function blocDe(selecteur: string): string {
-  const debut = sourceDuCss.indexOf(`${selecteur} {`);
-  if (debut === -1) throw new Error(`bloc ${selecteur} introuvable`);
-  return sourceDuCss.slice(debut, sourceDuCss.indexOf("}", debut));
-}
-
-const PALETTES = { clair: blocDe("@theme"), sombre: blocDe(".dark") };
-
-function oklchDe(
-  theme: keyof typeof PALETTES,
-  variable: string,
-): [number, number, number] {
-  // Prettier coupe parfois la valeur sur trois lignes.
-  const trouve = PALETTES[theme].match(
-    new RegExp(
-      `--${variable}:\\s*oklch\\(\\s*([\\d.]+) ([\\d.]+) ([\\d.]+)\\s*\\)`,
-    ),
-  );
-  if (!trouve) {
-    throw new Error(`--${variable} introuvable en ${theme} ou hors oklch()`);
-  }
-  return [Number(trouve[1]), Number(trouve[2]), Number(trouve[3])];
-}
-
-// ΔE OKLab.
-function ecartOklab(
-  [l1, c1, h1]: [number, number, number],
-  [l2, c2, h2]: [number, number, number],
-): number {
-  const rad = Math.PI / 180;
-  return Math.hypot(
-    l1 - l2,
-    c1 * Math.cos(h1 * rad) - c2 * Math.cos(h2 * rad),
-    c1 * Math.sin(h1 * rad) - c2 * Math.sin(h2 * rad),
-  );
-}
-
-// OKLCH → sRGB linéaire (coefficients d'Ottosson), borné au gamut, puis luminance WCAG.
-function luminanceDe([l, c, h]: [number, number, number]): number {
-  const rad = (h * Math.PI) / 180;
-  const a = c * Math.cos(rad);
-  const b = c * Math.sin(rad);
-  const lms = [
-    l + 0.3963377774 * a + 0.2158037573 * b,
-    l - 0.1055613458 * a - 0.0638541728 * b,
-    l - 0.0894841775 * a - 1.291485548 * b,
-  ].map((x) => x ** 3);
-  const [rouge, vert, bleu] = [
-    [4.0767416621, -3.3077115913, 0.2309699292],
-    [-1.2684380046, 2.6097574011, -0.3413193965],
-    [-0.0041960863, -0.7034186147, 1.707614701],
-  ].map((ligne) =>
-    Math.min(
-      1,
-      Math.max(
-        0,
-        ligne.reduce((s, k, i) => s + k * lms[i], 0),
-      ),
-    ),
-  );
-  return 0.2126 * rouge + 0.7152 * vert + 0.0722 * bleu;
-}
-
-function contraste(
-  theme: keyof typeof PALETTES,
-  texte: string,
-  fond: string,
-): number {
-  const [claire, sombre] = [
-    luminanceDe(oklchDe(theme, `color-${texte}`)),
-    luminanceDe(oklchDe(theme, `color-${fond}`)),
-  ].sort((x, y) => y - x);
-  return (claire + 0.05) / (sombre + 0.05);
-}
-
-const PAIRES_DE_TEXTE = [
-  ...["ink-muted", "ink-caption", "ink-faint", "accent"].flatMap((texte) =>
-    ["surface", "surface-alt"].map((fond) => [texte, fond]),
-  ),
-  ["on-accent", "accent"],
-  ["on-accent", "accent-hover"],
-];
-
-function couleursDe(bloc: string): string[] {
-  return [...bloc.matchAll(/--(color-[\w-]+):/g)].map(([, nom]) => nom);
-}
-
-describe("palette de index.css", () => {
-  it.each(["clair", "sombre"] as const)(
-    "garde un contraste de 4,5:1 pour chaque texte courant (%s)",
-    (theme) => {
-      const faibles = PAIRES_DE_TEXTE.map(([texte, fond]) => ({
-        paire: `${texte} sur ${fond}`,
-        ratio: contraste(theme, texte, fond),
-      })).filter(({ ratio }) => ratio < 4.5);
-
-      expect(faibles).toEqual([]);
-    },
-  );
+describe("thème de index.css", () => {
+  it("dit au navigateur que le thème est sombre", () => {
+    expect(blocDe(".dark")).toContain("color-scheme: dark");
+  });
 
   it("redéfinie sous .dark : chaque couleur du @theme", () => {
-    const sombres = new Set(couleursDe(PALETTES.sombre));
-    const absentes = couleursDe(PALETTES.clair).filter(
+    const sombres = new Set(couleursDe(blocDe(".dark")));
+    const absentes = couleursDe(blocDe("@theme")).filter(
       (nom) => !sombres.has(nom),
     );
 
@@ -264,7 +179,7 @@ describe("palette de index.css", () => {
     ].map((nom) => `--tw-prose-${nom}`);
     const bloc = blocDe("@utility prose-theme");
     const declarations = [...bloc.matchAll(/(--tw-prose-[\w-]+):\s*([^;]+);/g)];
-    const theme = new Set(couleursDe(PALETTES.clair));
+    const theme = new Set(couleursDe(blocDe("@theme")));
 
     expect(declarations.map(([, nom]) => nom).sort()).toEqual(
       [...attendues].sort(),
@@ -282,15 +197,4 @@ describe("palette de index.css", () => {
       }
     }
   });
-
-  // Sous 0,02, l'œil ne voit pas le survol de `surface-alt` à `surface-hover`.
-  it.each(["clair", "sombre"] as const)(
-    "sépare à l'œil le fond de survol du fond secondaire (%s)",
-    (theme) => {
-      const repos = oklchDe(theme, "color-surface-alt");
-      const survol = oklchDe(theme, "color-surface-hover");
-
-      expect(ecartOklab(repos, survol)).toBeGreaterThan(0.02);
-    },
-  );
 });

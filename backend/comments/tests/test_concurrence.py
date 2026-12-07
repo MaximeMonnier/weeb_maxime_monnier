@@ -28,17 +28,22 @@ class CommentaireConcurrentTests(CourseTestCase):
             headers=porteur(membre or self.membre),
         )
 
-    def commenter_pendant(self, supprimer):
-        """Un autre membre commente quand les commentaires sont déjà effacés, et l'article pas encore."""
+    def commenter_pendant(self, supprimer, cible=DeleteQuery, methode="delete_batch", statut=404):
+        """Un autre membre commente pendant la pause ; par défaut, commentaires effacés et article pas encore."""
         lecteur = compte("lecteur@example.com")
 
         suppression, commentaire = self.course(
-            supprimer, lambda: self.commenter(lecteur), DeleteQuery, "delete_batch",
+            supprimer, lambda: self.commenter(lecteur), cible, methode,
         )
 
         self.assertEqual(suppression.status_code, 204)
-        self.assertEqual(commentaire.status_code, 404)
+        self.assertEqual(commentaire.status_code, statut)
         self.assertFalse(Article.objects.exists())
+        self.assertFalse(Comment.objects.exists())
+
+    def commenter_apres_la_liste_chargee(self, supprimer):
+        """Le commentaire arrive après que Django a listé ceux à effacer, avant le verrou de l'article."""
+        self.commenter_pendant(supprimer, Collector, "delete", statut=201)
 
     def test_un_commentaire_s_enregistre(self):
         self.assertEqual(self.commenter().status_code, 201)
@@ -77,3 +82,12 @@ class CommentaireConcurrentTests(CourseTestCase):
     def test_un_commentaire_pendant_la_suppression_du_compte_de_l_auteur_rend_404(self):
         # Tombe si le verrou quitte le signal pour la vue des articles : la cascade du compte n'y passe pas.
         self.commenter_pendant(lambda: supprimer_le_compte(self.membre))
+
+    def test_un_commentaire_apres_la_liste_chargee_suit_la_suppression_de_l_article(self):
+        """Tombe si le verrou ne ré-efface pas les commentaires : Django n'a effacé que ceux de sa liste."""
+        self.commenter_apres_la_liste_chargee(lambda: Client().delete(
+            reverse("article-detail", args=[self.article.pk]), headers=porteur(self.membre),
+        ))
+
+    def test_un_commentaire_apres_la_liste_chargee_suit_la_suppression_du_compte_de_l_auteur(self):
+        self.commenter_apres_la_liste_chargee(lambda: supprimer_le_compte(self.membre))

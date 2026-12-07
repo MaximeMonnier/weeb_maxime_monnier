@@ -6,6 +6,7 @@ import { statutDe, toFormErrors } from "../../lib/apiErrors";
 import { LIEN_BLOG } from "../../lib/navigation";
 import type { Article } from "../../types/article";
 import ErrorAlert from "../../components/ui/Alert/ErrorAlert";
+import EnAttente from "../../components/ui/Attente/EnAttente";
 import TitreDOnglet from "../../components/ui/Title/TitreDOnglet";
 import { buttonClasses } from "../../components/ui/Button/buttonClasses";
 import ActionsDeLAuteur from "../../components/common/Blog/ActionsDeLAuteur";
@@ -55,11 +56,13 @@ function ArticleIntrouvable() {
 }
 
 const ArticleDetails = () => {
-  const { id } = useParams();
+  const { id: saisi } = useParams();
+  // `/articles/mine` tombe ici aussi : tout ce qui n'est pas un nombre est introuvable, sans appel.
+  const id = saisi !== undefined && /^\d+$/.test(saisi) ? saisi : null;
   const [resultat, setResultat] = useState<Resultat | null>(null);
 
   useEffect(() => {
-    if (!id) return;
+    if (id === null) return;
 
     // Pas d'AbortController : sa DOMException passerait pour une panne réseau.
     let obsolete = false;
@@ -76,11 +79,7 @@ const ArticleDetails = () => {
           setResultat({
             id,
             statut: "erreur",
-            // Un article se lit sans compte : pas de « reconnectez-vous » sur ce 401.
-            message: toFormErrors(err, [], {
-              unauthorized:
-                "L'article n'a pas pu être chargé. Rechargez la page, puis réessayez.",
-            }).formError,
+            message: toFormErrors(err, []).formError,
           });
         }
       });
@@ -93,8 +92,8 @@ const ArticleDetails = () => {
   const recu = resultat?.id === id ? resultat : null;
 
   function contenu() {
-    if (!id) return <ArticleIntrouvable />;
-    if (recu === null) return <p>Chargement…</p>;
+    if (id === null) return <ArticleIntrouvable />;
+    if (recu === null) return <EnAttente />;
     if (recu.statut === "introuvable") return <ArticleIntrouvable />;
     if (recu.statut === "erreur") return <RetourAuxArticles />;
 
@@ -126,7 +125,12 @@ const ArticleDetails = () => {
         {recu.article.is_author && (
           <ActionsDeLAuteur
             article={recu.article}
-            onUpdated={(article) => setResultat({ ...recu, article })}
+            // Un enregistrement tardif ne touche que son article, pas celui qui l'a remplacé.
+            onUpdated={(article) =>
+              setResultat((avant) =>
+                avant?.id === recu.id ? { ...recu, article } : avant,
+              )
+            }
           />
         )}
         <ListeCommentaires
@@ -139,7 +143,7 @@ const ArticleDetails = () => {
 
   function titreDOnglet() {
     if (recu?.statut === "article") return recu.article.title;
-    if (!id || recu?.statut === "introuvable") return "Article introuvable";
+    if (id === null || recu?.statut === "introuvable") return "Article introuvable";
     return "Article";
   }
 
