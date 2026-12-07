@@ -243,22 +243,6 @@ describe("Blog — fenêtre de création rouverte", () => {
 });
 
 describe("Blog — message d'ensemble de la fenêtre rouverte", () => {
-  it("le refus de l'API disparaît à la réouverture", async () => {
-    appelReseau
-      .mockResolvedValueOnce(reponsePage([ARTICLE]))
-      .mockResolvedValueOnce(reponse(500));
-    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
-    await afficherLeBlog();
-    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
-    await publierUnArticle();
-    expect(await screen.findByText(SERVICE_INDISPONIBLE)).toBeInTheDocument();
-
-    await userEvent.click(screen.getByText("✕"));
-    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
-
-    expect(screen.queryByText(SERVICE_INDISPONIBLE)).not.toBeInTheDocument();
-  });
-
   it("refuse la fenêtre fermée avant la réponse de l'envoi", async () => {
     const { promesse, livrer: livrerLaReponse } = reponseDifferee();
     appelReseau

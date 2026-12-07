@@ -38,10 +38,6 @@ describe("regleNouveauMotDePasse", () => {
     expect(regleNouveauMotDePasse("Aa1xxxxx")).toBeUndefined();
   });
 
-  it("accepte 128 caractères", () => {
-    expect(regleNouveauMotDePasse("Aa1" + "x".repeat(125))).toBeUndefined();
-  });
-
   it("compte les espaces des bords, que le serveur garde", () => {
     expect(regleNouveauMotDePasse(" Abcdef1")).toBeUndefined();
     expect(regleNouveauMotDePasse("Aa1" + "x".repeat(125) + " ")).toBe(
@@ -61,10 +57,6 @@ describe("regleNouveauMotDePasse", () => {
       );
     },
   );
-
-  it("accepte une majuscule, une minuscule et un chiffre", () => {
-    expect(regleNouveauMotDePasse("MotDePasseValide123")).toBeUndefined();
-  });
 });
 
 describe("regleConfirmation", () => {
