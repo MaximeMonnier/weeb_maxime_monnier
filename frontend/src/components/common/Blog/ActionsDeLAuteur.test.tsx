@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   act,
@@ -14,27 +15,39 @@ import "@testing-library/jest-dom/vitest";
 import ActionsDeLAuteur from "./ActionsDeLAuteur";
 import { listeRetenue, retenirLaListe } from "../../../lib/memoireDesListes";
 import { ARTICLE } from "../../../test/articles";
+import type { Article } from "../../../types/article";
 import { simulerLesDialogues } from "../../../test/modale";
 import {
+  appelCategories,
   appelReseau,
   couperLeReseau,
   dernierAppel,
   reponse,
   reponseDifferee,
+  repondreSelonLAdresse,
   retablirLeReseau,
 } from "../../../test/reseau";
 
+const ARTICLE_DE_L_AUTEUR = { ...ARTICLE, is_author: true };
 const SUPPRIMER = { name: "Supprimer" };
+const MODIFIER = { name: "Modifier" };
+const ENREGISTRER = { name: "Enregistrer les modifications" };
 
-function afficher() {
+// Garde l'article en état, comme la page : sans article à jour, la fenêtre rouverte ne se remonterait pas.
+function Hote({ initial }: { initial: Article }) {
+  const [article, setArticle] = useState(initial);
+  return (
+    <>
+      <h1>{article.title}</h1>
+      <ActionsDeLAuteur article={article} onUpdated={setArticle} />
+    </>
+  );
+}
+
+function afficher(article: Article = ARTICLE_DE_L_AUTEUR) {
   const router = createMemoryRouter(
     [
-      {
-        path: "/articles/1",
-        element: (
-          <ActionsDeLAuteur article={{ ...ARTICLE, is_author: true }} onUpdated={() => {}} />
-        ),
-      },
+      { path: "/articles/1", element: <Hote initial={article} /> },
       { path: "/blog", element: <p>Liste des articles</p> },
       { path: "/ailleurs", element: <p>Page ailleurs</p> },
     ],
@@ -58,11 +71,93 @@ async function confirmerLaSuppression() {
 beforeEach(() => {
   simulerLesDialogues();
   couperLeReseau();
+  appelCategories.mockReset();
+  appelCategories.mockResolvedValue(reponse(200, []));
+  repondreSelonLAdresse();
 });
 
 afterEach(() => {
   cleanup();
   retablirLeReseau();
+});
+
+describe("ActionsDeLAuteur — modification", () => {
+  it("ne lit pas les catégories tant que l'auteur ne modifie pas", async () => {
+    afficher();
+
+    await screen.findByRole("button", MODIFIER);
+
+    expect(appelCategories).not.toHaveBeenCalled();
+  });
+
+  it("coche dans la fenêtre de modification les catégories de l'article", async () => {
+    const DESIGN = { name: "Design", slug: "design" };
+    const CODE = { name: "Code", slug: "code" };
+    appelCategories.mockResolvedValue(reponse(200, [DESIGN, CODE]));
+    afficher({ ...ARTICLE_DE_L_AUTEUR, categories: [CODE] });
+
+    await userEvent.click(await screen.findByRole("button", MODIFIER));
+
+    const groupe = within(
+      await screen.findByRole("group", { name: "Catégories" }),
+    );
+    expect(groupe.getByLabelText(DESIGN.name)).not.toBeChecked();
+    expect(groupe.getByLabelText(CODE.name)).toBeChecked();
+  });
+
+  it("garde la fenêtre ouverte tant que l'enregistrement est en cours", async () => {
+    const enregistre = { ...ARTICLE_DE_L_AUTEUR, title: "Titre corrigé" };
+    const { promesse, livrer } = reponseDifferee();
+    appelReseau.mockReturnValueOnce(promesse);
+    afficher();
+
+    await userEvent.click(await screen.findByRole("button", MODIFIER));
+    const fenetre = within(screen.getByRole("dialog"));
+    await userEvent.click(fenetre.getByRole("button", ENREGISTRER));
+    await userEvent.click(fenetre.getByRole("button", { name: "Fermer" }));
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+    livrer(reponse(200, enregistre));
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: enregistre.title }),
+    ).toBeInTheDocument();
+    // La fenêtre se ferme dans un effet, après le rendu du nouveau titre.
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+  });
+
+  it("garde ouverte la fenêtre rouverte quand l'envoi d'avant une fermeture forcée aboutit", async () => {
+    const enregistre = {
+      ...ARTICLE_DE_L_AUTEUR,
+      title: "Titre corrigé",
+      updated_at: "2026-09-02T10:00:00Z",
+    };
+    const { promesse, livrer } = reponseDifferee();
+    appelReseau.mockReturnValueOnce(promesse);
+    afficher();
+
+    await userEvent.click(await screen.findByRole("button", MODIFIER));
+    await userEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", ENREGISTRER),
+    );
+    // Le second Échap de Chrome, qui passe outre le refus de `cancel`.
+    const fenetre = screen.getByRole("dialog") as HTMLDialogElement;
+    act(() => fenetre.close());
+    await userEvent.click(screen.getByRole("button", MODIFIER));
+
+    livrer(reponse(200, enregistre));
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: enregistre.title }),
+    ).toBeInTheDocument();
+    // Rouverte sur l'ancien texte, elle effacerait l'enregistrement au suivant.
+    expect(
+      within(screen.getByRole("dialog")).getByLabelText("Titre de l'article"),
+    ).toHaveValue(enregistre.title);
+  });
 });
 
 describe("ActionsDeLAuteur — suppression", () => {

@@ -390,15 +390,6 @@ describe("ArticleDetails — modification par l'auteur", () => {
     expect(await screen.findByRole("button", masquer)).toBeInTheDocument();
   });
 
-  it("ne lit pas les catégories tant que l'auteur ne modifie pas", async () => {
-    appelReseau.mockResolvedValueOnce(reponseArticle(ARTICLE_DE_L_AUTEUR));
-    rendreLeDetail();
-
-    await screen.findByRole("button", BOUTON_MODIFIER);
-
-    expect(appelCategories).not.toHaveBeenCalled();
-  });
-
   it("affiche l'article enregistré sans le recharger", async () => {
     const enregistre = {
       ...ARTICLE_DE_L_AUTEUR,
@@ -433,85 +424,5 @@ describe("ArticleDetails — modification par l'auteur", () => {
       screen.queryByLabelText("Titre de l'article"),
     ).not.toBeInTheDocument();
     expect(appelReseau).toHaveBeenCalledTimes(2);
-  });
-
-  it("coche dans la fenêtre de modification les catégories de l'article", async () => {
-    const DESIGN = { name: "Design", slug: "design" };
-    const CODE = { name: "Code", slug: "code" };
-    appelCategories.mockResolvedValue(reponse(200, [DESIGN, CODE]));
-    appelReseau.mockResolvedValueOnce(
-      reponseArticle({ ...ARTICLE_DE_L_AUTEUR, categories: [CODE] }),
-    );
-    rendreLeDetail();
-
-    await userEvent.click(await screen.findByRole("button", BOUTON_MODIFIER));
-
-    const groupe = within(
-      await screen.findByRole("group", { name: "Catégories" }),
-    );
-    expect(groupe.getByLabelText(DESIGN.name)).not.toBeChecked();
-    expect(groupe.getByLabelText(CODE.name)).toBeChecked();
-  });
-
-  it("garde la fenêtre ouverte tant que l'enregistrement est en cours", async () => {
-    const enregistre = { ...ARTICLE_DE_L_AUTEUR, title: "Titre corrigé" };
-    const { promesse, livrer } = reponseDifferee();
-    appelReseau
-      .mockResolvedValueOnce(reponseArticle(ARTICLE_DE_L_AUTEUR))
-      .mockReturnValueOnce(promesse);
-    rendreLeDetail();
-
-    await userEvent.click(await screen.findByRole("button", BOUTON_MODIFIER));
-    const fenetre = within(screen.getByRole("dialog"));
-    await userEvent.click(
-      fenetre.getByRole("button", { name: "Enregistrer les modifications" }),
-    );
-    await userEvent.click(fenetre.getByRole("button", { name: "Fermer" }));
-
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
-
-    livrer(reponse(200, enregistre));
-
-    expect(
-      await screen.findByRole("heading", { level: 1, name: enregistre.title }),
-    ).toBeInTheDocument();
-    // La fenêtre se ferme dans un effet, après le rendu du nouveau titre.
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-    );
-  });
-
-  it("garde ouverte la fenêtre rouverte quand l'envoi d'avant une fermeture forcée aboutit", async () => {
-    const enregistre = {
-      ...ARTICLE_DE_L_AUTEUR,
-      title: "Titre corrigé",
-      updated_at: "2026-09-02T10:00:00Z",
-    };
-    const { promesse, livrer } = reponseDifferee();
-    appelReseau
-      .mockResolvedValueOnce(reponseArticle(ARTICLE_DE_L_AUTEUR))
-      .mockReturnValueOnce(promesse);
-    rendreLeDetail();
-
-    await userEvent.click(await screen.findByRole("button", BOUTON_MODIFIER));
-    await userEvent.click(
-      within(screen.getByRole("dialog")).getByRole("button", {
-        name: "Enregistrer les modifications",
-      }),
-    );
-    // Le second Échap de Chrome, qui passe outre le refus de `cancel`.
-    const fenetre = screen.getByRole("dialog") as HTMLDialogElement;
-    act(() => fenetre.close());
-    await userEvent.click(screen.getByRole("button", BOUTON_MODIFIER));
-
-    livrer(reponse(200, enregistre));
-
-    expect(
-      await screen.findByRole("heading", { level: 1, name: enregistre.title }),
-    ).toBeInTheDocument();
-    // Rouverte sur l'ancien texte, elle effacerait l'enregistrement au suivant.
-    expect(
-      within(screen.getByRole("dialog")).getByLabelText("Titre de l'article"),
-    ).toHaveValue(enregistre.title);
   });
 });
