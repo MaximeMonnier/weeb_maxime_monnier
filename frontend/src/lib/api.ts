@@ -5,6 +5,7 @@ import {
   getRefreshToken,
   saveTokens,
 } from "./tokens";
+import type { Jetons } from "./tokens";
 
 // Absolue dans frontend/.env pour `npm run dev` ; `/api` pour l'image, passée au build depuis
 // le .env racine. Tout VITE_ part en clair dans le bundle.
@@ -51,7 +52,7 @@ let renouvellementEnCours: Promise<boolean> | null = null;
 async function renouvelerJetons(refresh: string): Promise<boolean> {
   try {
     saveTokens(
-      await apiFetch<{ access: string; refresh: string }>("/auth/login/refresh/", {
+      await apiFetch<Jetons>("/auth/login/refresh/", {
         method: "POST",
         body: JSON.stringify({ refresh }),
       }),

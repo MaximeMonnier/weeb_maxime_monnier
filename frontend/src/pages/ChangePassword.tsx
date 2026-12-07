@@ -1,5 +1,6 @@
 import { apiFetch } from "../lib/api";
 import { saveTokens } from "../lib/tokens";
+import type { Jetons } from "../lib/tokens";
 import {
   MOT_DE_PASSE_ACTUEL_REQUIS,
   erreursDe,
@@ -61,16 +62,13 @@ const ChangePassword = () => {
       rules: reglesDeSaisie,
       fields: CHAMPS,
       send: async (values) => {
-        const reponse = await apiFetch<{ access: string; refresh: string }>(
-          "/auth/password-change/",
-          {
-            method: "POST",
-            body: JSON.stringify({
-              current_password: values.current_password,
-              new_password: values.new_password,
-            }),
-          },
-        );
+        const reponse = await apiFetch<Jetons>("/auth/password-change/", {
+          method: "POST",
+          body: JSON.stringify({
+            current_password: values.current_password,
+            new_password: values.new_password,
+          }),
+        });
         // L'API a révoqué tous les refresh du compte : sans ces jetons, la session meurt.
         saveTokens(reponse);
         setFormData(VALEURS_INITIALES);
