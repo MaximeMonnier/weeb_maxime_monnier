@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import { saveTokens } from "../../lib/tokens";
+import { routesDeLApp } from "../../test/routes";
 import NavBar from "./Navigation/NavBar";
 import Footer from "./Footer";
 
@@ -66,6 +67,17 @@ afterEach(() => {
 });
 
 describe("Footer — liens internes", () => {
+  it("ne mène qu'à des routes déclarées par l'application", () => {
+    rendreLePiedDePage();
+
+    const { internes } = liensDuPiedDePage();
+    expect(internes.length).toBeGreaterThan(0);
+
+    for (const lien of internes) {
+      expect(routesDeLApp()).toContain(lien.getAttribute("href"));
+    }
+  });
+
   it("navigue sans recharger l'application", async () => {
     rendreLePiedDePage();
 
