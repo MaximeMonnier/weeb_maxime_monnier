@@ -46,7 +46,7 @@ function envoyer(path: string, options: RequestInit, token: string | null) {
 }
 
 // Partagé par les 401 simultanés : le refresh tourne, un second appel serait refusé.
-let renouvellementEnCours: Promise<boolean> | null = null;
+let renouvellementEnCours: Promise<void> | null = null;
 
 const NOM_VERROU = "renouvellement-des-jetons";
 
@@ -57,7 +57,7 @@ function sousVerrou<T>(tache: () => Promise<T>): Promise<T> {
 }
 
 // Pas de boucle : needsToken écarte /auth/, un 401 ici ne relance aucun renouvellement.
-async function renouvelerJetons(refresh: string): Promise<boolean> {
+async function renouvelerJetons(refresh: string): Promise<void> {
   try {
     const jetons = await apiFetch<Jetons>("/auth/login/refresh/", {
       method: "POST",
@@ -65,29 +65,27 @@ async function renouvelerJetons(refresh: string): Promise<boolean> {
     });
     // Déconnecté ou renouvelé ailleurs pendant l'envoi : ces jetons rouvriraient la session.
     if (getRefreshToken() === refresh) saveTokens(jetons);
-    return true;
   } catch (err) {
-    // Seul un 401 dit que le jeton est mort : une panne (réseau, 5xx) le garde.
-    if (statutDe(err) !== 401) return false;
+    // Seul un 401 dit que le jeton est mort : une panne (réseau, 5xx) le garde et remonte
+    // telle quelle, pour que l'appelant ne l'annonce pas comme une session expirée.
+    if (statutDe(err) !== 401) throw err;
     // Un autre onglet a pu le faire tourner entre-temps : ses jetons neufs restent.
     if (getRefreshToken() === refresh) clearTokens();
-    return true;
   }
 }
 
-// Faux sur une panne : l'appelant reçoit alors le 401 d'origine.
-function preparerNouvelEssai(tokenRefuse: string): Promise<boolean> {
+function preparerNouvelEssai(tokenRefuse: string): Promise<void> {
   renouvellementEnCours ??= sousVerrou(async () => {
     // Relus sous le verrou : un appel voisin, ou un autre onglet, a pu renouveler ou effacer
     // les jetons pendant l'attente.
-    if (getAccessToken() !== tokenRefuse) return true;
+    if (getAccessToken() !== tokenRefuse) return;
 
     const refresh = getRefreshToken();
     if (!refresh) {
       clearTokens();
-      return true;
+      return;
     }
-    return renouvelerJetons(refresh);
+    await renouvelerJetons(refresh);
   }).finally(() => {
     renouvellementEnCours = null;
   });
@@ -103,7 +101,8 @@ export async function apiFetch<T>(
 
   // Un seul nouvel essai, sans jeton si le renouvellement est refusé : seule l'API sait
   // si la route est publique.
-  if (res.status === 401 && token && (await preparerNouvelEssai(token))) {
+  if (res.status === 401 && token) {
+    await preparerNouvelEssai(token);
     res = await envoyer(path, options, getAccessToken());
   }
 

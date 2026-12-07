@@ -201,17 +201,18 @@ describe("apiFetch — jeton d'accès expiré", () => {
   });
 
   it.each([
-    ["réseau coupé", () => Promise.reject(new TypeError("Failed to fetch"))],
-    ["502 du proxy", () => Promise.resolve(reponse(502))],
-  ])("garde les jetons et lève le 401 d'origine sur une panne : %s", async (_, panne) => {
+    [
+      "réseau coupé",
+      () => Promise.reject(new TypeError("Failed to fetch")),
+      new TypeError("Failed to fetch"),
+    ],
+    ["502 du proxy", () => Promise.resolve(reponse(502)), { status: 502, data: {} }],
+  ])("lève la panne du renouvellement et garde les jetons : %s", async (_, panne, attendue) => {
     appelReseau
       .mockResolvedValueOnce(reponse(401, { detail: "Jeton expiré" }))
       .mockImplementationOnce(panne);
 
-    await expect(apiFetch("/articles/")).rejects.toEqual({
-      status: 401,
-      data: { detail: "Jeton expiré" },
-    });
+    await expect(apiFetch("/articles/")).rejects.toEqual(attendue);
 
     expect(appelReseau).toHaveBeenCalledTimes(2);
     expect(localStorage.getItem("access")).toBe("acces-perime");
