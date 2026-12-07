@@ -107,6 +107,7 @@ class ReglesJumellesTests(SimpleTestCase):
         compose = (settings.BASE_DIR.parent / "compose.prod.yaml").read_text(encoding="utf-8")
         sommeil = int(re.search(r"sleep\s+(\d+)", compose).group(1))
 
+        self.assertIn("python manage.py purger_quotas", compose)
         self.assertLessEqual(max(periodes) + sommeil, DEUX_JOURS)
         self.assertRegex(self.source("src/pages/Privacy.tsx"), r"deux\s+jours\s+au\s+plus")
 
