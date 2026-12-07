@@ -1,6 +1,7 @@
-import { ChampEmail, Input } from "../../ui/Input";
+import { ChampEmail } from "../../ui/Input";
 import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
 import TextLink from "../Navigation/TextLink";
+import ChampMotDePasseActuel from "../Compte/ChampMotDePasseActuel";
 import { apiFetch } from "../../../lib/api";
 import {
   CHEMINS,
@@ -76,17 +77,11 @@ const FormLogin = () => {
           error={errors.email}
         />
 
-        <Input
-          label="Mot de passe"
+        <ChampMotDePasseActuel
           name="password"
-          type="password"
-          autoComplete="current-password"
-          placeholder="••••••••"
           value={formData.password}
-          onChange={handleChange}
           error={errors.password}
-          required
-          fullWidth
+          onChange={handleChange}
         />
 
         <div className="flex justify-end">

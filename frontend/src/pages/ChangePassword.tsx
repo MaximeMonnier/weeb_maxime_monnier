@@ -11,13 +11,13 @@ import {
 import { useForm } from "../hooks/useForm";
 import type { FormErrors } from "../hooks/useForm";
 import { useIsAuthenticated } from "../hooks/useIsAuthenticated";
-import { Input } from "../components/ui/Input";
 import BoutonEnvoi from "../components/ui/Button/BoutonEnvoi";
 import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import TitreDOnglet from "../components/ui/Title/TitreDOnglet";
 import ErrorAlert from "../components/ui/Alert/ErrorAlert";
 import SuccessAlert from "../components/ui/Alert/SuccessAlert";
+import ChampMotDePasseActuel from "../components/common/Compte/ChampMotDePasseActuel";
 import ChampsNouveauMotDePasse from "../components/common/Compte/ChampsNouveauMotDePasse";
 import ReserveAuxMembres from "../components/common/Compte/ReserveAuxMembres";
 
@@ -97,17 +97,12 @@ const ChangePassword = () => {
               <SuccessAlert message={confirmation} />
 
               <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
-                <Input
-                  label="Mot de passe actuel"
+                <ChampMotDePasseActuel
                   name="current_password"
-                  type="password"
-                  autoComplete="current-password"
-                  placeholder="••••••••"
+                  label="Mot de passe actuel"
                   value={formData.current_password}
-                  onChange={handleChange}
                   error={errors.current_password}
-                  required
-                  fullWidth
+                  onChange={handleChange}
                 />
 
                 <ChampsNouveauMotDePasse
