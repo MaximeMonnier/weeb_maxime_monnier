@@ -159,8 +159,8 @@ const Blog = () => {
           categories={categories ?? []}
           onCreated={(article) => {
             setIsModalOpen(false);
-            // La liste publique ne rend pas les brouillons : la recharger ne le montrerait pas.
             setArticleEcrit(article);
+            // La liste publique ne rend pas les brouillons : la recharger ne le montrerait pas.
             if (article.status !== "draft") recharger();
           }}
         />
