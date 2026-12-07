@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 
 import Logo from "../ui/Logo/Logo";
-import SocialLinks from "./SocialLinks";
 import {
   CHEMINS,
   LIEN_A_PROPOS,
@@ -87,12 +86,10 @@ const Footer = () => {
           </nav>
         </div>
 
-        <div className="mt-10 flex flex-col gap-4 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-10 border-t border-line pt-6">
           <p className="text-xs text-ink-faint">
             © {year} Weeb. Tous droits réservés.
           </p>
-
-          <SocialLinks />
         </div>
       </div>
     </footer>

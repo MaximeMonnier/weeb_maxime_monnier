@@ -39,7 +39,7 @@ function rendreLEnTeteEtLePiedDePage() {
   );
 }
 
-// Logo et icônes sociales (`aria-label`) écartés ; les doublons restent, comptés.
+// Logo (`aria-label`) écarté ; les doublons restent, comptés.
 function libellesParDestination(): Map<string, string[]> {
   const parDestination = new Map<string, string[]>();
 
@@ -88,17 +88,12 @@ describe("Footer — liens internes", () => {
 });
 
 describe("Footer — liens externes", () => {
-  it("ouvre chaque destination extérieure dans un nouvel onglet", () => {
+  it("ne mène à aucun site extérieur", () => {
     rendreLePiedDePage();
 
-    const { externes } = liensDuPiedDePage();
-    expect(externes.length).toBeGreaterThan(0);
-
-    for (const lien of externes) {
-      expect(lien.getAttribute("href")).toMatch(/^https:\/\//);
-      expect(lien).toHaveAttribute("target", "_blank");
-      expect(lien.rel.split(/\s+/)).toContain("noreferrer");
-    }
+    const { internes, externes } = liensDuPiedDePage();
+    expect(internes.length).toBeGreaterThan(0);
+    expect(externes).toHaveLength(0);
   });
 });
 
