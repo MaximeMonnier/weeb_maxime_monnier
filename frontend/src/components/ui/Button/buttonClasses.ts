@@ -14,7 +14,8 @@ export type ButtonStyle = {
 const base =
   "inline-flex cursor-pointer items-center justify-center gap-2 select-none " +
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 " +
-  "disabled:opacity-50 disabled:cursor-not-allowed";
+  "disabled:opacity-50 disabled:cursor-not-allowed " +
+  "aria-disabled:opacity-50 aria-disabled:cursor-not-allowed";
 
 const sizes: Record<ButtonSize, string> = {
   sm: "h-9 px-4 text-sm",

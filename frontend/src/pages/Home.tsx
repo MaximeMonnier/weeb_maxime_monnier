@@ -32,7 +32,6 @@ const Home = () => {
             ctaHref={LIEN_BLOG.to}
             imageSrc={IMAGES_VITRINE.vagues.src}
             imageAlt={IMAGES_VITRINE.vagues.alt}
-            reverse={false}
           />
 
           <FeatureBlock
@@ -48,7 +47,7 @@ const Home = () => {
             ctaHref={LIEN_BLOG.to}
             imageSrc={IMAGES_VITRINE.carres.src}
             imageAlt={IMAGES_VITRINE.carres.alt}
-            reverse={true}
+            reverse
           />
         </div>
       </div>
