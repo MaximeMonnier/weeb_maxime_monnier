@@ -1,8 +1,14 @@
 import { lazy } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import {
+  Link,
+  MemoryRouter,
+  Route,
+  Routes,
+  useNavigate,
+} from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import NotFound from "../pages/NotFound";
@@ -10,6 +16,29 @@ import MainLayout from "./MainLayout";
 
 function PageQuiLeve(): never {
   throw new Error("rendu cassé");
+}
+
+let accueilCasse = false;
+
+function Accueil() {
+  if (accueilCasse) throw new Error("accueil cassé");
+  return (
+    <>
+      <p>Accueil d'essai</p>
+      <Link to="/ailleurs">Aller ailleurs</Link>
+      <Link to="/?q=essai">Chercher</Link>
+      <Link to="/en-chargement">Aller au chargement</Link>
+    </>
+  );
+}
+
+function Ailleurs() {
+  const navigate = useNavigate();
+  return (
+    <button type="button" onClick={() => navigate(-1)}>
+      Reculer
+    </button>
+  );
 }
 
 const PageEnChargement = lazy(() => new Promise<never>(() => {}));
@@ -23,7 +52,8 @@ function rendreLeGabarit(adresse: string) {
           <Route path="/casse" element={<PageQuiLeve />} />
           <Route path="/en-chargement" element={<PageEnChargement />} />
           <Route path="/non-chargee" element={<PageNonChargee />} />
-          <Route path="/" element={<p>Accueil d'essai</p>} />
+          <Route path="/ailleurs" element={<Ailleurs />} />
+          <Route path="/" element={<Accueil />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
@@ -31,9 +61,17 @@ function rendreLeGabarit(adresse: string) {
   );
 }
 
+// jsdom n'a pas `scrollTo` : sans espion, chaque changement de page l'afficherait en « Not implemented ».
+let defiler: MockInstance<typeof window.scrollTo>;
+
+beforeEach(() => {
+  defiler = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+});
+
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  accueilCasse = false;
   vi.restoreAllMocks();
 });
 
@@ -48,12 +86,16 @@ describe("MainLayout — garde-fou de rendu", () => {
     expect(
       screen.getByRole("navigation", { name: "Navigation principale" }),
     ).toBeInTheDocument();
+    expect(document.title).toBe("Une erreur est survenue · Weeb");
   });
 
-  it("retire l'erreur quand l'adresse change", async () => {
+  it("retire l'erreur au clic suivant, même vers la même adresse", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    rendreLeGabarit("/casse");
+    accueilCasse = true;
+    rendreLeGabarit("/");
+    expect(screen.getByText("Une erreur est survenue")).toBeInTheDocument();
 
+    accueilCasse = false;
     await userEvent.click(
       within(screen.getByRole("main")).getByRole("link", {
         name: "Retour à l'accueil",
@@ -64,13 +106,27 @@ describe("MainLayout — garde-fou de rendu", () => {
     expect(screen.queryByText("Une erreur est survenue")).toBeNull();
   });
 
-  it("annonce le chargement d'une page et garde la navigation", () => {
+  it("annonce le chargement à chaque changement de page", async () => {
     rendreLeGabarit("/en-chargement");
 
-    expect(screen.getByText("Chargement…")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Chargement…");
     expect(
       screen.getByRole("navigation", { name: "Navigation principale" }),
     ).toBeInTheDocument();
+
+    cleanup();
+    rendreLeGabarit("/");
+    // Le même élément avant et après : une région live apparue avec son texte n'est pas annoncée.
+    const annonce = screen.getByRole("status");
+    expect(annonce).toBeEmptyDOMElement();
+
+    await userEvent.click(
+      screen.getByRole("link", { name: "Aller au chargement" }),
+    );
+
+    expect(screen.getByRole("status")).toBe(annonce);
+    expect(annonce).toHaveTextContent("Chargement…");
+    expect(screen.queryByText("Accueil d'essai")).toBeNull();
   });
 
   it("montre la page d'erreur quand le téléchargement d'une page échoue", async () => {
@@ -90,5 +146,38 @@ describe("MainLayout — garde-fou de rendu", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "404" }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("MainLayout — défilement et focus", () => {
+  it("remonte en haut et donne le focus au contenu", async () => {
+    rendreLeGabarit("/");
+    expect(defiler).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("link", { name: "Aller ailleurs" }));
+
+    expect(defiler).toHaveBeenCalledExactlyOnceWith(0, 0);
+    expect(screen.getByRole("main")).toHaveFocus();
+  });
+
+  it("ne bouge pas quand seule la recherche de l'adresse change", async () => {
+    rendreLeGabarit("/");
+
+    await userEvent.click(screen.getByRole("link", { name: "Chercher" }));
+
+    expect(defiler).not.toHaveBeenCalled();
+    expect(screen.getByRole("main")).not.toHaveFocus();
+  });
+
+  it("ne bouge pas au retour arrière", async () => {
+    rendreLeGabarit("/");
+    await userEvent.click(screen.getByRole("link", { name: "Aller ailleurs" }));
+    expect(defiler).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(screen.getByRole("button", { name: "Reculer" }));
+
+    expect(screen.getByText("Accueil d'essai")).toBeInTheDocument();
+    expect(defiler).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("main")).not.toHaveFocus();
   });
 });

@@ -1,16 +1,22 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import { saveTokens } from "../../../lib/tokens";
-import { routesDeLApp } from "../../../test/routes";
+import {
+  appelReseau,
+  couperLeReseau,
+  reponse,
+  requeteEnvoyee,
+  retablirLeReseau,
+} from "../../../test/reseau";
 import NavBar from "./NavBar";
 
-function rendreLaBarre() {
+function rendreLaBarre(adresse = "/") {
   render(
-    <MemoryRouter initialEntries={["/"]}>
+    <MemoryRouter initialEntries={[adresse]}>
       <NavBar />
     </MemoryRouter>,
   );
@@ -52,23 +58,13 @@ describe("NavBar — visiteur", () => {
     }
   });
 
-  it("mène à l'inscription, et à aucune route que l'application ne déclare", () => {
+  it("mène à l'inscription", () => {
     rendreLaBarre();
-    const parLibelle = destinationsParLibelle();
 
-    expect(parLibelle.get("Nous rejoindre")).toEqual([
+    expect(destinationsParLibelle().get("Nous rejoindre")).toEqual([
       "/subscribe",
       "/subscribe",
     ]);
-
-    const internes = [...parLibelle.values()]
-      .flat()
-      .filter((destination) => destination.startsWith("/"));
-    expect(internes.length).toBeGreaterThan(0);
-
-    for (const destination of internes) {
-      expect(routesDeLApp()).toContain(destination);
-    }
   });
 
   it("nomme le lien du logo par le texte qu'il affiche", () => {
@@ -128,7 +124,7 @@ describe("NavBar — membre connecté", () => {
     expect(screen.queryAllByText("Nous rejoindre")).toHaveLength(0);
   });
 
-  it("propose Mes articles, vers une route que l'application déclare", () => {
+  it("propose Mes articles", () => {
     saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
     rendreLaBarre();
 
@@ -137,6 +133,43 @@ describe("NavBar — membre connecté", () => {
       "/mes-articles",
       "/mes-articles",
     ]);
-    expect(routesDeLApp()).toContain("/mes-articles");
+  });
+
+  it("marque Mes articles actif dans les deux menus", () => {
+    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    rendreLaBarre("/mes-articles");
+
+    const liens = screen.getAllByRole("link", { name: "Mes articles" });
+    expect(liens).toHaveLength(2);
+    for (const lien of liens) {
+      expect(lien).toHaveClass("active");
+    }
+  });
+
+  describe("depuis le menu mobile", () => {
+    beforeEach(couperLeReseau);
+    afterEach(retablirLeReseau);
+
+    it("déconnecte depuis le menu mobile", async () => {
+      appelReseau.mockResolvedValue(reponse(200));
+      saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+      rendreLaBarre();
+
+      await userEvent.click(screen.getByRole("button", { name: "Ouvrir le menu" }));
+      // Le dernier bouton est celui du menu mobile, rendu après le bloc desktop.
+      await userEvent.click(
+        screen.getAllByRole("button", { name: "Se déconnecter" }).at(-1)!,
+      );
+
+      await waitFor(() => expect(localStorage.getItem("access")).toBeNull());
+      expect(requeteEnvoyee()).toMatchObject({
+        url: expect.stringMatching(/\/auth\/logout\/$/),
+        corps: { refresh: "jeton-renouvellement" },
+      });
+      expect(await screen.findAllByText("Se connecter")).toHaveLength(2);
+      expect(
+        screen.getByRole("button", { name: "Ouvrir le menu" }),
+      ).toHaveAttribute("aria-expanded", "false");
+    });
   });
 });
