@@ -69,13 +69,11 @@ const DeleteAccount = () => {
 
         <Cadre>
           <ErrorAlert message={formError} />
+          <SuccessAlert message={confirmation} focus />
           {confirmation ? (
-            <>
-              <SuccessAlert message={confirmation} focus />
-              <p className="text-center">
-                <TextLink to={CHEMINS.accueil}>Retour à l'accueil</TextLink>
-              </p>
-            </>
+            <p className="text-center">
+              <TextLink to={CHEMINS.accueil}>Retour à l'accueil</TextLink>
+            </p>
           ) : !isAuthenticated ? (
             <ReserveAuxMembres action="pour supprimer votre compte" />
           ) : (

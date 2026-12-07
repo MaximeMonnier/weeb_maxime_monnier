@@ -83,6 +83,7 @@ const ResetPassword = () => {
         />
 
         <Cadre>
+          <SuccessAlert message={confirmation} focus />
           {!uid || !token ? (
             <p className="text-center">
               Ce lien est incomplet. Reprenez depuis la{" "}
@@ -92,12 +93,9 @@ const ResetPassword = () => {
               .
             </p>
           ) : confirmation ? (
-            <>
-              <SuccessAlert message={confirmation} focus />
-              <p className="text-center">
-                <TextLink to={LIEN_CONNEXION.to}>{LIEN_CONNEXION.label}</TextLink>
-              </p>
-            </>
+            <p className="text-center">
+              <TextLink to={LIEN_CONNEXION.to}>{LIEN_CONNEXION.label}</TextLink>
+            </p>
           ) : (
             <>
               <form onSubmit={handleSubmit}>
