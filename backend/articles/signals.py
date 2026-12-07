@@ -40,7 +40,7 @@ def effacer_la_couverture_remplacee(sender, instance, **kwargs):
 # Signaux et non Article.delete() : la cascade d'une suppression de compte ne l'appelle pas.
 @receiver(pre_delete, sender=Article)
 def verrouiller_avant_suppression(sender, instance, **kwargs):
-    """Verrouille l'article avant que Django n'efface ses commentaires."""
+    """Verrouille l'article, puis efface ses commentaires, y compris ceux arrivés depuis la liste de Django."""
     # Sinon un commentaire écrit entre les deux effacements ferait lever sa clé étrangère en 500.
     couverture = (
         Article.objects.select_for_update().filter(pk=instance.pk).values_list("cover", flat=True).first()
@@ -48,6 +48,9 @@ def verrouiller_avant_suppression(sender, instance, **kwargs):
     # Relue sous verrou : remplacée depuis le chargement de l'article, la nouvelle image resterait sur le disque.
     if couverture is not None:
         instance.cover = couverture
+    # Django a listé les commentaires avant ce verrou (le signal de leur modèle l'y oblige) :
+    # un commentaire validé depuis resterait lié à l'article.
+    instance.comments.all().delete()
 
 
 @receiver(post_delete, sender=Article)
