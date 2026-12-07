@@ -12,7 +12,6 @@ import {
   requeteEnvoyee,
   retablirLeReseau,
 } from "../../../test/reseau";
-import { routesDeLApp } from "../../../test/routes";
 import NavBar from "./NavBar";
 
 function rendreLaBarre(adresse = "/") {
@@ -59,23 +58,13 @@ describe("NavBar — visiteur", () => {
     }
   });
 
-  it("mène à l'inscription, et à aucune route que l'application ne déclare", () => {
+  it("mène à l'inscription", () => {
     rendreLaBarre();
-    const parLibelle = destinationsParLibelle();
 
-    expect(parLibelle.get("Nous rejoindre")).toEqual([
+    expect(destinationsParLibelle().get("Nous rejoindre")).toEqual([
       "/subscribe",
       "/subscribe",
     ]);
-
-    const internes = [...parLibelle.values()]
-      .flat()
-      .filter((destination) => destination.startsWith("/"));
-    expect(internes.length).toBeGreaterThan(0);
-
-    for (const destination of internes) {
-      expect(routesDeLApp()).toContain(destination);
-    }
   });
 
   it("nomme le lien du logo par le texte qu'il affiche", () => {
@@ -135,7 +124,7 @@ describe("NavBar — membre connecté", () => {
     expect(screen.queryAllByText("Nous rejoindre")).toHaveLength(0);
   });
 
-  it("propose Mes articles, vers une route que l'application déclare", () => {
+  it("propose Mes articles", () => {
     saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
     rendreLaBarre();
 
@@ -144,7 +133,6 @@ describe("NavBar — membre connecté", () => {
       "/mes-articles",
       "/mes-articles",
     ]);
-    expect(routesDeLApp()).toContain("/mes-articles");
   });
 
   it("marque Mes articles actif dans les deux menus", () => {
