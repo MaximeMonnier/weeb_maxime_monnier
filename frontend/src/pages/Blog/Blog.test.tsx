@@ -188,8 +188,9 @@ describe("Blog — création d'article", () => {
 
     await publierUnArticle();
 
-    const annonce = await screen.findByRole("status");
-    await waitFor(() => expect(annonce).toHaveTextContent("Article publié :"));
+    // La liste a sa propre zone `status` : celle-ci se désigne par son texte.
+    const annonce = await screen.findByText("Article publié :", { exact: false });
+    expect(annonce).toHaveAttribute("role", "status");
     expect(
       within(annonce).getByRole("link", { name: ARTICLE_PUBLIE.title }),
     ).toHaveAttribute("href", `/articles/${ARTICLE_PUBLIE.id}`);
@@ -218,7 +219,10 @@ describe("Blog — création d'article", () => {
 
     await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
 
-    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    // Aucune zone `status` n'annonce plus rien : celle de la liste et celle du message.
+    for (const zone of screen.getAllByRole("status")) {
+      expect(zone).toBeEmptyDOMElement();
+    }
   });
 });
 
@@ -609,17 +613,19 @@ describe("Blog — premier chargement", () => {
     expect(cadre).toHaveClass("aspect-video");
   });
 
-  it("n'annonce la liste vide qu'une fois la première page arrivée", async () => {
+  it("annonce dans la même zone le chargement puis la liste vide", async () => {
     const { promesse, livrer } = reponseDifferee();
     appelReseau.mockReturnValueOnce(promesse);
     rendreLeBlog();
 
     expect(screen.queryByText(LISTE_VIDE)).not.toBeInTheDocument();
-    expect(screen.getByText("Chargement…")).toBeInTheDocument();
+    const zone = screen.getByText("Chargement…");
+    expect(zone).toHaveAttribute("role", "status");
 
     livrer(reponsePage([]));
 
-    expect(await screen.findByText(LISTE_VIDE)).toBeInTheDocument();
+    // Le même élément : une région live apparue avec son texte n'est pas annoncée.
+    expect(await screen.findByText(LISTE_VIDE)).toBe(zone);
     expect(screen.queryByText("Chargement…")).not.toBeInTheDocument();
     expect(alerte()).toBeEmptyDOMElement();
   });
