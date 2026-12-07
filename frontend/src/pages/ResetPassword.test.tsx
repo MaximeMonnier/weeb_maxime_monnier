@@ -25,6 +25,7 @@ async function afficherPage(adresse = "/reset-password?uid=x&token=y") {
         <Routes>
           <Route path={ROUTE.path} element={ROUTE.element} />
           <Route path="/login" element={<p>Page de connexion</p>} />
+          <Route path="/forgot-password" element={<p>Page du mot de passe oublié</p>} />
         </Routes>
       </Suspense>
     </MemoryRouter>,
@@ -83,12 +84,19 @@ describe("ResetPassword", () => {
     ).toHaveAccessibleDescription("Les mots de passe ne correspondent pas");
   });
 
-  it("n'envoie que l'uid, le jeton et le mot de passe, puis renvoie à la connexion", async () => {
+  it("confirme le changement et mène à la connexion", async () => {
     appelReseau.mockResolvedValue(reponse(200, { detail: "ok" }));
     await afficherPage();
 
     await remplirEtEnvoyer("NouveauSecret456");
 
+    // Le jeton ne part qu'une fois : le formulaire cède la place à la confirmation.
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Votre mot de passe est modifié.",
+      ),
+    );
+    expect(screen.queryByLabelText("Nouveau mot de passe")).not.toBeInTheDocument();
     const { url, corps } = requeteEnvoyee();
     expect(url).toMatch(/\/auth\/password-reset\/confirm\/$/);
     expect(corps).toEqual({
@@ -96,7 +104,20 @@ describe("ResetPassword", () => {
       token: "y",
       new_password: "NouveauSecret456",
     });
+
+    await userEvent.click(screen.getByRole("link", { name: "Se connecter" }));
+
     expect(await screen.findByText("Page de connexion")).toBeInTheDocument();
+  });
+
+  it("propose de demander un nouveau lien", async () => {
+    await afficherPage();
+
+    await userEvent.click(
+      screen.getByRole("link", { name: "Demander un nouveau lien" }),
+    );
+
+    expect(await screen.findByText("Page du mot de passe oublié")).toBeInTheDocument();
   });
 
   it("annonce un lien mort sur un 400 sans refus du mot de passe", async () => {

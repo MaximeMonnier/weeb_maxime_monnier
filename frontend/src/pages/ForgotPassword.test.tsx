@@ -77,6 +77,15 @@ describe("ForgotPassword", () => {
     expect(boutonEnvoi()).not.toBeInTheDocument();
   });
 
+  it("donne le focus à la confirmation", async () => {
+    appelReseau.mockResolvedValue(reponse(200, { detail: "ok" }));
+
+    await saisirEtEnvoyer();
+
+    // Le bouton d'envoi disparaît avec le formulaire : sans cela, le focus tombe sur la page.
+    await waitFor(() => expect(statut()).toHaveFocus());
+  });
+
   it("refuse un email vide sans appeler l'API", async () => {
     render(<ForgotPassword />);
 

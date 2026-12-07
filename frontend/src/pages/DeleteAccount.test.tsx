@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
@@ -65,13 +65,19 @@ describe("DeleteAccount — membre connecté", () => {
     expect(avertissement).toHaveTextContent("vos commentaires");
   });
 
-  it("efface les jetons et ramène à l'accueil une fois le compte supprimé", async () => {
+  it("confirme la suppression", async () => {
     appelReseau.mockResolvedValue(reponse(204));
     afficherPage();
 
     await confirmerAvec("BonSecret123");
 
-    expect(await screen.findByText("Page d'accueil")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Votre compte est supprimé, avec vos articles et vos commentaires.",
+      ),
+    );
+    expect(screen.queryByLabelText("Mot de passe")).toBeNull();
+    expect(screen.queryByText(/réservée aux membres/)).toBeNull();
     const { url, methode, corps } = requeteEnvoyee();
     const { entetes } = dernierAppel();
     expect(url).toMatch(/\/auth\/account\/$/);
@@ -80,6 +86,10 @@ describe("DeleteAccount — membre connecté", () => {
     expect(corps).toEqual({ password: "BonSecret123" });
     expect(localStorage.getItem("access")).toBeNull();
     expect(localStorage.getItem("refresh")).toBeNull();
+
+    await userEvent.click(screen.getByRole("link", { name: "Retour à l'accueil" }));
+
+    expect(await screen.findByText("Page d'accueil")).toBeInTheDocument();
   });
 
   it("range le refus du mot de passe sous son champ et garde la session", async () => {

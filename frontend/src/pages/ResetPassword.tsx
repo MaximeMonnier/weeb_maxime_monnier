@@ -1,4 +1,4 @@
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { apiFetch } from "../lib/api";
 import { statutDe } from "../lib/apiErrors";
 import {
@@ -13,6 +13,7 @@ import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import TitreDOnglet from "../components/ui/Title/TitreDOnglet";
 import ErrorAlert from "../components/ui/Alert/ErrorAlert";
+import SuccessAlert from "../components/ui/Alert/SuccessAlert";
 import ChampsNouveauMotDePasse from "../components/common/Compte/ChampsNouveauMotDePasse";
 import TextLink from "../components/common/Navigation/TextLink";
 import { CHEMINS, LIEN_CONNEXION } from "../lib/navigation";
@@ -31,13 +32,20 @@ const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
   });
 
 const ResetPassword = () => {
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const uid = searchParams.get("uid");
   const token = searchParams.get("token");
 
-  const { formData, errors, formError, isSubmitting, handleChange, submit } =
-    useForm<FormData>(VALEURS_INITIALES);
+  const {
+    formData,
+    errors,
+    formError,
+    confirmation,
+    setConfirmation,
+    isSubmitting,
+    handleChange,
+    submit,
+  } = useForm<FormData>(VALEURS_INITIALES);
 
   const handleSubmit = (e: React.FormEvent) =>
     submit(e, {
@@ -52,7 +60,7 @@ const ResetPassword = () => {
             new_password: values.new_password,
           }),
         });
-        navigate(LIEN_CONNEXION.to, { replace: true });
+        setConfirmation("Votre mot de passe est modifié.");
       },
       // Seul le 400 hors mot de passe signifie un lien mort : une panne garde son message.
       translate: (refus, err) =>
@@ -83,27 +91,42 @@ const ResetPassword = () => {
               </TextLink>
               .
             </p>
+          ) : confirmation ? (
+            <>
+              <SuccessAlert message={confirmation} focus />
+              <p className="text-center">
+                <TextLink to={LIEN_CONNEXION.to}>{LIEN_CONNEXION.label}</TextLink>
+              </p>
+            </>
           ) : (
-            <form onSubmit={handleSubmit}>
-              <ErrorAlert message={formError} />
+            <>
+              <form onSubmit={handleSubmit}>
+                <ErrorAlert message={formError} />
 
-              <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
-                <ChampsNouveauMotDePasse
-                  name="new_password"
-                  label="Nouveau mot de passe"
-                  confirmationLabel="Confirmer le nouveau mot de passe"
-                  value={formData.new_password}
-                  confirmation={formData.confirmPassword}
-                  error={errors.new_password}
-                  confirmationError={errors.confirmPassword}
-                  onChange={handleChange}
-                />
+                <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
+                  <ChampsNouveauMotDePasse
+                    name="new_password"
+                    label="Nouveau mot de passe"
+                    confirmationLabel="Confirmer le nouveau mot de passe"
+                    value={formData.new_password}
+                    confirmation={formData.confirmPassword}
+                    error={errors.new_password}
+                    confirmationError={errors.confirmPassword}
+                    onChange={handleChange}
+                  />
 
-                <BoutonEnvoi enCours={isSubmitting} fullWidth>
-                  Valider le nouveau mot de passe
-                </BoutonEnvoi>
-              </fieldset>
-            </form>
+                  <BoutonEnvoi enCours={isSubmitting} fullWidth>
+                    Valider le nouveau mot de passe
+                  </BoutonEnvoi>
+                </fieldset>
+              </form>
+
+              <p className="mt-6 text-center text-sm">
+                <TextLink to={CHEMINS.motDePasseOublie}>
+                  Demander un nouveau lien
+                </TextLink>
+              </p>
+            </>
           )}
         </Cadre>
       </div>

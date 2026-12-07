@@ -1,4 +1,3 @@
-import { useNavigate } from "react-router-dom";
 import { apiFetch } from "../lib/api";
 import { clearTokens } from "../lib/tokens";
 import { CHEMINS } from "../lib/navigation";
@@ -11,8 +10,10 @@ import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import TitreDOnglet from "../components/ui/Title/TitreDOnglet";
 import ErrorAlert from "../components/ui/Alert/ErrorAlert";
+import SuccessAlert from "../components/ui/Alert/SuccessAlert";
 import ChampMotDePasseActuel from "../components/common/Compte/ChampMotDePasseActuel";
 import ReserveAuxMembres from "../components/common/Compte/ReserveAuxMembres";
+import TextLink from "../components/common/Navigation/TextLink";
 
 type FormData = { password: string };
 
@@ -25,10 +26,17 @@ const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
 
 const DeleteAccount = () => {
   const isAuthenticated = useIsAuthenticated();
-  const navigate = useNavigate();
 
-  const { formData, errors, formError, isSubmitting, handleChange, submit } =
-    useForm<FormData>(VALEURS_INITIALES);
+  const {
+    formData,
+    errors,
+    formError,
+    confirmation,
+    setConfirmation,
+    isSubmitting,
+    handleChange,
+    submit,
+  } = useForm<FormData>(VALEURS_INITIALES);
 
   const handleSubmit = (e: React.FormEvent) =>
     submit(e, {
@@ -39,9 +47,11 @@ const DeleteAccount = () => {
           method: "DELETE",
           body: JSON.stringify({ password: values.password }),
         });
+        setConfirmation(
+          "Votre compte est supprimé, avec vos articles et vos commentaires.",
+        );
         // Pas `logout()` : le compte supprimé n'a plus de refresh à révoquer.
         clearTokens();
-        navigate(CHEMINS.accueil, { replace: true });
       },
     });
 
@@ -55,7 +65,14 @@ const DeleteAccount = () => {
         />
 
         <Cadre>
-          {!isAuthenticated ? (
+          {confirmation ? (
+            <>
+              <SuccessAlert message={confirmation} focus />
+              <p className="text-center">
+                <TextLink to={CHEMINS.accueil}>Retour à l'accueil</TextLink>
+              </p>
+            </>
+          ) : !isAuthenticated ? (
             <ReserveAuxMembres action="pour supprimer votre compte" />
           ) : (
             <form onSubmit={handleSubmit}>
