@@ -42,6 +42,9 @@ const DeleteAccount = () => {
     submit(e, {
       rules: reglesDeSaisie,
       fields: CHAMPS,
+      // Le renouvellement refusé a fermé la session : le formulaire part, ce message reste.
+      unauthorized:
+        "Votre session a expiré : votre compte n'a pas été supprimé. Reconnectez-vous, puis recommencez.",
       send: async (values) => {
         await apiFetch<null>("/auth/account/", {
           method: "DELETE",
@@ -65,6 +68,7 @@ const DeleteAccount = () => {
         />
 
         <Cadre>
+          <ErrorAlert message={formError} />
           {confirmation ? (
             <>
               <SuccessAlert message={confirmation} focus />
@@ -81,8 +85,6 @@ const DeleteAccount = () => {
                 vous avez publiés et vos commentaires seront effacés, sans possibilité
                 de les récupérer.
               </p>
-
-              <ErrorAlert message={formError} />
 
               <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
                 <ChampMotDePasseActuel
