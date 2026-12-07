@@ -75,7 +75,7 @@ const Blog = () => {
           <Button
             variant="primary"
             className="ml-4"
-            // Vidé aussi à l'ouverture : Chrome laisse un second Échap fermer pendant l'envoi.
+            // Vidé à l'ouverture : Chrome laisse un second Échap fermer pendant l'envoi.
             onClick={() => {
               formulaire.current?.effacerLesErreurs();
               setArticleEcrit(null);
