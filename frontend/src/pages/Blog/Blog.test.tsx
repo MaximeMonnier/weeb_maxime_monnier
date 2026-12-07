@@ -122,9 +122,8 @@ const adresse = () => screen.getByTestId("adresse");
 beforeEach(() => {
   couperLeReseau();
   appelReseau.mockResolvedValue(reponsePage([ARTICLE]));
-  appelCategories.mockReset();
-  appelCategories.mockResolvedValue(reponse(200, CATEGORIES));
   repondreSelonLAdresse();
+  appelCategories.mockResolvedValue(reponse(200, CATEGORIES));
   simulerLesDialogues();
 });
 

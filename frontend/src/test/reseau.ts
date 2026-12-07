@@ -36,10 +36,13 @@ export function reponseDifferee() {
   return { promesse, livrer };
 }
 
-// Les commentaires d'un article aussi : par défaut, une page vide.
+// Les commentaires d'un article aussi.
 export const appelCommentaires = vi.fn();
 
+// Vides par défaut : un cas qui veut des catégories ou des commentaires les pose après.
 export function repondreSelonLAdresse() {
+  appelCategories.mockReset();
+  appelCategories.mockResolvedValue(reponse(200, []));
   appelCommentaires.mockReset();
   appelCommentaires.mockResolvedValue(reponse(200, PAGE_VIDE));
   globalThis.fetch = ((url: string, options?: RequestInit) => {

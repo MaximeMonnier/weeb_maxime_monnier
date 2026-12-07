@@ -14,7 +14,6 @@ import "@testing-library/jest-dom/vitest";
 import ArticleDetails from "./ArticleDetails";
 import { ARTICLE } from "../../test/articles";
 import {
-  appelCategories,
   appelCommentaires,
   appelReseau,
   couperLeReseau,
@@ -64,8 +63,6 @@ function rendreLeDetail(chemin = "/articles/1") {
 beforeEach(() => {
   simulerLesDialogues();
   couperLeReseau();
-  appelCategories.mockReset();
-  appelCategories.mockResolvedValue(reponse(200, []));
   repondreSelonLAdresse();
   appelReseau.mockResolvedValue(reponseArticle(ARTICLE));
 });

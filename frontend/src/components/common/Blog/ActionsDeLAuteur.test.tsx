@@ -51,7 +51,7 @@ function afficher(article: Article = ARTICLE_DE_L_AUTEUR) {
       { path: "/blog", element: <p>Liste des articles</p> },
       { path: "/ailleurs", element: <p>Page ailleurs</p> },
     ],
-    { initialEntries: ["/articles/1"] },
+    { initialEntries: ["/ailleurs", "/articles/1"] },
   );
   render(<RouterProvider router={router} />);
   return router;
@@ -71,8 +71,6 @@ async function confirmerLaSuppression() {
 beforeEach(() => {
   simulerLesDialogues();
   couperLeReseau();
-  appelCategories.mockReset();
-  appelCategories.mockResolvedValue(reponse(200, []));
   repondreSelonLAdresse();
 });
 
@@ -172,7 +170,7 @@ describe("ActionsDeLAuteur — suppression", () => {
   });
 
   it("supprime l'article puis mène au blog", async () => {
-    afficher();
+    const router = afficher();
     const fenetre = await ouvrirLaConfirmation();
     appelReseau.mockResolvedValueOnce(reponse(204));
 
@@ -182,6 +180,10 @@ describe("ActionsDeLAuteur — suppression", () => {
     const { url, options } = dernierAppel();
     expect(url).toBe(`${import.meta.env.VITE_API_URL}/articles/1/`);
     expect(options.method).toBe("DELETE");
+
+    // « Précédent » ne rouvre pas l'article effacé.
+    await act(() => router.navigate(-1));
+    expect(screen.getByText("Page ailleurs")).toBeInTheDocument();
   });
 
   it("verrouille la confirmation tant que la suppression est en cours", async () => {
@@ -221,6 +223,11 @@ describe("ActionsDeLAuteur — suppression", () => {
     );
     expect(fenetre.getByRole("button", SUPPRIMER)).toBeEnabled();
     expect(screen.queryByText("Liste des articles")).not.toBeInTheDocument();
+
+    // Rouverte, la fenêtre ne montre plus le refus d'avant.
+    await userEvent.click(fenetre.getByRole("button", { name: "Annuler" }));
+    const rouverte = await ouvrirLaConfirmation();
+    expect(rouverte.getByRole("alert")).toBeEmptyDOMElement();
   });
 
   it("ne ramène pas qui a quitté la page", async () => {

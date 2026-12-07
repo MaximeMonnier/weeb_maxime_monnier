@@ -139,7 +139,12 @@ describe("index.css", () => {
     );
   });
 
+  // Boutons et champs n'ont pas d'autre contour que celui de `*:focus-visible`.
   it("garde le contour de focus des champs", () => {
+    expect(blocDe("*:focus-visible")).toContain(
+      "outline: 2px solid var(--color-accent)",
+    );
+    expect(blocDe(".form-input")).not.toContain("outline");
     expect(blocDe(".form-input:focus")).not.toContain("outline");
   });
 
@@ -153,6 +158,10 @@ describe("index.css", () => {
 });
 
 describe("thème de index.css", () => {
+  it("dit au navigateur que le thème est sombre", () => {
+    expect(blocDe(".dark")).toContain("color-scheme: dark");
+  });
+
   it("redéfinie sous .dark : chaque couleur du @theme", () => {
     const sombres = new Set(couleursDe(blocDe(".dark")));
     const absentes = couleursDe(blocDe("@theme")).filter(
