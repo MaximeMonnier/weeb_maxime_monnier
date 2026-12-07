@@ -93,6 +93,15 @@ describe("DeleteAccount — membre connecté", () => {
     expect(await screen.findByText("Page d'accueil")).toBeInTheDocument();
   });
 
+  it("bloque la saisie pendant l'envoi", async () => {
+    appelReseau.mockReturnValue(new Promise(() => {}));
+    afficherPage();
+
+    await confirmerAvec("BonSecret123");
+
+    expect(screen.getByLabelText("Mot de passe")).toBeDisabled();
+  });
+
   it("ne dit rien du compte quand la session expire, seulement de la demande", async () => {
     // Le 401 de l'API, puis le renouvellement refusé : la session se ferme sous le formulaire.
     appelReseau.mockResolvedValue(reponse(401, { detail: "Jeton expiré." }));

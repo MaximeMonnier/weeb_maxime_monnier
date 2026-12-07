@@ -86,6 +86,14 @@ describe("ForgotPassword", () => {
     await waitFor(() => expect(statut()).toHaveFocus());
   });
 
+  it("bloque la saisie pendant l'envoi", async () => {
+    appelReseau.mockReturnValue(new Promise(() => {}));
+
+    await saisirEtEnvoyer();
+
+    expect(champEmail()).toBeDisabled();
+  });
+
   it("refuse un email vide sans appeler l'API", async () => {
     render(<ForgotPassword />);
 

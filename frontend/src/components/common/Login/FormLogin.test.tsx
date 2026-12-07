@@ -198,6 +198,16 @@ describe("FormLogin — envoi en cours", () => {
     livrer(reponse(200, { access: "jeton-acces", refresh: "renouvellement" }));
     expect(await screen.findByText("Page d'accueil")).toBeInTheDocument();
   });
+
+  it("bloque la saisie pendant l'envoi", async () => {
+    appelReseau.mockReturnValue(new Promise(() => {}));
+    afficherFormulaire();
+
+    await remplirEtEnvoyer("jean.dupont@example.com", "motdepasse123");
+
+    expect(champEmail()).toBeDisabled();
+    expect(champMotDePasse()).toBeDisabled();
+  });
 });
 
 describe("FormLogin — navigation après la réponse", () => {

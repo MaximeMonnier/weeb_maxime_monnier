@@ -111,6 +111,16 @@ describe("ResetPassword", () => {
     expect(await screen.findByText("Page de connexion")).toBeInTheDocument();
   });
 
+  it("bloque la saisie pendant l'envoi", async () => {
+    appelReseau.mockReturnValue(new Promise(() => {}));
+    await afficherPage();
+
+    await remplirEtEnvoyer("NouveauSecret456");
+
+    expect(screen.getByLabelText("Nouveau mot de passe")).toBeDisabled();
+    expect(screen.getByLabelText("Confirmer le nouveau mot de passe")).toBeDisabled();
+  });
+
   it("propose de demander un nouveau lien", async () => {
     await afficherPage();
 
