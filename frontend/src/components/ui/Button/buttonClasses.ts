@@ -11,7 +11,7 @@ export type ButtonStyle = {
   className?: string;
 };
 
-// `aria-disabled` garde le focus : il pâlit le contenu seul, pas le contour.
+// `aria-disabled` garde le focus : il pâlit l'icône, pas le contour. Un texte nu ne pâlirait pas.
 const base =
   "inline-flex cursor-pointer items-center justify-center gap-2 select-none " +
   "disabled:opacity-50 disabled:cursor-not-allowed " +

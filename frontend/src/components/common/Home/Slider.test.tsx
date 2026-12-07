@@ -221,6 +221,13 @@ describe("Slider", () => {
     // Un clic sans focus, comme dans Safari.
     fireEvent.click(screen.getByRole("button", { name: "Slide suivante" }));
     expect(images).toHaveAttribute("aria-live", "polite");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Reprendre le défilement" }),
+    );
+    expect(images).toHaveAttribute("aria-live", "off");
+    fireEvent.click(screen.getByRole("button", { name: "Slide précédente" }));
+    expect(images).toHaveAttribute("aria-live", "polite");
   });
 
   it("place la pause avant les flèches dans l'ordre du document", () => {
