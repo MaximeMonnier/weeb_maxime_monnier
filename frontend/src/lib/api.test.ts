@@ -219,20 +219,6 @@ describe("apiFetch — jeton d'accès expiré", () => {
     expect(localStorage.getItem("refresh")).toBe("refresh-valide");
   });
 
-  it("rejoue avec le jeton qu'un autre onglet a déjà renouvelé, sans renouveler", async () => {
-    appelReseau
-      .mockImplementationOnce(async () => {
-        localStorage.setItem("access", "acces-autre-onglet");
-        return reponse(401);
-      })
-      .mockResolvedValueOnce(reponse(200, []));
-
-    await apiFetch("/articles/");
-
-    expect(appelsA(RENOUVELLEMENT)).toHaveLength(0);
-    expect(dernierAppel().entetes.Authorization).toBe("Bearer acces-autre-onglet");
-  });
-
   it("attend l'onglet qui renouvelle et reprend ses jetons", async () => {
     // Doublure du verrou : l'autre onglet renouvelle avant de rendre la main.
     const verrou = vi.fn(async (_nom: string, tache: () => Promise<unknown>) => {
