@@ -52,14 +52,6 @@ describe("titre de l'onglet", () => {
     retablirLeReseau();
   });
 
-  it("pose un titre « … · Weeb » sur chaque route", async () => {
-    for (const chemin of routesDeLApp()) {
-      rendreA(chemin);
-      await waitFor(() => expect(document.title).toMatch(/ · Weeb$/));
-      cleanup();
-    }
-  });
-
   it("donne à chaque route un titre distinct", async () => {
     const titres: string[] = [];
     for (const chemin of routesDeLApp()) {

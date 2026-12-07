@@ -1,4 +1,4 @@
-import { ChampEmail, Input, Textarea } from "../../ui/Input";
+import { ChampEmail, ChampsPrenomNom, Input, Textarea } from "../../ui/Input";
 import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
 import TextLink from "../Navigation/TextLink";
 import { apiFetch } from "../../../lib/api";
@@ -90,32 +90,13 @@ const FormContact = () => {
       <SuccessAlert message={confirmation} />
 
       <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
-        <div className="flex gap-4">
-          <Input
-            label="Prénom"
-            name="first_name"
-            type="text"
-            autoComplete="given-name"
-            placeholder="Jean"
-            value={formData.first_name}
-            onChange={handleChange}
-            error={errors.first_name}
-            required
-            fullWidth
-          />
-          <Input
-            label="Nom"
-            name="last_name"
-            type="text"
-            autoComplete="family-name"
-            placeholder="Dupont"
-            value={formData.last_name}
-            onChange={handleChange}
-            error={errors.last_name}
-            required
-            fullWidth
-          />
-        </div>
+        <ChampsPrenomNom
+          firstName={formData.first_name}
+          lastName={formData.last_name}
+          firstNameError={errors.first_name}
+          lastNameError={errors.last_name}
+          onChange={handleChange}
+        />
 
         <ChampEmail
           value={formData.email}

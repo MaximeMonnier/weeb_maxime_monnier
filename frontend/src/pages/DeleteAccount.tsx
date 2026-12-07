@@ -6,12 +6,12 @@ import { MOT_DE_PASSE_REQUIS, erreursDe, regleRequise } from "../lib/validationR
 import { useForm } from "../hooks/useForm";
 import type { FormErrors } from "../hooks/useForm";
 import { useIsAuthenticated } from "../hooks/useIsAuthenticated";
-import { Input } from "../components/ui/Input";
 import BoutonEnvoi from "../components/ui/Button/BoutonEnvoi";
 import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import TitreDOnglet from "../components/ui/Title/TitreDOnglet";
 import ErrorAlert from "../components/ui/Alert/ErrorAlert";
+import ChampMotDePasseActuel from "../components/common/Compte/ChampMotDePasseActuel";
 import ReserveAuxMembres from "../components/common/Compte/ReserveAuxMembres";
 
 type FormData = { password: string };
@@ -68,18 +68,12 @@ const DeleteAccount = () => {
               <ErrorAlert message={formError} />
 
               <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
-                <Input
-                  label="Mot de passe"
+                <ChampMotDePasseActuel
                   name="password"
-                  type="password"
-                  autoComplete="current-password"
-                  placeholder="••••••••"
                   value={formData.password}
-                  onChange={handleChange}
-                  helperText="Redonnez votre mot de passe pour confirmer"
                   error={errors.password}
-                  required
-                  fullWidth
+                  helperText="Redonnez votre mot de passe pour confirmer"
+                  onChange={handleChange}
                 />
 
                 <BoutonEnvoi enCours={isSubmitting} fullWidth>
