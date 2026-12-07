@@ -84,7 +84,7 @@ const FormArticle = ({
     effacerLesErreurs: clearErrors,
     envoiEnCours: () => isSubmitting,
   }));
-  const { image, champ, choisir, retirer, vider } = useCouverture(
+  const { image, apercu, champ, choisir, retirer, vider } = useCouverture(
     article?.cover,
     () => markChanged("cover"),
   );
@@ -166,8 +166,7 @@ const FormArticle = ({
 
         <ChampCouverture
           ref={champ}
-          image={image}
-          apercuDeLArticle={article?.cover ?? null}
+          apercu={apercu}
           error={errors.cover}
           onChange={choisir}
           onRetirer={retirer}

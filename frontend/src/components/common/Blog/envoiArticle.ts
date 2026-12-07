@@ -6,9 +6,9 @@ import {
   regleTexte,
 } from "../../../lib/validationRules";
 import type { FormErrors } from "../../../hooks/useForm";
-import type { Categorie, StatutArticle } from "../../../types/article";
+import type { Categorie, ChoixDeCouverture, StatutArticle } from "../../../types/article";
 import { ARTICLE_SUPPRIME } from "./messages";
-import { regleImage, type ChoixDeCouverture } from "./couverture";
+import { regleImage } from "./couverture";
 
 // Pas `FormData` : le nom masquerait celui du navigateur, qui porte l'image.
 export type Saisie = {
