@@ -1,11 +1,13 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { apiFetch } from "./api";
 import { logout } from "./session";
 import { saveTokens } from "./tokens";
 import {
   appelReseau,
   couperLeReseau,
   reponse,
+  reponseDifferee,
   retablirLeReseau,
 } from "../test/reseau";
 
@@ -55,4 +57,31 @@ describe("logout", () => {
       expect(localStorage.getItem("refresh")).toBeNull();
     },
   );
+});
+
+describe("logout pendant un renouvellement", () => {
+  const RENOUVELLEMENT = `${BASE}/auth/login/refresh/`;
+
+  it("reste déconnecté quand un renouvellement aboutit après", async () => {
+    const { promesse, livrer } = reponseDifferee();
+    appelReseau.mockImplementation(async (url: string, options: RequestInit) => {
+      if (url === RENOUVELLEMENT) return promesse;
+      if (url === `${BASE}/auth/logout/`) return reponse(200);
+      const entetes = options.headers as Record<string, string>;
+      return entetes.Authorization === `Bearer ${JETONS.access}`
+        ? reponse(401)
+        : reponse(200, []);
+    });
+
+    const lecture = apiFetch("/articles/");
+    await vi.waitFor(() =>
+      expect(appelReseau).toHaveBeenCalledWith(RENOUVELLEMENT, expect.anything()),
+    );
+    await logout();
+    livrer(reponse(200, { access: "acces-neuf", refresh: "refresh-neuf" }));
+    await lecture;
+
+    expect(localStorage.getItem("access")).toBeNull();
+    expect(localStorage.getItem("refresh")).toBeNull();
+  });
 });

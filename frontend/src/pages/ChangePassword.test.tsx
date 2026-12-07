@@ -1,15 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import ChangePassword from "./ChangePassword";
+import { logout } from "../lib/session";
 import {
   appelReseau,
   couperLeReseau,
   dernierAppel,
   reponse,
+  reponseDifferee,
   requeteEnvoyee,
   retablirLeReseau,
 } from "../test/reseau";
@@ -77,6 +79,26 @@ describe("ChangePassword — membre connecté", () => {
     expect(localStorage.getItem("access")).toBe("acces-neuf");
     expect(localStorage.getItem("refresh")).toBe("refresh-neuf");
     expect(screen.getByRole("status")).toHaveTextContent("mot de passe est modifié");
+  });
+
+  it("ne reconnecte pas qui s'est déconnecté pendant l'envoi", async () => {
+    const { promesse, livrer } = reponseDifferee();
+    const neuve = reponse(200, { access: "acces-neuf", refresh: "refresh-neuf" });
+    appelReseau.mockImplementation((url: string) =>
+      url.endsWith("/auth/password-change/")
+        ? promesse
+        : Promise.resolve(reponse(200)),
+    );
+    afficherPage();
+
+    await remplirEtEnvoyer("AncienSecret123", "NouveauSecret456");
+    await act(() => logout());
+    livrer(neuve);
+    await waitFor(() => expect(neuve.json).toHaveBeenCalled());
+    await act(async () => {});
+
+    expect(localStorage.getItem("access")).toBeNull();
+    expect(localStorage.getItem("refresh")).toBeNull();
   });
 
   it("range le refus du mot de passe actuel sous son champ", async () => {

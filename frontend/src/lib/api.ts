@@ -48,15 +48,23 @@ function envoyer(path: string, options: RequestInit, token: string | null) {
 // Partagé par les 401 simultanés : le refresh tourne, un second appel serait refusé.
 let renouvellementEnCours: Promise<boolean> | null = null;
 
+const NOM_VERROU = "renouvellement-des-jetons";
+
+// Un seul onglet renouvelle à la fois : le refresh ancien part en liste noire. Sans l'API
+// Web Locks (page servie en clair, jsdom), seul l'onglet est protégé.
+function sousVerrou<T>(tache: () => Promise<T>): Promise<T> {
+  return "locks" in navigator ? navigator.locks.request(NOM_VERROU, tache) : tache();
+}
+
 // Pas de boucle : needsToken écarte /auth/, un 401 ici ne relance aucun renouvellement.
 async function renouvelerJetons(refresh: string): Promise<boolean> {
   try {
-    saveTokens(
-      await apiFetch<Jetons>("/auth/login/refresh/", {
-        method: "POST",
-        body: JSON.stringify({ refresh }),
-      }),
-    );
+    const jetons = await apiFetch<Jetons>("/auth/login/refresh/", {
+      method: "POST",
+      body: JSON.stringify({ refresh }),
+    });
+    // Déconnecté ou renouvelé ailleurs pendant l'envoi : ces jetons rouvriraient la session.
+    if (getRefreshToken() === refresh) saveTokens(jetons);
     return true;
   } catch (err) {
     // Seul un 401 dit que le jeton est mort : une panne (réseau, 5xx) le garde.
@@ -68,17 +76,19 @@ async function renouvelerJetons(refresh: string): Promise<boolean> {
 }
 
 // Faux sur une panne : l'appelant reçoit alors le 401 d'origine.
-async function preparerNouvelEssai(tokenRefuse: string): Promise<boolean> {
-  // Un appel voisin, ou un autre onglet, a déjà renouvelé ou effacé les jetons.
-  if (getAccessToken() !== tokenRefuse) return true;
+function preparerNouvelEssai(tokenRefuse: string): Promise<boolean> {
+  renouvellementEnCours ??= sousVerrou(async () => {
+    // Relus sous le verrou : un appel voisin, ou un autre onglet, a pu renouveler ou effacer
+    // les jetons pendant l'attente.
+    if (getAccessToken() !== tokenRefuse) return true;
 
-  const refresh = getRefreshToken();
-  if (!refresh) {
-    clearTokens();
-    return true;
-  }
-
-  renouvellementEnCours ??= renouvelerJetons(refresh).finally(() => {
+    const refresh = getRefreshToken();
+    if (!refresh) {
+      clearTokens();
+      return true;
+    }
+    return renouvelerJetons(refresh);
+  }).finally(() => {
     renouvellementEnCours = null;
   });
   return renouvellementEnCours;

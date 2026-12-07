@@ -16,6 +16,7 @@ beforeEach(couperLeReseau);
 afterEach(() => {
   retablirLeReseau();
   localStorage.clear();
+  Reflect.deleteProperty(navigator, "locks");
 });
 
 describe("apiFetch — requête envoyée", () => {
@@ -227,6 +228,28 @@ describe("apiFetch — jeton d'accès expiré", () => {
 
     await apiFetch("/articles/");
 
+    expect(appelsA(RENOUVELLEMENT)).toHaveLength(0);
+    expect(dernierAppel().entetes.Authorization).toBe("Bearer acces-autre-onglet");
+  });
+
+  it("attend l'onglet qui renouvelle et reprend ses jetons", async () => {
+    // Doublure du verrou : l'autre onglet renouvelle avant de rendre la main.
+    const verrou = vi.fn(async (_nom: string, tache: () => Promise<unknown>) => {
+      localStorage.setItem("access", "acces-autre-onglet");
+      localStorage.setItem("refresh", "refresh-autre-onglet");
+      return tache();
+    });
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: { request: verrou },
+    });
+    appelReseau
+      .mockResolvedValueOnce(reponse(401))
+      .mockResolvedValueOnce(reponse(200, []));
+
+    await apiFetch("/articles/");
+
+    expect(verrou).toHaveBeenCalledWith("renouvellement-des-jetons", expect.any(Function));
     expect(appelsA(RENOUVELLEMENT)).toHaveLength(0);
     expect(dernierAppel().entetes.Authorization).toBe("Bearer acces-autre-onglet");
   });
