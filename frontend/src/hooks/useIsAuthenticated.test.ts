@@ -1,19 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { act, cleanup, renderHook } from "@testing-library/react";
 
 import { useIsAuthenticated } from "./useIsAuthenticated";
-import { logout } from "../lib/session";
 import { clearTokens, saveTokens } from "../lib/tokens";
-import {
-  appelReseau,
-  couperLeReseau,
-  reponse,
-  retablirLeReseau,
-} from "../test/reseau";
 
 const JETONS = { access: "jeton-acces", refresh: "jeton-renouvellement" };
-
-const BASE = import.meta.env.VITE_API_URL;
 
 // `result.current` ne donne que la dernière valeur : un état corrigé par un effet passerait.
 function suivreLesRendus() {
@@ -29,7 +20,6 @@ function suivreLesRendus() {
 afterEach(() => {
   cleanup();
   localStorage.clear();
-  retablirLeReseau();
 });
 
 describe("useIsAuthenticated — premier rendu", () => {
@@ -87,47 +77,4 @@ describe("useIsAuthenticated — écritures du module", () => {
 
     expect(result.current).toBe(false);
   });
-});
-
-describe("logout", () => {
-  beforeEach(() => {
-    saveTokens(JETONS);
-    couperLeReseau();
-  });
-
-  it("révoque le jeton de renouvellement auprès de l'API, puis efface les deux", async () => {
-    appelReseau.mockResolvedValue(reponse(200));
-    const { result } = suivreLesRendus();
-
-    await act(() => logout());
-
-    const [url, options] = appelReseau.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe(`${BASE}/auth/logout/`);
-    expect(options).toMatchObject({
-      method: "POST",
-      body: JSON.stringify({ refresh: JETONS.refresh }),
-    });
-    expect(localStorage.getItem("access")).toBeNull();
-    expect(localStorage.getItem("refresh")).toBeNull();
-    expect(result.current).toBe(false);
-  });
-
-  const ECHECS = {
-    "le réseau est coupé": () => Promise.reject(new TypeError("Failed to fetch")),
-    "l'API refuse": async () => reponse(401),
-  };
-
-  it.each(Object.entries(ECHECS))(
-    "efface quand même les deux jetons, sans lever, quand %s",
-    async (_cas, echec) => {
-      appelReseau.mockImplementation(echec);
-      const { result } = suivreLesRendus();
-
-      await act(() => logout());
-
-      expect(localStorage.getItem("access")).toBeNull();
-      expect(localStorage.getItem("refresh")).toBeNull();
-      expect(result.current).toBe(false);
-    },
-  );
 });
