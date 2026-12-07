@@ -5,7 +5,7 @@ import PageDeMessage from "../components/ui/PageDeMessage/PageDeMessage";
 import TitreDOnglet from "../components/ui/Title/TitreDOnglet";
 import { CHEMINS } from "../lib/navigation";
 
-// Le repli n'appelle pas resetErrorBoundary : seul un nouveau clic sur un lien remet la zone à zéro.
+// Le repli n'appelle pas resetErrorBoundary : toute navigation, même vers la même adresse, remet la zone à zéro.
 export default function PageEnErreur() {
   return (
     <>
