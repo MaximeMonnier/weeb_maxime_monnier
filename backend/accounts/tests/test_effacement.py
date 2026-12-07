@@ -131,7 +131,7 @@ class PurgerQuotasTests(TestCase):
                 curseur.execute(f"SELECT cache_key FROM {TABLE}")
                 cles = {ligne[0] for ligne in curseur.fetchall()}
         self.assertEqual(cles, {":1:en_cours", ":1:sans_fin"})
-        self.assertIn("1 quota(s)", sortie)
+        self.assertRegex(sortie, r"\b1 quota\(s\)")
 
     def test_purger_quotas_ne_fait_rien_hors_cache_en_base(self):
         """Le cache en mémoire du développement et des tests : aucune table, aucune erreur."""
