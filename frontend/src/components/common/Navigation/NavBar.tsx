@@ -49,99 +49,99 @@ function NavBar() {
   const navItems: NavItem[] = [LIEN_BLOG, LIEN_A_PROPOS, LIEN_CONTACT];
 
   return (
-      <nav
-        // Le pied de page a aussi son `nav` : sans nom, `e2e/` ne les départage pas.
-        aria-label="Navigation principale"
-        className={cx(
-          "fixed top-0 left-0 right-0 z-50 transition-all duration-300",
-          isScrolled
-            ? "bg-surface shadow-md dark:shadow-dark-md"
-            : "bg-transparent",
-        )}
-      >
-        <div className="container-custom py-6">
-          <div className="flex items-center justify-between rounded-2xl bg-surface-alt p-4">
-            <div className="flex items-center gap-6">
-              <Link
-                to={CHEMINS.accueil}
-                className="rounded inline-flex items-center"
-                aria-label="weeb, retour à l'accueil"
-                onClick={closeMobileMenu}
-              >
-                <Logo size="md" />
-              </Link>
+    <nav
+      // Le pied de page a aussi son `nav` : sans nom, `e2e/` ne les départage pas.
+      aria-label="Navigation principale"
+      className={cx(
+        "fixed top-0 left-0 right-0 z-50 transition-all duration-300",
+        isScrolled
+          ? "bg-surface shadow-md dark:shadow-dark-md"
+          : "bg-transparent",
+      )}
+    >
+      <div className="container-custom py-6">
+        <div className="flex items-center justify-between rounded-2xl bg-surface-alt p-4">
+          <div className="flex items-center gap-6">
+            <Link
+              to={CHEMINS.accueil}
+              className="rounded inline-flex items-center"
+              aria-label="weeb, retour à l'accueil"
+              onClick={closeMobileMenu}
+            >
+              <Logo size="md" />
+            </Link>
 
-              <DesktopNav navItems={navItems} />
-            </div>
+            <DesktopNav navItems={navItems} />
+          </div>
 
-            <div className="hidden md:flex items-center">
-              <ThemeToggle isDark={isDark} onToggle={toggleTheme} />
+          <div className="hidden md:flex items-center">
+            <ThemeToggle isDark={isDark} onToggle={toggleTheme} />
 
-              {isAuthenticated ? (
-                <>
-                  <Link className="nav-link" to={LIEN_MES_ARTICLES.to}>
-                    {LIEN_MES_ARTICLES.label}
-                  </Link>
+            {isAuthenticated ? (
+              <>
+                <Link className="nav-link" to={LIEN_MES_ARTICLES.to}>
+                  {LIEN_MES_ARTICLES.label}
+                </Link>
 
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="ml-2"
-                    onClick={handleLogout}
-                  >
-                    Se déconnecter
-                  </Button>
-                </>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="ml-2"
+                  onClick={handleLogout}
+                >
+                  Se déconnecter
+                </Button>
+              </>
+            ) : (
+              <>
+                <Link className="nav-link" to={LIEN_CONNEXION.to}>
+                  {LIEN_CONNEXION.label}
+                </Link>
+
+                <Link
+                  to={LIEN_INSCRIPTION.to}
+                  className={buttonClasses({ size: "cta" })}
+                >
+                  {LIEN_INSCRIPTION.label}
+                </Link>
+              </>
+            )}
+          </div>
+
+          <div className="flex md:hidden items-center gap-2">
+            <ThemeToggle isDark={isDark} onToggle={toggleTheme} />
+
+            <button
+              onClick={toggleMobileMenu}
+              className={buttonClasses({
+                variant: "ghost",
+                size: "icon",
+                rond: true,
+              })}
+              aria-label={
+                isMobileMenuOpen ? "Fermer le menu" : "Ouvrir le menu"
+              }
+              aria-expanded={isMobileMenuOpen}
+            >
+              {isMobileMenuOpen ? (
+                <X className="h-6 w-6" />
               ) : (
-                <>
-                  <Link className="nav-link" to={LIEN_CONNEXION.to}>
-                    {LIEN_CONNEXION.label}
-                  </Link>
-
-                  <Link
-                    to={LIEN_INSCRIPTION.to}
-                    className={buttonClasses({ size: "cta" })}
-                  >
-                    {LIEN_INSCRIPTION.label}
-                  </Link>
-                </>
+                <Menu className="h-6 w-6" />
               )}
-            </div>
-
-            <div className="flex md:hidden items-center gap-2">
-              <ThemeToggle isDark={isDark} onToggle={toggleTheme} />
-
-              <button
-                onClick={toggleMobileMenu}
-                className={buttonClasses({
-                  variant: "ghost",
-                  size: "icon",
-                  rond: true,
-                })}
-                aria-label={
-                  isMobileMenuOpen ? "Fermer le menu" : "Ouvrir le menu"
-                }
-                aria-expanded={isMobileMenuOpen}
-              >
-                {isMobileMenuOpen ? (
-                  <X className="h-6 w-6" />
-                ) : (
-                  <Menu className="h-6 w-6" />
-                )}
-              </button>
-            </div>
+            </button>
           </div>
         </div>
+      </div>
 
-        <MobileMenu
-          isOpen={isMobileMenuOpen}
-          isAuthenticated={isAuthenticated}
-          navItems={navItems}
-          onClose={closeMobileMenu}
-          onLogout={handleLogout}
-        />
-      </nav>
+      <MobileMenu
+        isOpen={isMobileMenuOpen}
+        isAuthenticated={isAuthenticated}
+        navItems={navItems}
+        onClose={closeMobileMenu}
+        onLogout={handleLogout}
+      />
+    </nav>
   );
 }
 
