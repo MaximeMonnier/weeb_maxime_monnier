@@ -56,7 +56,6 @@ function rendreLeDetail(chemin = "/articles/1") {
       <Link to={`/articles/${ARTICLE_SUIVANT.id}`}>Article suivant</Link>
       <Routes>
         <Route path="/articles/:id" element={<ArticleDetails />} />
-        <Route path="/articles" element={<ArticleDetails />} />
         <Route path="/blog" element={<p>Liste des articles</p>} />
       </Routes>
     </MemoryRouter>,
@@ -236,8 +235,8 @@ describe("ArticleDetails — article absent", () => {
     expect(screen.getByText("Liste des articles")).toBeInTheDocument();
   });
 
-  it("ne demande rien à l'API quand l'adresse ne porte pas d'identifiant", async () => {
-    rendreLeDetail("/articles");
+  it("ne demande rien à l'API quand l'identifiant n'est pas un nombre", async () => {
+    rendreLeDetail("/articles/mine");
 
     expect(await screen.findByText(INTROUVABLE)).toBeInTheDocument();
     expect(appelReseau).not.toHaveBeenCalled();
@@ -323,6 +322,33 @@ describe("ArticleDetails — changement d'article en cours de route", () => {
     expect(screen.getByText(ARTICLE_SUIVANT.content)).toBeInTheDocument();
     expect(screen.queryByText(INTROUVABLE)).not.toBeInTheDocument();
     expect(alerte()).toBeEmptyDOMElement();
+  });
+
+  it("garde l'article suivant quand un enregistrement arrive tard", async () => {
+    const { promesse, livrer: livrerLEnregistrement } = reponseDifferee();
+    appelReseau
+      .mockResolvedValueOnce(reponseArticle({ ...ARTICLE, is_author: true }))
+      .mockReturnValueOnce(promesse)
+      .mockResolvedValueOnce(reponseArticle(ARTICLE_SUIVANT));
+    rendreLeDetail();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Modifier" }));
+    await userEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Enregistrer les modifications",
+      }),
+    );
+    await userEvent.click(screen.getByRole("link", { name: "Article suivant" }));
+    expect(await screen.findByText(ARTICLE_SUIVANT.title)).toBeInTheDocument();
+
+    await act(async () => {
+      livrerLEnregistrement(
+        reponse(200, { ...ARTICLE, is_author: true, title: "Titre corrigé" }),
+      );
+    });
+
+    expect(screen.getByText(ARTICLE_SUIVANT.title)).toBeInTheDocument();
+    expect(screen.queryByText(CHARGEMENT)).not.toBeInTheDocument();
   });
 });
 

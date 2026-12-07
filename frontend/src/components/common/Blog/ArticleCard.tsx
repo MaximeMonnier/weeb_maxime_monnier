@@ -3,6 +3,7 @@ import Markdown from "react-markdown";
 import { Link } from "react-router-dom";
 import { cx } from "../../../lib/cx";
 import { CHEMINS } from "../../../lib/navigation";
+import { sansMarqueCoupee } from "./extrait";
 import MentionBrouillon from "./MentionBrouillon";
 import PucesCategories from "./PucesCategories";
 import SignatureArticle from "./SignatureArticle";
@@ -26,7 +27,7 @@ export default function ArticleCard({ article }: ArticleCardProps) {
         <div className="aspect-video bg-surface-hover" />
       )}
       <div className="p-4">
-        <h3 className="text-lg font-semibold mb-2">
+        <h2 className="text-lg font-semibold mb-2">
           {/* Lien étiré sur la carte : les puces, au-dessus, restent cliquables sans lien imbriqué. */}
           <Link
             to={CHEMINS.article(article.id)}
@@ -34,7 +35,7 @@ export default function ArticleCard({ article }: ArticleCardProps) {
           >
             {article.title}
           </Link>
-        </h3>
+        </h2>
         <MentionBrouillon status={article.status} className="mb-2" />
         <SignatureArticle
           auteur={article.author}
@@ -47,7 +48,9 @@ export default function ArticleCard({ article }: ArticleCardProps) {
         <PucesCategories categories={article.categories} className="mb-4" />
         <p className="text-ink-soft">
           <Markdown allowedElements={[]} unwrapDisallowed>
-            {article.excerpt}
+            {article.excerpt_truncated
+              ? sansMarqueCoupee(article.excerpt)
+              : article.excerpt}
           </Markdown>
           {article.excerpt_truncated && "..."}
         </p>

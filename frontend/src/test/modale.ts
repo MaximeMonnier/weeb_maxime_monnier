@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 
-export const ouvrirFenetre = vi.fn(function (this: HTMLDialogElement) {
+const ouvrirFenetre = vi.fn(function (this: HTMLDialogElement) {
   this.setAttribute("open", "");
 });
 

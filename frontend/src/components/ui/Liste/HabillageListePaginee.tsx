@@ -25,14 +25,15 @@ export default function HabillageListePaginee({
   onVoirPlus,
   children,
 }: HabillageListePagineeProps) {
+  const annonce =
+    nombre === null && chargement ? "Chargement…" : nombre === 0 ? messageSiVide : null;
+
   return (
     <>
-      {nombre === null && chargement && (
-        <p role="status" className="text-ink-soft">
-          Chargement…
-        </p>
-      )}
-      {nombre === 0 && <p className="text-ink-soft">{messageSiVide}</p>}
+      {/* Toujours montée : une région live apparue avec son texte n'est pas annoncée. */}
+      <p role="status" className="text-ink-soft">
+        {annonce}
+      </p>
       {children}
       <div className="mt-6">
         <ErrorAlert message={erreur} />

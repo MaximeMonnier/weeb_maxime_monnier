@@ -46,6 +46,9 @@ function afficher(peutMasquer?: boolean) {
 
 const MASQUER_PREMIER = { name: "Masquer le commentaire de Jean Dupont" };
 
+// La liste a sa propre zone `status` : celle du masquage se désigne par son texte.
+const zoneDuMasquage = () => screen.getByText("Le commentaire est masqué.");
+
 const fenetre = () => within(screen.getByRole("dialog", { name: "Masquer le commentaire" }));
 
 beforeEach(() => {
@@ -149,7 +152,7 @@ describe("ListeCommentaires", () => {
     expect(dernierAppel().url).toBe(
       `${import.meta.env.VITE_API_URL}/articles/7/comments/?page=1`,
     );
-    expect(screen.getByRole("status")).toHaveTextContent("Le commentaire est masqué.");
+    expect(zoneDuMasquage()).toHaveAttribute("role", "status");
     expect(screen.getByRole("heading", { name: "Commentaires" })).toHaveFocus();
   });
 
@@ -237,7 +240,7 @@ describe("ListeCommentaires", () => {
       await waitFor(() => expect(screen.queryByText(PREMIER.content)).not.toBeInTheDocument());
       expect(fenetre().getByText(/Le commentaire de Marie Curie/)).toBeInTheDocument();
       expect(fenetre().getByRole("button", { name: "Masquer" })).toBeEnabled();
-      expect(screen.getByRole("status")).toHaveTextContent("Le commentaire est masqué.");
+      expect(zoneDuMasquage()).toHaveAttribute("role", "status");
     });
 
     it("montre un refus au-dessus de la liste, pas dans la confirmation d'un autre", async () => {

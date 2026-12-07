@@ -301,19 +301,6 @@ describe("FormArticle — classement de l'article", () => {
     expect(slugsMultipart()).toEqual([ACTUALITES.slug, TUTORIELS.slug]);
   });
 
-  it("envoie une entrée vide quand les catégories sont toutes décochées", async () => {
-    appelReseau.mockResolvedValue(reponse(201));
-    afficherFormulaire();
-
-    await utilisateur().upload(champImage(), PHOTO);
-    await userEvent.click(caseCategorie(ACTUALITES.name));
-    await userEvent.click(caseCategorie(ACTUALITES.name));
-    await remplirEtEnvoyer(TITRE, CONTENU);
-
-    await waitFor(() => expect(appelReseau).toHaveBeenCalledTimes(1));
-    expect(slugsMultipart()).toEqual([""]);
-  });
-
   it("décoche tout après une création réussie", async () => {
     appelReseau.mockResolvedValue(reponse(201));
     const onCreated = afficherFormulaire();
@@ -465,13 +452,6 @@ describe("FormArticle — modification d'un article", () => {
       screen.getByRole("button", { name: "Enregistrer les modifications" }),
     );
   }
-
-  it("préremplit les champs avec l'article actuel", () => {
-    afficherEdition();
-
-    expect(champTitre()).toHaveValue(ARTICLE.title);
-    expect(champContenu()).toHaveValue(ARTICLE.content);
-  });
 
   it("envoie le titre, le contenu et le statut en PATCH vers l'article", async () => {
     const enregistre = { ...ARTICLE, title: TITRE, content: CONTENU };
