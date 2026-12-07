@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef } from "react";
 import { cx } from "../../../lib/cx";
-import { buttonClasses } from "../Button/buttonClasses";
+import Button from "../Button/Button";
 
 type ModalProps = Omit<
   React.DialogHTMLAttributes<HTMLDialogElement>,
@@ -55,18 +55,16 @@ export default function Modal({
         <h3 id={titleId} className="text-xl font-bold">
           {title}
         </h3>
-        <button
-          className={buttonClasses({
-            variant: "ghost",
-            size: "icon",
-            rond: true,
-            className: "text-2xl font-bold hover:text-error",
-          })}
+        <Button
+          variant="ghost"
+          size="icon"
+          rond
+          className="text-2xl font-bold hover:text-error"
           onClick={fermer}
           aria-label="Fermer"
         >
           ✕
-        </button>
+        </Button>
       </div>
 
       {children}
