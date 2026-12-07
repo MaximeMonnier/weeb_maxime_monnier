@@ -12,6 +12,7 @@ import "@testing-library/jest-dom/vitest";
 import FormArticle from "./FormArticle";
 import type { Article, Categorie } from "../../../types/article";
 import { TAILLE_IMAGE_MAX, TEXTE_AIDE_COUVERTURE } from "./couverture";
+import { listeRetenue, retenirLaListe } from "../../../lib/memoireDesListes";
 import { ARTICLE } from "../../../test/articles";
 import {
   appelReseau,
@@ -471,6 +472,16 @@ describe("FormArticle — modification d'un article", () => {
         category_slugs: [],
       },
     });
+  });
+
+  it("oublie les listes lues, qui montreraient l'ancien titre au retour arrière", async () => {
+    appelReseau.mockResolvedValue(reponse(200, ARTICLE));
+    retenirLaListe("a", "/articles/", {});
+    afficherEdition();
+
+    await remplacerEtEnregistrer(TITRE, CONTENU);
+
+    await waitFor(() => expect(listeRetenue("a", "/articles/")).toBeUndefined());
   });
 
   it("l'édition d'un brouillon coche la case, la décocher publie", async () => {

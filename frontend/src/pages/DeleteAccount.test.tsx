@@ -93,7 +93,7 @@ describe("DeleteAccount — membre connecté", () => {
     expect(await screen.findByText("Page d'accueil")).toBeInTheDocument();
   });
 
-  it("dit que rien n'a changé quand la session expire", async () => {
+  it("ne dit rien du compte quand la session expire, seulement de la demande", async () => {
     // Le 401 de l'API, puis le renouvellement refusé : la session se ferme sous le formulaire.
     appelReseau.mockResolvedValue(reponse(401, { detail: "Jeton expiré." }));
     afficherPage();
@@ -102,9 +102,10 @@ describe("DeleteAccount — membre connecté", () => {
 
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent(
-        "Votre session a expiré : votre compte n'a pas été supprimé. Reconnectez-vous, puis recommencez.",
+        "Votre session a expiré : cette demande n'a pas été traitée. Reconnectez-vous pour vérifier votre compte.",
       ),
     );
+    expect(screen.getByRole("alert")).toHaveFocus();
     expect(screen.queryByLabelText("Mot de passe")).toBeNull();
     expect(screen.getByRole("link", { name: "Connectez-vous" })).toHaveAttribute(
       "href",

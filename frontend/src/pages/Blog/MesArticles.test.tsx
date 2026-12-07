@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { MemoryRouter, RouterProvider, createMemoryRouter } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import MesArticles from "./MesArticles";
@@ -73,6 +73,26 @@ describe("MesArticles", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       "Mes articles",
     );
+  });
+
+  it("rend ses articles sans les relire au retour arrière", async () => {
+    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    const router = createMemoryRouter(
+      [
+        { path: "/mes-articles", element: <MesArticles /> },
+        { path: "/ailleurs", element: <p>Page ailleurs</p> },
+      ],
+      { initialEntries: ["/mes-articles"] },
+    );
+    render(<RouterProvider router={router} />);
+    await screen.findByText(BROUILLON.title);
+    await act(() => router.navigate("/ailleurs"));
+    expect(screen.queryByText(BROUILLON.title)).not.toBeInTheDocument();
+
+    await act(() => router.navigate(-1));
+
+    expect(screen.getByText(BROUILLON.title)).toBeInTheDocument();
+    expect(appelReseau).toHaveBeenCalledOnce();
   });
 
   it("une session expirée ramène au message réservé aux membres", async () => {

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import { saveTokens } from "../../../lib/tokens";
@@ -9,15 +9,21 @@ import {
   appelReseau,
   couperLeReseau,
   reponse,
+  reponseDifferee,
   requeteEnvoyee,
   retablirLeReseau,
 } from "../../../test/reseau";
 import NavBar from "./NavBar";
 
+function SondeDeChemin() {
+  return <p data-testid="chemin">{useLocation().pathname}</p>;
+}
+
 function rendreLaBarre(adresse = "/") {
   render(
     <MemoryRouter initialEntries={[adresse]}>
       <NavBar />
+      <SondeDeChemin />
     </MemoryRouter>,
   );
 }
@@ -146,7 +152,7 @@ describe("NavBar — membre connecté", () => {
     }
   });
 
-  describe("depuis le menu mobile", () => {
+  describe("déconnexion", () => {
     beforeEach(couperLeReseau);
     afterEach(retablirLeReseau);
 
@@ -170,6 +176,21 @@ describe("NavBar — membre connecté", () => {
       expect(
         screen.getByRole("button", { name: "Ouvrir le menu" }),
       ).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("ne ramène pas qui a changé de page avant la réponse", async () => {
+      const { promesse, livrer } = reponseDifferee();
+      appelReseau.mockReturnValue(promesse);
+      saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+      rendreLaBarre("/mes-articles");
+
+      await userEvent.click(screen.getAllByRole("button", { name: "Se déconnecter" })[0]);
+      expect(screen.getByTestId("chemin")).toHaveTextContent(/^\/$/);
+      await userEvent.click(screen.getAllByRole("link", { name: "Blog" })[0]);
+      livrer(reponse(200));
+
+      expect(await screen.findAllByText("Se connecter")).toHaveLength(2);
+      expect(screen.getByTestId("chemin")).toHaveTextContent("/blog");
     });
   });
 });

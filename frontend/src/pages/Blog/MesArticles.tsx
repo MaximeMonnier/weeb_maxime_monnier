@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useIsAuthenticated } from "../../hooks/useIsAuthenticated";
 import { useListePaginee } from "../../hooks/useListePaginee";
 import { LIEN_BLOG, LIEN_MES_ARTICLES } from "../../lib/navigation";
@@ -11,8 +11,9 @@ import ListeDArticles from "../../components/common/Blog/ListeDArticles";
 
 // Séparée de la garde : un hook ne s'appelle pas sous condition, et un visiteur ne doit rien demander à l'API.
 function ListeDeMesArticles() {
+  const { key } = useLocation();
   const { elements, pageSuivante, chargement, erreur, voirPlus } =
-    useListePaginee<ArticleListItem>("/articles/mine/");
+    useListePaginee<ArticleListItem>("/articles/mine/", key);
 
   return (
     <>

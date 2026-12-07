@@ -1,6 +1,6 @@
 import { lazy } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   Link,
@@ -26,6 +26,7 @@ function Accueil() {
     <>
       <p>Accueil d'essai</p>
       <Link to="/ailleurs">Aller ailleurs</Link>
+      <Link to="/">Même adresse</Link>
       <Link to="/?q=essai">Chercher</Link>
       <Link to="/en-chargement">Aller au chargement</Link>
     </>
@@ -136,7 +137,8 @@ describe("MainLayout — garde-fou de rendu", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "Une erreur est survenue" }),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Chargement…")).toBeNull();
+    // L'annonce se vide dans un effet, après l'affichage de l'erreur.
+    await waitFor(() => expect(screen.queryByText("Chargement…")).toBeNull());
   });
 
   it("rend toujours « Page introuvable » pour une adresse inconnue", () => {
@@ -155,6 +157,15 @@ describe("MainLayout — défilement et focus", () => {
     expect(defiler).not.toHaveBeenCalled();
 
     await userEvent.click(screen.getByRole("link", { name: "Aller ailleurs" }));
+
+    expect(defiler).toHaveBeenCalledExactlyOnceWith(0, 0);
+    expect(screen.getByRole("main")).toHaveFocus();
+  });
+
+  it("remonte aussi au clic vers l'adresse courante", async () => {
+    rendreLeGabarit("/");
+
+    await userEvent.click(screen.getByRole("link", { name: "Même adresse" }));
 
     expect(defiler).toHaveBeenCalledExactlyOnceWith(0, 0);
     expect(screen.getByRole("main")).toHaveFocus();

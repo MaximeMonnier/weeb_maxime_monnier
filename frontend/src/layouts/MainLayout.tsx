@@ -20,21 +20,25 @@ function EnAttente({ onChange }: { onChange: (enAttente: boolean) => void }) {
 }
 
 export default function MainLayout() {
-  const { pathname, key } = useLocation();
+  const location = useLocation();
   const [enAttente, setEnAttente] = useState(false);
   const navigationType = useNavigationType();
   const main = useRef<HTMLElement>(null);
-  // Le dernier chemin vu écarte `?q=` et l'ouverture du site : seul un changement de page agit.
-  const dernierChemin = useRef(pathname);
+  // La dernière adresse vue écarte l'ouverture du site.
+  const derniere = useRef(location);
 
   useEffect(() => {
-    if (dernierChemin.current === pathname) return;
-    dernierChemin.current = pathname;
-    // Au retour arrière, le navigateur rend sa position à la page.
+    const { key, pathname, search } = derniere.current;
+    derniere.current = location;
+    if (key === location.key) return;
+    // `?q=` et `?category=` filtrent la page sans la quitter.
+    if (pathname === location.pathname && search !== location.search) return;
+    // Au retour arrière, le navigateur rend sa position à une page déjà à sa hauteur : une liste
+    // sort de `memoireDesListes`, un article relu, lui, la perd.
     if (navigationType === "POP") return;
     window.scrollTo(0, 0);
     main.current?.focus({ preventScroll: true });
-  }, [pathname, navigationType]);
+  }, [location, navigationType]);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -45,8 +49,9 @@ export default function MainLayout() {
       </p>
       {/* Sans `tabIndex`, `focus()` ne prend pas ; sans `outline-none`, le contour entoure toute la page. */}
       <main ref={main} tabIndex={-1} className="flex-1 pt-48 md:pt-52 outline-none">
-        <ErrorBoundary FallbackComponent={PageEnErreur} resetKeys={[key]}>
-          <Suspense key={pathname} fallback={<EnAttente onChange={setEnAttente} />}>
+        <ErrorBoundary FallbackComponent={PageEnErreur} resetKeys={[location.key]}>
+          {/* La clé remonte la page, d'un article à l'autre aussi : sans elle, l'ancienne resterait pendant l'attente. */}
+          <Suspense key={location.pathname} fallback={<EnAttente onChange={setEnAttente} />}>
             <Outlet />
           </Suspense>
         </ErrorBoundary>

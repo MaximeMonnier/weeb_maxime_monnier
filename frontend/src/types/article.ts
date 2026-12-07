@@ -7,6 +7,9 @@ export type Categorie = {
   slug: string;
 };
 
+// Dans le formulaire : `null` laisse l'image de l'article telle quelle, `"retiree"` l'efface.
+export type ChoixDeCouverture = { fichier: File; apercu: string } | "retiree" | null;
+
 export type Article = {
   id: number;
   title: string;

@@ -28,8 +28,9 @@ export default function ListeCommentaires({
   const prefixe = useId();
 
   // Le bouton cliqué part avec son commentaire : sans cela le focus tomberait sur la page.
+  // Une réponse tardive ne l'enlève pas à qui écrit déjà un commentaire.
   useEffect(() => {
-    if (issue) titre.current?.focus();
+    if (issue && !document.activeElement?.matches("textarea")) titre.current?.focus();
   }, [issue]);
 
   return (

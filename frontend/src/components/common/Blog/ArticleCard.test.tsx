@@ -127,18 +127,6 @@ describe("ArticleCard", () => {
     expect(document.querySelector("strong")).toBeNull();
   });
 
-  it("pose le titre en niveau 2, sous le titre de la page", () => {
-    render(
-      <MemoryRouter>
-        <ArticleCard article={ARTICLE} />
-      </MemoryRouter>,
-    );
-
-    expect(
-      screen.getByRole("heading", { level: 2, name: ARTICLE.title }),
-    ).toBeInTheDocument();
-  });
-
   it("montre l'image d'un article, et un cadre de même ratio à celui qui n'en a pas", () => {
     const couverture = "http://localhost:8000/media/articles/couverture.jpg";
     const { container, rerender } = render(

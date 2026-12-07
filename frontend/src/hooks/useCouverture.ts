@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import type { ChoixDeCouverture } from "../components/common/Blog/couverture";
+import type { ChoixDeCouverture } from "../types/article";
 
 // `enregistree` : l'image déjà portée par l'article. `onChange` : le formulaire marque le champ modifié.
 export function useCouverture(
@@ -35,5 +35,8 @@ export function useCouverture(
     champ.current?.focus();
   }
 
-  return { image, champ, choisir, retirer, vider };
+  // L'image choisie, sinon celle de l'article tant qu'elle n'est pas retirée.
+  const apercu = apercuChoisi ?? (image === "retiree" ? null : (enregistree ?? null));
+
+  return { image, apercu, champ, choisir, retirer, vider };
 }

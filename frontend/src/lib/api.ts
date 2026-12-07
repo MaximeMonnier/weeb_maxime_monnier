@@ -51,7 +51,7 @@ let renouvellementEnCours: Promise<void> | null = null;
 const NOM_VERROU = "renouvellement-des-jetons";
 
 // Un seul onglet renouvelle à la fois : le refresh ancien part en liste noire. Sans l'API
-// Web Locks (page servie en clair, jsdom), seul l'onglet est protégé.
+// Web Locks (page servie en clair, jsdom), deux onglets peuvent y perdre la session.
 async function sousVerrou<T>(tache: () => Promise<T>): Promise<T> {
   return "locks" in navigator ? navigator.locks.request(NOM_VERROU, tache) : tache();
 }

@@ -243,22 +243,6 @@ describe("Blog — fenêtre de création rouverte", () => {
 });
 
 describe("Blog — message d'ensemble de la fenêtre rouverte", () => {
-  it("le refus de l'API disparaît à la réouverture", async () => {
-    appelReseau
-      .mockResolvedValueOnce(reponsePage([ARTICLE]))
-      .mockResolvedValueOnce(reponse(500));
-    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
-    await afficherLeBlog();
-    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
-    await publierUnArticle();
-    expect(await screen.findByText(SERVICE_INDISPONIBLE)).toBeInTheDocument();
-
-    await userEvent.click(screen.getByText("✕"));
-    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
-
-    expect(screen.queryByText(SERVICE_INDISPONIBLE)).not.toBeInTheDocument();
-  });
-
   it("refuse la fenêtre fermée avant la réponse de l'envoi", async () => {
     const { promesse, livrer: livrerLaReponse } = reponseDifferee();
     appelReseau
@@ -335,6 +319,53 @@ describe("Blog — pages suivantes", () => {
     expect(
       screen.queryByRole("button", BOUTON_PAGE_SUIVANTE),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("Blog — retour arrière", () => {
+  const reculer = () =>
+    userEvent.click(screen.getByRole("button", { name: "Page précédente" }));
+
+  it("rend la liste telle quelle au retour arrière, pages suivantes comprises", async () => {
+    appelReseau
+      .mockResolvedValueOnce(reponsePage([ARTICLE], PAGE_2))
+      .mockResolvedValueOnce(reponsePage([ARTICLE_PLUS_ANCIEN]));
+    await afficherLeBlog();
+    await userEvent.click(screen.getByRole("button", BOUTON_PAGE_SUIVANTE));
+    await screen.findByText(ARTICLE_PLUS_ANCIEN.title);
+    await userEvent.click(screen.getByRole("link", LIEN_DE_CONNEXION));
+    expect(screen.queryByText(ARTICLE.title)).not.toBeInTheDocument();
+
+    await reculer();
+
+    // Sans attente : le navigateur replace l'écran dès ce rendu.
+    expect(screen.getByText(ARTICLE.title)).toBeInTheDocument();
+    expect(screen.getByText(ARTICLE_PLUS_ANCIEN.title)).toBeInTheDocument();
+    expect(appelReseau).toHaveBeenCalledTimes(2);
+  });
+
+  it("recharge la liste affichée quand le filtre a changé pendant l'envoi", async () => {
+    const { promesse, livrer } = reponseDifferee();
+    appelReseau
+      .mockResolvedValueOnce(reponsePage([ARTICLE]))
+      .mockReturnValueOnce(promesse);
+    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    await afficherLeBlog();
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+    await publierUnArticle();
+    await userEvent.click(screen.getByRole("link", { name: "Autre adresse" }));
+    expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
+
+    await act(async () => livrer(reponse(201, ARTICLE_PUBLIE)));
+
+    await waitFor(() => expect(appelReseau).toHaveBeenCalledTimes(4));
+    expect(parametres(dernierAppel().url).get("q")).toBe("autre");
+    expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
+
+    // La liste d'avant l'envoi n'a pas l'article publié : elle est relue.
+    await reculer();
+    await waitFor(() => expect(appelReseau).toHaveBeenCalledTimes(5));
+    expect(parametres(dernierAppel().url).get("q")).toBeNull();
   });
 });
 

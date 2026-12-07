@@ -26,7 +26,7 @@ import RechercheArticles from "../../components/common/Blog/RechercheArticles";
 
 const Blog = () => {
   const [params, setParams] = useSearchParams();
-  const { pathname, search } = useLocation();
+  const { pathname, search, key } = useLocation();
   // L'adresse est la seule source de la recherche et de la catégorie : le retour arrière les restitue.
   const q = normaliserRecherche(params.get("q") ?? "");
   const category = normaliserRecherche(params.get("category") ?? "");
@@ -48,6 +48,7 @@ const Blog = () => {
     recharger,
   } = useListePaginee<ArticleListItem>(
     adresseAvecFiltres("/articles/", { q, category }),
+    key,
   );
 
   const rechercher = (saisie: string) => {

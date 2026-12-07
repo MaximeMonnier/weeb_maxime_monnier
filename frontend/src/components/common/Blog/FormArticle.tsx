@@ -2,6 +2,7 @@ import { useImperativeHandle, useState } from "react";
 import { Checkbox, Input, Textarea } from "../../ui/Input";
 import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
 import { apiFetch } from "../../../lib/api";
+import { oublierLesListes } from "../../../lib/memoireDesListes";
 import { useForm } from "../../../hooks/useForm";
 import { useCouverture } from "../../../hooks/useCouverture";
 import ErrorAlert from "../../ui/Alert/ErrorAlert";
@@ -83,7 +84,7 @@ const FormArticle = ({
     effacerLesErreurs: clearErrors,
     envoiEnCours: () => isSubmitting,
   }));
-  const { image, champ, choisir, retirer, vider } = useCouverture(
+  const { image, apercu, champ, choisir, retirer, vider } = useCouverture(
     article?.cover,
     () => markChanged("cover"),
   );
@@ -123,10 +124,12 @@ const FormArticle = ({
             method: "PATCH",
             body,
           });
+          oublierLesListes();
           onUpdated?.(enregistre);
           return;
         }
         const cree = await apiFetch<Article>("/articles/", { method: "POST", body });
+        oublierLesListes();
         setFormData(VALEURS_INITIALES);
         vider();
         setBrouillon(false);
@@ -163,8 +166,7 @@ const FormArticle = ({
 
         <ChampCouverture
           ref={champ}
-          image={image}
-          apercuDeLArticle={article?.cover ?? null}
+          apercu={apercu}
           error={errors.cover}
           onChange={choisir}
           onRetirer={retirer}

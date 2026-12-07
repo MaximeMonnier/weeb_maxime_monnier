@@ -1,5 +1,4 @@
-// `null` laisse l'image de l'article telle quelle, `"retiree"` l'efface.
-export type ChoixDeCouverture = { fichier: File; apercu: string } | "retiree" | null;
+import type { ChoixDeCouverture } from "../../../types/article";
 
 // Limites de articles/couverture.py, qui juge aussi le contenu réel.
 export const TAILLE_IMAGE_MAX = 5 * 1024 * 1024;

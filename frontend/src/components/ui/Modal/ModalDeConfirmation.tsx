@@ -1,3 +1,4 @@
+import { useFocusApresAttente } from "../../../hooks/useFocusApresAttente";
 import ErrorAlert from "../Alert/ErrorAlert";
 import Button from "../Button/Button";
 import Modal from "./Modal";
@@ -25,6 +26,8 @@ export default function ModalDeConfirmation({
   onClose,
   children,
 }: ModalDeConfirmationProps) {
+  const confirmer = useFocusApresAttente(enCours);
+
   return (
     <Modal
       open={open}
@@ -41,7 +44,7 @@ export default function ModalDeConfirmation({
         <Button variant="outline" disabled={enCours} onClick={onClose}>
           Annuler
         </Button>
-        <Button disabled={enCours} onClick={onConfirmer}>
+        <Button ref={confirmer} disabled={enCours} onClick={onConfirmer}>
           {action}
         </Button>
       </div>
