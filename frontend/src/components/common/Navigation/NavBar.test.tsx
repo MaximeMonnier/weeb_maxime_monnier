@@ -1,16 +1,23 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import { saveTokens } from "../../../lib/tokens";
+import {
+  appelReseau,
+  couperLeReseau,
+  reponse,
+  requeteEnvoyee,
+  retablirLeReseau,
+} from "../../../test/reseau";
 import { routesDeLApp } from "../../../test/routes";
 import NavBar from "./NavBar";
 
-function rendreLaBarre() {
+function rendreLaBarre(adresse = "/") {
   render(
-    <MemoryRouter initialEntries={["/"]}>
+    <MemoryRouter initialEntries={[adresse]}>
       <NavBar />
     </MemoryRouter>,
   );
@@ -138,5 +145,43 @@ describe("NavBar — membre connecté", () => {
       "/mes-articles",
     ]);
     expect(routesDeLApp()).toContain("/mes-articles");
+  });
+
+  it("marque Mes articles actif dans les deux menus", () => {
+    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    rendreLaBarre("/mes-articles");
+
+    const liens = screen.getAllByRole("link", { name: "Mes articles" });
+    expect(liens).toHaveLength(2);
+    for (const lien of liens) {
+      expect(lien).toHaveClass("active");
+    }
+  });
+
+  describe("depuis le menu mobile", () => {
+    beforeEach(couperLeReseau);
+    afterEach(retablirLeReseau);
+
+    it("déconnecte depuis le menu mobile", async () => {
+      appelReseau.mockResolvedValue(reponse(200));
+      saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+      rendreLaBarre();
+
+      await userEvent.click(screen.getByRole("button", { name: "Ouvrir le menu" }));
+      // Le dernier bouton est celui du menu mobile, rendu après le bloc desktop.
+      await userEvent.click(
+        screen.getAllByRole("button", { name: "Se déconnecter" }).at(-1)!,
+      );
+
+      await waitFor(() => expect(localStorage.getItem("access")).toBeNull());
+      expect(requeteEnvoyee()).toMatchObject({
+        url: expect.stringMatching(/\/auth\/logout\/$/),
+        corps: { refresh: "jeton-renouvellement" },
+      });
+      expect(await screen.findAllByText("Se connecter")).toHaveLength(2);
+      expect(
+        screen.getByRole("button", { name: "Ouvrir le menu" }),
+      ).toHaveAttribute("aria-expanded", "false");
+    });
   });
 });

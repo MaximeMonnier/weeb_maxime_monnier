@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Menu, X } from "lucide-react";
-import Button from "../../ui/Button/Button";
 import { buttonClasses } from "../../ui/Button/buttonClasses";
 import Logo from "../../ui/Logo/Logo";
 import ThemeToggle from "../ThemeToggle";
+import ActionsDuCompte from "./ActionsDuCompte";
 import DesktopNav from "./DesktopNav";
 import MobileMenu from "./MobileMenu";
 import { useTheme } from "../../../hooks/useTheme";
@@ -15,12 +15,11 @@ import {
   CHEMINS,
   LIEN_A_PROPOS,
   LIEN_BLOG,
-  LIEN_CONNEXION,
   LIEN_CONTACT,
-  LIEN_INSCRIPTION,
-  LIEN_MES_ARTICLES,
 } from "../../../lib/navigation";
 import type { NavItem } from "../../../types/navigation";
+
+const NAV_ITEMS: NavItem[] = [LIEN_BLOG, LIEN_A_PROPOS, LIEN_CONTACT];
 
 function NavBar() {
   const { isDark, toggleTheme } = useTheme();
@@ -46,8 +45,6 @@ function NavBar() {
     navigate(CHEMINS.accueil);
   };
 
-  const navItems: NavItem[] = [LIEN_BLOG, LIEN_A_PROPOS, LIEN_CONTACT];
-
   return (
     <nav
       // Le pied de page a aussi son `nav` : sans nom, `e2e/` ne les départage pas.
@@ -71,42 +68,16 @@ function NavBar() {
               <Logo size="md" />
             </Link>
 
-            <DesktopNav navItems={navItems} />
+            <DesktopNav navItems={NAV_ITEMS} />
           </div>
 
           <div className="hidden md:flex items-center">
             <ThemeToggle isDark={isDark} onToggle={toggleTheme} />
 
-            {isAuthenticated ? (
-              <>
-                <Link className="nav-link" to={LIEN_MES_ARTICLES.to}>
-                  {LIEN_MES_ARTICLES.label}
-                </Link>
-
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="ml-2"
-                  onClick={handleLogout}
-                >
-                  Se déconnecter
-                </Button>
-              </>
-            ) : (
-              <>
-                <Link className="nav-link" to={LIEN_CONNEXION.to}>
-                  {LIEN_CONNEXION.label}
-                </Link>
-
-                <Link
-                  to={LIEN_INSCRIPTION.to}
-                  className={buttonClasses({ size: "cta" })}
-                >
-                  {LIEN_INSCRIPTION.label}
-                </Link>
-              </>
-            )}
+            <ActionsDuCompte
+              isAuthenticated={isAuthenticated}
+              onLogout={handleLogout}
+            />
           </div>
 
           <div className="flex md:hidden items-center gap-2">
@@ -137,7 +108,7 @@ function NavBar() {
       <MobileMenu
         isOpen={isMobileMenuOpen}
         isAuthenticated={isAuthenticated}
-        navItems={navItems}
+        navItems={NAV_ITEMS}
         onClose={closeMobileMenu}
         onLogout={handleLogout}
       />
