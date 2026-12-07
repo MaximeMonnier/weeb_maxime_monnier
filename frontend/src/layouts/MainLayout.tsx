@@ -1,23 +1,11 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import NavBar from "../components/common/Navigation/NavBar";
 import Footer from "../components/common/Footer";
+import EnAttente from "../components/ui/Attente/EnAttente";
+import { AnnonceAttente } from "../lib/annonceAttente";
 import { Outlet, useLocation, useNavigationType } from "react-router-dom";
 import { ErrorBoundary } from "react-error-boundary";
 import PageEnErreur from "../pages/PageEnErreur";
-
-// Le texte visible est masqué aux lecteurs d'écran : la région live du gabarit l'annonce à sa place.
-function EnAttente({ onChange }: { onChange: (enAttente: boolean) => void }) {
-  useEffect(() => {
-    onChange(true);
-    return () => onChange(false);
-  }, [onChange]);
-
-  return (
-    <p className="container-custom" aria-hidden="true">
-      Chargement…
-    </p>
-  );
-}
 
 export default function MainLayout() {
   const location = useLocation();
@@ -50,10 +38,19 @@ export default function MainLayout() {
       {/* Sans `tabIndex`, `focus()` ne prend pas ; sans `outline-none`, le contour entoure toute la page. */}
       <main ref={main} tabIndex={-1} className="flex-1 pt-48 md:pt-52 outline-none">
         <ErrorBoundary FallbackComponent={PageEnErreur} resetKeys={[location.key]}>
-          {/* La clé remonte la page, d'un article à l'autre aussi : sans elle, l'ancienne resterait pendant l'attente. */}
-          <Suspense key={location.pathname} fallback={<EnAttente onChange={setEnAttente} />}>
-            <Outlet />
-          </Suspense>
+          <AnnonceAttente value={setEnAttente}>
+            {/* La clé remonte la page, d'un article à l'autre aussi : sans elle, l'ancienne resterait pendant l'attente. */}
+            <Suspense
+              key={location.pathname}
+              fallback={
+                <div className="container-custom">
+                  <EnAttente />
+                </div>
+              }
+            >
+              <Outlet />
+            </Suspense>
+          </AnnonceAttente>
         </ErrorBoundary>
       </main>
       <Footer />

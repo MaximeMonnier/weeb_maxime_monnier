@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   act,
   cleanup,
@@ -12,6 +12,7 @@ import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import ArticleDetails from "./ArticleDetails";
+import MainLayout from "../../layouts/MainLayout";
 import { ARTICLE } from "../../test/articles";
 import {
   appelCommentaires,
@@ -202,16 +203,40 @@ describe("ArticleDetails — article reçu", () => {
     expect(document.querySelector("b")).toBeNull();
   });
 
-  it("annonce le chargement tant que la réponse n'est pas arrivée", async () => {
-    const { promesse, livrer } = reponseDifferee();
-    appelReseau.mockReturnValueOnce(promesse);
-    rendreLeDetail();
+  it("annonce l'attente dans la zone déjà montée du gabarit", async () => {
+    const defiler = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    try {
+      const { promesse, livrer } = reponseDifferee();
+      appelReseau.mockReturnValueOnce(promesse);
+      render(
+        <MemoryRouter initialEntries={["/"]}>
+          <Routes>
+            <Route element={<MainLayout />}>
+              <Route
+                path="/"
+                element={<Link to="/articles/1">Lire l'article</Link>}
+              />
+              <Route path="/articles/:id" element={<ArticleDetails />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>,
+      );
+      // La zone des commentaires a la sienne plus tard : cette référence-ci reste celle du gabarit.
+      const annonce = screen.getByRole("status");
+      expect(annonce).toBeEmptyDOMElement();
 
-    expect(screen.getByText(CHARGEMENT)).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("link", { name: "Lire l'article" }));
 
-    livrer(reponseArticle(ARTICLE));
+      expect(annonce).toBeInTheDocument();
+      expect(annonce).toHaveTextContent(CHARGEMENT);
 
-    expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
+      livrer(reponseArticle(ARTICLE));
+
+      expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
+      await waitFor(() => expect(annonce).toBeEmptyDOMElement());
+    } finally {
+      defiler.mockRestore();
+    }
   });
 });
 
