@@ -25,7 +25,7 @@
   --color-accent-hover: oklch(0.496 0.237 301.9);
   --color-on-accent: oklch(1 0 0);
 
-  --color-success: oklch(0.58 0.18 155);
+  --color-success: oklch(0.5 0.18 155);
   --color-error: oklch(0.55 0.24 25);
 
   --text-body: 1rem;
@@ -59,14 +59,14 @@
     --color-line: oklch(0.3 0.02 250);
     --color-line-strong: oklch(0.38 0.02 250);
 
-    --color-accent: oklch(0.7 0.27 305);
+    --color-accent: oklch(0.72 0.25 305);
     /* Plus clair que la maquette, pour rester lisible sur le fond principal. */
     --color-accent-hover: oklch(0.6239 0.272 309.12);
-    /* Fond sombre et non blanc : l'accent sombre, trop clair, laisserait le blanc à 3,24:1. */
+    /* Fond sombre et non blanc : l'accent sombre, trop clair, laisserait le blanc sous 4,5:1. */
     --color-on-accent: oklch(0.18 0.07 250);
 
     --color-success: oklch(0.68 0.18 155);
-    --color-error: oklch(0.63 0.24 25);
+    --color-error: oklch(0.67 0.22 25);
   }
 
   body {
