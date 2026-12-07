@@ -26,6 +26,7 @@ function Accueil() {
     <>
       <p>Accueil d'essai</p>
       <Link to="/ailleurs">Aller ailleurs</Link>
+      <Link to="/?q=essai">Chercher</Link>
       <Link to="/en-chargement">Aller au chargement</Link>
     </>
   );
@@ -157,6 +158,15 @@ describe("MainLayout — défilement et focus", () => {
 
     expect(defiler).toHaveBeenCalledExactlyOnceWith(0, 0);
     expect(screen.getByRole("main")).toHaveFocus();
+  });
+
+  it("ne bouge pas quand seule la recherche de l'adresse change", async () => {
+    rendreLeGabarit("/");
+
+    await userEvent.click(screen.getByRole("link", { name: "Chercher" }));
+
+    expect(defiler).not.toHaveBeenCalled();
+    expect(screen.getByRole("main")).not.toHaveFocus();
   });
 
   it("ne bouge pas au retour arrière", async () => {
