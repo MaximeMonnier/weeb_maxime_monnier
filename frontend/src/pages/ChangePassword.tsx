@@ -61,6 +61,9 @@ const ChangePassword = () => {
     submit(e, {
       rules: reglesDeSaisie,
       fields: CHAMPS,
+      // Le renouvellement refusé a fermé la session : le formulaire part, ce message reste.
+      unauthorized:
+        "Votre session a expiré : votre mot de passe n'a pas été changé. Reconnectez-vous, puis recommencez.",
       send: async (values) => {
         const reponse = await apiFetch<Jetons>("/auth/password-change/", {
           method: "POST",
@@ -89,11 +92,11 @@ const ChangePassword = () => {
         />
 
         <Cadre>
+          <ErrorAlert message={formError} />
           {!isAuthenticated ? (
             <ReserveAuxMembres action="pour changer votre mot de passe" />
           ) : (
             <form onSubmit={handleSubmit}>
-              <ErrorAlert message={formError} />
               <SuccessAlert message={confirmation} />
 
               <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">

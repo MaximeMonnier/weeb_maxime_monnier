@@ -101,6 +101,25 @@ describe("ChangePassword — membre connecté", () => {
     expect(localStorage.getItem("refresh")).toBeNull();
   });
 
+  it("dit que rien n'a changé quand la session expire", async () => {
+    // Le 401 de l'API, puis le renouvellement refusé : la session se ferme sous le formulaire.
+    appelReseau.mockResolvedValue(reponse(401, { detail: "Jeton expiré." }));
+    afficherPage();
+
+    await remplirEtEnvoyer("AncienSecret123", "NouveauSecret456");
+
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Votre session a expiré : votre mot de passe n'a pas été changé. Reconnectez-vous, puis recommencez.",
+      ),
+    );
+    expect(screen.queryByLabelText("Mot de passe actuel")).toBeNull();
+    expect(screen.getByRole("link", { name: "Connectez-vous" })).toHaveAttribute(
+      "href",
+      "/login",
+    );
+  });
+
   it("range le refus du mot de passe actuel sous son champ", async () => {
     appelReseau.mockResolvedValue(
       reponse(400, { current_password: ["Le mot de passe actuel est incorrect."] }),
@@ -112,6 +131,23 @@ describe("ChangePassword — membre connecté", () => {
     expect(screen.getByLabelText("Mot de passe actuel")).toHaveAccessibleDescription(
       "Le mot de passe actuel est incorrect.",
     );
+    expect(localStorage.getItem("refresh")).toBe("refresh-avant");
+  });
+
+  it("range sous son champ le refus du nouveau mot de passe", async () => {
+    appelReseau.mockResolvedValue(
+      reponse(400, { new_password: ["Ce mot de passe est trop courant."] }),
+    );
+    afficherPage();
+
+    await remplirEtEnvoyer("AncienSecret123", "NouveauSecret456");
+
+    await waitFor(() =>
+      expect(screen.getByLabelText("Nouveau mot de passe")).toHaveAccessibleDescription(
+        "Ce mot de passe est trop courant.",
+      ),
+    );
+    expect(screen.getByRole("alert")).toBeEmptyDOMElement();
     expect(localStorage.getItem("refresh")).toBe("refresh-avant");
   });
 

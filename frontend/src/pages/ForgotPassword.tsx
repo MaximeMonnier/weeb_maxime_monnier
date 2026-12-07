@@ -52,7 +52,7 @@ const ForgotPassword = () => {
         />
 
         <Cadre>
-          <SuccessAlert message={confirmation} />
+          <SuccessAlert message={confirmation} focus />
           {confirmation ? null : (
             <form onSubmit={handleSubmit} noValidate>
               <ErrorAlert message={formError} />
