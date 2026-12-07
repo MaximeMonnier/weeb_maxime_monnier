@@ -1,19 +1,17 @@
 // Fin d'un lien coupé : `[texte`, `[texte]` ou `[texte](adresse` ; une image coupée laisse son `!`.
 const LIEN_COUPE = /!?\[([^\]]*)(?:\](?:\([^)]*)?)?$/;
 
-// Ce que Markdown ne lit pas comme une marque : étoile échappée, code fermé, étoile entourée d'espaces.
-const LITTERAL = /\\[*[]|`[^`]*`|(?<!\S)\*+(?=\s)/g;
+// Ce que Markdown ne lit pas comme une marque : étoile, crochet ou accent grave échappé, code fermé ou coupé.
+const LITTERAL = /\\[*[`]|`[^`]*(?:`|$)/g;
 
 const PLACE_RESERVEE = "\0";
 
 const occurrences = (texte: string, marque: string) =>
   texte.split(marque).length - 1;
 
-// Sans son accent grave de fin, `a*b*c` serait lu comme de l'italique : le code coupé se referme.
-function avecLeCodeFerme(texte: string) {
-  if (occurrences(texte, "`") % 2 === 0) return texte;
-  return texte.endsWith("`") ? texte.slice(0, -1) : texte + "`";
-}
+// Une étoile collée à un mot et suivie de ponctuation est un renvoi (`prix*,`), pas une ouverture.
+const estUnRenvoi = (avant: string, apres: string) =>
+  /[\p{L}\p{N}]/u.test(avant) && /(?!\*)[\p{P}\p{S}]/u.test(apres);
 
 // Une étoile ouvre si un blanc ne la suit pas, ferme si un blanc ne la précède pas : celles restées ouvertes partent.
 function sansEtoileOuverte(texte: string) {
@@ -22,13 +20,13 @@ function sansEtoileOuverte(texte: string) {
   for (const etoile of texte.matchAll(/\*\*?/g)) {
     const marque = etoile[0];
     const index = etoile.index;
-    const suiviDunBlanc = /\s/.test(texte[index + marque.length] ?? "");
-    const precedeDunBlanc = !/\S/.test(texte[index - 1] ?? "");
+    const avant = texte[index - 1] ?? "";
+    const apres = texte[index + marque.length] ?? "";
     const derniereOuverte = ouvertes.map((o) => o.marque).lastIndexOf(marque);
 
-    if (derniereOuverte !== -1 && !precedeDunBlanc) {
+    if (derniereOuverte !== -1 && /\S/.test(avant)) {
       ouvertes.splice(derniereOuverte, 1);
-    } else if (!suiviDunBlanc) {
+    } else if (!/\s/.test(apres) && !estUnRenvoi(avant, apres)) {
       ouvertes.push({ marque, index });
     }
   }
@@ -47,8 +45,12 @@ export function sansMarqueCoupee(extrait: string) {
 
   // Les littéraux sortent du texte pendant le nettoyage, puis reprennent leur place dans l'ordre.
   const litteraux: string[] = [];
-  const texte = avecLeCodeFerme(extrait).replace(LITTERAL, (litteral) => {
-    litteraux.push(litteral);
+  const texte = extrait.replace(LITTERAL, (litteral) => {
+    const echappe = litteral.startsWith("\\");
+    if (litteral === "`") return "";
+    // Sans accent grave de fin, `a*b*c` serait lu comme de l'italique : le code coupé se referme.
+    const ferme = echappe || litteral.endsWith("`");
+    litteraux.push(ferme ? litteral : litteral + "`");
     return PLACE_RESERVEE;
   });
 

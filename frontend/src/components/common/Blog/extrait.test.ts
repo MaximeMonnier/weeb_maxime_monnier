@@ -35,10 +35,14 @@ describe("sansMarqueCoupee", () => {
 
   it("garde l'étoile de renvoi", () => {
     expect(sansMarqueCoupee("Prix* hors taxe, **gr")).toBe("Prix* hors taxe, gr");
+    expect(sansMarqueCoupee("Prix*, hors taxe, **gr")).toBe("Prix*, hors taxe, gr");
+    expect(sansMarqueCoupee("(prix*) et la suite")).toBe("(prix*) et la suite");
   });
 
-  it("garde l'étoile échappée", () => {
+  it("garde une marque échappée", () => {
     expect(sansMarqueCoupee("2 \\* 3 et **gr")).toBe("2 \\* 3 et gr");
+    expect(sansMarqueCoupee("Un \\[note et **gr")).toBe("Un \\[note et gr");
+    expect(sansMarqueCoupee("Un accent \\` seul et **gr")).toBe("Un accent \\` seul et gr");
   });
 
   it("garde un bloc de code coupé, que le Markdown ferme de lui-même", () => {
