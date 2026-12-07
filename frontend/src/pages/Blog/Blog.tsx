@@ -4,12 +4,13 @@ import { useIsAuthenticated } from "../../hooks/useIsAuthenticated";
 import { useCategories } from "../../hooks/useCategories";
 import { useListePaginee } from "../../hooks/useListePaginee";
 import {
+  CHEMINS,
   LIEN_CONNEXION,
   LIEN_MES_ARTICLES,
   etatDOrigine,
 } from "../../lib/navigation";
 import { adresseAvecFiltres, normaliserRecherche } from "../../lib/recherche";
-import type { ArticleListItem } from "../../types/article";
+import type { Article, ArticleListItem } from "../../types/article";
 import Button from "../../components/ui/Button/Button";
 import { buttonClasses } from "../../components/ui/Button/buttonClasses";
 import HeroTitle from "../../components/ui/Title/HeroTitle";
@@ -34,7 +35,7 @@ const Blog = () => {
   const nomDeLaCategorie =
     categories?.find(({ slug }) => slug === category)?.name ?? category;
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [brouillonEnregistre, setBrouillonEnregistre] = useState(false);
+  const [articleEcrit, setArticleEcrit] = useState<Article | null>(null);
   const formulaire = useRef<PoigneeFormArticle>(null);
   const isAuthenticated = useIsAuthenticated();
 
@@ -77,6 +78,7 @@ const Blog = () => {
             // Vidé aussi à l'ouverture : Chrome laisse un second Échap fermer pendant l'envoi.
             onClick={() => {
               formulaire.current?.effacerLesErreurs();
+              setArticleEcrit(null);
               setIsModalOpen(true);
             }}
           >
@@ -97,7 +99,8 @@ const Blog = () => {
       </div>
       <SuccessAlert
         message={
-          brouillonEnregistre && (
+          articleEcrit &&
+          (articleEcrit.status === "draft" ? (
             <>
               Brouillon enregistré, visible de vous seul dans{" "}
               <Link to={LIEN_MES_ARTICLES.to} className="underline">
@@ -105,7 +108,14 @@ const Blog = () => {
               </Link>
               .
             </>
-          )
+          ) : (
+            <>
+              Article publié :{" "}
+              <Link to={CHEMINS.article(articleEcrit.id)} className="underline">
+                {articleEcrit.title}
+              </Link>
+            </>
+          ))
         }
       />
       <RechercheArticles valeur={q} onRechercher={rechercher} />
@@ -153,9 +163,8 @@ const Blog = () => {
           onCreated={(article) => {
             setIsModalOpen(false);
             // La liste publique ne rend pas les brouillons : la recharger ne le montrerait pas.
-            const estBrouillon = article.status === "draft";
-            setBrouillonEnregistre(estBrouillon);
-            if (!estBrouillon) recharger();
+            setArticleEcrit(article);
+            if (article.status !== "draft") recharger();
           }}
         />
       </Modal>

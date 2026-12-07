@@ -170,22 +170,26 @@ describe("Blog — création d'article", () => {
     expect(appelCategories).toHaveBeenCalledTimes(1);
   });
 
-  it("publication ferme la modale et recharge la liste", async () => {
+  it("annonce l'article publié par son lien, même sous un filtre", async () => {
+    // Sous un filtre, la liste rechargée ne le contient pas : seul le message le montre.
     appelReseau
       .mockResolvedValueOnce(reponsePage([ARTICLE]))
-      .mockResolvedValueOnce(reponse(201))
-      .mockResolvedValueOnce(reponsePage([ARTICLE_PUBLIE, ARTICLE]));
+      .mockResolvedValueOnce(reponse(201, ARTICLE_PUBLIE))
+      .mockResolvedValueOnce(reponsePage([ARTICLE]));
     saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
-    await afficherLeBlog();
+    rendreLeBlog("/blog?category=design");
+    expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
     const fenetre = document.querySelector("dialog");
     expect(fenetre).toHaveAttribute("open");
 
     await publierUnArticle();
 
+    const annonce = await screen.findByRole("status");
+    await waitFor(() => expect(annonce).toHaveTextContent("Article publié :"));
     expect(
-      await screen.findByText(ARTICLE_PUBLIE.title, { selector: "h3 a" }),
-    ).toBeInTheDocument();
+      within(annonce).getByRole("link", { name: ARTICLE_PUBLIE.title }),
+    ).toHaveAttribute("href", `/articles/${ARTICLE_PUBLIE.id}`);
     expect(fenetre).not.toHaveAttribute("open");
     expect(appelReseau).toHaveBeenCalledTimes(3);
   });
