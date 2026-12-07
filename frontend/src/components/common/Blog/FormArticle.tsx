@@ -2,6 +2,7 @@ import { useImperativeHandle, useState } from "react";
 import { Checkbox, Input, Textarea } from "../../ui/Input";
 import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
 import { apiFetch } from "../../../lib/api";
+import { oublierLesListes } from "../../../lib/memoireDesListes";
 import { useForm } from "../../../hooks/useForm";
 import { useCouverture } from "../../../hooks/useCouverture";
 import ErrorAlert from "../../ui/Alert/ErrorAlert";
@@ -123,10 +124,12 @@ const FormArticle = ({
             method: "PATCH",
             body,
           });
+          oublierLesListes();
           onUpdated?.(enregistre);
           return;
         }
         const cree = await apiFetch<Article>("/articles/", { method: "POST", body });
+        oublierLesListes();
         setFormData(VALEURS_INITIALES);
         vider();
         setBrouillon(false);

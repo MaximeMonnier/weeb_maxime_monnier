@@ -5,6 +5,7 @@ import { RouterProvider, createMemoryRouter } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import ActionsDeLAuteur from "./ActionsDeLAuteur";
+import { listeRetenue, retenirLaListe } from "../../../lib/memoireDesListes";
 import { ARTICLE } from "../../../test/articles";
 import { simulerLesDialogues } from "../../../test/modale";
 import {
@@ -65,5 +66,16 @@ describe("ActionsDeLAuteur — suppression", () => {
 
     expect(screen.getByText("Page ailleurs")).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/ailleurs");
+  });
+
+  it("oublie les listes lues : le retour arrière y montrerait l'article effacé", async () => {
+    appelReseau.mockResolvedValue(reponse(204));
+    retenirLaListe("a", "/articles/", {});
+    afficher();
+
+    await confirmerLaSuppression();
+
+    expect(await screen.findByText("Liste des articles")).toBeInTheDocument();
+    expect(listeRetenue("a", "/articles/")).toBeUndefined();
   });
 });

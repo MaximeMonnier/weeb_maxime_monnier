@@ -338,6 +338,48 @@ describe("Blog — pages suivantes", () => {
   });
 });
 
+describe("Blog — retour arrière", () => {
+  const reculer = () =>
+    userEvent.click(screen.getByRole("button", { name: "Page précédente" }));
+
+  it("rend la liste telle quelle au retour arrière, pages suivantes comprises", async () => {
+    appelReseau
+      .mockResolvedValueOnce(reponsePage([ARTICLE], PAGE_2))
+      .mockResolvedValueOnce(reponsePage([ARTICLE_PLUS_ANCIEN]));
+    await afficherLeBlog();
+    await userEvent.click(screen.getByRole("button", BOUTON_PAGE_SUIVANTE));
+    await screen.findByText(ARTICLE_PLUS_ANCIEN.title);
+    await userEvent.click(screen.getByRole("link", LIEN_DE_CONNEXION));
+    expect(screen.queryByText(ARTICLE.title)).not.toBeInTheDocument();
+
+    await reculer();
+
+    // Sans attente : le navigateur replace l'écran dès ce rendu.
+    expect(screen.getByText(ARTICLE.title)).toBeInTheDocument();
+    expect(screen.getByText(ARTICLE_PLUS_ANCIEN.title)).toBeInTheDocument();
+    expect(appelReseau).toHaveBeenCalledTimes(2);
+  });
+
+  it("recharge la liste affichée quand le filtre a changé pendant l'envoi", async () => {
+    const { promesse, livrer } = reponseDifferee();
+    appelReseau
+      .mockResolvedValueOnce(reponsePage([ARTICLE]))
+      .mockReturnValueOnce(promesse);
+    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    await afficherLeBlog();
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+    await publierUnArticle();
+    await userEvent.click(screen.getByRole("link", { name: "Autre adresse" }));
+    expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
+
+    await act(async () => livrer(reponse(201, ARTICLE_PUBLIE)));
+
+    await waitFor(() => expect(appelReseau).toHaveBeenCalledTimes(4));
+    expect(parametres(dernierAppel().url).get("q")).toBe("autre");
+    expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
+  });
+});
+
 describe("Blog — recherche", () => {
   const CHAMP_DE_RECHERCHE = "Rechercher un article";
   const BOUTON_DE_RECHERCHE = { name: "Rechercher" };
