@@ -2,8 +2,8 @@ import { Textarea } from "../../ui/Input";
 import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
 import TextLink from "../Navigation/TextLink";
 import ErrorAlert from "../../ui/Alert/ErrorAlert";
+import SuccessAlert from "../../ui/Alert/SuccessAlert";
 import { apiFetch } from "../../../lib/api";
-import { statutDe } from "../../../lib/apiErrors";
 import { CHEMINS, LIEN_CONNEXION, etatDOrigine } from "../../../lib/navigation";
 import {
   COMMENTAIRE_LONGUEUR_MAX,
@@ -14,18 +14,18 @@ import {
 import { useForm } from "../../../hooks/useForm";
 import type { FormErrors } from "../../../hooks/useForm";
 import { useIsAuthenticated } from "../../../hooks/useIsAuthenticated";
+import type { Commentaire } from "../../../types/commentaire";
 
 type FormCommentaireProps = {
   articleId: number;
-  onCree: () => void;
+  onCree: (commentaire: Commentaire) => void;
 };
 
 type FormData = { content: string };
 
 const CHAMPS = ["content"] as const;
 
-// Supprimé ou repassé en brouillon : l'API répond 404 aux deux, en anglais.
-const ARTICLE_INDISPONIBLE = "Cet article n'est plus disponible.";
+const COMMENTAIRE_PUBLIE = "Votre commentaire est publié.";
 
 const VALEURS_INITIALES: FormData = { content: "" };
 
@@ -41,8 +41,17 @@ const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
 
 export default function FormCommentaire({ articleId, onCree }: FormCommentaireProps) {
   const isAuthenticated = useIsAuthenticated();
-  const { formData, setFormData, errors, formError, isSubmitting, handleChange, submit } =
-    useForm<FormData>(VALEURS_INITIALES);
+  const {
+    formData,
+    setFormData,
+    errors,
+    formError,
+    confirmation,
+    setConfirmation,
+    isSubmitting,
+    handleChange,
+    submit,
+  } = useForm<FormData>(VALEURS_INITIALES);
 
   // Une session qui meurt retire les jetons avant la fin de l'envoi : tant que le champ a du
   // texte, le formulaire reste, sinon le lien de connexion ferait tout perdre.
@@ -66,21 +75,21 @@ export default function FormCommentaire({ articleId, onCree }: FormCommentairePr
       // Le texte saisi se perd à la reconnexion : le dire avant, pas après.
       unauthorized:
         "Votre session a expiré. Copiez votre commentaire avant de vous reconnecter : il ne sera pas conservé.",
-      translate: (refus, err) =>
-        statutDe(err) === 404 ? { ...refus, formError: ARTICLE_INDISPONIBLE } : refus,
       send: async (values) => {
-        await apiFetch(`/articles/${articleId}/comments/`, {
-          method: "POST",
-          body: JSON.stringify({ content: values.content }),
-        });
+        const commentaire = await apiFetch<Commentaire>(
+          `/articles/${articleId}/comments/`,
+          { method: "POST", body: JSON.stringify({ content: values.content }) },
+        );
         setFormData(VALEURS_INITIALES);
-        onCree();
+        setConfirmation(COMMENTAIRE_PUBLIE);
+        onCree(commentaire);
       },
     });
 
   return (
     <form onSubmit={handleSubmit} noValidate className="mt-8">
       <ErrorAlert message={formError} />
+      <SuccessAlert message={confirmation} />
       <fieldset disabled={isSubmitting} className="min-w-0 space-y-4">
         <Textarea
           label="Votre commentaire"

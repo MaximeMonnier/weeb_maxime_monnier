@@ -21,6 +21,13 @@ function PageConnexion() {
   return <p>Retour vers {cheminDOrigine(useLocation().state)}</p>;
 }
 
+const PUBLIE = {
+  id: 9,
+  content: "Bel article.",
+  author: "Jean Dupont",
+  created_at: "2026-09-01T10:00:00Z",
+};
+
 function afficherFormulaire() {
   const onCree = vi.fn();
   render(
@@ -79,19 +86,32 @@ describe("FormCommentaire — visiteur", () => {
 describe("FormCommentaire — membre", () => {
   beforeEach(() => saveTokens({ access: "a", refresh: "r" }));
 
-  it("envoie le seul texte à l'article, prévient la liste et vide le champ", async () => {
-    appelReseau.mockResolvedValue(reponse(201));
+  it("envoie le seul texte à l'article, rend le commentaire publié à la liste et vide le champ", async () => {
+    appelReseau.mockResolvedValue(reponse(201, PUBLIE));
     const onCree = afficherFormulaire();
 
     await ecrireEtPublier("Bel article.");
 
-    await waitFor(() => expect(onCree).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(onCree).toHaveBeenCalledWith(PUBLIE));
     expect(requeteEnvoyee()).toEqual({
       url: expect.stringMatching(/\/articles\/7\/comments\/$/),
       methode: "POST",
       corps: { content: "Bel article." },
     });
     expect(champ()).toHaveValue("");
+  });
+
+  it("confirme la publication, puis retire la confirmation à la frappe suivante", async () => {
+    appelReseau.mockResolvedValue(reponse(201, PUBLIE));
+    afficherFormulaire();
+
+    await ecrireEtPublier("Bel article.");
+
+    expect(await screen.findByRole("status")).toHaveTextContent("Votre commentaire est publié.");
+
+    await userEvent.type(champ(), "x");
+
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 
   it("bloque la saisie pendant l'envoi", async () => {
@@ -130,7 +150,7 @@ describe("FormCommentaire — membre", () => {
     expect(onCree).not.toHaveBeenCalled();
   });
 
-  it("dit en français que l'article n'est plus là et garde le texte", async () => {
+  it("dit en français que le contenu n'est plus là et garde le texte", async () => {
     appelReseau.mockResolvedValue(
       reponse(404, { detail: "No Article matches the given query." }),
     );
@@ -139,7 +159,7 @@ describe("FormCommentaire — membre", () => {
     await ecrireEtPublier("Bel article.");
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Cet article n'est plus disponible.",
+      "Ce contenu n'est plus disponible.",
     );
     expect(champ()).toHaveValue("Bel article.");
     expect(onCree).not.toHaveBeenCalled();

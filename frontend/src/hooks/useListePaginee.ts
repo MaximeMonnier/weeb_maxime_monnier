@@ -7,6 +7,8 @@ type Etat<T> = {
   // Adresse qui a produit l'état : une autre adresse le rend caduc sans setState.
   url: string;
   elements: T[] | null;
+  // Posés par `ajouter`, hors des pages : ils suivent la liste sans repasser par l'API.
+  ajoutes: T[];
   pageSuivante: number | null;
   chargement: boolean;
   erreur: string | null;
@@ -18,6 +20,7 @@ const adressePage = (url: string, numero: number) =>
 const etatVide = <T,>(url: string): Etat<T> => ({
   url,
   elements: null,
+  ajoutes: [],
   pageSuivante: null,
   // La première page part dès le montage, et à chaque nouvelle adresse.
   chargement: true,
@@ -45,10 +48,11 @@ export function useListePaginee<T extends { id: number }>(url: string) {
         .then((page) => {
           if (!estAJour()) return;
           setEtat((avant) => {
-            const dejaAffiches = etatDe(avant, url).elements;
+            const { elements: dejaAffiches, ajoutes } = etatDe(avant, url);
             const ids = new Set(dejaAffiches?.map((element) => element.id));
             return {
               url,
+              ajoutes,
               // Un élément publié entre deux pages ramène le dernier de la précédente.
               elements:
                 numero === 1 || dejaAffiches === null
@@ -85,6 +89,8 @@ export function useListePaginee<T extends { id: number }>(url: string) {
   const demarrer = (numero: number) => {
     setEtat((avant) => ({
       ...etatDe(avant, url),
+      // Un rechargement repart de l'API : ce qui a été ajouté y est, ou n'y est plus.
+      ajoutes: numero === 1 ? [] : etatDe(avant, url).ajoutes,
       chargement: true,
     }));
     charger(numero);
@@ -92,8 +98,14 @@ export function useListePaginee<T extends { id: number }>(url: string) {
 
   const courant = etatDe(etat, url);
 
+  // Un ajouté dont la page est arrivée reste à sa place dans la page : jamais deux fois.
+  const dejaLa = new Set(courant.elements?.map((element) => element.id));
+  const aPoser = courant.ajoutes.filter((element) => !dejaLa.has(element.id));
+  const elements =
+    aPoser.length === 0 ? courant.elements : [...(courant.elements ?? []), ...aPoser];
+
   return {
-    elements: courant.elements,
+    elements,
     pageSuivante: courant.pageSuivante,
     chargement: courant.chargement,
     erreur: courant.erreur,
@@ -104,5 +116,13 @@ export function useListePaginee<T extends { id: number }>(url: string) {
     },
     // Sans verrou, « voir plus » partirait au rang du rechargement et serait cru à jour.
     recharger: () => demarrer(1),
+    ajouter: (element: T) =>
+      setEtat((avant) => {
+        const base = etatDe(avant, url);
+        return {
+          ...base,
+          ajoutes: [...base.ajoutes.filter(({ id }) => id !== element.id), element],
+        };
+      }),
   };
 }
