@@ -49,7 +49,6 @@ function NavBar() {
   const navItems: NavItem[] = [LIEN_BLOG, LIEN_A_PROPOS, LIEN_CONTACT];
 
   return (
-    <>
       <nav
         // Le pied de page a aussi son `nav` : sans nom, `e2e/` ne les départage pas.
         aria-label="Navigation principale"
@@ -143,9 +142,6 @@ function NavBar() {
           onLogout={handleLogout}
         />
       </nav>
-
-      <div className="h-16 md:h-20" />
-    </>
   );
 }
 
