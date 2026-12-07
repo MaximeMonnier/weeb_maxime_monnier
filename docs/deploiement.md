@@ -46,7 +46,7 @@ curl -s -o /dev/null -w '%{http_code}\n' -H 'X-Forwarded-Proto: https' http://12
 
 - `--no-build` : sans lui, une étiquette absente de GHCR se construit en local sans prévenir.
 - `--wait-timeout` : sans lui, `--wait` attend indéfiniment un service qui reboucle.
-- `purge` lance `purger_contacts` et `flushexpiredtokens` au démarrage puis chaque jour.
+- `purge` lance `purger_contacts`, `flushexpiredtokens` et `purger_quotas` au démarrage puis chaque jour.
 
 ## Derrière le nginx du serveur
 

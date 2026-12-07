@@ -12,14 +12,18 @@ const SECTIONS: SectionLegale[] = [
         À la création d'un compte : vos prénom, nom et adresse électronique,
         ainsi qu'un mot de passe, ce dernier n'étant jamais enregistré en clair.
         À l'envoi du formulaire de contact : vos prénom, nom et adresse
-        électronique, le sujet et le message. À la publication d'un article : son
-        titre, son texte, l'image qui l'illustre si vous en joignez une, et le
-        compte qui en est l'auteur. L'image perd à la réception ses métadonnées,
-        comme la date, le lieu ou l'appareil de la prise de vue ; remplacée ou
-        retirée, elle est effacée du serveur, et elle disparaît avec l'article
-        comme avec le compte. À l'envoi d'un commentaire : son texte, l'article
-        commenté et le compte qui l'écrit. Nous ne demandons rien d'autre : ni
-        date de naissance, ni téléphone, ni adresse postale.
+        électronique, le sujet et le message. À l'enregistrement d'un article,
+        brouillon compris : son titre, son texte, l'image qui l'illustre si vous
+        en joignez une, et le compte qui en est l'auteur. L'image perd à la
+        réception ses métadonnées, comme la date, le lieu ou l'appareil de la
+        prise de vue ; remplacée ou retirée, elle est effacée du serveur, et
+        elle disparaît avec l'article comme avec le compte. À l'envoi d'un
+        commentaire : son texte, l'article commenté et le compte qui l'écrit.
+        Nous ne demandons rien d'autre : ni date de naissance, ni téléphone, ni
+        adresse postale. Le serveur relève toutefois votre adresse IP quand vous
+        vous connectez, vous inscrivez, demandez un nouveau mot de passe ou nous
+        écrivez, pour limiter les essais répétés, et ses journaux techniques la
+        notent à chaque visite.
       </>
     ),
   },
@@ -73,9 +77,12 @@ const SECTIONS: SectionLegale[] = [
         Les comptes, les articles et les commentaires sont conservés tant que le
         compte existe ; un commentaire masqué par l'auteur de l'article ou par
         l'équipe reste en base sans être montré, et disparaît avec l'article ou
-        le compte. Les messages de contact le sont 90 jours, puis supprimés. S'agissant
-        d'un site de démonstration, la base peut être réinitialisée à tout
-        moment : ne comptez pas sur lui pour conserver quoi que ce soit.
+        le compte. Les messages de contact le sont 90 jours, puis supprimés.
+        L'adresse IP relevée pour limiter les essais répétés est effacée au bout
+        de deux jours au plus ; les journaux techniques ne servent qu'à
+        surveiller le site et à comprendre une panne. S'agissant d'un site de
+        démonstration, la base peut être réinitialisée à tout moment : ne
+        comptez pas sur lui pour conserver quoi que ce soit.
       </>
     ),
   },

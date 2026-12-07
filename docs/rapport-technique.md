@@ -282,7 +282,7 @@ dépendances de celles-ci, figées pour que chaque installation soit identique.
 | Dépendance | Version | Pourquoi |
 |---|---|---|
 | react, react-dom | 19.2 | bibliothèque d'interface la plus répandue, demandée par le projet |
-| react-router-dom | 7.12 | navigation entre les pages sans recharger le site |
+| react-router-dom | 7.18 | navigation entre les pages sans recharger le site |
 | tailwindcss, @tailwindcss/vite | 4.1 | mise en forme par classes utilitaires, thème clair et sombre par variables |
 | lucide-react | 0.562 | icônes légères, importées une par une |
 | embla-carousel-react, -autoplay | 8.6 | carrousel de la page d'accueil, accessible et léger |
@@ -395,9 +395,10 @@ requêtes, les adresses IP et l'email du compte.
 | Donnée | Quand | Finalité | Durée de conservation |
 |---|---|---|---|
 | prénom, nom, email, mot de passe haché | inscription | identifier le compte ; prénom et nom signent les articles et les commentaires publiés | tant que le compte existe |
-| titre, texte, image d'un article | publication | afficher le blog | tant que l'article et le compte existent |
+| titre, texte, image d'un article | enregistrement, brouillon compris | afficher le blog | tant que l'article et le compte existent |
 | texte d'un commentaire | envoi d'un commentaire | afficher la discussion sous l'article ; prénom et nom du compte le signent | tant que le commentaire, l'article et le compte existent ; masqué, il reste en base sans être montré |
 | prénom, nom, email, sujet, message | formulaire de contact | répondre au message | 90 jours, puis suppression automatique (`purger_contacts`, lancé chaque jour en production) |
+| adresse IP | connexion, inscription, réinitialisation du mot de passe, message de contact | limiter les essais répétés | deux jours au plus (`purger_quotas`, lancé chaque jour en production) ; les journaux techniques du serveur la notent aussi à chaque visite |
 | jetons de connexion | connexion | garder la session ouverte | dans le navigateur, effacés à la déconnexion ; le serveur garde la liste des jetons de rafraîchissement émis et révoqués, rattachés au compte, purgée chaque jour une fois expirés |
 | préférence de thème | première visite, puis à chaque changement, pour tout visiteur | afficher le thème clair ou sombre | stockée dans le navigateur seulement |
 

@@ -129,6 +129,7 @@ Une image nouvelle sur GHCR est privée : la rendre publique à la main.
 | `python manage.py purger_contacts` | Supprime les messages de contact de plus de 90 jours (`--dry-run` : compte) |
 | `python manage.py peupler_articles --production` | Publie ou réécrit les 30 articles de démonstration sur une base de production ; sans l'option, la commande s'arrête si `DEBUG` vaut faux |
 | `python manage.py flushexpiredtokens` | Purge les jetons expirés de la liste noire |
+| `python manage.py purger_quotas` | Efface les quotas expirés, adresses IP comprises, quand le cache est en base (production) |
 | `python manage.py check --deploy` | Contrôle la sécurité avant mise en ligne |
 
 ### Frontend (depuis `frontend/`)
