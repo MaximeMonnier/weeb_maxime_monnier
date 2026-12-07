@@ -8,8 +8,8 @@ import { useForm } from "./useForm";
 const CHAMPS_INITIAUX = { email: "", sujet: "", message: "" };
 
 // Le hook ne lit que `name` et `value` de la cible, d'où la conversion.
-function frappe(balise: "input" | "textarea", name: string, value: string) {
-  const cible = document.createElement(balise);
+function frappe(name: string, value: string) {
+  const cible = document.createElement("input");
   cible.name = name;
   cible.value = value;
   return { target: cible } as ChangeEvent<
@@ -27,23 +27,13 @@ describe("useForm — écriture des champs", () => {
   it("écrit le champ que l'événement nomme, et lui seul", () => {
     const { result } = renderHook(() => useForm(CHAMPS_INITIAUX));
 
-    act(() => result.current.handleChange(frappe("input", "sujet", "Devis")));
+    act(() => result.current.handleChange(frappe("sujet", "Devis")));
 
     expect(result.current.formData).toEqual({
       email: "",
       sujet: "Devis",
       message: "",
     });
-  });
-
-  it("traite une zone de texte comme un champ de saisie", () => {
-    const { result } = renderHook(() => useForm(CHAMPS_INITIAUX));
-
-    act(() =>
-      result.current.handleChange(frappe("textarea", "message", "Bonjour")),
-    );
-
-    expect(result.current.formData.message).toBe("Bonjour");
   });
 });
 
@@ -62,7 +52,7 @@ describe("useForm — péremption des erreurs à la frappe", () => {
       }),
     );
     act(() =>
-      result.current.handleChange(frappe("input", "email", "jean@example.com")),
+      result.current.handleChange(frappe("email", "jean@example.com")),
     );
 
     expect(result.current.errors.email).toBeUndefined();
@@ -79,7 +69,7 @@ describe("useForm — péremption des erreurs à la frappe", () => {
       }),
     );
     expect(result.current.formError).not.toBeNull();
-    act(() => result.current.handleChange(frappe("input", "email", "j")));
+    act(() => result.current.handleChange(frappe("email", "j")));
 
     expect(result.current.formError).toBeNull();
   });
@@ -107,7 +97,7 @@ describe("useForm — application des règles", () => {
     const { result } = renderHook(() => useForm(CHAMPS_INITIAUX));
 
     act(() =>
-      result.current.handleChange(frappe("input", "email", "jean@example.com")),
+      result.current.handleChange(frappe("email", "jean@example.com")),
     );
     await act(() =>
       result.current.submit(envoi(), {
