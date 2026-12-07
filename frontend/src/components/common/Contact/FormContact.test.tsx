@@ -117,6 +117,19 @@ describe("FormContact — refus avant tout appel", () => {
   });
 });
 
+describe("FormContact — envoi en cours", () => {
+  it("bloque la saisie pendant l'envoi", async () => {
+    appelReseau.mockReturnValue(new Promise(() => {}));
+    afficherFormulaire();
+
+    await remplirEtEnvoyer();
+
+    for (const champ of Object.values(CHAMPS)) {
+      expect(champ()).toBeDisabled();
+    }
+  });
+});
+
 describe("FormContact — réponse de l'API", () => {
   it("envoie les cinq champs, et eux seuls", async () => {
     appelReseau.mockResolvedValue(reponse(201));

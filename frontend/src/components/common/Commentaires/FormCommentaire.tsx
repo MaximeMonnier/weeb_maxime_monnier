@@ -1,5 +1,6 @@
 import { Textarea } from "../../ui/Input";
 import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
+import SaisieVerrouillee from "../../ui/Button/SaisieVerrouillee";
 import TextLink from "../Navigation/TextLink";
 import ErrorAlert from "../../ui/Alert/ErrorAlert";
 import SuccessAlert from "../../ui/Alert/SuccessAlert";
@@ -90,7 +91,7 @@ export default function FormCommentaire({ articleId, onCree }: FormCommentairePr
     <form onSubmit={handleSubmit} noValidate className="mt-8">
       <ErrorAlert message={formError} />
       <SuccessAlert message={confirmation} />
-      <fieldset disabled={isSubmitting} className="min-w-0 space-y-4">
+      <SaisieVerrouillee enCours={isSubmitting} className="space-y-4">
         <Textarea
           label="Votre commentaire"
           name="content"
@@ -101,7 +102,7 @@ export default function FormCommentaire({ articleId, onCree }: FormCommentairePr
           fullWidth
         />
         <BoutonEnvoi enCours={isSubmitting}>Publier le commentaire</BoutonEnvoi>
-      </fieldset>
+      </SaisieVerrouillee>
     </form>
   );
 }

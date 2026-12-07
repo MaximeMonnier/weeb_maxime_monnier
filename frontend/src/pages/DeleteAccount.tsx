@@ -6,6 +6,7 @@ import { useForm } from "../hooks/useForm";
 import type { FormErrors } from "../hooks/useForm";
 import { useIsAuthenticated } from "../hooks/useIsAuthenticated";
 import BoutonEnvoi from "../components/ui/Button/BoutonEnvoi";
+import SaisieVerrouillee from "../components/ui/Button/SaisieVerrouillee";
 import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import TitreDOnglet from "../components/ui/Title/TitreDOnglet";
@@ -85,7 +86,7 @@ const DeleteAccount = () => {
                 de les récupérer.
               </p>
 
-              <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
+              <SaisieVerrouillee enCours={isSubmitting}>
                 <ChampMotDePasseActuel
                   name="password"
                   value={formData.password}
@@ -97,7 +98,7 @@ const DeleteAccount = () => {
                 <BoutonEnvoi enCours={isSubmitting} fullWidth>
                   Supprimer définitivement
                 </BoutonEnvoi>
-              </fieldset>
+              </SaisieVerrouillee>
             </form>
           )}
         </Cadre>

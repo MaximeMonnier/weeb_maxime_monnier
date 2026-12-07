@@ -99,6 +99,21 @@ describe("FormSubscribe — refus de l'API", () => {
   });
 });
 
+describe("FormSubscribe — envoi en cours", () => {
+  it("bloque la saisie pendant l'envoi", async () => {
+    appelReseau.mockReturnValue(new Promise(() => {}));
+    afficherFormulaire();
+
+    await remplirEtEnvoyer();
+
+    expect(champPrenom()).toBeDisabled();
+    expect(champNom()).toBeDisabled();
+    expect(champEmail()).toBeDisabled();
+    expect(champMotDePasse()).toBeDisabled();
+    expect(champConfirmation()).toBeDisabled();
+  });
+});
+
 describe("FormSubscribe — inscription acceptée", () => {
   beforeEach(() => {
     appelReseau.mockResolvedValue(reponse(201, { detail: "Inscription reçue." }));

@@ -81,6 +81,17 @@ describe("ChangePassword — membre connecté", () => {
     expect(screen.getByRole("status")).toHaveTextContent("mot de passe est modifié");
   });
 
+  it("bloque la saisie pendant l'envoi", async () => {
+    appelReseau.mockReturnValue(new Promise(() => {}));
+    afficherPage();
+
+    await remplirEtEnvoyer("AncienSecret123", "NouveauSecret456");
+
+    expect(screen.getByLabelText("Mot de passe actuel")).toBeDisabled();
+    expect(screen.getByLabelText("Nouveau mot de passe")).toBeDisabled();
+    expect(screen.getByLabelText("Confirmer le nouveau mot de passe")).toBeDisabled();
+  });
+
   it("ne reconnecte pas qui s'est déconnecté pendant l'envoi", async () => {
     const { promesse, livrer } = reponseDifferee();
     const neuve = reponse(200, { access: "acces-neuf", refresh: "refresh-neuf" });

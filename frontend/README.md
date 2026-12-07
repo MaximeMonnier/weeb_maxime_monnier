@@ -86,8 +86,8 @@ Un test Vitest (`*.test.ts(x)`) vit à côté de sa source.
   (`{count, next, previous, results}`), jamais en tableau, sauf `/categories/`, liste courte lue entière.
 - **Jetons** : seul `lib/tokens.ts` touche aux jetons du `localStorage`, sinon
   `useIsAuthenticated` n'est pas prévenu ; le thème y est écrit par `useTheme`.
-- **Formulaires** : `useForm` porte champs, erreurs, confirmation et envoi ; les champs sont dans un
-  `fieldset` désactivé pendant l'envoi, et le bouton est `BoutonEnvoi`. Les règles sont une
+- **Formulaires** : `useForm` porte champs, erreurs, confirmation et envoi ; les champs sont dans
+  `SaisieVerrouillee` (un `fieldset` désactivé pendant l'envoi), et le bouton est `BoutonEnvoi`. Les règles sont une
   fonction pure hors du composant, passée à `submit(e, { rules, fields, send })`. Un refus de l'API passe par
   `toFormErrors` ; un libellé propre au formulaire par les options `unauthorized` (le `401`) ou
   `translate`. Modèle : `FormContact.tsx`.
