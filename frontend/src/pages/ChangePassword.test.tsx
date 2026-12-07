@@ -99,6 +99,10 @@ describe("ChangePassword — membre connecté", () => {
 
     expect(localStorage.getItem("access")).toBeNull();
     expect(localStorage.getItem("refresh")).toBeNull();
+    // Le formulaire est parti avec la session : la confirmation, elle, reste à lire.
+    expect(screen.queryByLabelText("Mot de passe actuel")).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent("mot de passe est modifié");
+    expect(screen.getByRole("status")).toHaveFocus();
   });
 
   it("dit que rien n'a changé quand la session expire", async () => {
@@ -113,6 +117,7 @@ describe("ChangePassword — membre connecté", () => {
         "Votre session a expiré : votre mot de passe n'a pas été changé. Reconnectez-vous, puis recommencez.",
       ),
     );
+    expect(screen.getByRole("alert")).toHaveFocus();
     expect(screen.queryByLabelText("Mot de passe actuel")).toBeNull();
     expect(screen.getByRole("link", { name: "Connectez-vous" })).toHaveAttribute(
       "href",

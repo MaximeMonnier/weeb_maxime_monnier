@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useFocusApresAttente } from "../../../hooks/useFocusApresAttente";
 import Button from "./Button";
 
 type BoutonVoirPlusProps = {
@@ -12,9 +13,11 @@ export default function BoutonVoirPlus({
   chargement,
   onClick,
 }: BoutonVoirPlusProps) {
+  const bouton = useFocusApresAttente(chargement);
+
   return (
     <div className="mt-8 flex justify-center">
-      <Button variant="outline" disabled={chargement} onClick={onClick}>
+      <Button ref={bouton} variant="outline" disabled={chargement} onClick={onClick}>
         {children}
       </Button>
     </div>

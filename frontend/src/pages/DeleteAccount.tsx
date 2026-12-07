@@ -43,8 +43,9 @@ const DeleteAccount = () => {
       rules: reglesDeSaisie,
       fields: CHAMPS,
       // Le renouvellement refusé a fermé la session : le formulaire part, ce message reste.
+      // Un compte déjà supprimé répond aussi 401 : ne rien affirmer de lui.
       unauthorized:
-        "Votre session a expiré : votre compte n'a pas été supprimé. Reconnectez-vous, puis recommencez.",
+        "Votre session a expiré : cette demande n'a pas été traitée. Reconnectez-vous pour vérifier votre compte.",
       send: async (values) => {
         await apiFetch<null>("/auth/account/", {
           method: "DELETE",
@@ -68,7 +69,7 @@ const DeleteAccount = () => {
         />
 
         <Cadre>
-          <ErrorAlert message={formError} />
+          <ErrorAlert message={formError} focus />
           <SuccessAlert message={confirmation} focus />
           {confirmation ? (
             <p className="text-center">

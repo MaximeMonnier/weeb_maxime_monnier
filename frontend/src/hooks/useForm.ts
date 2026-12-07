@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 import { toFormErrors, type FormApiErrors } from "../lib/apiErrors";
+import { rendreLeFocus } from "../lib/focus";
 
 // `E` : champs hors de l'état du formulaire, un fichier par exemple.
 export type FormErrors<T, E extends string = never> = Partial<
@@ -27,13 +28,6 @@ function focaliserLePremierRefus(formulaire: EventTarget | null, refus: object) 
   );
   champ?.focus();
   return champ !== undefined;
-}
-
-// Le navigateur retire le focus d'un champ désactivé pendant l'envoi ; qui l'a placé ailleurs depuis le garde.
-function rendreLeFocus(avant: Element | null) {
-  if (avant instanceof HTMLElement && document.activeElement === document.body) {
-    avant.focus();
-  }
 }
 
 export function useForm<

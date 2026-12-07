@@ -253,5 +253,17 @@ describe("ListeCommentaires", () => {
       expect(fenetre().queryByText(refus)).not.toBeInTheDocument();
       expect(fenetre().getByText(/Le commentaire de Marie Curie/)).toBeInTheDocument();
     });
+
+    it("laisse le focus à qui écrit un commentaire", async () => {
+      saveTokens({ access: "a", refresh: "r" });
+      const livrer = await ouvrirLeSecondPendantQueLePremierAttend();
+      await userEvent.click(fenetre().getByRole("button", { name: "Annuler" }));
+      await userEvent.type(screen.getByLabelText("Votre commentaire"), "En cours");
+
+      await act(async () => livrer(reponse(200, { id: 1, is_hidden: true })));
+
+      await waitFor(() => expect(screen.queryByText(PREMIER.content)).not.toBeInTheDocument());
+      expect(screen.getByLabelText("Votre commentaire")).toHaveFocus();
+    });
   });
 });

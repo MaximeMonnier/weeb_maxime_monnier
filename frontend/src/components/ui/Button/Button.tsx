@@ -1,7 +1,8 @@
 import React from "react";
 import { buttonClasses, type ButtonStyle } from "./buttonClasses";
 
-type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & ButtonStyle;
+type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> &
+  ButtonStyle & { ref?: React.Ref<HTMLButtonElement> };
 
 export default function Button({
   variant,

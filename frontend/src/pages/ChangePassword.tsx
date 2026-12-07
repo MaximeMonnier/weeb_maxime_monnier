@@ -92,13 +92,13 @@ const ChangePassword = () => {
         />
 
         <Cadre>
-          <ErrorAlert message={formError} />
+          <ErrorAlert message={formError} focus />
+          {/* Hors du formulaire : une session fermée pendant l'envoi l'emporterait avec lui. */}
+          <SuccessAlert message={confirmation} focus={!isAuthenticated} />
           {!isAuthenticated ? (
             <ReserveAuxMembres action="pour changer votre mot de passe" />
           ) : (
             <form onSubmit={handleSubmit}>
-              <SuccessAlert message={confirmation} />
-
               <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
                 <ChampMotDePasseActuel
                   name="current_password"
