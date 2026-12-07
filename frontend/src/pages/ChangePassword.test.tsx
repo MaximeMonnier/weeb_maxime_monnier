@@ -134,6 +134,23 @@ describe("ChangePassword — membre connecté", () => {
     expect(localStorage.getItem("refresh")).toBe("refresh-avant");
   });
 
+  it("range sous son champ le refus du nouveau mot de passe", async () => {
+    appelReseau.mockResolvedValue(
+      reponse(400, { new_password: ["Ce mot de passe est trop courant."] }),
+    );
+    afficherPage();
+
+    await remplirEtEnvoyer("AncienSecret123", "NouveauSecret456");
+
+    await waitFor(() =>
+      expect(screen.getByLabelText("Nouveau mot de passe")).toHaveAccessibleDescription(
+        "Ce mot de passe est trop courant.",
+      ),
+    );
+    expect(screen.getByRole("alert")).toBeEmptyDOMElement();
+    expect(localStorage.getItem("refresh")).toBe("refresh-avant");
+  });
+
   it("refuse un nouveau mot de passe vide sans appeler l'API", async () => {
     afficherPage();
 

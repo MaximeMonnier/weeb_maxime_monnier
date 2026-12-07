@@ -131,6 +131,18 @@ describe("ResetPassword", () => {
     );
   });
 
+  it("garde le message du quota", async () => {
+    const detail = "Trop de demandes. Réessayez dans 42 secondes.";
+    appelReseau.mockResolvedValue(reponse(429, { detail }));
+    await afficherPage();
+
+    await remplirEtEnvoyer("NouveauSecret456");
+
+    // Une panne ne s'annonce pas comme un lien mort : le délai restant se perdrait.
+    expect(await screen.findByRole("alert")).toHaveTextContent(detail);
+    expect(screen.getByRole("alert")).not.toHaveTextContent("Ce lien est invalide");
+  });
+
   it("garde le refus sous le champ quand l'API refuse le mot de passe", async () => {
     appelReseau.mockResolvedValue(
       reponse(400, { new_password: ["Ce mot de passe est trop courant."] }),
