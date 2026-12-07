@@ -11,25 +11,43 @@ import Autoplay from "embla-carousel-autoplay";
 
 import Slider from "./Slider";
 
-const { lecteur, ecouteurs, api } = vi.hoisted(() => {
-  const lecteur = { play: vi.fn(), stop: vi.fn() };
-  const ecouteurs = new Map<string, () => void>();
+const NOMBRE_IMAGES = 4;
+
+const { lecteur, ecouteurs, emettre, etat, api } = vi.hoisted(() => {
+  const ecouteurs = new Map<string, Set<() => void>>();
+  const etat = { rang: 0 };
+  const emettre = (evenement: string) =>
+    ecouteurs.get(evenement)?.forEach((ecouteur) => ecouteur());
+  // Comme le vrai plugin : l'arrêt et la reprise sont annoncés par un événement.
+  const lecteur = {
+    play: vi.fn(() => emettre("autoplay:play")),
+    stop: vi.fn(() => emettre("autoplay:stop")),
+  };
   const api = {
     plugins: () => ({ autoplay: lecteur }),
     on: (evenement: string, ecouteur: () => void) => {
-      ecouteurs.set(evenement, ecouteur);
+      const attendus = ecouteurs.get(evenement) ?? new Set();
+      ecouteurs.set(evenement, attendus.add(ecouteur));
       return api;
     },
-    off: (evenement: string) => {
-      ecouteurs.delete(evenement);
+    off: (evenement: string, ecouteur: () => void) => {
+      ecouteurs.get(evenement)?.delete(ecouteur);
       return api;
     },
-    canScrollPrev: () => false,
-    canScrollNext: () => true,
-    scrollPrev: () => {},
-    scrollNext: () => {},
+    canScrollPrev: () => etat.rang > 0,
+    canScrollNext: () => etat.rang < 3,
+    selectedScrollSnap: () => etat.rang,
+    // Embla n'avance pas au-delà des bords quand `loop` est faux.
+    scrollPrev: () => {
+      if (etat.rang > 0) etat.rang -= 1;
+      emettre("select");
+    },
+    scrollNext: () => {
+      if (etat.rang < 3) etat.rang += 1;
+      emettre("select");
+    },
   };
-  return { lecteur, ecouteurs, api };
+  return { lecteur, ecouteurs, emettre, etat, api };
 });
 
 // jsdom n'a pas `ResizeObserver` : sans ces deux doublures, Embla ne s'initialise pas.
@@ -61,6 +79,7 @@ afterEach(() => {
   lecteur.play.mockClear();
   lecteur.stop.mockClear();
   ecouteurs.clear();
+  etat.rang = 0;
 });
 
 describe("Slider", () => {
@@ -115,14 +134,90 @@ describe("Slider", () => {
     reduireLesAnimations(false);
 
     render(<Slider />);
-    act(() => ecouteurs.get("autoplay:stop")?.());
+    act(() => emettre("autoplay:stop"));
     expect(
       screen.getByRole("button", { name: "Reprendre le défilement" }),
     ).toBeInTheDocument();
 
-    act(() => ecouteurs.get("autoplay:play")?.());
+    act(() => emettre("autoplay:play"));
     expect(
       screen.getByRole("button", { name: "Mettre en pause" }),
     ).toBeInTheDocument();
+  });
+
+  it("garde la pause demandée quand la largeur change", () => {
+    reduireLesAnimations(false);
+
+    render(<Slider />);
+    fireEvent.click(screen.getByRole("button", { name: "Mettre en pause" }));
+    lecteur.stop.mockClear();
+
+    // Le plugin relit `playOnInit` à la réinitialisation : il relance le défilement.
+    act(() => {
+      lecteur.play();
+      emettre("reInit");
+    });
+    expect(lecteur.stop).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByRole("button", { name: "Reprendre le défilement" }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Reprendre le défilement" }),
+    );
+    lecteur.stop.mockClear();
+    act(() => emettre("reInit"));
+    expect(lecteur.stop).not.toHaveBeenCalled();
+  });
+
+  it("nomme le carrousel et n'expose que l'image montrée", () => {
+    reduireLesAnimations(false);
+
+    render(<Slider />);
+
+    const carrousel = screen.getByRole("region", { name: "Galerie d'images" });
+    expect(carrousel).toHaveAttribute("aria-roledescription", "carrousel");
+
+    const images = screen.getAllByRole("group");
+    expect(images).toHaveLength(1);
+    expect(images[0]).toHaveAccessibleName(`1 sur ${NOMBRE_IMAGES}`);
+    expect(screen.getAllByRole("img")).toHaveLength(1);
+    expect(screen.getAllByRole("group", { hidden: true })).toHaveLength(
+      NOMBRE_IMAGES,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Slide suivante" }));
+    expect(screen.getByRole("group")).toHaveAccessibleName(
+      `2 sur ${NOMBRE_IMAGES}`,
+    );
+  });
+
+  it("change d'image par les flèches", () => {
+    reduireLesAnimations(false);
+
+    render(<Slider />);
+    const precedente = screen.getByRole("button", { name: "Slide précédente" });
+    const suivante = screen.getByRole("button", { name: "Slide suivante" });
+    expect(precedente).toHaveAttribute("aria-disabled", "true");
+    expect(suivante).not.toHaveAttribute("aria-disabled", "true");
+
+    for (let i = 0; i < NOMBRE_IMAGES - 1; i += 1) fireEvent.click(suivante);
+    expect(screen.getByRole("group")).toHaveAccessibleName(
+      `${NOMBRE_IMAGES} sur ${NOMBRE_IMAGES}`,
+    );
+    expect(suivante).toHaveAttribute("aria-disabled", "true");
+
+    // Une flèche `disabled` perdrait le focus au bout : `aria-disabled` le garde.
+    suivante.focus();
+    fireEvent.click(suivante);
+    expect(suivante).toHaveFocus();
+    expect(screen.getByRole("group")).toHaveAccessibleName(
+      `${NOMBRE_IMAGES} sur ${NOMBRE_IMAGES}`,
+    );
+
+    fireEvent.click(precedente);
+    expect(screen.getByRole("group")).toHaveAccessibleName(
+      `${NOMBRE_IMAGES - 1} sur ${NOMBRE_IMAGES}`,
+    );
   });
 });

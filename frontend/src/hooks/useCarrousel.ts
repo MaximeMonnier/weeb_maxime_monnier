@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
 
@@ -15,9 +15,13 @@ export function useCarrousel() {
       playOnInit: !animationsReduites,
     }),
   );
+  // `enPause` ne s'écrit que par les événements du plugin : le survol, le focus ou un geste l'arrêtent aussi.
   const [enPause, setEnPause] = useState(animationsReduites);
+  const [courant, setCourant] = useState(0);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(false);
+  // Le plugin relit `playOnInit` à chaque `reInit` (changement de largeur) et relancerait le défilement.
+  const pauseDemandee = useRef(false);
 
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: false }, [autoplay]);
 
@@ -26,9 +30,9 @@ export function useCarrousel() {
 
   const basculerPause = () => {
     const lecteur = emblaApi?.plugins().autoplay;
+    pauseDemandee.current = !enPause;
     if (enPause) lecteur?.play();
     else lecteur?.stop();
-    setEnPause(!enPause);
   };
   // Le plugin n'écoute que le focus d'une slide, or elles ne portent que des images.
   const arreterAuFocus = () => emblaApi?.plugins().autoplay?.stop();
@@ -37,23 +41,28 @@ export function useCarrousel() {
     if (!emblaApi) return;
 
     const updateButtons = () => {
+      setCourant(emblaApi.selectedScrollSnap());
       setCanPrev(emblaApi.canScrollPrev());
       setCanNext(emblaApi.canScrollNext());
     };
-    // Le survol, le focus d'une flèche ou un geste arrêtent aussi le défilement : le libellé suit.
     const signalerPause = () => setEnPause(true);
     const signalerLecture = () => setEnPause(false);
+    const garderLaPause = () => {
+      if (pauseDemandee.current) emblaApi.plugins().autoplay?.stop();
+    };
 
     updateButtons();
 
     emblaApi.on("select", updateButtons);
     emblaApi.on("reInit", updateButtons);
+    emblaApi.on("reInit", garderLaPause);
     emblaApi.on("autoplay:stop", signalerPause);
     emblaApi.on("autoplay:play", signalerLecture);
 
     return () => {
       emblaApi.off("select", updateButtons);
       emblaApi.off("reInit", updateButtons);
+      emblaApi.off("reInit", garderLaPause);
       emblaApi.off("autoplay:stop", signalerPause);
       emblaApi.off("autoplay:play", signalerLecture);
     };
@@ -61,6 +70,7 @@ export function useCarrousel() {
 
   return {
     emblaRef,
+    courant,
     enPause,
     canPrev,
     canNext,

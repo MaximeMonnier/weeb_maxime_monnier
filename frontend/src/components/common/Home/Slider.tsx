@@ -4,10 +4,12 @@ import { buttonClasses } from "../../ui/Button/buttonClasses";
 import { useCarrousel } from "../../../hooks/useCarrousel";
 import { IMAGES_VITRINE } from "../Vitrine/images";
 
+// `aria-disabled` et non `disabled` : au bout, la flèche garde le focus clavier.
 const BOUTON_FLECHE = buttonClasses({
   variant: "outline",
   size: "icon",
   rond: true,
+  className: "aria-disabled:opacity-50 aria-disabled:cursor-not-allowed",
 });
 
 const CADRE_SLIDE = "aspect-[1100/661] w-full rounded-lg object-cover";
@@ -25,6 +27,7 @@ const SLIDES = [
 const Slider = () => {
   const {
     emblaRef,
+    courant,
     enPause,
     canPrev,
     canNext,
@@ -35,11 +38,26 @@ const Slider = () => {
   } = useCarrousel();
 
   return (
-    <div className="w-full max-w-[1100px]">
+    <section
+      aria-roledescription="carrousel"
+      aria-label="Galerie d'images"
+      className="w-full max-w-[1100px]"
+    >
+      {/* Premier au clavier comme au lecteur d'écran, avant les images et les flèches. */}
+      <div className="mb-4 flex justify-center">
+        <BoutonPause enPause={enPause} onClick={basculerPause} />
+      </div>
+
       <div className="embla__viewport" ref={emblaRef}>
         <div className="embla__container">
-          {SLIDES.map(({ image, cadre }) => (
-            <div key={image.src} className="embla__slide">
+          {SLIDES.map(({ image, cadre }, rang) => (
+            <div
+              key={image.src}
+              role="group"
+              aria-label={`${rang + 1} sur ${SLIDES.length}`}
+              aria-hidden={rang !== courant}
+              className="embla__slide"
+            >
               <img src={image.src} alt={image.alt} className={cadre} />
             </div>
           ))}
@@ -51,7 +69,7 @@ const Slider = () => {
           type="button"
           onClick={goToPrev}
           onFocus={arreterAuFocus}
-          disabled={!canPrev}
+          aria-disabled={!canPrev}
           aria-label="Slide précédente"
           className={BOUTON_FLECHE}
         >
@@ -62,16 +80,14 @@ const Slider = () => {
           type="button"
           onClick={goToNext}
           onFocus={arreterAuFocus}
-          disabled={!canNext}
+          aria-disabled={!canNext}
           aria-label="Slide suivante"
           className={BOUTON_FLECHE}
         >
           <ChevronRight size={20} strokeWidth={2.2} />
         </button>
-
-        <BoutonPause enPause={enPause} onClick={basculerPause} />
       </div>
-    </div>
+    </section>
   );
 };
 
