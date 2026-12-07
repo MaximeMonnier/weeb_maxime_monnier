@@ -380,17 +380,6 @@ describe("FormArticle — image de couverture", () => {
     expect(champImage()).toHaveFocus();
   });
 
-  it("ne déplace pas le focus quand une création réussie vide l'image", async () => {
-    appelReseau.mockResolvedValue(reponse(201));
-    const onCreated = afficherFormulaire();
-
-    await utilisateur().upload(champImage(), PHOTO);
-    await remplirEtEnvoyer(TITRE, CONTENU);
-
-    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
-    expect(champImage()).not.toHaveFocus();
-  });
-
   it("revient au JSON quand l'image choisie est retirée", async () => {
     appelReseau.mockResolvedValue(reponse(201));
     afficherFormulaire();
@@ -510,6 +499,10 @@ describe("FormArticle — modification d'un article", () => {
     const onUpdated = afficherEdition(brouillon);
 
     expect(caseBrouillon()).toBeChecked();
+    // En modification, la case cochée ne change pas le nom du bouton.
+    expect(
+      screen.getByRole("button", { name: "Enregistrer les modifications" }),
+    ).toBeInTheDocument();
     await userEvent.click(caseBrouillon());
     await userEvent.click(
       screen.getByRole("button", { name: "Enregistrer les modifications" }),

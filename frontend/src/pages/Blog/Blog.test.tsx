@@ -210,6 +210,10 @@ describe("Blog — création d'article", () => {
     );
     expect(document.querySelector("dialog")).not.toHaveAttribute("open");
     expect(appelReseau).toHaveBeenCalledTimes(2);
+
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 });
 
