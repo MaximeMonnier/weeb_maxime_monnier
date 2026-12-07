@@ -38,10 +38,10 @@ test.describe("Blog", () => {
     const creation = page.getByRole("dialog", { name: "Nouvel article" });
     await creation.getByLabel("Titre de l'article").fill(titre);
     await creation
-      .getByLabel("Description de votre article")
+      .getByLabel("Contenu de l'article")
       .fill("Un article écrit par le parcours en navigateur.");
     await creation.getByLabel("Enregistrer comme brouillon").check();
-    await creation.getByRole("button", { name: "Publier l'article" }).click();
+    await creation.getByRole("button", { name: "Enregistrer le brouillon" }).click();
     await expect(page.getByText("Brouillon enregistré")).toBeVisible();
     // Rechargée : après un brouillon, la page garde la liste d'avant la création.
     await page.goto("/blog");

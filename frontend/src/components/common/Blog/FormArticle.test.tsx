@@ -35,7 +35,7 @@ function afficherFormulaire() {
 }
 
 const champTitre = () => screen.getByLabelText("Titre de l'article");
-const champContenu = () => screen.getByLabelText("Description de votre article");
+const champContenu = () => screen.getByLabelText("Contenu de l'article");
 const alerte = () => screen.getByRole("alert");
 const champImage = () => screen.getByLabelText("Image de couverture");
 const apercu = () => screen.queryByAltText("Aperçu de l'image de couverture");
@@ -56,11 +56,17 @@ const TITRE = "Mon premier article";
 const CONTENU = "Un contenu assez long pour passer.";
 
 // Saisies non vides : les règles du formulaire refusent tout champ vide.
-async function remplirEtEnvoyer(titre: string, contenu: string) {
+async function remplirEtEnvoyer(
+  titre: string,
+  contenu: string,
+  bouton = "Publier l'article",
+) {
   await userEvent.type(champTitre(), titre);
   await userEvent.type(champContenu(), contenu);
-  await userEvent.click(screen.getByRole("button", { name: "Publier l'article" }));
+  await userEvent.click(screen.getByRole("button", { name: bouton }));
 }
+
+const BOUTON_BROUILLON = "Enregistrer le brouillon";
 
 beforeEach(() => {
   couperLeReseau();
@@ -163,6 +169,11 @@ describe("FormArticle — réponse de l'API", () => {
       ),
     );
     expect(appelReseau).toHaveBeenCalledTimes(1);
+    // Au-dessus du bouton : en haut du formulaire, le refus serait hors de vue dans la fenêtre.
+    expect(alerte().closest("fieldset")).not.toBeNull();
+    expect(alerte().nextElementSibling).toContainElement(
+      screen.getByRole("button", { name: "Publier l'article" }),
+    );
   });
 });
 
@@ -186,12 +197,22 @@ describe("FormArticle — statut de l'article", () => {
     );
   });
 
+  it("nomme le bouton selon la case brouillon", async () => {
+    afficherFormulaire();
+
+    expect(screen.getByRole("button", { name: "Publier l'article" })).toBeInTheDocument();
+    await userEvent.click(caseBrouillon());
+    expect(screen.getByRole("button", { name: BOUTON_BROUILLON })).toBeInTheDocument();
+    await userEvent.click(caseBrouillon());
+    expect(screen.getByRole("button", { name: "Publier l'article" })).toBeInTheDocument();
+  });
+
   it("une case cochée envoie un brouillon", async () => {
     appelReseau.mockResolvedValue(reponse(201));
     afficherFormulaire();
 
     await userEvent.click(caseBrouillon());
-    await remplirEtEnvoyer(TITRE, CONTENU);
+    await remplirEtEnvoyer(TITRE, CONTENU, BOUTON_BROUILLON);
 
     await waitFor(() => expect(appelReseau).toHaveBeenCalledTimes(1));
     expect(requeteEnvoyee().corps).toEqual({
@@ -208,7 +229,7 @@ describe("FormArticle — statut de l'article", () => {
 
     await utilisateur().upload(champImage(), PHOTO);
     await userEvent.click(caseBrouillon());
-    await remplirEtEnvoyer(TITRE, CONTENU);
+    await remplirEtEnvoyer(TITRE, CONTENU, BOUTON_BROUILLON);
 
     await waitFor(() => expect(appelReseau).toHaveBeenCalledTimes(1));
     expect(champsMultipart()).toMatchObject({ status: "draft", cover: PHOTO });
@@ -219,7 +240,7 @@ describe("FormArticle — statut de l'article", () => {
     const onCreated = afficherFormulaire();
 
     await userEvent.click(caseBrouillon());
-    await remplirEtEnvoyer(TITRE, CONTENU);
+    await remplirEtEnvoyer(TITRE, CONTENU, BOUTON_BROUILLON);
 
     await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
     expect(caseBrouillon()).not.toBeChecked();
@@ -348,6 +369,26 @@ describe("FormArticle — image de couverture", () => {
       cover: PHOTO,
     });
     expect(apercu()).not.toBeInTheDocument();
+  });
+
+  it("donne le focus au champ image après un retrait", async () => {
+    afficherFormulaire();
+
+    await utilisateur().upload(champImage(), PHOTO);
+    await userEvent.click(boutonRetirer());
+
+    expect(champImage()).toHaveFocus();
+  });
+
+  it("ne déplace pas le focus quand une création réussie vide l'image", async () => {
+    appelReseau.mockResolvedValue(reponse(201));
+    const onCreated = afficherFormulaire();
+
+    await utilisateur().upload(champImage(), PHOTO);
+    await remplirEtEnvoyer(TITRE, CONTENU);
+
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+    expect(champImage()).not.toHaveFocus();
   });
 
   it("revient au JSON quand l'image choisie est retirée", async () => {

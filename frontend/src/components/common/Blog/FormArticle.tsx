@@ -88,6 +88,8 @@ function corpsDeLEnvoi(
   return corps;
 }
 
+const BOUTON_BROUILLON = "Enregistrer le brouillon";
+
 // Ce 401 suit un renouvellement échoué ; se reconnecter ferme la modale et perd le texte.
 const LIBELLES = {
   creation: {
@@ -166,10 +168,16 @@ const FormArticle = ({
     markChanged("cover");
   }
 
-  function retirerImage() {
+  function viderImage() {
     setImage(article?.cover ? "retiree" : null);
     if (champImage.current) champImage.current.value = "";
     markChanged("cover");
+  }
+
+  // Le bouton « Retirer » disparaît avec l'aperçu : sans focus déplacé, il se perdrait.
+  function retirerImage() {
+    viderImage();
+    champImage.current?.focus();
   }
 
   function choisirBrouillon(e: React.ChangeEvent<HTMLInputElement>) {
@@ -208,7 +216,7 @@ const FormArticle = ({
         }
         const cree = await apiFetch<Article>("/articles/", { method: "POST", body });
         setFormData(VALEURS_INITIALES);
-        retirerImage();
+        viderImage();
         setBrouillon(false);
         setSlugsChoisis([]);
         onCreated?.(cree);
@@ -217,8 +225,6 @@ const FormArticle = ({
 
   return (
     <form onSubmit={handleSubmit}>
-      <ErrorAlert message={formError} />
-
       <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
         <Input
           label="Titre de l'article"
@@ -232,9 +238,9 @@ const FormArticle = ({
           fullWidth
         />
         <Textarea
-          label="Description de votre article"
+          label="Contenu de l'article"
           name="content"
-          placeholder="Écrivez votre description ici..."
+          placeholder="Écrivez votre article ici..."
           value={formData.content}
           onChange={handleChange}
           error={errors.content}
@@ -268,7 +274,13 @@ const FormArticle = ({
           helperText="Un brouillon n'est visible que par vous."
         />
 
-        <BoutonEnvoi enCours={isSubmitting}>{libelles.bouton}</BoutonEnvoi>
+        {/* Au-dessus du bouton : en haut du formulaire, le refus serait hors de vue dans la fenêtre. */}
+        <div>
+          <ErrorAlert message={formError} />
+          <BoutonEnvoi enCours={isSubmitting}>
+            {!article && brouillon ? BOUTON_BROUILLON : libelles.bouton}
+          </BoutonEnvoi>
+        </div>
       </fieldset>
     </form>
   );

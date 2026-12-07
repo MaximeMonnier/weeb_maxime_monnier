@@ -148,11 +148,8 @@ const Blog = () => {
       <Modal
         open={isModalOpen}
         title="Nouvel article"
-        onClose={() => {
-          setIsModalOpen(false);
-          formulaire.current?.effacerLesErreurs();
-        }}
-        // Fermée en plein envoi, la fenêtre recevrait le refus à retardement, à sa réouverture.
+        onClose={() => setIsModalOpen(false)}
+        // Fermée en plein envoi, la fenêtre perdrait le refus.
         onCancel={(e) => {
           if (formulaire.current?.envoiEnCours()) e.preventDefault();
         }}
