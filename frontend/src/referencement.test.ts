@@ -39,4 +39,24 @@ describe("référencement", () => {
       expect(routesDeLApp()).toContain(chemin);
     }
   });
+
+  // Une page ni au plan du site ni écartée est un oubli : `/mes-articles` l'a été.
+  it("range chaque page au plan du site ou hors des moteurs", () => {
+    const auPlan = [...sourceDuSitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+      ([, adresse]) => adresse.slice(ORIGINE.length),
+    );
+    const ecartees = sourceDesRobots
+      .split("\n")
+      .filter((ligne) => ligne.startsWith("Disallow: "))
+      .map((ligne) => ligne.slice("Disallow: ".length));
+    // Ouvertes à tous mais sans rien à faire référencer : formulaires de connexion.
+    const SANS_INTERET = ["/login", "/forgot-password"];
+
+    for (const chemin of routesDeLApp()) {
+      expect(
+        [...auPlan, ...ecartees, ...SANS_INTERET],
+        `${chemin} n'est classée nulle part`,
+      ).toContain(chemin);
+    }
+  });
 });
