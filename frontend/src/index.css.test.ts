@@ -152,7 +152,7 @@ describe("index.css", () => {
   });
 });
 
-describe("palette de index.css", () => {
+describe("thème de index.css", () => {
   it("redéfinie sous .dark : chaque couleur du @theme", () => {
     const sombres = new Set(couleursDe(blocDe(".dark")));
     const absentes = couleursDe(blocDe("@theme")).filter(
