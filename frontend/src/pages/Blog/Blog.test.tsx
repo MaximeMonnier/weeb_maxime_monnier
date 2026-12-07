@@ -593,19 +593,17 @@ describe("Blog — titre de la page", () => {
 });
 
 describe("Blog — premier chargement", () => {
-  it("annonce dans la même zone le chargement puis la liste vide", async () => {
+  it("montre le chargement sans message de liste vide, puis la liste vide", async () => {
     const { promesse, livrer } = reponseDifferee();
     appelReseau.mockReturnValueOnce(promesse);
     rendreLeBlog();
 
+    expect(screen.getByText("Chargement…")).toBeInTheDocument();
     expect(screen.queryByText(LISTE_VIDE)).not.toBeInTheDocument();
-    const zone = screen.getByText("Chargement…");
-    expect(zone).toHaveAttribute("role", "status");
 
     livrer(reponsePage([]));
 
-    // Le même élément : une région live apparue avec son texte n'est pas annoncée.
-    expect(await screen.findByText(LISTE_VIDE)).toBe(zone);
+    expect(await screen.findByText(LISTE_VIDE)).toBeInTheDocument();
     expect(screen.queryByText("Chargement…")).not.toBeInTheDocument();
     expect(alerte()).toBeEmptyDOMElement();
   });

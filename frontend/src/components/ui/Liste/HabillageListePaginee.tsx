@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from "react";
 import ErrorAlert from "../Alert/ErrorAlert";
 import BoutonVoirPlus from "../Button/BoutonVoirPlus";
+import EnAttente from "../Attente/EnAttente";
 
 type HabillageListePagineeProps = {
   // `null` tant que la première page n'est pas arrivée.
@@ -28,15 +29,18 @@ export default function HabillageListePaginee({
   const finDeListe = useRef<HTMLParagraphElement>(null);
   // Un élément ajouté peut s'afficher sans que la liste ait été lue.
   const toutEstLu = !!nombre && pageSuivante === null && !chargement && !erreur;
-  const annonce =
-    nombre === null && chargement ? "Chargement…" : nombre === 0 ? messageSiVide : null;
 
   return (
     <>
       {/* Toujours montée : une région live apparue avec son texte n'est pas annoncée. */}
       <p role="status" className="text-ink-soft">
-        {annonce}
+        {nombre === 0 && messageSiVide}
       </p>
+      {nombre === null && chargement && (
+        <div className="text-ink-soft">
+          <EnAttente />
+        </div>
+      )}
       {children}
       <div className="mt-6">
         <ErrorAlert message={erreur} />
