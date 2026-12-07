@@ -74,6 +74,9 @@ const PAIRES_DE_TEXTE = [
     ["surface", "surface-alt"].map((fond) => [texte, fond]),
   ),
   ["accent", "surface-hover"],
+  // Le texte indicatif des champs.
+  ["ink-faint", "field"],
+  ["ink-faint", "field-focus"],
   ["on-accent", "accent"],
   ["on-accent", "accent-hover"],
 ];

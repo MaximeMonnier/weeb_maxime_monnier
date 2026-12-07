@@ -20,22 +20,37 @@ export function useCarrousel() {
   const [courant, setCourant] = useState(0);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(false);
-  // Le plugin se détruit puis relit `playOnInit` à chaque `reInit` (changement de largeur) : le choix du bouton doit être rejoué.
-  const choix = useRef<"pause" | "lecture" | null>(null);
+  // Au changement de largeur, le plugin relit `playOnInit` : l'état d'avant, noté ici, est rejoué sur `reInit`.
+  const enLecture = useRef(!animationsReduites);
 
-  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: false }, [autoplay]);
+  const [emblaRef, emblaApi] = useEmblaCarousel(
+    {
+      loop: false,
+      watchResize: (api) => {
+        enLecture.current = api.plugins().autoplay.isPlaying();
+        return true;
+      },
+    },
+    [autoplay],
+  );
 
-  const goToPrev = () => emblaApi?.scrollPrev();
-  const goToNext = () => emblaApi?.scrollNext();
+  // Le plugin n'écoute que le focus d'une slide, or elles ne portent que des images.
+  const arreter = () => emblaApi?.plugins().autoplay?.stop();
+  // Arrêt au clic aussi : Safari ne donne pas le focus à un bouton touché.
+  const goToPrev = () => {
+    arreter();
+    emblaApi?.scrollPrev();
+  };
+  const goToNext = () => {
+    arreter();
+    emblaApi?.scrollNext();
+  };
 
   const basculerPause = () => {
     const lecteur = emblaApi?.plugins().autoplay;
-    choix.current = enPause ? "lecture" : "pause";
     if (enPause) lecteur?.play();
     else lecteur?.stop();
   };
-  // Le plugin n'écoute que le focus d'une slide, or elles ne portent que des images.
-  const arreterAuFocus = () => emblaApi?.plugins().autoplay?.stop();
 
   useEffect(() => {
     if (!emblaApi) return;
@@ -47,24 +62,24 @@ export function useCarrousel() {
     };
     const signalerPause = () => setEnPause(true);
     const signalerLecture = () => setEnPause(false);
-    const rejouerLeChoix = () => {
+    const rejouerLEtat = () => {
       const lecteur = emblaApi.plugins().autoplay;
-      if (choix.current === "pause") lecteur?.stop();
-      else if (choix.current === "lecture") lecteur?.play();
+      if (enLecture.current) lecteur?.play();
+      else lecteur?.stop();
     };
 
     updateButtons();
 
     emblaApi.on("select", updateButtons);
     emblaApi.on("reInit", updateButtons);
-    emblaApi.on("reInit", rejouerLeChoix);
+    emblaApi.on("reInit", rejouerLEtat);
     emblaApi.on("autoplay:stop", signalerPause);
     emblaApi.on("autoplay:play", signalerLecture);
 
     return () => {
       emblaApi.off("select", updateButtons);
       emblaApi.off("reInit", updateButtons);
-      emblaApi.off("reInit", rejouerLeChoix);
+      emblaApi.off("reInit", rejouerLEtat);
       emblaApi.off("autoplay:stop", signalerPause);
       emblaApi.off("autoplay:play", signalerLecture);
     };
@@ -79,6 +94,6 @@ export function useCarrousel() {
     goToPrev,
     goToNext,
     basculerPause,
-    arreterAuFocus,
+    arreter,
   };
 }

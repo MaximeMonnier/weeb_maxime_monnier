@@ -13,15 +13,28 @@ import Slider from "./Slider";
 
 const NOMBRE_IMAGES = 4;
 
-const { lecteur, ecouteurs, emettre, etat, api } = vi.hoisted(() => {
+type OptionsEmbla = { watchResize?: (api: unknown) => boolean };
+
+const { lecteur, ecouteurs, etat, api, changerDeLargeur } = vi.hoisted(() => {
   const ecouteurs = new Map<string, Set<() => void>>();
-  const etat = { rang: 0 };
+  const etat = {
+    rang: 0,
+    enLecture: false,
+    playOnInit: false,
+    options: undefined as OptionsEmbla | undefined,
+  };
   const emettre = (evenement: string) =>
     ecouteurs.get(evenement)?.forEach((ecouteur) => ecouteur());
-  // Comme le vrai plugin : l'arrêt et la reprise sont annoncés par un événement.
+  // Comme le vrai plugin : un événement part quand l'état change, et seulement alors.
+  const basculer = (enLecture: boolean) => {
+    if (etat.enLecture === enLecture) return;
+    etat.enLecture = enLecture;
+    emettre(enLecture ? "autoplay:play" : "autoplay:stop");
+  };
   const lecteur = {
-    play: vi.fn(() => emettre("autoplay:play")),
-    stop: vi.fn(() => emettre("autoplay:stop")),
+    play: vi.fn(() => basculer(true)),
+    stop: vi.fn(() => basculer(false)),
+    isPlaying: () => etat.enLecture,
   };
   const api = {
     plugins: () => ({ autoplay: lecteur }),
@@ -47,20 +60,31 @@ const { lecteur, ecouteurs, emettre, etat, api } = vi.hoisted(() => {
       emettre("select");
     },
   };
-  return { lecteur, ecouteurs, emettre, etat, api };
+  // Comme Embla : `watchResize`, puis le plugin se détruit et relit `playOnInit`, puis `reInit`.
+  const changerDeLargeur = () => {
+    if (etat.options?.watchResize?.(api) === false) {
+      throw new Error("Embla ignorerait ce changement de largeur");
+    }
+    basculer(false);
+    basculer(etat.playOnInit);
+    emettre("reInit");
+  };
+  return { lecteur, ecouteurs, etat, api, changerDeLargeur };
 });
 
 // jsdom n'a pas `ResizeObserver` : sans ces deux doublures, Embla ne s'initialise pas.
 vi.mock("embla-carousel-react", () => ({
-  default: () => [() => {}, api],
+  default: (options: OptionsEmbla) => {
+    etat.options = options;
+    return [() => {}, api];
+  },
 }));
 vi.mock("embla-carousel-autoplay", () => ({
-  default: vi.fn(() => ({
-    name: "autoplay",
-    options: {},
-    init() {},
-    destroy() {},
-  })),
+  default: vi.fn(({ playOnInit }: { playOnInit: boolean }) => {
+    etat.playOnInit = playOnInit;
+    etat.enLecture = playOnInit;
+    return { name: "autoplay", options: {}, init() {}, destroy() {} };
+  }),
 }));
 
 function reduireLesAnimations(reduites: boolean) {
@@ -121,25 +145,16 @@ describe("Slider", () => {
     ).toBeInTheDocument();
   });
 
-  it("s'arrête quand une flèche prend le focus", () => {
-    reduireLesAnimations(false);
-
-    render(<Slider />);
-    fireEvent.focus(screen.getByRole("button", { name: "Slide suivante" }));
-
-    expect(lecteur.stop).toHaveBeenCalledTimes(1);
-  });
-
   it("annonce l'arrêt du défilement venu du plugin", () => {
     reduireLesAnimations(false);
 
     render(<Slider />);
-    act(() => emettre("autoplay:stop"));
+    act(() => lecteur.stop());
     expect(
       screen.getByRole("button", { name: "Reprendre le défilement" }),
     ).toBeInTheDocument();
 
-    act(() => emettre("autoplay:play"));
+    act(() => lecteur.play());
     expect(
       screen.getByRole("button", { name: "Mettre en pause" }),
     ).toBeInTheDocument();
@@ -149,25 +164,36 @@ describe("Slider", () => {
     reduireLesAnimations(false);
 
     render(<Slider />);
-    fireEvent.click(screen.getByRole("button", { name: "Mettre en pause" }));
-    lecteur.stop.mockClear();
+    act(changerDeLargeur);
+    expect(lecteur.isPlaying()).toBe(true);
 
-    // Le plugin relit `playOnInit` à la réinitialisation : il relance le défilement.
-    act(() => {
-      lecteur.play();
-      emettre("reInit");
-    });
-    expect(lecteur.stop).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Mettre en pause" }));
+    act(changerDeLargeur);
+
+    expect(lecteur.isPlaying()).toBe(false);
     expect(
       screen.getByRole("button", { name: "Reprendre le défilement" }),
     ).toBeInTheDocument();
+  });
 
+  it("garde l'arrêt venu d'un geste quand la largeur change", () => {
+    reduireLesAnimations(false);
+
+    render(<Slider />);
+    fireEvent.focus(screen.getByRole("button", { name: "Slide suivante" }));
+    act(changerDeLargeur);
+    expect(lecteur.isPlaying()).toBe(false);
+
+    // Un glissement après une reprise au bouton : le dernier arrêt l'emporte.
     fireEvent.click(
       screen.getByRole("button", { name: "Reprendre le défilement" }),
     );
-    lecteur.stop.mockClear();
-    act(() => emettre("reInit"));
-    expect(lecteur.stop).not.toHaveBeenCalled();
+    act(() => lecteur.stop());
+    act(changerDeLargeur);
+    expect(lecteur.isPlaying()).toBe(false);
+    expect(
+      screen.getByRole("button", { name: "Reprendre le défilement" }),
+    ).toBeInTheDocument();
   });
 
   it("relance la lecture demandée quand la largeur change", () => {
@@ -177,17 +203,31 @@ describe("Slider", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Reprendre le défilement" }),
     );
-    lecteur.play.mockClear();
+    act(changerDeLargeur);
 
-    // Le plugin s'arrête à la destruction, puis `playOnInit` (faux) ne le relance pas.
-    act(() => {
-      lecteur.stop();
-      emettre("reInit");
-    });
-    expect(lecteur.play).toHaveBeenCalledTimes(1);
+    expect(lecteur.isPlaying()).toBe(true);
     expect(
       screen.getByRole("button", { name: "Mettre en pause" }),
     ).toBeInTheDocument();
+  });
+
+  it("annonce l'image montrée à l'arrêt seulement", () => {
+    reduireLesAnimations(false);
+
+    render(<Slider />);
+    const images = screen.getByRole("group").parentElement;
+    expect(images).toHaveAttribute("aria-live", "off");
+
+    // Un clic sans focus, comme dans Safari.
+    fireEvent.click(screen.getByRole("button", { name: "Slide suivante" }));
+    expect(images).toHaveAttribute("aria-live", "polite");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Reprendre le défilement" }),
+    );
+    expect(images).toHaveAttribute("aria-live", "off");
+    fireEvent.click(screen.getByRole("button", { name: "Slide précédente" }));
+    expect(images).toHaveAttribute("aria-live", "polite");
   });
 
   it("place la pause avant les flèches dans l'ordre du document", () => {
@@ -239,6 +279,9 @@ describe("Slider", () => {
       `${NOMBRE_IMAGES} sur ${NOMBRE_IMAGES}`,
     );
     expect(suivante).toHaveAttribute("aria-disabled", "true");
+    // L'icône pâlit, pas le bouton : son contour de focus pâlirait avec lui.
+    expect(suivante).toHaveClass("aria-disabled:*:opacity-50");
+    expect(suivante).not.toHaveClass("aria-disabled:opacity-50");
 
     // Une flèche `disabled` perdrait le focus au bout : `aria-disabled` le garde.
     suivante.focus();

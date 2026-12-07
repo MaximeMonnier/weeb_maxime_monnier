@@ -32,7 +32,7 @@ const Slider = () => {
     goToPrev,
     goToNext,
     basculerPause,
-    arreterAuFocus,
+    arreter,
   } = useCarrousel();
 
   return (
@@ -47,7 +47,8 @@ const Slider = () => {
       </div>
 
       <div className="embla__viewport" ref={emblaRef}>
-        <div className="embla__container">
+        {/* Muet pendant le défilement : chaque image couperait la lecture de la page. */}
+        <div className="embla__container" aria-live={enPause ? "polite" : "off"}>
           {SLIDES.map(({ image, cadre }, rang) => (
             <div
               key={image.src}
@@ -66,7 +67,7 @@ const Slider = () => {
         <button
           type="button"
           onClick={goToPrev}
-          onFocus={arreterAuFocus}
+          onFocus={arreter}
           // `aria-disabled` et non `disabled` : au bout, la flèche garde le focus clavier.
           aria-disabled={!canPrev}
           aria-label="Slide précédente"
@@ -78,7 +79,7 @@ const Slider = () => {
         <button
           type="button"
           onClick={goToNext}
-          onFocus={arreterAuFocus}
+          onFocus={arreter}
           aria-disabled={!canNext}
           aria-label="Slide suivante"
           className={BOUTON_FLECHE}

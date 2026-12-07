@@ -11,10 +11,11 @@ export type ButtonStyle = {
   className?: string;
 };
 
+// `aria-disabled` garde le focus : il pâlit l'icône, pas le contour. Un texte nu ne pâlirait pas.
 const base =
   "inline-flex cursor-pointer items-center justify-center gap-2 select-none " +
   "disabled:opacity-50 disabled:cursor-not-allowed " +
-  "aria-disabled:opacity-50 aria-disabled:cursor-not-allowed";
+  "aria-disabled:*:opacity-50 aria-disabled:cursor-not-allowed";
 
 const sizes: Record<ButtonSize, string> = {
   sm: "h-9 px-4 text-sm",

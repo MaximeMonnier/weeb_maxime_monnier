@@ -1,7 +1,6 @@
 import { useId } from "react";
 import { cx } from "../../../lib/cx";
 
-// Input et Textarea transmettent tout.
 export type FieldProps = {
   label?: string;
   error?: string;
