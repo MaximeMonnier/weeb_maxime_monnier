@@ -4,7 +4,7 @@ import HeroTitle from "../../ui/Title/HeroTitle";
 import SectionTitle from "../../ui/Title/SectionTitle";
 import TitreDOnglet from "../../ui/Title/TitreDOnglet";
 
-const MISE_A_JOUR = "6 décembre 2026";
+const MISE_A_JOUR = "7 décembre 2026";
 
 export type SectionLegale = {
   titre: string;

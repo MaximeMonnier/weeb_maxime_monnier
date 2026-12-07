@@ -10,6 +10,7 @@ from django.contrib.auth.password_validation import (
 )
 from django.test import SimpleTestCase
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.throttling import ScopedRateThrottle
 
 from accounts import urls as accounts_urls
 from accounts.validators import MAX_PASSWORD_LENGTH, PasswordComplexityValidator
@@ -17,7 +18,11 @@ from articles.models import LONGUEUR_CONTENU_MAX, LONGUEUR_CONTENU_MIN, Article
 from articles.couverture import FORMATS_COUVERTURE, TAILLE_COUVERTURE_MAX
 from comments.models import LONGUEUR_COMMENTAIRE_MAX, LONGUEUR_COMMENTAIRE_MIN
 from contact.management.commands.purger_contacts import RETENTION
+from config.settings import base
 from contact.models import LONGUEUR_MESSAGE_MAX, LONGUEUR_MESSAGE_MIN
+
+# Le service `purge` de compose.prod.yaml dort 86400 s entre deux passages.
+JOUR = 24 * 3600
 
 
 class ReglesJumellesTests(SimpleTestCase):
@@ -94,6 +99,15 @@ class ReglesJumellesTests(SimpleTestCase):
         page = self.source("src/pages/Privacy.tsx")
 
         self.assertRegex(page, rf"\b{RETENTION.days}\s+jours\b")
+
+    def test_la_page_de_confidentialite_annonce_la_duree_de_l_adresse_ip(self):
+        """Un quota expire au plus après sa période, la purge passe chaque jour : au-delà d'un jour, « deux jours » ment."""
+        # Les réglages de test éteignent les taux : on lit ceux de base.
+        taux = base.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"].values()
+        periodes = [ScopedRateThrottle().parse_rate(taux_du_scope)[1] for taux_du_scope in taux]
+
+        self.assertLessEqual(max(periodes), JOUR)
+        self.assertRegex(self.source("src/pages/Privacy.tsx"), r"deux\s+jours\s+au\s+plus")
 
     def test_la_taille_de_la_couverture(self):
         taille = self.entier(self.COUVERTURE, "TAILLE_IMAGE_MAX")
