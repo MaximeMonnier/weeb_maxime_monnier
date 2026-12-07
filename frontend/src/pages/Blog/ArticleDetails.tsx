@@ -76,11 +76,7 @@ const ArticleDetails = () => {
           setResultat({
             id,
             statut: "erreur",
-            // Un article se lit sans compte : pas de « reconnectez-vous » sur ce 401.
-            message: toFormErrors(err, [], {
-              unauthorized:
-                "L'article n'a pas pu être chargé. Rechargez la page, puis réessayez.",
-            }).formError,
+            message: toFormErrors(err, []).formError,
           });
         }
       });

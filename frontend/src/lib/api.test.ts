@@ -16,6 +16,7 @@ beforeEach(couperLeReseau);
 afterEach(() => {
   retablirLeReseau();
   localStorage.clear();
+  Reflect.deleteProperty(navigator, "locks");
 });
 
 describe("apiFetch — requête envoyée", () => {
@@ -200,33 +201,42 @@ describe("apiFetch — jeton d'accès expiré", () => {
   });
 
   it.each([
-    ["réseau coupé", () => Promise.reject(new TypeError("Failed to fetch"))],
-    ["502 du proxy", () => Promise.resolve(reponse(502))],
-  ])("garde les jetons et lève le 401 d'origine sur une panne : %s", async (_, panne) => {
+    [
+      "réseau coupé",
+      () => Promise.reject(new TypeError("Failed to fetch")),
+      new TypeError("Failed to fetch"),
+    ],
+    ["502 du proxy", () => Promise.resolve(reponse(502)), { status: 502, data: {} }],
+  ])("lève la panne du renouvellement et garde les jetons : %s", async (_, panne, attendue) => {
     appelReseau
       .mockResolvedValueOnce(reponse(401, { detail: "Jeton expiré" }))
       .mockImplementationOnce(panne);
 
-    await expect(apiFetch("/articles/")).rejects.toEqual({
-      status: 401,
-      data: { detail: "Jeton expiré" },
-    });
+    await expect(apiFetch("/articles/")).rejects.toEqual(attendue);
 
     expect(appelReseau).toHaveBeenCalledTimes(2);
     expect(localStorage.getItem("access")).toBe("acces-perime");
     expect(localStorage.getItem("refresh")).toBe("refresh-valide");
   });
 
-  it("rejoue avec le jeton qu'un autre onglet a déjà renouvelé, sans renouveler", async () => {
+  it("attend l'onglet qui renouvelle et reprend ses jetons", async () => {
+    // Doublure du verrou : l'autre onglet renouvelle avant de rendre la main.
+    const verrou = vi.fn(async (_nom: string, tache: () => Promise<unknown>) => {
+      localStorage.setItem("access", "acces-autre-onglet");
+      localStorage.setItem("refresh", "refresh-autre-onglet");
+      return tache();
+    });
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: { request: verrou },
+    });
     appelReseau
-      .mockImplementationOnce(async () => {
-        localStorage.setItem("access", "acces-autre-onglet");
-        return reponse(401);
-      })
+      .mockResolvedValueOnce(reponse(401))
       .mockResolvedValueOnce(reponse(200, []));
 
     await apiFetch("/articles/");
 
+    expect(verrou).toHaveBeenCalledWith("renouvellement-des-jetons", expect.any(Function));
     expect(appelsA(RENOUVELLEMENT)).toHaveLength(0);
     expect(dernierAppel().entetes.Authorization).toBe("Bearer acces-autre-onglet");
   });

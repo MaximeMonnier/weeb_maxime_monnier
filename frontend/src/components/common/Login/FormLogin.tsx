@@ -14,6 +14,7 @@ import {
   regleRequise,
 } from "../../../lib/validationRules";
 import { saveTokens } from "../../../lib/tokens";
+import type { Jetons } from "../../../lib/tokens";
 import { useForm } from "../../../hooks/useForm";
 import type { FormErrors } from "../../../hooks/useForm";
 import ErrorAlert from "../../ui/Alert/ErrorAlert";
@@ -52,16 +53,13 @@ const FormLogin = () => {
       unauthorized:
         "Connexion impossible. Vérifiez votre email et votre mot de passe ; un compte tout juste créé doit d'abord être validé par un administrateur.",
       send: async (values) => {
-        const data = await apiFetch<{ access: string; refresh: string }>(
-          "/auth/login/",
-          {
-            method: "POST",
-            body: JSON.stringify({
-              email: values.email,
-              password: values.password,
-            }),
-          },
-        );
+        const data = await apiFetch<Jetons>("/auth/login/", {
+          method: "POST",
+          body: JSON.stringify({
+            email: values.email,
+            password: values.password,
+          }),
+        });
         saveTokens(data);
         navigate(cheminDOrigine(state) ?? CHEMINS.accueil);
       },

@@ -3,6 +3,8 @@
 const CLE_ACCES = "access";
 const CLE_RENOUVELLEMENT = "refresh";
 
+export type Jetons = { access: string; refresh: string };
+
 type Abonne = () => void;
 
 const abonnes = new Set<Abonne>();
@@ -19,7 +21,7 @@ export function getRefreshToken(): string | null {
   return localStorage.getItem(CLE_RENOUVELLEMENT);
 }
 
-export function saveTokens(tokens: { access: string; refresh: string }): void {
+export function saveTokens(tokens: Jetons): void {
   localStorage.setItem(CLE_ACCES, tokens.access);
   localStorage.setItem(CLE_RENOUVELLEMENT, tokens.refresh);
   prevenirAbonnes();
