@@ -170,6 +170,39 @@ describe("Slider", () => {
     expect(lecteur.stop).not.toHaveBeenCalled();
   });
 
+  it("relance la lecture demandée quand la largeur change", () => {
+    reduireLesAnimations(true);
+
+    render(<Slider />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Reprendre le défilement" }),
+    );
+    lecteur.play.mockClear();
+
+    // Le plugin s'arrête à la destruction, puis `playOnInit` (faux) ne le relance pas.
+    act(() => {
+      lecteur.stop();
+      emettre("reInit");
+    });
+    expect(lecteur.play).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByRole("button", { name: "Mettre en pause" }),
+    ).toBeInTheDocument();
+  });
+
+  it("place la pause avant les flèches dans l'ordre du document", () => {
+    reduireLesAnimations(false);
+
+    render(<Slider />);
+
+    const boutons = screen.getAllByRole("button");
+    expect(
+      boutons.map(
+        (bouton) => bouton.getAttribute("aria-label") ?? bouton.textContent,
+      ),
+    ).toEqual(["Mettre en pause", "Slide précédente", "Slide suivante"]);
+  });
+
   it("nomme le carrousel et n'expose que l'image montrée", () => {
     reduireLesAnimations(false);
 

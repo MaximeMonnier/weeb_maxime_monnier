@@ -20,8 +20,8 @@ export function useCarrousel() {
   const [courant, setCourant] = useState(0);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(false);
-  // Le plugin relit `playOnInit` à chaque `reInit` (changement de largeur) et relancerait le défilement.
-  const pauseDemandee = useRef(false);
+  // Le plugin se détruit puis relit `playOnInit` à chaque `reInit` (changement de largeur) : le choix du bouton doit être rejoué.
+  const choix = useRef<"pause" | "lecture" | null>(null);
 
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: false }, [autoplay]);
 
@@ -30,7 +30,7 @@ export function useCarrousel() {
 
   const basculerPause = () => {
     const lecteur = emblaApi?.plugins().autoplay;
-    pauseDemandee.current = !enPause;
+    choix.current = enPause ? "lecture" : "pause";
     if (enPause) lecteur?.play();
     else lecteur?.stop();
   };
@@ -47,22 +47,24 @@ export function useCarrousel() {
     };
     const signalerPause = () => setEnPause(true);
     const signalerLecture = () => setEnPause(false);
-    const garderLaPause = () => {
-      if (pauseDemandee.current) emblaApi.plugins().autoplay?.stop();
+    const rejouerLeChoix = () => {
+      const lecteur = emblaApi.plugins().autoplay;
+      if (choix.current === "pause") lecteur?.stop();
+      else if (choix.current === "lecture") lecteur?.play();
     };
 
     updateButtons();
 
     emblaApi.on("select", updateButtons);
     emblaApi.on("reInit", updateButtons);
-    emblaApi.on("reInit", garderLaPause);
+    emblaApi.on("reInit", rejouerLeChoix);
     emblaApi.on("autoplay:stop", signalerPause);
     emblaApi.on("autoplay:play", signalerLecture);
 
     return () => {
       emblaApi.off("select", updateButtons);
       emblaApi.off("reInit", updateButtons);
-      emblaApi.off("reInit", garderLaPause);
+      emblaApi.off("reInit", rejouerLeChoix);
       emblaApi.off("autoplay:stop", signalerPause);
       emblaApi.off("autoplay:play", signalerLecture);
     };
