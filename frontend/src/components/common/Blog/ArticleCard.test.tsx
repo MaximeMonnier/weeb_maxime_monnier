@@ -139,27 +139,6 @@ describe("ArticleCard", () => {
     ).toBeInTheDocument();
   });
 
-  it("ne suspend que l'extrait que l'API dit coupé", () => {
-    const { rerender } = render(
-      <MemoryRouter>
-        <ArticleCard article={ARTICLE} />
-      </MemoryRouter>,
-    );
-
-    expect(screen.getByText(ARTICLE.excerpt)).toBeInTheDocument();
-    expect(
-      screen.queryByText(`${ARTICLE.excerpt}...`),
-    ).not.toBeInTheDocument();
-
-    rerender(
-      <MemoryRouter>
-        <ArticleCard article={{ ...ARTICLE, excerpt_truncated: true }} />
-      </MemoryRouter>,
-    );
-
-    expect(screen.getByText(`${ARTICLE.excerpt}...`)).toBeInTheDocument();
-  });
-
   it("montre l'image d'un article, et un cadre de même ratio à celui qui n'en a pas", () => {
     const couverture = "http://localhost:8000/media/articles/couverture.jpg";
     const { container, rerender } = render(
@@ -185,28 +164,27 @@ describe("ArticleCard", () => {
     expect(cadre).toHaveClass("aspect-video");
   });
 
-  it("n'affiche pas la marque qu'une coupe laisse ouverte, et seulement sur un extrait coupé", () => {
-    render(
+  it("ne suspend que l'extrait que l'API dit coupé, et lui retire la marque laissée ouverte", () => {
+    const { rerender } = render(
       <MemoryRouter>
         <ArticleCard
           article={{
             ...ARTICLE,
-            excerpt: "Un [lien](https://exem",
+            excerpt: "Du *italique coup",
             excerpt_truncated: true,
           }}
         />
       </MemoryRouter>,
     );
 
-    expect(screen.getByText("Un lien...")).toBeInTheDocument();
-    cleanup();
+    expect(screen.getByText("Du italique coup...")).toBeInTheDocument();
 
-    render(
+    rerender(
       <MemoryRouter>
-        <ArticleCard article={{ ...ARTICLE, excerpt: "Un [lien](https://exem" }} />
+        <ArticleCard article={{ ...ARTICLE, excerpt: "Du *italique coup" }} />
       </MemoryRouter>,
     );
 
-    expect(screen.getByText("Un [lien](https://exem")).toBeInTheDocument();
+    expect(screen.getByText("Du *italique coup")).toBeInTheDocument();
   });
 });
