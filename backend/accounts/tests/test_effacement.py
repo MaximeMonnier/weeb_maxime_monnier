@@ -10,6 +10,7 @@ from django.db import connection
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from config.outils_de_test import compte, superutilisateur, supprimer_le_compte
 
@@ -29,9 +30,17 @@ class HistoriqueDesComptesSupprimesTests(TestCase):
             object_id=str(object_id), object_repr=texte, action_flag=CHANGE,
         )
 
+    def texte_du_jeton(self, membre):
+        """Le texte d'un vrai jeton révoqué : s'il change de forme dans simplejwt, ces tests le voient."""
+        jeton, _ = RefreshToken.for_user(membre).blacklist()
+        return str(jeton)
+
     def noter_le_compte_et_son_jeton(self, membre):
+        """Les deux lignes qui portent l'email du membre ; rend leurs textes."""
+        texte_du_jeton = self.texte_du_jeton(membre)
         self.noter(CustomUser, membre.pk, membre.email)
-        self.noter(BlacklistedToken, 1, f"Blacklisted token for {membre.email}")
+        self.noter(BlacklistedToken, 1, texte_du_jeton)
+        return {membre.email, texte_du_jeton}
 
     def textes(self):
         return set(LogEntry.objects.values_list("object_repr", flat=True))
@@ -78,30 +87,40 @@ class HistoriqueDesComptesSupprimesTests(TestCase):
             email in texte for texte in self.textes() for email in ("jean@x.fr", "anne@x.fr")
         ))
 
+    def test_historique_efface_aussi_sous_une_ancienne_adresse(self):
+        """L'admin peut changer l'email d'un compte : les lignes d'avant portent l'ancien."""
+        membre = compte("ancienne@x.fr")
+        self.noter_le_compte_et_son_jeton(membre)
+        membre.email = "nouvelle@x.fr"
+        membre.save()
+
+        membre.delete()
+
+        self.assertEqual(self.textes(), set())
+
     def test_un_email_voisin_garde_ses_lignes(self):
         """Un email qui finit de la même façon n'est pas celui du compte supprimé."""
         voisin = compte("mjean@x.fr")
-        self.noter_le_compte_et_son_jeton(voisin)
+        lignes_du_voisin = self.noter_le_compte_et_son_jeton(voisin)
         supprime = compte("jean@x.fr")
 
         supprime.delete()
 
-        self.assertIn("mjean@x.fr", self.textes())
-        self.assertIn("Blacklisted token for mjean@x.fr", self.textes())
+        self.assertEqual(self.textes(), lignes_du_voisin)
 
     def test_historique_des_comptes_deja_supprimes_efface_par_la_migration(self):
-        garde = compte("garde@x.fr")
-        self.noter_le_compte_et_son_jeton(garde)
+        lignes_gardees = self.noter_le_compte_et_son_jeton(compte("garde@x.fr"))
+        ancien = compte("ancien@x.fr")
+        texte_du_jeton = self.texte_du_jeton(ancien)
+        ancien.delete()
         # Des lignes d'avant le signal : leur compte n'existe plus.
         self.noter(CustomUser, 987654, "ancien@x.fr")
-        self.noter(BlacklistedToken, 2, "Blacklisted token for ancien@x.fr")
+        self.noter(BlacklistedToken, 2, texte_du_jeton)
         migration = importlib.import_module("accounts.migrations.0003_historique_des_comptes_supprimes")
 
         migration.effacer_l_historique_des_comptes_supprimes(django_apps, None)
 
-        self.assertEqual(
-            self.textes(), {"garde@x.fr", "Blacklisted token for garde@x.fr"},
-        )
+        self.assertEqual(self.textes(), lignes_gardees)
 
 
 TABLE = "cache_quotas_test"
