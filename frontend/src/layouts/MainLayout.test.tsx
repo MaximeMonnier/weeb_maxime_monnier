@@ -85,6 +85,7 @@ describe("MainLayout — garde-fou de rendu", () => {
     expect(
       screen.getByRole("navigation", { name: "Navigation principale" }),
     ).toBeInTheDocument();
+    expect(document.title).toBe("Une erreur est survenue · Weeb");
   });
 
   it("retire l'erreur au clic suivant, même vers la même adresse", async () => {
@@ -114,11 +115,16 @@ describe("MainLayout — garde-fou de rendu", () => {
 
     cleanup();
     rendreLeGabarit("/");
+    // Le même élément avant et après : une région live apparue avec son texte n'est pas annoncée.
+    const annonce = screen.getByRole("status");
+    expect(annonce).toBeEmptyDOMElement();
+
     await userEvent.click(
       screen.getByRole("link", { name: "Aller au chargement" }),
     );
 
-    expect(screen.getByRole("status")).toHaveTextContent("Chargement…");
+    expect(screen.getByRole("status")).toBe(annonce);
+    expect(annonce).toHaveTextContent("Chargement…");
     expect(screen.queryByText("Accueil d'essai")).toBeNull();
   });
 
