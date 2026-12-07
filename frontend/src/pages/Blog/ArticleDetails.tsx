@@ -6,6 +6,7 @@ import { statutDe, toFormErrors } from "../../lib/apiErrors";
 import { LIEN_BLOG } from "../../lib/navigation";
 import type { Article } from "../../types/article";
 import ErrorAlert from "../../components/ui/Alert/ErrorAlert";
+import EnAttente from "../../components/ui/Attente/EnAttente";
 import TitreDOnglet from "../../components/ui/Title/TitreDOnglet";
 import { buttonClasses } from "../../components/ui/Button/buttonClasses";
 import ActionsDeLAuteur from "../../components/common/Blog/ActionsDeLAuteur";
@@ -92,7 +93,7 @@ const ArticleDetails = () => {
 
   function contenu() {
     if (id === null) return <ArticleIntrouvable />;
-    if (recu === null) return <p>Chargement…</p>;
+    if (recu === null) return <EnAttente />;
     if (recu.statut === "introuvable") return <ArticleIntrouvable />;
     if (recu.statut === "erreur") return <RetourAuxArticles />;
 
