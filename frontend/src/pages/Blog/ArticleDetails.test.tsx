@@ -392,7 +392,7 @@ describe("ArticleDetails — modification par l'auteur", () => {
 
     await userEvent.clear(titre);
     await userEvent.type(titre, enregistre.title);
-    const contenu = fenetre.getByLabelText("Description de votre article");
+    const contenu = fenetre.getByLabelText("Contenu de l'article");
     await userEvent.clear(contenu);
     await userEvent.type(contenu, enregistre.content);
     await userEvent.click(

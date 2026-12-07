@@ -84,18 +84,16 @@ async function afficherLeBlog() {
 const ARTICLE_PUBLIE = { ...ARTICLE, id: 3, title: "Article tout juste publié" };
 
 // Dans la fenêtre de création déjà ouverte.
-async function publierUnArticle() {
+async function publierUnArticle(bouton = "Publier l'article") {
   await userEvent.type(
     screen.getByLabelText("Titre de l'article"),
     ARTICLE_PUBLIE.title,
   );
   await userEvent.type(
-    screen.getByLabelText("Description de votre article"),
+    screen.getByLabelText("Contenu de l'article"),
     "Un contenu assez long pour être publié.",
   );
-  await userEvent.click(
-    screen.getByRole("button", { name: "Publier l'article" }),
-  );
+  await userEvent.click(screen.getByRole("button", { name: bouton }));
 }
 
 const BOUTON_DE_CREATION = { name: "Créer un article" };
@@ -170,22 +168,26 @@ describe("Blog — création d'article", () => {
     expect(appelCategories).toHaveBeenCalledTimes(1);
   });
 
-  it("publication ferme la modale et recharge la liste", async () => {
+  it("annonce l'article publié par son lien, même sous un filtre", async () => {
+    // Sous un filtre, la liste rechargée ne le contient pas : seul le message le montre.
     appelReseau
       .mockResolvedValueOnce(reponsePage([ARTICLE]))
-      .mockResolvedValueOnce(reponse(201))
-      .mockResolvedValueOnce(reponsePage([ARTICLE_PUBLIE, ARTICLE]));
+      .mockResolvedValueOnce(reponse(201, ARTICLE_PUBLIE))
+      .mockResolvedValueOnce(reponsePage([ARTICLE]));
     saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
-    await afficherLeBlog();
+    rendreLeBlog("/blog?category=design");
+    expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
     const fenetre = document.querySelector("dialog");
     expect(fenetre).toHaveAttribute("open");
 
     await publierUnArticle();
 
+    const annonce = await screen.findByRole("status");
+    await waitFor(() => expect(annonce).toHaveTextContent("Article publié :"));
     expect(
-      await screen.findByText(ARTICLE_PUBLIE.title, { selector: "h3 a" }),
-    ).toBeInTheDocument();
+      within(annonce).getByRole("link", { name: ARTICLE_PUBLIE.title }),
+    ).toHaveAttribute("href", `/articles/${ARTICLE_PUBLIE.id}`);
     expect(fenetre).not.toHaveAttribute("open");
     expect(appelReseau).toHaveBeenCalledTimes(3);
   });
@@ -199,7 +201,7 @@ describe("Blog — création d'article", () => {
     await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
     await userEvent.click(screen.getByLabelText("Enregistrer comme brouillon"));
 
-    await publierUnArticle();
+    await publierUnArticle("Enregistrer le brouillon");
 
     expect(await screen.findByText(/Brouillon enregistré/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Mes articles" })).toHaveAttribute(
@@ -208,6 +210,10 @@ describe("Blog — création d'article", () => {
     );
     expect(document.querySelector("dialog")).not.toHaveAttribute("open");
     expect(appelReseau).toHaveBeenCalledTimes(2);
+
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 });
 
@@ -218,7 +224,7 @@ describe("Blog — fenêtre de création rouverte", () => {
     await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
     await userEvent.type(screen.getByLabelText("Titre de l'article"), "   ");
     await userEvent.type(
-      screen.getByLabelText("Description de votre article"),
+      screen.getByLabelText("Contenu de l'article"),
       "Un contenu assez long pour être publié.",
     );
     await userEvent.click(
@@ -231,7 +237,7 @@ describe("Blog — fenêtre de création rouverte", () => {
 
     expect(screen.queryByText("Le titre est requis")).not.toBeInTheDocument();
     // Seul le refus part : le texte saisi reste, pour qui doit le copier.
-    expect(screen.getByLabelText("Description de votre article")).toHaveValue(
+    expect(screen.getByLabelText("Contenu de l'article")).toHaveValue(
       "Un contenu assez long pour être publié.",
     );
   });
