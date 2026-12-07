@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Encadre from "../../ui/Cadre/Encadre";
 import HeroTitle from "../../ui/Title/HeroTitle";
 import SectionTitle from "../../ui/Title/SectionTitle";
 import TitreDOnglet from "../../ui/Title/TitreDOnglet";
@@ -25,12 +26,12 @@ const PageLegale = ({ titre, introduction, sections }: PageLegaleProps) => {
       </div>
 
       <div className="mx-auto max-w-3xl">
-        <div className="bg-surface-alt border border-line rounded-lg p-6">
+        <Encadre>
           <p className="text-ink-soft">{introduction}</p>
-          <p className="text-ink-muted text-sm mt-4">
+          <p className="text-ink-faint text-sm mt-4">
             Dernière mise à jour : {MISE_A_JOUR}.
           </p>
-        </div>
+        </Encadre>
 
         {sections.map((section, index) => (
           <section key={section.titre} className="py-8">

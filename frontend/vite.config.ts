@@ -28,7 +28,7 @@ export default defineConfig(({ mode }) => {
 
     test: {
       environment: "jsdom",
-      // Sans lui, le `?raw` d'`index.css.test.ts` serait vide et le test passerait à vide.
+      // Sans lui, le `?raw` de `test/css.ts` serait vide et les tests du CSS passeraient à vide.
       css: true,
       globals: false,
       // e2e/ est à Playwright ; défauts repris, sinon Vitest relirait node_modules et dist.

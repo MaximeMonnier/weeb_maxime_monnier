@@ -11,7 +11,7 @@ export default function ErrorAlert({ message, focus = false }: ErrorAlertProps) 
 
   // Toujours rendu : une région live apparue avec son texte n'est pas annoncée.
   return (
-    <p {...cible} role="alert" className="form-alert-error">
+    <p {...cible} role="alert" className="form-alert form-alert-error">
       {message}
     </p>
   );
