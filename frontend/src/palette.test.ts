@@ -70,8 +70,8 @@ function contraste(
 }
 
 const PAIRES_DE_TEXTE = [
-  ...["ink-muted", "ink-caption", "ink-faint", "accent", "success", "error"].flatMap(
-    (texte) => ["surface", "surface-alt"].map((fond) => [texte, fond]),
+  ...["ink-faint", "accent", "success", "error"].flatMap((texte) =>
+    ["surface", "surface-alt"].map((fond) => [texte, fond]),
   ),
   ["accent", "surface-hover"],
   ["on-accent", "accent"],

@@ -11,7 +11,7 @@ export default function SuccessAlert({ message, focus = false }: SuccessAlertPro
 
   // Toujours monté : une région live apparue avec son texte n'est pas annoncée.
   return (
-    <p {...cible} role="status" className="form-alert-success">
+    <p {...cible} role="status" className="form-alert form-alert-success">
       {message}
     </p>
   );

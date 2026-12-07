@@ -119,10 +119,10 @@ Le texte d'un article porte `prose prose-theme` : `@utility prose-theme` branche
 ```css
 --color-surface --color-surface-alt --color-surface-hover   /* fonds */
 --color-field --color-field-focus                           /* champs */
---color-ink --color-ink-soft --color-ink-faint --color-ink-muted
---color-ink-caption --color-on-accent                       /* légendes, texte posé sur l'accent */
+--color-ink --color-ink-soft --color-ink-faint --color-on-accent   /* on-accent : texte posé sur l'accent */
 --color-line --color-line-strong                            /* bordures */
 --color-accent --color-accent-hover --color-success --color-error
+--color-overlay                                             /* voile derrière les fenêtres */
 --text-body --text-body-sm
 --radius-button --radius-input
 --shadow-glow-primary --shadow-focus-primary --shadow-focus-error

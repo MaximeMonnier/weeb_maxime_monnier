@@ -68,7 +68,7 @@ const Footer = () => {
           >
             {columns.map((col) => (
               <div key={col.title} className="min-w-[140px]">
-                <p className="text-[11px] font-semibold tracking-[0.12em] text-ink-caption">
+                <p className="text-[11px] font-semibold tracking-[0.12em] text-ink-faint">
                   {col.title}
                 </p>
 

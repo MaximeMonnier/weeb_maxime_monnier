@@ -46,7 +46,7 @@ export default function Modal({
       aria-labelledby={titleId}
       onClose={onClose}
       className={cx(
-        "m-auto w-full max-w-2xl rounded-lg bg-surface-alt p-6 text-ink backdrop:bg-black/50",
+        "m-auto w-full max-w-2xl rounded-lg bg-surface-alt p-6 text-ink backdrop:bg-overlay",
         className,
       )}
       {...props}

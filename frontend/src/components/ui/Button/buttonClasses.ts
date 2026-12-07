@@ -13,7 +13,6 @@ export type ButtonStyle = {
 
 const base =
   "inline-flex cursor-pointer items-center justify-center gap-2 select-none " +
-  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 " +
   "disabled:opacity-50 disabled:cursor-not-allowed " +
   "aria-disabled:opacity-50 aria-disabled:cursor-not-allowed";
 
@@ -29,25 +28,21 @@ const variants: Record<ButtonVariant, string> = {
   primary:
     "font-medium transition-all duration-200 text-on-accent " +
     "bg-accent hover:bg-accent-hover " +
-    "hover:-translate-y-[1px] hover:shadow-glow-primary active:translate-y-0 " +
-    "focus-visible:outline-accent",
+    "hover:-translate-y-[1px] hover:shadow-glow-primary active:translate-y-0",
 
   outline:
     "font-medium transition-all duration-200 bg-transparent " +
     "text-ink border border-line-strong " +
-    "hover:bg-surface-hover " +
-    "focus-visible:outline-accent",
+    "hover:bg-surface-hover",
 
   secondary:
     "font-medium transition-all duration-200 bg-transparent " +
     "text-accent border-2 border-accent " +
-    "hover:bg-accent hover:text-on-accent " +
-    "focus-visible:outline-accent",
+    "hover:bg-accent hover:text-on-accent",
 
   ghost:
     "transition-colors duration-200 bg-transparent " +
-    "text-ink hover:bg-surface-hover " +
-    "focus-visible:outline-accent",
+    "text-ink hover:bg-surface-hover",
 };
 
 export function buttonClasses({
