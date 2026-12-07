@@ -10,6 +10,7 @@ describe("sansMarqueCoupee", () => {
     ["un gras dont la fermeture est à moitié écrite", "Du **gras*", "Du gras"],
     ["un code coupé", "Un `code coup", "Un code coup"],
     ["un gras après un code qui contient une étoile", "Du `a*b` et **gr", "Du `a*b` et gr"],
+    ["un gras avant un code qui contient des étoiles", "Un **gras et `a**b`", "Un gras et `a**b`"],
   ])("retire la marque ouverte de %s", (_cas, extrait, attendu) => {
     expect(sansMarqueCoupee(extrait)).toBe(attendu);
   });
@@ -18,7 +19,8 @@ describe("sansMarqueCoupee", () => {
     const extrait = "Voici :\n\n```js\nconst a = 1;";
 
     expect(sansMarqueCoupee(extrait)).toBe(extrait);
-    expect(sansMarqueCoupee(`Un [lien\n\n\`\`\`js\nx`)).toBe("Un lien\n\n```js\nx");
+    // Le crochet est celui de l'auteur : la coupe est tombée dans le bloc, rien d'autre n'est ouvert.
+    expect(sansMarqueCoupee("Un [lien\n\n```js\nx")).toBe("Un [lien\n\n```js\nx");
   });
 
   it("laisse un extrait aux marques fermées tel quel", () => {

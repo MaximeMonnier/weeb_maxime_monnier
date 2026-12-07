@@ -14,12 +14,9 @@ function sansLaDerniere(texte: string, marque: string) {
 }
 
 // La coupe de l'API peut laisser une marque ouverte : on la retire, le texte reste.
-export function sansMarqueCoupee(extrait: string): string {
-  // Un bloc de code ouvert est du Markdown valide, il se ferme à la fin du texte : on le garde tel quel.
-  if (occurrences(extrait, "```") % 2 === 1) {
-    const debut = extrait.lastIndexOf("```");
-    return sansMarqueCoupee(extrait.slice(0, debut)) + extrait.slice(debut);
-  }
+export function sansMarqueCoupee(extrait: string) {
+  // Coupé dans un bloc de code, qui reste du Markdown valide : rien d'autre n'est ouvert, on garde tout.
+  if (occurrences(extrait, "```") % 2 === 1) return extrait;
 
   let texte = extrait.replace(LIEN_COUPE, "$1");
   // Gras avant italique : `**gras*` perd son `**` ouvert, puis le `*` resté seul.
