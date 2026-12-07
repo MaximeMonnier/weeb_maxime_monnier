@@ -139,7 +139,7 @@ describe("index.css", () => {
     );
   });
 
-  // Boutons et champs n'ont pas d'autre contour que celui de `*:focus-visible`.
+  // Boutons et champs n'ont pas d'autre contour que la règle globale.
   it("garde le contour de focus des champs", () => {
     expect(blocDe("*:focus-visible")).toContain(
       "outline: 2px solid var(--color-accent)",
