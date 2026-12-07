@@ -126,4 +126,41 @@ describe("ArticleCard", () => {
     expect(screen.getAllByRole("heading")).toHaveLength(1);
     expect(document.querySelector("strong")).toBeNull();
   });
+
+  it("pose le titre en niveau 2, sous le titre de la page", () => {
+    render(
+      <MemoryRouter>
+        <ArticleCard article={ARTICLE} />
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getByRole("heading", { level: 2, name: ARTICLE.title }),
+    ).toBeInTheDocument();
+  });
+
+  it("n'affiche pas la marque qu'une coupe laisse ouverte, et seulement sur un extrait coupé", () => {
+    render(
+      <MemoryRouter>
+        <ArticleCard
+          article={{
+            ...ARTICLE,
+            excerpt: "Un [lien](https://exem",
+            excerpt_truncated: true,
+          }}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("Un lien...")).toBeInTheDocument();
+    cleanup();
+
+    render(
+      <MemoryRouter>
+        <ArticleCard article={{ ...ARTICLE, excerpt: "Un [lien](https://exem" }} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("Un [lien](https://exem")).toBeInTheDocument();
+  });
 });

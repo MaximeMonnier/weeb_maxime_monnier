@@ -331,7 +331,7 @@ describe("Blog — pages suivantes", () => {
       expect.anything(),
     );
     expect(
-      screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
+      screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
     ).toEqual([ARTICLE.title, ARTICLE_PLUS_ANCIEN.title]);
     expect(
       screen.queryByRole("button", BOUTON_PAGE_SUIVANTE),
