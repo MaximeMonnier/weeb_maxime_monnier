@@ -1,7 +1,7 @@
 # Rapport technique — Weeb
 
 Weeb est un site vitrine avec un blog et un espace membre. Ce rapport décrit le code tel qu'il
-est sur la branche `preprod` à la clôture du dernier lot de `journal.md` : comment le prendre en
+est sur la branche `preprod` à la clôture du dernier lot de [`journal.md`](journal.md) : comment le prendre en
 main, comment il est découpé, quelles dépendances il utilise et comment il protège les comptes et
 les données.
 

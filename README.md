@@ -247,6 +247,8 @@ articles et des commentaires n'est pas limitée.
 ├── docs/rapport-technique.md         # architecture, dépendances, sécurité, RGPD
 ├── docs/deploiement.md               # mise en production
 ├── docs/audits/                      # rapports d'audit
+├── docs/journal.md                   # décisions et preuves de chaque lot de correction
+├── docs/correction.md                # plan de correction de départ, suivi ensuite par les issues
 ├── compose.dev.yaml, compose.prod.yaml, compose.vps.yaml
 ├── scripts/deployer-vps.sh           # déploiement, lancé par la CI
 ├── scripts/verifier-versions.sh      # compare les copies des versions
