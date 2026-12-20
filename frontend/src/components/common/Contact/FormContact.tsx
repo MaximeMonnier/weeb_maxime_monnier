@@ -1,6 +1,6 @@
 import { ChampEmail, ChampsPrenomNom, Input, Textarea } from "../../ui/Input";
 import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
-import SaisieVerrouillee from "../../ui/Button/SaisieVerrouillee";
+import SaisieVerrouillee from "../../ui/Input/SaisieVerrouillee";
 import TextLink from "../Navigation/TextLink";
 import { apiFetch } from "../../../lib/api";
 import { CHEMINS } from "../../../lib/navigation";

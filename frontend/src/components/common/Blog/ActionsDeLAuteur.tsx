@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { useCategories } from "../../../hooks/useCategories";
 import { useNavigationSiMonte } from "../../../hooks/useNavigationSiMonte";
 import { apiFetch } from "../../../lib/api";
-import { statutDe, toFormErrors } from "../../../lib/apiErrors";
+import { toFormErrors } from "../../../lib/apiErrors";
 import { oublierLesListes } from "../../../lib/memoireDesListes";
 import { LIEN_BLOG } from "../../../lib/navigation";
 import type { Article } from "../../../types/article";
@@ -10,7 +10,6 @@ import Button from "../../ui/Button/Button";
 import Modal from "../../ui/Modal/Modal";
 import ModalDeConfirmation from "../../ui/Modal/ModalDeConfirmation";
 import FormArticle, { type PoigneeFormArticle } from "./FormArticle";
-import { ARTICLE_SUPPRIME } from "./messages";
 
 type ActionsDeLAuteurProps = {
   article: Article;
@@ -67,11 +66,7 @@ export default function ActionsDeLAuteur({
       // replace : le retour arrière rouvrirait un article effacé.
       navigate(LIEN_BLOG.to, { replace: true });
     } catch (err) {
-      setDeleteError(
-        statutDe(err) === 404
-          ? ARTICLE_SUPPRIME
-          : toFormErrors(err, []).formError,
-      );
+      setDeleteError(toFormErrors(err, [], { notFound: "article" }).formError);
       setIsDeleting(false);
     }
   }

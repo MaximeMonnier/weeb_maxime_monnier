@@ -1,9 +1,10 @@
 import { Textarea } from "../../ui/Input";
 import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
-import SaisieVerrouillee from "../../ui/Button/SaisieVerrouillee";
+import SaisieVerrouillee from "../../ui/Input/SaisieVerrouillee";
 import TextLink from "../Navigation/TextLink";
 import Alert from "../../ui/Alert/Alert";
 import { apiFetch } from "../../../lib/api";
+import { sessionPerdue } from "../../../lib/apiErrors";
 import { CHEMINS, LIEN_CONNEXION, etatDOrigine } from "../../../lib/navigation";
 import {
   COMMENTAIRE_LONGUEUR_MAX,
@@ -72,9 +73,8 @@ export default function FormCommentaire({ articleId, onCree }: FormCommentairePr
     submit(e, {
       rules: reglesDeSaisie,
       fields: CHAMPS,
-      // Le texte saisi se perd à la reconnexion : le dire avant, pas après.
-      unauthorized:
-        "Votre session a expiré. Copiez votre commentaire avant de vous reconnecter : il ne sera pas conservé.",
+      unauthorized: `Votre session a expiré. ${sessionPerdue("commentaire")}`,
+      notFound: "article",
       send: async (values) => {
         const commentaire = await apiFetch<Commentaire>(
           `/articles/${articleId}/comments/`,

@@ -623,7 +623,7 @@ describe("FormArticle — modification d'un article", () => {
 
     await waitFor(() =>
       expect(alerte()).toHaveTextContent(
-        "Cet article n'existe plus : il a été supprimé entre-temps.",
+        "Cet article n'est plus disponible : il a été retiré ou supprimé entre-temps.",
       ),
     );
     expect(onUpdated).not.toHaveBeenCalled();

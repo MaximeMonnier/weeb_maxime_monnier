@@ -1,4 +1,3 @@
-import { statutDe, type FormApiErrors } from "../../../lib/apiErrors";
 import {
   CONTENU_LONGUEUR_MAX,
   erreursDe,
@@ -7,7 +6,6 @@ import {
 } from "../../../lib/validationRules";
 import type { FormErrors } from "../../../hooks/useForm";
 import type { Categorie, ChoixDeCouverture, StatutArticle } from "../../../types/article";
-import { ARTICLE_SUPPRIME } from "./messages";
 import { regleImage } from "./couverture";
 
 // Pas `FormData` : le nom masquerait celui du navigateur, qui porte l'image.
@@ -66,13 +64,4 @@ export function corpsDeLEnvoi(
   // Vide : l'API reçoit None et retire l'image.
   corps.append("cover", image === "retiree" ? "" : image.fichier);
   return corps;
-}
-
-export function traduireRefusEdition(
-  refus: FormApiErrors<(typeof CHAMPS)[number]>,
-  err: unknown,
-) {
-  return statutDe(err) === 404
-    ? { ...refus, formError: ARTICLE_SUPPRIME }
-    : refus;
 }

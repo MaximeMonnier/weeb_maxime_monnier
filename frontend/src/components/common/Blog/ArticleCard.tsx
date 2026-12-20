@@ -6,7 +6,7 @@ import { CHEMINS } from "../../../lib/navigation";
 import { sansMarqueCoupee } from "./extrait";
 import MentionBrouillon from "./MentionBrouillon";
 import PucesCategories from "./PucesCategories";
-import SignatureArticle from "./SignatureArticle";
+import Signature from "../../ui/Signature/Signature";
 
 type ArticleCardProps = {
   article: ArticleListItem;
@@ -37,7 +37,7 @@ export default function ArticleCard({ article }: ArticleCardProps) {
           </Link>
         </h2>
         <MentionBrouillon status={article.status} className="mb-2" />
-        <SignatureArticle
+        <Signature
           auteur={article.author}
           date={article.created_at}
           className={cx(

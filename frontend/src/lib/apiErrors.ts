@@ -16,6 +16,14 @@ const SERVER =
 const THROTTLED = "Trop de tentatives. Patientez avant de réessayer.";
 const UNEXPECTED = "Une erreur est survenue. Réessayez dans un instant.";
 
+const CE_CONTENU = { article: "Cet article", commentaire: "Ce commentaire" };
+
+export type ContenuSupprime = keyof typeof CE_CONTENU;
+
+// Le texte saisi se perd à la reconnexion : le dire avant, pas après.
+export const sessionPerdue = (objet: string) =>
+  `Copiez votre ${objet} avant de vous reconnecter : il ne sera pas conservé.`;
+
 // Sans serveur joignable, `fetch` rejette un TypeError, pas un ApiError.
 function isApiError(err: unknown): err is ApiError {
   return (
@@ -48,7 +56,7 @@ function messagesOf(value: unknown): string | null {
 export function toFormErrors<F extends string>(
   err: unknown,
   knownFields: readonly F[],
-  options: { unauthorized?: string } = {},
+  options: { unauthorized?: string; notFound?: ContenuSupprime } = {},
 ): FormApiErrors<F> {
   const fieldErrors: Partial<Record<F, string>> = {};
 
@@ -94,8 +102,14 @@ export function toFormErrors<F extends string>(
     return { fieldErrors, formError: FORBIDDEN };
   }
 
+  // Un article repassé en brouillon répond aussi 404 à qui n'en est pas l'auteur.
   if (err.status === 404) {
-    return { fieldErrors, formError: NOT_FOUND };
+    return {
+      fieldErrors,
+      formError: options.notFound
+        ? `${CE_CONTENU[options.notFound]} n'est plus disponible : il a été retiré ou supprimé entre-temps.`
+        : NOT_FOUND,
+    };
   }
 
   // Repris tel quel : il porte le délai restant, qu'une reformulation perdrait.

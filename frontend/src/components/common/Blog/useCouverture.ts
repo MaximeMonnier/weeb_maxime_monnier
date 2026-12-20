@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import type { ChoixDeCouverture } from "../types/article";
+import type { ChoixDeCouverture } from "../../../types/article";
 
 // `enregistree` : l'image déjà portée par l'article. `onChange` : le formulaire marque le champ modifié.
 export function useCouverture(
