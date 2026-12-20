@@ -6,7 +6,6 @@ type PageFormulaireProps = {
   onglet: string;
   line1: React.ReactNode;
   line2?: React.ReactNode;
-  // Entre le titre et le cadre : le texte d'accueil de la page.
   introduction?: React.ReactNode;
   largeur?: React.ComponentProps<typeof Cadre>["largeur"];
   children: React.ReactNode;
