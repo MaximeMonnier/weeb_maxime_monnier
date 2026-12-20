@@ -289,6 +289,7 @@ dépendances de celles-ci, figées pour que chaque installation soit identique.
 | react-markdown | 10.1 | affiche le texte des articles écrit en Markdown, sans jamais interpréter de HTML brut |
 | react-error-boundary | 6.1 | affiche une page d'erreur dans le gabarit, au lieu d'un écran blanc, quand une page plante à l'affichage |
 | @tailwindcss/typography | 0.5 | met en forme un texte long (titres, listes, citations), branché sur les couleurs du thème |
+| react-hook-form, zod, @hookform/resolvers | 7.94, 4.6, 7.0 | formulaires : les champs sont suivis par une bibliothèque reconnue, les règles de saisie sont écrites en schémas Zod |
 | typescript | 5.9 | typage : une erreur de forme de données se voit à la compilation |
 | vite, @vitejs/plugin-react | 7.3, 5.1 | serveur de développement rapide et construction du site |
 | vitest, jsdom, @testing-library/react | 5.0, 30.0, 16.3 | tests des composants dans un faux navigateur |
