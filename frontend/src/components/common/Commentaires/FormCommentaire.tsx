@@ -74,6 +74,7 @@ export default function FormCommentaire({ articleId, onCree }: FormCommentairePr
       rules: reglesDeSaisie,
       fields: CHAMPS,
       unauthorized: `Votre session a expiré. ${sessionPerdue("commentaire")}`,
+      notFound: "article",
       send: async (values) => {
         const commentaire = await apiFetch<Commentaire>(
           `/articles/${articleId}/comments/`,
