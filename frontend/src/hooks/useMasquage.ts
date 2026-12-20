@@ -4,8 +4,6 @@ import { statutDe, toFormErrors } from "../lib/apiErrors";
 import type { Commentaire } from "../types/commentaire";
 
 const COMMENTAIRE_MASQUE = "Le commentaire est masqué.";
-const COMMENTAIRE_SUPPRIME =
-  "Ce commentaire n'existe plus : il a été supprimé entre-temps.";
 
 type Issue = { succes: boolean; message: string | null };
 
@@ -48,7 +46,8 @@ export function useMasquage(recharger: () => void) {
       terminer(commentaire, { succes: true, message: COMMENTAIRE_MASQUE });
     } catch (err) {
       if (statutDe(err) === 404) {
-        terminer(commentaire, { succes: false, message: COMMENTAIRE_SUPPRIME });
+        const { formError } = toFormErrors(err, [], { notFound: "commentaire" });
+        terminer(commentaire, { succes: false, message: formError });
       } else if (fenetreEstCelleDe(commentaire)) {
         setErreur(toFormErrors(err, []).formError);
       } else {

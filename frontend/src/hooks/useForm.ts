@@ -1,6 +1,10 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { flushSync } from "react-dom";
-import { toFormErrors, type FormApiErrors } from "../lib/apiErrors";
+import {
+  toFormErrors,
+  type ContenuSupprime,
+  type FormApiErrors,
+} from "../lib/apiErrors";
 import { rendreLeFocus } from "../lib/focus";
 
 // `E` : champs hors de l'état du formulaire, un fichier par exemple.
@@ -13,6 +17,7 @@ type SubmitOptions<T, E extends string, F extends (keyof T | E) & string> = {
   fields: readonly F[];
   send: (values: T) => Promise<void>;
   unauthorized?: string;
+  notFound?: ContenuSupprime;
   translate?: (refus: FormApiErrors<F>, err: unknown) => FormApiErrors<F>;
 };
 
@@ -62,7 +67,14 @@ export function useForm<
 
   async function submit<F extends (keyof T | E) & string>(
     e: FormEvent,
-    { rules = SANS_REGLE, fields, send, unauthorized, translate }: SubmitOptions<T, E, F>,
+    {
+      rules = SANS_REGLE,
+      fields,
+      send,
+      unauthorized,
+      notFound,
+      translate,
+    }: SubmitOptions<T, E, F>,
   ) {
     e.preventDefault();
     // Avant les règles : un refus ne doit pas s'afficher à côté du succès précédent.
@@ -86,7 +98,7 @@ export function useForm<
       flushSync(() => setIsSubmitting(false));
       rendreLeFocus(focusAvant);
     } catch (err) {
-      const refus = toFormErrors(err, fields, { unauthorized });
+      const refus = toFormErrors(err, fields, { unauthorized, notFound });
       const { fieldErrors, formError } = translate ? translate(refus, err) : refus;
       // Un champ désactivé ne prend pas le focus : l'envoi se relâche avec les erreurs.
       flushSync(() => {

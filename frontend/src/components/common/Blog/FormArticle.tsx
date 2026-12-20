@@ -3,6 +3,7 @@ import { Checkbox, Input, Textarea } from "../../ui/Input";
 import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
 import SaisieVerrouillee from "../../ui/Input/SaisieVerrouillee";
 import { apiFetch } from "../../../lib/api";
+import { sessionPerdue } from "../../../lib/apiErrors";
 import { oublierLesListes } from "../../../lib/memoireDesListes";
 import { useForm } from "../../../hooks/useForm";
 import Alert from "../../ui/Alert/Alert";
@@ -15,7 +16,6 @@ import {
   corpsDeLEnvoi,
   reglesDeSaisie,
   slugsAEnvoyer,
-  traduireRefusEdition,
   type Saisie,
 } from "./envoiArticle";
 
@@ -34,12 +34,12 @@ const LIBELLES = {
   creation: {
     bouton: "Publier l'article",
     unauthorized:
-      "Vous devez être connecté pour publier, et votre session a peut-être expiré. Copiez votre texte avant de vous reconnecter : il ne sera pas conservé.",
+      `Vous devez être connecté pour publier, et votre session a peut-être expiré. ${sessionPerdue("texte")}`,
   },
   edition: {
     bouton: "Enregistrer les modifications",
     unauthorized:
-      "Vous devez être connecté pour modifier cet article, et votre session a peut-être expiré. Copiez votre texte avant de vous reconnecter : il ne sera pas conservé.",
+      `Vous devez être connecté pour modifier cet article, et votre session a peut-être expiré. ${sessionPerdue("texte")}`,
   },
 };
 
@@ -111,7 +111,7 @@ const FormArticle = ({
       rules: (values) => reglesDeSaisie(values, image),
       fields: CHAMPS,
       unauthorized: libelles.unauthorized,
-      translate: article ? traduireRefusEdition : undefined,
+      notFound: article ? "article" : undefined,
       send: async (values) => {
         // L'auteur est posé par l'API (perform_create), jamais envoyé d'ici.
         const body = corpsDeLEnvoi(
