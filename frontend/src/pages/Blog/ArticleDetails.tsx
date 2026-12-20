@@ -12,7 +12,7 @@ import { buttonClasses } from "../../components/ui/Button/buttonClasses";
 import ActionsDeLAuteur from "../../components/common/Blog/ActionsDeLAuteur";
 import MentionBrouillon from "../../components/common/Blog/MentionBrouillon";
 import PucesCategories from "../../components/common/Blog/PucesCategories";
-import SignatureArticle from "../../components/common/Blog/SignatureArticle";
+import Signature from "../../components/ui/Signature/Signature";
 import ListeCommentaires from "../../components/common/Commentaires/ListeCommentaires";
 
 // L'id comparé à celui de l'URL évite de remettre l'état à zéro dans l'effet.
@@ -107,7 +107,7 @@ const ArticleDetails = () => {
           />
         )}
         <h1 className="text-3xl font-bold mb-4">{recu.article.title}</h1>
-        <SignatureArticle
+        <Signature
           auteur={recu.article.author}
           date={recu.article.created_at}
           className="text-ink-faint text-sm mb-4"

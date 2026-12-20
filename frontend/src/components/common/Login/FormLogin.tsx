@@ -1,6 +1,6 @@
 import { ChampEmail } from "../../ui/Input";
 import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
-import SaisieVerrouillee from "../../ui/Button/SaisieVerrouillee";
+import SaisieVerrouillee from "../../ui/Input/SaisieVerrouillee";
 import TextLink from "../Navigation/TextLink";
 import ChampMotDePasseActuel from "../Compte/ChampMotDePasseActuel";
 import { apiFetch } from "../../../lib/api";

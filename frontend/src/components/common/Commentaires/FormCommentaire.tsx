@@ -1,6 +1,6 @@
 import { Textarea } from "../../ui/Input";
 import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
-import SaisieVerrouillee from "../../ui/Button/SaisieVerrouillee";
+import SaisieVerrouillee from "../../ui/Input/SaisieVerrouillee";
 import TextLink from "../Navigation/TextLink";
 import Alert from "../../ui/Alert/Alert";
 import { apiFetch } from "../../../lib/api";

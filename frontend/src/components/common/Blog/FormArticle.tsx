@@ -1,15 +1,15 @@
 import { useImperativeHandle, useState } from "react";
 import { Checkbox, Input, Textarea } from "../../ui/Input";
 import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
-import SaisieVerrouillee from "../../ui/Button/SaisieVerrouillee";
+import SaisieVerrouillee from "../../ui/Input/SaisieVerrouillee";
 import { apiFetch } from "../../../lib/api";
 import { oublierLesListes } from "../../../lib/memoireDesListes";
 import { useForm } from "../../../hooks/useForm";
-import { useCouverture } from "../../../hooks/useCouverture";
 import Alert from "../../ui/Alert/Alert";
 import type { Article, Categorie } from "../../../types/article";
 import ChampCategories from "./ChampCategories";
 import ChampCouverture from "./ChampCouverture";
+import { useCouverture } from "./useCouverture";
 import {
   CHAMPS,
   corpsDeLEnvoi,
