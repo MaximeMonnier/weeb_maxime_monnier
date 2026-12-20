@@ -5,9 +5,7 @@ import type { FormErrors } from "../hooks/useForm";
 import { ChampEmail } from "../components/ui/Input";
 import BoutonEnvoi from "../components/ui/Button/BoutonEnvoi";
 import SaisieVerrouillee from "../components/ui/Button/SaisieVerrouillee";
-import Cadre from "../components/ui/Cadre/Cadre";
-import HeroTitle from "../components/ui/Title/HeroTitle";
-import TitreDOnglet from "../components/ui/Title/TitreDOnglet";
+import PageFormulaire from "../components/ui/Cadre/PageFormulaire";
 import Alert from "../components/ui/Alert/Alert";
 
 type FormData = { email: string };
@@ -43,36 +41,30 @@ const ForgotPassword = () => {
     });
 
   return (
-    <div className="container-custom">
-      <TitreDOnglet>Mot de passe oublié</TitreDOnglet>
-      <div className="flex flex-col items-center justify-center">
-        <HeroTitle
-          line1={<>Mot de passe oublié</>}
-          line2="Entrez votre email pour réinitialiser"
-        />
+    <PageFormulaire
+      onglet="Mot de passe oublié"
+      line1="Mot de passe oublié"
+      line2="Entrez votre email pour réinitialiser"
+    >
+      <Alert ton="succes" message={confirmation} focus />
+      {confirmation ? null : (
+        <form onSubmit={handleSubmit} noValidate>
+          <Alert ton="erreur" message={formError} />
 
-        <Cadre>
-          <Alert ton="succes" message={confirmation} focus />
-          {confirmation ? null : (
-            <form onSubmit={handleSubmit} noValidate>
-              <Alert ton="erreur" message={formError} />
+          <SaisieVerrouillee enCours={isSubmitting}>
+            <ChampEmail
+              value={formData.email}
+              onChange={handleChange}
+              error={errors.email}
+            />
 
-              <SaisieVerrouillee enCours={isSubmitting}>
-                <ChampEmail
-                  value={formData.email}
-                  onChange={handleChange}
-                  error={errors.email}
-                />
-
-                <BoutonEnvoi enCours={isSubmitting} fullWidth>
-                  Réinitialiser mon mot de passe
-                </BoutonEnvoi>
-              </SaisieVerrouillee>
-            </form>
-          )}
-        </Cadre>
-      </div>
-    </div>
+            <BoutonEnvoi enCours={isSubmitting} fullWidth>
+              Réinitialiser mon mot de passe
+            </BoutonEnvoi>
+          </SaisieVerrouillee>
+        </form>
+      )}
+    </PageFormulaire>
   );
 };
 
