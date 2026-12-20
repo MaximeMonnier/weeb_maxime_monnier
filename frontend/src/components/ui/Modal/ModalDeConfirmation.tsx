@@ -1,5 +1,5 @@
 import { useFocusApresAttente } from "../../../hooks/useFocusApresAttente";
-import ErrorAlert from "../Alert/ErrorAlert";
+import Alert from "../Alert/Alert";
 import Button from "../Button/Button";
 import Modal from "./Modal";
 
@@ -38,7 +38,7 @@ export default function ModalDeConfirmation({
         if (enCours) e.preventDefault();
       }}
     >
-      <ErrorAlert message={erreur} />
+      <Alert ton="erreur" message={erreur} />
       <p className="mb-6">{children}</p>
       <div className="flex justify-end gap-4">
         <Button variant="outline" disabled={enCours} onClick={onClose}>

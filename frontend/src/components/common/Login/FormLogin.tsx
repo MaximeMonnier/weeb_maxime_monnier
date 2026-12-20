@@ -21,7 +21,7 @@ import type { Jetons } from "../../../lib/tokens";
 import { useForm } from "../../../hooks/useForm";
 import { useNavigationSiMonte } from "../../../hooks/useNavigationSiMonte";
 import type { FormErrors } from "../../../hooks/useForm";
-import ErrorAlert from "../../ui/Alert/ErrorAlert";
+import Alert from "../../ui/Alert/Alert";
 import { useLocation } from "react-router-dom";
 
 type FormData = {
@@ -74,7 +74,7 @@ const FormLogin = () => {
 
   return (
     <form onSubmit={handleSubmit} noValidate>
-      <ErrorAlert message={formError} />
+      <Alert ton="erreur" message={formError} />
 
       <SaisieVerrouillee enCours={isSubmitting}>
         <ChampEmail

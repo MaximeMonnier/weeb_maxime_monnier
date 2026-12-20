@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from "react";
-import ErrorAlert from "../Alert/ErrorAlert";
+import Alert from "../Alert/Alert";
 import BoutonVoirPlus from "../Button/BoutonVoirPlus";
 import EnAttente from "../Attente/EnAttente";
 
@@ -43,7 +43,7 @@ export default function HabillageListePaginee({
       )}
       {children}
       <div className="mt-6">
-        <ErrorAlert message={erreur} />
+        <Alert ton="erreur" message={erreur} />
       </div>
       {pageSuivante !== null && (
         <BoutonVoirPlus

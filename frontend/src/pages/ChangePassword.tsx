@@ -13,11 +13,8 @@ import type { FormErrors } from "../hooks/useForm";
 import { useIsAuthenticated } from "../hooks/useIsAuthenticated";
 import BoutonEnvoi from "../components/ui/Button/BoutonEnvoi";
 import SaisieVerrouillee from "../components/ui/Button/SaisieVerrouillee";
-import Cadre from "../components/ui/Cadre/Cadre";
-import HeroTitle from "../components/ui/Title/HeroTitle";
-import TitreDOnglet from "../components/ui/Title/TitreDOnglet";
-import ErrorAlert from "../components/ui/Alert/ErrorAlert";
-import SuccessAlert from "../components/ui/Alert/SuccessAlert";
+import PageFormulaire from "../components/ui/Cadre/PageFormulaire";
+import Alert from "../components/ui/Alert/Alert";
 import ChampMotDePasseActuel from "../components/common/Compte/ChampMotDePasseActuel";
 import ChampsNouveauMotDePasse from "../components/common/Compte/ChampsNouveauMotDePasse";
 import ReserveAuxMembres from "../components/common/Compte/ReserveAuxMembres";
@@ -84,51 +81,45 @@ const ChangePassword = () => {
     });
 
   return (
-    <div className="container-custom">
-      <TitreDOnglet>Changer de mot de passe</TitreDOnglet>
-      <div className="flex flex-col items-center justify-center">
-        <HeroTitle
-          line1={<>Changer de mot de passe</>}
-          line2="Sans vous déconnecter ni attendre d'email"
-        />
+    <PageFormulaire
+      onglet="Changer de mot de passe"
+      line1="Changer de mot de passe"
+      line2="Sans vous déconnecter ni attendre d'email"
+    >
+      <Alert ton="erreur" message={formError} focus />
+      {/* Hors du formulaire : une session fermée pendant l'envoi l'emporterait avec lui. */}
+      <Alert ton="succes" message={confirmation} focus={!isAuthenticated} />
+      {!isAuthenticated ? (
+        <ReserveAuxMembres action="pour changer votre mot de passe" />
+      ) : (
+        <form onSubmit={handleSubmit}>
+          <SaisieVerrouillee enCours={isSubmitting}>
+            <ChampMotDePasseActuel
+              name="current_password"
+              label="Mot de passe actuel"
+              value={formData.current_password}
+              error={errors.current_password}
+              onChange={handleChange}
+            />
 
-        <Cadre>
-          <ErrorAlert message={formError} focus />
-          {/* Hors du formulaire : une session fermée pendant l'envoi l'emporterait avec lui. */}
-          <SuccessAlert message={confirmation} focus={!isAuthenticated} />
-          {!isAuthenticated ? (
-            <ReserveAuxMembres action="pour changer votre mot de passe" />
-          ) : (
-            <form onSubmit={handleSubmit}>
-              <SaisieVerrouillee enCours={isSubmitting}>
-                <ChampMotDePasseActuel
-                  name="current_password"
-                  label="Mot de passe actuel"
-                  value={formData.current_password}
-                  error={errors.current_password}
-                  onChange={handleChange}
-                />
+            <ChampsNouveauMotDePasse
+              name="new_password"
+              label="Nouveau mot de passe"
+              confirmationLabel="Confirmer le nouveau mot de passe"
+              value={formData.new_password}
+              confirmation={formData.confirmPassword}
+              error={errors.new_password}
+              confirmationError={errors.confirmPassword}
+              onChange={handleChange}
+            />
 
-                <ChampsNouveauMotDePasse
-                  name="new_password"
-                  label="Nouveau mot de passe"
-                  confirmationLabel="Confirmer le nouveau mot de passe"
-                  value={formData.new_password}
-                  confirmation={formData.confirmPassword}
-                  error={errors.new_password}
-                  confirmationError={errors.confirmPassword}
-                  onChange={handleChange}
-                />
-
-                <BoutonEnvoi enCours={isSubmitting} fullWidth>
-                  Changer le mot de passe
-                </BoutonEnvoi>
-              </SaisieVerrouillee>
-            </form>
-          )}
-        </Cadre>
-      </div>
-    </div>
+            <BoutonEnvoi enCours={isSubmitting} fullWidth>
+              Changer le mot de passe
+            </BoutonEnvoi>
+          </SaisieVerrouillee>
+        </form>
+      )}
+    </PageFormulaire>
   );
 };
 

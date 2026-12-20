@@ -5,7 +5,7 @@ import { apiFetch } from "../../lib/api";
 import { statutDe, toFormErrors } from "../../lib/apiErrors";
 import { LIEN_BLOG } from "../../lib/navigation";
 import type { Article } from "../../types/article";
-import ErrorAlert from "../../components/ui/Alert/ErrorAlert";
+import Alert from "../../components/ui/Alert/Alert";
 import EnAttente from "../../components/ui/Attente/EnAttente";
 import TitreDOnglet from "../../components/ui/Title/TitreDOnglet";
 import { buttonClasses } from "../../components/ui/Button/buttonClasses";
@@ -150,7 +150,7 @@ const ArticleDetails = () => {
   return (
     <div className="container-custom">
       <TitreDOnglet>{titreDOnglet()}</TitreDOnglet>
-      <ErrorAlert message={recu?.statut === "erreur" ? recu.message : null} />
+      <Alert ton="erreur" message={recu?.statut === "erreur" ? recu.message : null} />
       {contenu()}
     </div>
   );

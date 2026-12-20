@@ -10,11 +10,8 @@ import { useForm } from "../hooks/useForm";
 import type { FormErrors } from "../hooks/useForm";
 import BoutonEnvoi from "../components/ui/Button/BoutonEnvoi";
 import SaisieVerrouillee from "../components/ui/Button/SaisieVerrouillee";
-import Cadre from "../components/ui/Cadre/Cadre";
-import HeroTitle from "../components/ui/Title/HeroTitle";
-import TitreDOnglet from "../components/ui/Title/TitreDOnglet";
-import ErrorAlert from "../components/ui/Alert/ErrorAlert";
-import SuccessAlert from "../components/ui/Alert/SuccessAlert";
+import PageFormulaire from "../components/ui/Cadre/PageFormulaire";
+import Alert from "../components/ui/Alert/Alert";
 import ChampsNouveauMotDePasse from "../components/common/Compte/ChampsNouveauMotDePasse";
 import TextLink from "../components/common/Navigation/TextLink";
 import { CHEMINS, LIEN_CONNEXION } from "../lib/navigation";
@@ -75,61 +72,55 @@ const ResetPassword = () => {
     });
 
   return (
-    <div className="container-custom">
-      <TitreDOnglet>Nouveau mot de passe</TitreDOnglet>
-      <div className="flex flex-col items-center justify-center">
-        <HeroTitle
-          line1={<>Nouveau mot de passe</>}
-          line2="Choisissez le mot de passe de votre compte"
-        />
+    <PageFormulaire
+      onglet="Nouveau mot de passe"
+      line1="Nouveau mot de passe"
+      line2="Choisissez le mot de passe de votre compte"
+    >
+      <Alert ton="succes" message={confirmation} focus />
+      {!uid || !token ? (
+        <p className="text-center">
+          Ce lien est incomplet. Reprenez depuis la{" "}
+          <TextLink to={CHEMINS.motDePasseOublie}>
+            demande de réinitialisation
+          </TextLink>
+          .
+        </p>
+      ) : confirmation ? (
+        <p className="text-center">
+          <TextLink to={LIEN_CONNEXION.to}>{LIEN_CONNEXION.label}</TextLink>
+        </p>
+      ) : (
+        <>
+          <form onSubmit={handleSubmit}>
+            <Alert ton="erreur" message={formError} />
 
-        <Cadre>
-          <SuccessAlert message={confirmation} focus />
-          {!uid || !token ? (
-            <p className="text-center">
-              Ce lien est incomplet. Reprenez depuis la{" "}
-              <TextLink to={CHEMINS.motDePasseOublie}>
-                demande de réinitialisation
-              </TextLink>
-              .
-            </p>
-          ) : confirmation ? (
-            <p className="text-center">
-              <TextLink to={LIEN_CONNEXION.to}>{LIEN_CONNEXION.label}</TextLink>
-            </p>
-          ) : (
-            <>
-              <form onSubmit={handleSubmit}>
-                <ErrorAlert message={formError} />
+            <SaisieVerrouillee enCours={isSubmitting}>
+              <ChampsNouveauMotDePasse
+                name="new_password"
+                label="Nouveau mot de passe"
+                confirmationLabel="Confirmer le nouveau mot de passe"
+                value={formData.new_password}
+                confirmation={formData.confirmPassword}
+                error={errors.new_password}
+                confirmationError={errors.confirmPassword}
+                onChange={handleChange}
+              />
 
-                <SaisieVerrouillee enCours={isSubmitting}>
-                  <ChampsNouveauMotDePasse
-                    name="new_password"
-                    label="Nouveau mot de passe"
-                    confirmationLabel="Confirmer le nouveau mot de passe"
-                    value={formData.new_password}
-                    confirmation={formData.confirmPassword}
-                    error={errors.new_password}
-                    confirmationError={errors.confirmPassword}
-                    onChange={handleChange}
-                  />
+              <BoutonEnvoi enCours={isSubmitting} fullWidth>
+                Valider le nouveau mot de passe
+              </BoutonEnvoi>
+            </SaisieVerrouillee>
+          </form>
 
-                  <BoutonEnvoi enCours={isSubmitting} fullWidth>
-                    Valider le nouveau mot de passe
-                  </BoutonEnvoi>
-                </SaisieVerrouillee>
-              </form>
-
-              <p className="mt-6 text-center text-sm">
-                <TextLink to={CHEMINS.motDePasseOublie}>
-                  Demander un nouveau lien
-                </TextLink>
-              </p>
-            </>
-          )}
-        </Cadre>
-      </div>
-    </div>
+          <p className="mt-6 text-center text-sm">
+            <TextLink to={CHEMINS.motDePasseOublie}>
+              Demander un nouveau lien
+            </TextLink>
+          </p>
+        </>
+      )}
+    </PageFormulaire>
   );
 };
 

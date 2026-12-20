@@ -2,8 +2,7 @@ import { Textarea } from "../../ui/Input";
 import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
 import SaisieVerrouillee from "../../ui/Button/SaisieVerrouillee";
 import TextLink from "../Navigation/TextLink";
-import ErrorAlert from "../../ui/Alert/ErrorAlert";
-import SuccessAlert from "../../ui/Alert/SuccessAlert";
+import Alert from "../../ui/Alert/Alert";
 import { apiFetch } from "../../../lib/api";
 import { CHEMINS, LIEN_CONNEXION, etatDOrigine } from "../../../lib/navigation";
 import {
@@ -89,8 +88,8 @@ export default function FormCommentaire({ articleId, onCree }: FormCommentairePr
 
   return (
     <form onSubmit={handleSubmit} noValidate className="mt-8">
-      <ErrorAlert message={formError} />
-      <SuccessAlert message={confirmation} />
+      <Alert ton="erreur" message={formError} />
+      <Alert ton="succes" message={confirmation} />
       <SaisieVerrouillee enCours={isSubmitting} className="space-y-4">
         <Textarea
           label="Votre commentaire"
