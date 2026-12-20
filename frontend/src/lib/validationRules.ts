@@ -84,21 +84,19 @@ export function regleEmail(value: string): Regle {
 }
 
 // `sujet` ouvre la phrase : « Le message », « Le contenu ».
-const texteRequis = (sujet: string) => `${sujet} est requis`;
-const texteTropCourt = (sujet: string, minimum: number) =>
-  `${sujet} doit contenir au moins ${minimum} caractères`;
-const texteTropLong = (sujet: string, maximum: number) =>
-  `${sujet} doit contenir au plus ${maximum} caractères`;
-
 export function regleTexte(
   value: string,
   sujet: string,
   maximum: number,
   minimum: number = TEXTE_LONGUEUR_MIN,
 ): Regle {
-  if (!value.trim()) return texteRequis(sujet);
-  if (longueur(value) < minimum) return texteTropCourt(sujet, minimum);
-  return longueur(value) > maximum ? texteTropLong(sujet, maximum) : undefined;
+  if (!value.trim()) return `${sujet} est requis`;
+  if (longueur(value) < minimum) {
+    return `${sujet} doit contenir au moins ${minimum} caractères`;
+  }
+  return longueur(value) > maximum
+    ? `${sujet} doit contenir au plus ${maximum} caractères`
+    : undefined;
 }
 
 export function regleNouveauMotDePasse(value: string): Regle {
@@ -113,22 +111,19 @@ export function regleConfirmation(password: string, confirmation: string): Regle
   return isConfirmedPassword(password, confirmation) ? undefined : CONFIRMATION_DIFFERENTE;
 }
 
-// Le premier refus seul : un refus de plus sur la même saisie ne dirait rien de neuf.
+// Les schémas lisent les `regle*`, ils ne les recopient pas : un seul refus par saisie, le premier.
 // Pas de `.min()`/`.max()` de Zod : ils comptent des unités UTF-16, pas des caractères.
-function schemaChaine(premierRefus: (value: string) => string | undefined) {
+function schemaChaine(regle: (value: string) => Regle) {
   return z.string().superRefine((value, ctx) => {
-    const message = premierRefus(value);
+    const message = regle(value);
     if (message) ctx.addIssue({ code: "custom", message });
   });
 }
 
-export const schemaEmail = schemaChaine((value) => {
-  if (!value.trim()) return EMAIL_REQUIS;
-  return isValidEmail(value) ? undefined : EMAIL_INVALIDE;
-});
+export const schemaEmail = schemaChaine(regleEmail);
 
 export function schemaRequis(message: string) {
-  return schemaChaine((value) => (value.trim() ? undefined : message));
+  return schemaChaine((value) => regleRequise(value, message));
 }
 
 export function schemaTexte(
@@ -136,19 +131,10 @@ export function schemaTexte(
   maximum: number,
   minimum: number = TEXTE_LONGUEUR_MIN,
 ) {
-  return schemaChaine((value) => {
-    if (!value.trim()) return texteRequis(sujet);
-    if (longueur(value) < minimum) return texteTropCourt(sujet, minimum);
-    return longueur(value) > maximum ? texteTropLong(sujet, maximum) : undefined;
-  });
+  return schemaChaine((value) => regleTexte(value, sujet, maximum, minimum));
 }
 
-export const schemaNouveauMotDePasse = schemaChaine((value) => {
-  if (!value.trim()) return MOT_DE_PASSE_REQUIS;
-  if (!isLongEnoughPassword(value)) return MOT_DE_PASSE_TROP_COURT;
-  if (!isShortEnoughPassword(value)) return MOT_DE_PASSE_TROP_LONG;
-  return isComplexPassword(value) ? undefined : MOT_DE_PASSE_SIMPLE;
-});
+export const schemaNouveauMotDePasse = schemaChaine(regleNouveauMotDePasse);
 
 // Nom que les trois formulaires à mot de passe donnent à leur confirmation.
 const CLE_CONFIRMATION = "confirmPassword";
@@ -159,13 +145,7 @@ export function avecConfirmation<K extends string>(
   cle: K,
 ) {
   return schema.superRefine((valeurs, ctx) => {
-    const motDePasse = valeurs[cle];
-    const confirmation = valeurs[CLE_CONFIRMATION];
-    const message = !confirmation.trim()
-      ? CONFIRMATION_REQUISE
-      : !isConfirmedPassword(motDePasse, confirmation)
-        ? CONFIRMATION_DIFFERENTE
-        : undefined;
+    const message = regleConfirmation(valeurs[cle], valeurs[CLE_CONFIRMATION]);
     if (message) ctx.addIssue({ code: "custom", message, path: [CLE_CONFIRMATION] });
   });
 }
