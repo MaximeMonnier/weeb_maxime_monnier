@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 // Compte comme le serveur : DRF retire les espaces des bords, Python compte des caractères
 // et non des unités UTF-16 (un emoji en vaut deux pour `length`).
 function longueur(value: string): number {
@@ -82,19 +84,21 @@ export function regleEmail(value: string): Regle {
 }
 
 // `sujet` ouvre la phrase : « Le message », « Le contenu ».
+const texteRequis = (sujet: string) => `${sujet} est requis`;
+const texteTropCourt = (sujet: string, minimum: number) =>
+  `${sujet} doit contenir au moins ${minimum} caractères`;
+const texteTropLong = (sujet: string, maximum: number) =>
+  `${sujet} doit contenir au plus ${maximum} caractères`;
+
 export function regleTexte(
   value: string,
   sujet: string,
   maximum: number,
   minimum: number = TEXTE_LONGUEUR_MIN,
 ): Regle {
-  if (!value.trim()) return `${sujet} est requis`;
-  if (longueur(value) < minimum) {
-    return `${sujet} doit contenir au moins ${minimum} caractères`;
-  }
-  return longueur(value) > maximum
-    ? `${sujet} doit contenir au plus ${maximum} caractères`
-    : undefined;
+  if (!value.trim()) return texteRequis(sujet);
+  if (longueur(value) < minimum) return texteTropCourt(sujet, minimum);
+  return longueur(value) > maximum ? texteTropLong(sujet, maximum) : undefined;
 }
 
 export function regleNouveauMotDePasse(value: string): Regle {
@@ -107,4 +111,61 @@ export function regleNouveauMotDePasse(value: string): Regle {
 export function regleConfirmation(password: string, confirmation: string): Regle {
   if (!confirmation.trim()) return CONFIRMATION_REQUISE;
   return isConfirmedPassword(password, confirmation) ? undefined : CONFIRMATION_DIFFERENTE;
+}
+
+// Le premier refus seul : un refus de plus sur la même saisie ne dirait rien de neuf.
+// Pas de `.min()`/`.max()` de Zod : ils comptent des unités UTF-16, pas des caractères.
+function schemaChaine(premierRefus: (value: string) => string | undefined) {
+  return z.string().superRefine((value, ctx) => {
+    const message = premierRefus(value);
+    if (message) ctx.addIssue({ code: "custom", message });
+  });
+}
+
+export const schemaEmail = schemaChaine((value) => {
+  if (!value.trim()) return EMAIL_REQUIS;
+  return isValidEmail(value) ? undefined : EMAIL_INVALIDE;
+});
+
+export function schemaRequis(message: string) {
+  return schemaChaine((value) => (value.trim() ? undefined : message));
+}
+
+export function schemaTexte(
+  sujet: string,
+  maximum: number,
+  minimum: number = TEXTE_LONGUEUR_MIN,
+) {
+  return schemaChaine((value) => {
+    if (!value.trim()) return texteRequis(sujet);
+    if (longueur(value) < minimum) return texteTropCourt(sujet, minimum);
+    return longueur(value) > maximum ? texteTropLong(sujet, maximum) : undefined;
+  });
+}
+
+export const schemaNouveauMotDePasse = schemaChaine((value) => {
+  if (!value.trim()) return MOT_DE_PASSE_REQUIS;
+  if (!isLongEnoughPassword(value)) return MOT_DE_PASSE_TROP_COURT;
+  if (!isShortEnoughPassword(value)) return MOT_DE_PASSE_TROP_LONG;
+  return isComplexPassword(value) ? undefined : MOT_DE_PASSE_SIMPLE;
+});
+
+// Nom que les trois formulaires à mot de passe donnent à leur confirmation.
+const CLE_CONFIRMATION = "confirmPassword";
+
+// `cle` nomme le champ mot de passe confirmé ; le refus se pose sous `confirmPassword`.
+export function avecConfirmation<K extends string>(
+  schema: z.ZodObject<Record<K | typeof CLE_CONFIRMATION, z.ZodString>>,
+  cle: K,
+) {
+  return schema.superRefine((valeurs, ctx) => {
+    const motDePasse = valeurs[cle];
+    const confirmation = valeurs[CLE_CONFIRMATION];
+    const message = !confirmation.trim()
+      ? CONFIRMATION_REQUISE
+      : !isConfirmedPassword(motDePasse, confirmation)
+        ? CONFIRMATION_DIFFERENTE
+        : undefined;
+    if (message) ctx.addIssue({ code: "custom", message, path: [CLE_CONFIRMATION] });
+  });
 }
