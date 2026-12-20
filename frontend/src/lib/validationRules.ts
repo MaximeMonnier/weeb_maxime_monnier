@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 // Compte comme le serveur : DRF retire les espaces des bords, Python compte des caractères
 // et non des unités UTF-16 (un emoji en vaut deux pour `length`).
 function longueur(value: string): number {
@@ -107,4 +109,46 @@ export function regleNouveauMotDePasse(value: string): Regle {
 export function regleConfirmation(password: string, confirmation: string): Regle {
   if (!confirmation.trim()) return CONFIRMATION_REQUISE;
   return isConfirmedPassword(password, confirmation) ? undefined : CONFIRMATION_DIFFERENTE;
+}
+
+// Les schémas lisent les `regle*`, ils ne les recopient pas : un seul refus par saisie, le premier.
+// Pas de `.min()`/`.max()` de Zod : ils comptent des unités UTF-16, pas des caractères.
+function schemaChaine(regle: (value: string) => Regle) {
+  return z.string().superRefine((value, ctx) => {
+    const message = regle(value);
+    if (message) ctx.addIssue({ code: "custom", message });
+  });
+}
+
+export const schemaEmail = schemaChaine(regleEmail);
+
+export function schemaRequis(message: string) {
+  return schemaChaine((value) => regleRequise(value, message));
+}
+
+export function schemaTexte(
+  sujet: string,
+  maximum: number,
+  minimum: number = TEXTE_LONGUEUR_MIN,
+) {
+  return schemaChaine((value) => regleTexte(value, sujet, maximum, minimum));
+}
+
+export const schemaNouveauMotDePasse = schemaChaine(regleNouveauMotDePasse);
+
+// Nom que les trois formulaires à mot de passe donnent à leur confirmation.
+const CLE_CONFIRMATION = "confirmPassword";
+
+// `cle` nomme le champ mot de passe confirmé ; le refus se pose sous `confirmPassword`.
+export function avecConfirmation<K extends string>(
+  schema: z.ZodObject<Record<K | typeof CLE_CONFIRMATION, z.ZodString>>,
+  cle: K,
+) {
+  return schema.superRefine((valeurs, ctx) => {
+    // TypeScript ne résout pas la sortie d'un `ZodObject` à clé générique : la contrainte du
+    // paramètre garantit déjà deux `ZodString`.
+    const champs = valeurs as Record<string, string>;
+    const message = regleConfirmation(champs[cle], champs[CLE_CONFIRMATION]);
+    if (message) ctx.addIssue({ code: "custom", message, path: [CLE_CONFIRMATION] });
+  });
 }
