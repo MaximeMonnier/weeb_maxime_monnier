@@ -145,7 +145,10 @@ export function avecConfirmation<K extends string>(
   cle: K,
 ) {
   return schema.superRefine((valeurs, ctx) => {
-    const message = regleConfirmation(valeurs[cle], valeurs[CLE_CONFIRMATION]);
+    // TypeScript ne résout pas la sortie d'un `ZodObject` à clé générique : la contrainte du
+    // paramètre garantit déjà deux `ZodString`.
+    const champs = valeurs as Record<string, string>;
+    const message = regleConfirmation(champs[cle], champs[CLE_CONFIRMATION]);
     if (message) ctx.addIssue({ code: "custom", message, path: [CLE_CONFIRMATION] });
   });
 }
