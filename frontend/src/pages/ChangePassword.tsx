@@ -16,8 +16,7 @@ import SaisieVerrouillee from "../components/ui/Button/SaisieVerrouillee";
 import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import TitreDOnglet from "../components/ui/Title/TitreDOnglet";
-import ErrorAlert from "../components/ui/Alert/ErrorAlert";
-import SuccessAlert from "../components/ui/Alert/SuccessAlert";
+import Alert from "../components/ui/Alert/Alert";
 import ChampMotDePasseActuel from "../components/common/Compte/ChampMotDePasseActuel";
 import ChampsNouveauMotDePasse from "../components/common/Compte/ChampsNouveauMotDePasse";
 import ReserveAuxMembres from "../components/common/Compte/ReserveAuxMembres";
@@ -93,9 +92,9 @@ const ChangePassword = () => {
         />
 
         <Cadre>
-          <ErrorAlert message={formError} focus />
+          <Alert ton="erreur" message={formError} focus />
           {/* Hors du formulaire : une session fermée pendant l'envoi l'emporterait avec lui. */}
-          <SuccessAlert message={confirmation} focus={!isAuthenticated} />
+          <Alert ton="succes" message={confirmation} focus={!isAuthenticated} />
           {!isAuthenticated ? (
             <ReserveAuxMembres action="pour changer votre mot de passe" />
           ) : (

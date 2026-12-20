@@ -6,7 +6,7 @@ import { apiFetch } from "../../../lib/api";
 import { oublierLesListes } from "../../../lib/memoireDesListes";
 import { useForm } from "../../../hooks/useForm";
 import { useCouverture } from "../../../hooks/useCouverture";
-import ErrorAlert from "../../ui/Alert/ErrorAlert";
+import Alert from "../../ui/Alert/Alert";
 import type { Article, Categorie } from "../../../types/article";
 import ChampCategories from "./ChampCategories";
 import ChampCouverture from "./ChampCouverture";
@@ -191,7 +191,7 @@ const FormArticle = ({
 
         {/* Au-dessus du bouton : en haut du formulaire, le refus serait hors de vue dans la fenêtre. */}
         <div>
-          <ErrorAlert message={formError} />
+          <Alert ton="erreur" message={formError} />
           <BoutonEnvoi enCours={isSubmitting}>
             {!article && brouillon ? BOUTON_BROUILLON : libelles.bouton}
           </BoutonEnvoi>

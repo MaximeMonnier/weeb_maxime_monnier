@@ -15,8 +15,7 @@ import {
 } from "../../../lib/validationRules";
 import { useForm } from "../../../hooks/useForm";
 import type { FormErrors } from "../../../hooks/useForm";
-import ErrorAlert from "../../ui/Alert/ErrorAlert";
-import SuccessAlert from "../../ui/Alert/SuccessAlert";
+import Alert from "../../ui/Alert/Alert";
 
 type FormData = {
   first_name: string;
@@ -87,8 +86,8 @@ const FormContact = () => {
   // noValidate : la bulle du navigateur sur type="email" passerait avant la règle, son message et le focus.
   return (
     <form onSubmit={handleSubmit} noValidate>
-      <ErrorAlert message={formError} />
-      <SuccessAlert message={confirmation} />
+      <Alert ton="erreur" message={formError} />
+      <Alert ton="succes" message={confirmation} />
 
       <SaisieVerrouillee enCours={isSubmitting}>
         <ChampsPrenomNom

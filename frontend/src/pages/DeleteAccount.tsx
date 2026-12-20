@@ -10,8 +10,7 @@ import SaisieVerrouillee from "../components/ui/Button/SaisieVerrouillee";
 import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import TitreDOnglet from "../components/ui/Title/TitreDOnglet";
-import ErrorAlert from "../components/ui/Alert/ErrorAlert";
-import SuccessAlert from "../components/ui/Alert/SuccessAlert";
+import Alert from "../components/ui/Alert/Alert";
 import ChampMotDePasseActuel from "../components/common/Compte/ChampMotDePasseActuel";
 import ReserveAuxMembres from "../components/common/Compte/ReserveAuxMembres";
 import TextLink from "../components/common/Navigation/TextLink";
@@ -70,8 +69,8 @@ const DeleteAccount = () => {
         />
 
         <Cadre>
-          <ErrorAlert message={formError} focus />
-          <SuccessAlert message={confirmation} focus />
+          <Alert ton="erreur" message={formError} focus />
+          <Alert ton="succes" message={confirmation} focus />
           {confirmation ? (
             <p className="text-center">
               <TextLink to={CHEMINS.accueil}>Retour à l'accueil</TextLink>

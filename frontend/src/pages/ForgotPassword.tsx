@@ -8,8 +8,7 @@ import SaisieVerrouillee from "../components/ui/Button/SaisieVerrouillee";
 import Cadre from "../components/ui/Cadre/Cadre";
 import HeroTitle from "../components/ui/Title/HeroTitle";
 import TitreDOnglet from "../components/ui/Title/TitreDOnglet";
-import ErrorAlert from "../components/ui/Alert/ErrorAlert";
-import SuccessAlert from "../components/ui/Alert/SuccessAlert";
+import Alert from "../components/ui/Alert/Alert";
 
 type FormData = { email: string };
 
@@ -53,10 +52,10 @@ const ForgotPassword = () => {
         />
 
         <Cadre>
-          <SuccessAlert message={confirmation} focus />
+          <Alert ton="succes" message={confirmation} focus />
           {confirmation ? null : (
             <form onSubmit={handleSubmit} noValidate>
-              <ErrorAlert message={formError} />
+              <Alert ton="erreur" message={formError} />
 
               <SaisieVerrouillee enCours={isSubmitting}>
                 <ChampEmail

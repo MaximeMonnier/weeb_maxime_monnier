@@ -16,7 +16,7 @@ import { buttonClasses } from "../../components/ui/Button/buttonClasses";
 import HeroTitle from "../../components/ui/Title/HeroTitle";
 import TitreDOnglet from "../../components/ui/Title/TitreDOnglet";
 import Modal from "../../components/ui/Modal/Modal";
-import SuccessAlert from "../../components/ui/Alert/SuccessAlert";
+import Alert from "../../components/ui/Alert/Alert";
 import FormArticle, {
   type PoigneeFormArticle,
 } from "../../components/common/Blog/FormArticle";
@@ -101,7 +101,8 @@ const Blog = () => {
           </Link>
         )}
       </div>
-      <SuccessAlert
+      <Alert
+        ton="succes"
         message={
           articleEcrit &&
           (articleEcrit.status === "draft" ? (
