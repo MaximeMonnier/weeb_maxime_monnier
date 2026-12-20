@@ -102,11 +102,12 @@ export function toFormErrors<F extends string>(
     return { fieldErrors, formError: FORBIDDEN };
   }
 
+  // Un article repassé en brouillon répond aussi 404 à qui n'en est pas l'auteur.
   if (err.status === 404) {
     return {
       fieldErrors,
       formError: options.notFound
-        ? `${CE_CONTENU[options.notFound]} n'existe plus : il a été supprimé entre-temps.`
+        ? `${CE_CONTENU[options.notFound]} n'est plus disponible : il a été retiré ou supprimé entre-temps.`
         : NOT_FOUND,
     };
   }

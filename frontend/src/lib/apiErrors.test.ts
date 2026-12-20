@@ -150,23 +150,23 @@ describe("toFormErrors — panne du service et du réseau", () => {
     expect(formError).toBe("Ce contenu n'est plus disponible.");
   });
 
-  it("notFound article : dit que l'article a été supprimé entre-temps", () => {
+  it("notFound article : dit que l'article a été retiré ou supprimé entre-temps", () => {
     const { formError } = toFormErrors({ status: 404, data: {} }, CHAMPS, {
       notFound: "article",
     });
 
     expect(formError).toBe(
-      "Cet article n'existe plus : il a été supprimé entre-temps.",
+      "Cet article n'est plus disponible : il a été retiré ou supprimé entre-temps.",
     );
   });
 
-  it("notFound commentaire : dit que le commentaire a été supprimé entre-temps", () => {
+  it("notFound commentaire : dit que le commentaire a été retiré ou supprimé entre-temps", () => {
     const { formError } = toFormErrors({ status: 404, data: {} }, CHAMPS, {
       notFound: "commentaire",
     });
 
     expect(formError).toBe(
-      "Ce commentaire n'existe plus : il a été supprimé entre-temps.",
+      "Ce commentaire n'est plus disponible : il a été retiré ou supprimé entre-temps.",
     );
   });
 

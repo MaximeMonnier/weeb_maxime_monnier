@@ -150,7 +150,7 @@ describe("FormCommentaire — membre", () => {
     expect(onCree).not.toHaveBeenCalled();
   });
 
-  it("dit en français que l'article a été supprimé et garde le texte", async () => {
+  it("dit en français que l'article a été retiré ou supprimé et garde le texte", async () => {
     appelReseau.mockResolvedValue(
       reponse(404, { detail: "No Article matches the given query." }),
     );
@@ -159,7 +159,7 @@ describe("FormCommentaire — membre", () => {
     await ecrireEtPublier("Bel article.");
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Cet article n'existe plus : il a été supprimé entre-temps.",
+      "Cet article n'est plus disponible : il a été retiré ou supprimé entre-temps.",
     );
     expect(champ()).toHaveValue("Bel article.");
     expect(onCree).not.toHaveBeenCalled();

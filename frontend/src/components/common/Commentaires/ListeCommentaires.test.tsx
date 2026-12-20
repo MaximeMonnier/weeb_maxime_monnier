@@ -194,7 +194,7 @@ describe("ListeCommentaires", () => {
     expect(appelReseau).toHaveBeenCalledTimes(2);
   });
 
-  it("dit qu'un commentaire supprimé entre-temps n'existe plus, sans le message du serveur", async () => {
+  it("dit qu'un commentaire supprimé entre-temps n'est plus disponible, sans le message du serveur", async () => {
     appelReseau
       .mockResolvedValueOnce(reponsePage([PREMIER]))
       .mockResolvedValueOnce(reponse(404, { detail: "No Comment matches the given query." }))
@@ -205,7 +205,9 @@ describe("ListeCommentaires", () => {
     await userEvent.click(fenetre().getByRole("button", { name: "Masquer" }));
 
     expect(
-      await screen.findByText("Ce commentaire n'existe plus : il a été supprimé entre-temps."),
+      await screen.findByText(
+        "Ce commentaire n'est plus disponible : il a été retiré ou supprimé entre-temps.",
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/No Comment matches/)).not.toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

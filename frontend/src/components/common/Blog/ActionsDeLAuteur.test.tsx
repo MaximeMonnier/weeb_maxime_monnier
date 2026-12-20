@@ -208,7 +208,7 @@ describe("ActionsDeLAuteur — suppression", () => {
 
   it.each([
     [403, "Vous n'avez pas les droits nécessaires pour cette action."],
-    [404, "Cet article n'existe plus : il a été supprimé entre-temps."],
+    [404, "Cet article n'est plus disponible : il a été retiré ou supprimé entre-temps."],
   ])("traduit un refus %i dans la fenêtre", async (status, message) => {
     afficher();
     const fenetre = await ouvrirLaConfirmation();
