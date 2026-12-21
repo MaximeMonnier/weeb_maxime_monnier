@@ -8,7 +8,6 @@ import { JETONS_VALIDES } from "../../test/jetons";
 import { ARTICLE_DE_LISTE as ARTICLE } from "../../test/articles";
 import {
   afficherLeBlog,
-  alerte,
   ARTICLE_PLUS_ANCIEN,
   ARTICLE_PUBLIE,
   BOUTON_DE_CREATION,
@@ -31,6 +30,7 @@ import {
   SERVEUR_INJOIGNABLE,
   SERVICE_INDISPONIBLE,
 } from "../../test/reseau";
+import { alerte } from "../../test/rendu";
 
 beforeEach(preparerLeBlog);
 

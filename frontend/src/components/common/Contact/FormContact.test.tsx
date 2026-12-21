@@ -12,6 +12,7 @@ import {
   requeteEnvoyee,
   retablirLeReseau,
 } from "../../../test/reseau";
+import { alerte } from "../../../test/rendu";
 
 function afficherFormulaire() {
   render(
@@ -36,7 +37,6 @@ const CHAMPS = {
 };
 
 const statut = () => screen.getByRole("status");
-const alerte = () => screen.getByRole("alert");
 
 const SAISIE = {
   first_name: "Jean",

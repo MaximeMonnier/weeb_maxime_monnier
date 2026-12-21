@@ -21,6 +21,7 @@ import {
   requeteEnvoyee,
   retablirLeReseau,
 } from "../../../test/reseau";
+import { alerte } from "../../../test/rendu";
 
 function afficherFormulaire(etat?: unknown) {
   render(
@@ -51,7 +52,6 @@ function afficherAvecHistorique(historique: string[]) {
 const champEmail = () => screen.getByLabelText("Adresse email");
 const champMotDePasse = () => screen.getByLabelText("Mot de passe");
 const bouton = () => screen.getByRole("button");
-const alerte = () => screen.getByRole("alert");
 
 async function remplirEtEnvoyer(email: string, motDePasse: string) {
   if (email) await userEvent.type(champEmail(), email);

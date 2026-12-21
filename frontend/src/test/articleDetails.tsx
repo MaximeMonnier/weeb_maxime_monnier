@@ -1,4 +1,4 @@
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
 import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
@@ -24,14 +24,6 @@ export const ARTICLE_SUIVANT = {
 export function reponseArticle(article: typeof ARTICLE) {
   return reponse(200, article);
 }
-
-export const CHARGEMENT = "Chargement…";
-export const INTROUVABLE = "Article introuvable";
-
-export const RETOUR_AUX_ARTICLES = { name: "Retour aux articles" };
-
-// La première : la liste des commentaires, plus bas, a la sienne.
-export const alerte = () => screen.getAllByRole("alert")[0];
 
 export function rendreLeDetail(chemin = "/articles/1") {
   rendre(

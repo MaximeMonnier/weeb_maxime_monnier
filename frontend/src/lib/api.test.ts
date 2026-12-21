@@ -5,13 +5,13 @@ import { subscribeToTokens, type Jetons } from "./tokens";
 import { JETONS_RENOUVELES, JETONS_VALIDES, jetonFactice } from "../test/jetons";
 import {
   appelReseau,
+  BASE,
   couperLeReseau,
   dernierAppel,
   reponse,
   retablirLeReseau,
 } from "../test/reseau";
 
-const BASE = import.meta.env.VITE_API_URL;
 const ACCES_PERIME = jetonFactice({ jti: "acces-perime", expireDans: -1000 });
 const AUTRE_ONGLET: Jetons = {
   access: jetonFactice({ jti: "acces-autre-onglet" }),

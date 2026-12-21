@@ -20,7 +20,6 @@ export function afficherFormulaire() {
 
 export const champTitre = () => screen.getByLabelText("Titre de l'article");
 export const champContenu = () => screen.getByLabelText("Contenu de l'article");
-export const alerte = () => screen.getByRole("alert");
 export const champImage = () => screen.getByLabelText("Image de couverture");
 export const apercu = () => screen.queryByAltText("Aperçu de l'image de couverture");
 export const boutonRetirer = () => screen.getByRole("button", { name: "Retirer l'image" });
@@ -52,7 +51,6 @@ export async function remplirEtEnvoyer(
 
 export const BOUTON_BROUILLON = "Enregistrer le brouillon";
 
-// Corps du `beforeEach` des tests du formulaire d'article.
 export function preparerLeFormulaire() {
   couperLeReseau();
   // jsdom n'a pas d'URL d'objet.
@@ -60,7 +58,6 @@ export function preparerLeFormulaire() {
   URL.revokeObjectURL = vi.fn();
 }
 
-// Corps du `afterEach` des tests du formulaire d'article.
 export function rangerLeFormulaire() {
   cleanup();
   retablirLeReseau();

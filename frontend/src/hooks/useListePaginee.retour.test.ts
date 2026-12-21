@@ -4,16 +4,11 @@ import { act, cleanup, waitFor } from "@testing-library/react";
 import { useListePaginee } from "./useListePaginee";
 import { invaliderLesListes, oublierLaSession } from "../lib/queryClient";
 import { clearTokens } from "../lib/tokens";
-import {
-  adressesAppelees,
-  BASE,
-  type Element,
-  elementsDe,
-  ids,
-  rendreLeHook,
-} from "../test/listes";
+import { adressesAppelees, type ElementDeListe, elementsDe, ids } from "../test/listes";
+import { rendreLeHook } from "../test/rendu";
 import {
   appelReseau,
+  BASE,
   couperLeReseau,
   reponse,
   reponseDifferee,
@@ -30,7 +25,7 @@ afterEach(() => {
 
 describe("useListePaginee — retour arrière", () => {
   const liste = (url: string, entree: string) =>
-    rendreLeHook((props) => useListePaginee<Element>(props.url, props.entree), {
+    rendreLeHook((props) => useListePaginee<ElementDeListe>(props.url, props.entree), {
       initialProps: { url, entree },
     });
 
@@ -89,13 +84,13 @@ describe("useListePaginee — retour arrière", () => {
 
   it("ne garde rien d'une liste sans entrée d'historique", async () => {
     appelReseau.mockImplementation(async () => reponsePage(elementsDe(1)));
-    const premiere = rendreLeHook(() => useListePaginee<Element>("/articles/"));
+    const premiere = rendreLeHook(() => useListePaginee<ElementDeListe>("/articles/"));
     await waitFor(() => expect(ids(premiere.result.current.elements)).toEqual([1]));
     premiere.unmount();
     // Le cache d'une requête sans lecteur s'efface au tour suivant.
     await act(() => new Promise((suite) => setTimeout(suite, 0)));
 
-    const { result } = rendreLeHook(() => useListePaginee<Element>("/articles/"));
+    const { result } = rendreLeHook(() => useListePaginee<ElementDeListe>("/articles/"));
 
     expect(result.current.elements).toBeNull();
     await waitFor(() => expect(ids(result.current.elements)).toEqual([1]));

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, renderHook, waitFor } from "@testing-library/react";
+import { cleanup, waitFor } from "@testing-library/react";
 
 import { useCategories } from "./useCategories";
 import {
@@ -8,7 +8,7 @@ import {
   reponse,
   retablirLeReseau,
 } from "../../../test/reseau";
-import { envelopperDuClient } from "../../../test/rendu";
+import { rendreLeHook } from "../../../test/rendu";
 
 beforeEach(couperLeReseau);
 
@@ -21,7 +21,7 @@ describe("useCategories", () => {
   it("rend la liste lue", async () => {
     const lues = [{ name: "Design", slug: "design" }];
     appelReseau.mockResolvedValueOnce(reponse(200, lues));
-    const { result } = renderHook(() => useCategories(), { wrapper: envelopperDuClient });
+    const { result } = rendreLeHook(() => useCategories());
     expect(result.current).toBeNull();
 
     await waitFor(() => expect(result.current).toEqual(lues));
@@ -29,7 +29,7 @@ describe("useCategories", () => {
 
   it("rend une liste vide quand la lecture échoue", async () => {
     appelReseau.mockResolvedValueOnce(reponse(500));
-    const { result } = renderHook(() => useCategories(), { wrapper: envelopperDuClient });
+    const { result } = rendreLeHook(() => useCategories());
     expect(result.current).toBeNull();
 
     await waitFor(() => expect(result.current).toEqual([]));
@@ -38,11 +38,11 @@ describe("useCategories", () => {
   it("ne relit pas les catégories au second montage", async () => {
     const lues = [{ name: "Design", slug: "design" }];
     appelReseau.mockResolvedValueOnce(reponse(200, lues));
-    const premier = renderHook(() => useCategories(), { wrapper: envelopperDuClient });
+    const premier = rendreLeHook(() => useCategories());
     await waitFor(() => expect(premier.result.current).toEqual(lues));
     premier.unmount();
 
-    const second = renderHook(() => useCategories(), { wrapper: envelopperDuClient });
+    const second = rendreLeHook(() => useCategories());
 
     expect(second.result.current).toEqual(lues);
     expect(appelReseau).toHaveBeenCalledTimes(1);

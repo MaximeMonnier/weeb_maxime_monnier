@@ -2,16 +2,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, cleanup, waitFor } from "@testing-library/react";
 
 import { useListePaginee } from "./useListePaginee";
-import {
-  adressesAppelees,
-  BASE,
-  type Element,
-  elementsDe,
-  ids,
-  rendreLeHook,
-} from "../test/listes";
+import { adressesAppelees, type ElementDeListe, elementsDe, ids } from "../test/listes";
+import { rendreLeHook } from "../test/rendu";
 import {
   appelReseau,
+  BASE,
   couperLeReseau,
   reponse,
   reponseDifferee,
@@ -34,7 +29,7 @@ describe("useListePaginee", () => {
       .mockReturnValueOnce(promesse)
       .mockResolvedValueOnce(reponsePage(elementsDe(2)));
     const { result, rerender } = rendreLeHook(
-      ({ url }) => useListePaginee<Element>(url),
+      ({ url }) => useListePaginee<ElementDeListe>(url),
       { initialProps: { url: "/articles/" } },
     );
     await waitFor(() => expect(ids(result.current.elements)).toEqual([1]));
@@ -56,7 +51,7 @@ describe("useListePaginee", () => {
       .mockResolvedValueOnce(reponsePage(elementsDe(1), `${BASE}/articles/?page=2`))
       .mockResolvedValueOnce(reponse(500));
     const { result, rerender } = rendreLeHook(
-      ({ url }) => useListePaginee<Element>(url),
+      ({ url }) => useListePaginee<ElementDeListe>(url),
       { initialProps: { url: "/articles/" } },
     );
     await waitFor(() => expect(result.current.pageSuivante).toBe(2));
@@ -73,7 +68,7 @@ describe("useListePaginee", () => {
       .mockResolvedValueOnce(reponsePage(elementsDe(1), `${BASE}/articles/?page=2`))
       .mockResolvedValueOnce(reponsePage(elementsDe(2), `${BASE}/articles/?page=3`))
       .mockResolvedValueOnce(reponsePage(elementsDe(9, 1), `${BASE}/articles/?page=2`));
-    const { result } = rendreLeHook(() => useListePaginee<Element>("/articles/"));
+    const { result } = rendreLeHook(() => useListePaginee<ElementDeListe>("/articles/"));
     await waitFor(() => expect(result.current.pageSuivante).toBe(2));
 
     act(() => result.current.voirPlus());
@@ -92,7 +87,7 @@ describe("useListePaginee", () => {
       .mockResolvedValueOnce(reponsePage(elementsDe(1), `${BASE}/articles/?q=a&page=2`))
       .mockResolvedValueOnce(reponsePage(elementsDe(2)));
     const { result } = rendreLeHook(() =>
-      useListePaginee<Element>("/articles/?q=a&category=b"),
+      useListePaginee<ElementDeListe>("/articles/?q=a&category=b"),
     );
     await waitFor(() => expect(result.current.pageSuivante).toBe(2));
 
@@ -113,7 +108,7 @@ describe("useListePaginee — page suivante", () => {
   async function afficherLaPremierePage(suivantes: () => void) {
     appelReseau.mockResolvedValueOnce(reponsePage(elementsDe(1), PAGE_2));
     suivantes();
-    const rendu = rendreLeHook(() => useListePaginee<Element>("/articles/"));
+    const rendu = rendreLeHook(() => useListePaginee<ElementDeListe>("/articles/"));
     await waitFor(() => expect(rendu.result.current.pageSuivante).toBe(2));
     return rendu.result;
   }
@@ -218,7 +213,7 @@ describe("useListePaginee — ajouter", () => {
       .mockResolvedValueOnce(reponsePage(elementsDe(1), PAGE_2))
       .mockResolvedValueOnce(reponsePage(elementsDe(2), `${BASE}/articles/?page=3`))
       .mockResolvedValueOnce(reponsePage(elementsDe(9, 10)));
-    const { result } = rendreLeHook(() => useListePaginee<Element>("/articles/"));
+    const { result } = rendreLeHook(() => useListePaginee<ElementDeListe>("/articles/"));
     await waitFor(() => expect(result.current.pageSuivante).toBe(2));
 
     act(() => result.current.ajouter({ id: 9 }));
@@ -236,7 +231,7 @@ describe("useListePaginee — ajouter", () => {
   it("garde un élément ajouté avant l'arrivée de la première page", async () => {
     const { promesse, livrer } = reponseDifferee();
     appelReseau.mockReturnValueOnce(promesse);
-    const { result } = rendreLeHook(() => useListePaginee<Element>("/articles/"));
+    const { result } = rendreLeHook(() => useListePaginee<ElementDeListe>("/articles/"));
 
     act(() => result.current.ajouter({ id: 9 }));
     await waitFor(() => expect(ids(result.current.elements)).toEqual([9]));
@@ -253,7 +248,7 @@ describe("useListePaginee — ajouter", () => {
       .mockResolvedValueOnce(reponsePage(elementsDe(1)))
       .mockResolvedValueOnce(reponsePage(elementsDe(5)));
     const { result, rerender } = rendreLeHook(
-      ({ url }) => useListePaginee<Element>(url),
+      ({ url }) => useListePaginee<ElementDeListe>(url),
       { initialProps: { url: "/articles/" } },
     );
     await waitFor(() => expect(ids(result.current.elements)).toEqual([1]));
@@ -273,7 +268,7 @@ describe("useListePaginee — ajouter", () => {
       .mockResolvedValueOnce(reponsePage(elementsDe(1), PAGE_2))
       .mockResolvedValueOnce(reponse(500))
       .mockResolvedValueOnce(reponsePage(elementsDe(2)));
-    const { result } = rendreLeHook(() => useListePaginee<Element>("/articles/"));
+    const { result } = rendreLeHook(() => useListePaginee<ElementDeListe>("/articles/"));
     await waitFor(() => expect(result.current.pageSuivante).toBe(2));
     act(() => result.current.ajouter({ id: 9 }));
 
@@ -294,7 +289,7 @@ describe("useListePaginee — adresse changée pendant un envoi", () => {
       .mockResolvedValueOnce(reponsePage(elementsDe(5)))
       .mockResolvedValueOnce(reponsePage(elementsDe(6, 5)));
     const { result, rerender } = rendreLeHook(
-      ({ url }) => useListePaginee<Element>(url),
+      ({ url }) => useListePaginee<ElementDeListe>(url),
       { initialProps: { url: "/articles/" } },
     );
     await waitFor(() => expect(ids(result.current.elements)).toEqual([1]));

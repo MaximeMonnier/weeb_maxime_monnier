@@ -6,13 +6,13 @@ import { saveTokens } from "./tokens";
 import { JETONS_RENOUVELES, JETONS_VALIDES } from "../test/jetons";
 import {
   appelReseau,
+  BASE,
   couperLeReseau,
   reponse,
   reponseDifferee,
   retablirLeReseau,
 } from "../test/reseau";
 
-const BASE = import.meta.env.VITE_API_URL;
 
 beforeEach(() => {
   saveTokens(JETONS_VALIDES);

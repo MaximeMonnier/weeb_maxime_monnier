@@ -9,7 +9,6 @@ import { cleDeListe, queryClient } from "../../../lib/queryClient";
 import { ARTICLE } from "../../../test/articles";
 import {
   ACTUALITES,
-  alerte,
   apercu,
   boutonRetirer,
   caseBrouillon,
@@ -33,6 +32,7 @@ import {
   reponse,
   requeteEnvoyee,
 } from "../../../test/reseau";
+import { alerte } from "../../../test/rendu";
 
 beforeEach(preparerLeFormulaire);
 afterEach(rangerLeFormulaire);
