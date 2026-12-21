@@ -56,14 +56,15 @@ const ArticleDetails = () => {
   // `/articles/mine` tombe ici aussi : tout ce qui n'est pas un nombre est introuvable, sans appel.
   const id = saisi !== undefined && /^\d+$/.test(saisi) ? saisi : null;
   const client = useQueryClient();
-  const { data: article, error, isError, refetch } = useQuery({
+  const { data: article, error, isError, isFetching, refetch } = useQuery({
     queryKey: cleArticle(id ?? ""),
     queryFn: () => apiFetch<Article>(`/articles/${id}/`),
     enabled: id !== null,
   });
 
   const introuvable = id === null || (isError && statutDe(error) === 404);
-  const panne = isError && !introuvable;
+  // Le temps d'un « Réessayer », l'attente remplace l'écran de panne.
+  const panne = isError && !introuvable && !isFetching;
 
   function contenu() {
     if (introuvable) return <ArticleIntrouvable />;
@@ -78,7 +79,7 @@ const ArticleDetails = () => {
         </>
       );
     }
-    if (article === undefined) return <EnAttente />;
+    if (article === undefined || isError) return <EnAttente />;
 
     return (
       <>
@@ -114,9 +115,11 @@ const ArticleDetails = () => {
     );
   }
 
+  // Dans l'ordre de `contenu()` : une panne ne garde pas le titre de l'article lu avant elle.
   function titreDOnglet() {
-    if (article !== undefined) return article.title;
     if (introuvable) return "Article introuvable";
+    if (panne) return "Article indisponible";
+    if (article !== undefined && !isError) return article.title;
     return "Article";
   }
 

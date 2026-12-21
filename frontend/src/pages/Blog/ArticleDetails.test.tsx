@@ -28,6 +28,7 @@ import {
 } from "../../test/reseau";
 import { simulerLesDialogues } from "../../test/modale";
 import { rendre } from "../../test/rendu";
+import { cleArticle, queryClient } from "../../lib/queryClient";
 
 const ARTICLE_SUIVANT = {
   ...ARTICLE,
@@ -270,9 +271,8 @@ describe("ArticleDetails — refus de l'API", () => {
   });
 
   it("annonce Article indisponible et propose de réessayer sur une panne du serveur", async () => {
-    appelReseau
-      .mockResolvedValueOnce(reponse(500))
-      .mockResolvedValueOnce(reponseArticle(ARTICLE));
+    const { promesse, livrer } = reponseDifferee();
+    appelReseau.mockResolvedValueOnce(reponse(500)).mockReturnValueOnce(promesse);
     rendreLeDetail();
 
     expect(
@@ -284,12 +284,38 @@ describe("ArticleDetails — refus de l'API", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Réessayer" }));
 
+    expect(screen.getByText(CHARGEMENT)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Réessayer" })).not.toBeInTheDocument();
+    livrer(reponseArticle(ARTICLE));
+
     expect(
       await screen.findByRole("heading", { level: 1, name: ARTICLE.title }),
     ).toBeInTheDocument();
     expect(appelReseau).toHaveBeenCalledTimes(2);
     expect(screen.queryByText("Article indisponible")).not.toBeInTheDocument();
     expect(alerte()).toBeEmptyDOMElement();
+  });
+
+  it("annonce la panne jusque dans l'onglet quand la relecture d'un article déjà lu échoue", async () => {
+    const { promesse, livrer } = reponseDifferee();
+    queryClient.setQueryData(cleArticle("1"), ARTICLE);
+    appelReseau.mockResolvedValueOnce(reponse(500)).mockReturnValueOnce(promesse);
+    rendreLeDetail("/articles/01");
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Article indisponible" }),
+    ).toBeInTheDocument();
+    expect(document.title).toBe("Article indisponible · Weeb");
+    expect(screen.queryByText(ARTICLE.title)).not.toBeInTheDocument();
+
+    // L'article lu avant la panne reste en cache : l'attente doit quand même remplacer l'écran de panne.
+    await userEvent.click(screen.getByRole("button", { name: "Réessayer" }));
+    expect(screen.getByText(CHARGEMENT)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Réessayer" })).not.toBeInTheDocument();
+    livrer(reponseArticle(ARTICLE));
+    expect(
+      await screen.findByRole("heading", { level: 1, name: ARTICLE.title }),
+    ).toBeInTheDocument();
   });
 });
 

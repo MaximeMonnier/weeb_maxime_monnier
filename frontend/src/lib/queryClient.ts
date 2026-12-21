@@ -1,6 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 
-// Un module et non un contexte : `tokens.ts` vide les listes hors de React.
+// Un module et non un contexte : `tokens.ts` vide listes et articles hors de React.
 // Pas de reprise : un échec s'affiche tout de suite.
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -16,7 +16,8 @@ export const cleDeListe = (url: string, entree: string | undefined) => [...CLE_L
 const CLE_ARTICLE = "article";
 
 // Seule écriture de la clé d'un article : sa page la lit, ses actions l'écrivent ou la retirent.
-export const cleArticle = (id: string | number) => [CLE_ARTICLE, String(id)] as const;
+// `Number` : l'adresse `/articles/007` et l'article d'id 7 partagent la même entrée.
+export const cleArticle = (id: string | number) => [CLE_ARTICLE, String(Number(id))] as const;
 
 // Écrire ou supprimer un article les périme. Les listes cachées sont retirées, page en vol comprise :
 // périmées seulement, une page arrivée après l'écriture les dirait à jour. Celle qui est affichée ne

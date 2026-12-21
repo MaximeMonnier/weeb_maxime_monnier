@@ -250,17 +250,4 @@ describe("ActionsDeLAuteur — suppression", () => {
     expect(queryClient.getQueryData(cleDeListe("/articles/", "a"))).toBeUndefined();
     expect(queryClient.getQueryData(cleArticle(ARTICLE.id))).toBeUndefined();
   });
-
-  it("oublie les listes lues et l'article effacé : le retour arrière les relit", async () => {
-    appelReseau.mockResolvedValue(reponse(204));
-    queryClient.setQueryData(cleDeListe("/articles/", "a"), { pages: [], pageParams: [] });
-    queryClient.setQueryData(cleArticle(ARTICLE.id), ARTICLE_DE_L_AUTEUR);
-    afficher();
-
-    await confirmerLaSuppression();
-
-    expect(await screen.findByText("Liste des articles")).toBeInTheDocument();
-    expect(queryClient.getQueryData(cleDeListe("/articles/", "a"))).toBeUndefined();
-    expect(queryClient.getQueryData(cleArticle(ARTICLE.id))).toBeUndefined();
-  });
 });
