@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "./api";
-import type { Jetons } from "./tokens";
+import { subscribeToTokens, type Jetons } from "./tokens";
 import { JETONS_RENOUVELES, JETONS_VALIDES, jetonFactice } from "../test/jetons";
 import {
   appelReseau,
@@ -88,6 +88,22 @@ describe("apiFetch — jeton d'accès", () => {
 
     expect(appelReseau).toHaveBeenCalledTimes(1);
     expect(dernierAppel().entetes.Authorization).toBeUndefined();
+  });
+
+  // Sans avis, le menu montrerait « Se déconnecter » jusqu'à son prochain rendu.
+  it("prévient les abonnés d'une session expirée en cours de visite, sans effacer les jetons", async () => {
+    const perime = jetonFactice({ expireDans: -1000 });
+    localStorage.setItem("access", ACCES_PERIME);
+    localStorage.setItem("refresh", perime);
+    appelReseau.mockResolvedValue(reponse(200, []));
+    const abonne = vi.fn();
+    const desabonner = subscribeToTokens(abonne);
+
+    await apiFetch("/articles/");
+    desabonner();
+
+    expect(abonne).toHaveBeenCalled();
+    expect(localStorage.getItem("refresh")).toBe(perime);
   });
 
   it("n'en pose aucun quand personne n'est connecté", async () => {

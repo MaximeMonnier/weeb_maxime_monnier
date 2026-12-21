@@ -57,6 +57,11 @@ export function saveTokens(tokens: Jetons): void {
   prevenirAbonnes();
 }
 
+// Expirée sans écriture : rien n'a prévenu les abonnés, qui relisent alors `sessionOuverte`.
+export function signalerLaFinDeSession(): void {
+  prevenirAbonnes();
+}
+
 export function clearTokens(): void {
   localStorage.removeItem(CLE_ACCES);
   localStorage.removeItem(CLE_RENOUVELLEMENT);
