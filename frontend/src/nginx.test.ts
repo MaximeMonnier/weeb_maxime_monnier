@@ -70,6 +70,13 @@ describe("nginx.conf", () => {
     }
   });
 
+  // nginx type les `.js` en `text/javascript` : sans lui dans la liste, le bundle part non compressé.
+  it("compresse le JavaScript sous son type servi", () => {
+    const types = NGINX.match(/gzip_types\s+([^;]+);/)?.[1].split(/\s+/);
+
+    expect(types).toContain("text/javascript");
+  });
+
   // Sans `^~`, une `location` à expression régulière supplanterait ces préfixes.
   it("les préfixes servis par nginx gardent leur bloc", () => {
     const blocsRegex = [...NGINX.matchAll(/location\s+~[^{]*\{([^}]*)\}/g)].map(
