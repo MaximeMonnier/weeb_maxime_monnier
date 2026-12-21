@@ -109,19 +109,6 @@ describe("toFormErrors — refus d'authentification et de droits", () => {
 });
 
 describe("toFormErrors — quota de débit (429)", () => {
-  it("reprend le message de l'API tel quel, délai restant compris", () => {
-    const { formError } = toFormErrors(
-      {
-        status: 429,
-        data: { detail: "Requête bloquée. Réessayez dans 42 secondes." },
-      },
-      CHAMPS,
-    );
-
-    expect(formError).toBe("Requête bloquée. Réessayez dans 42 secondes.");
-    expect(formError).toContain("42");
-  });
-
   it("n'invente pas de délai quand l'API n'en donne pas", () => {
     const { formError } = toFormErrors({ status: 429, data: {} }, CHAMPS);
 

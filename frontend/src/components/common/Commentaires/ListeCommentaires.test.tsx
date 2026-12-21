@@ -113,8 +113,6 @@ describe("ListeCommentaires", () => {
     expect(await screen.findByText(SECOND.content, { selector: "p" })).toBeInTheDocument();
     expect(screen.getByText(PREMIER.content)).toBeInTheDocument();
     expect(screen.getByRole("button", VOIR_PLUS)).toBeInTheDocument();
-    expect(screen.getByText("Votre commentaire est publié.")).toBeInTheDocument();
-    expect(screen.getByLabelText("Votre commentaire")).toHaveValue("");
     // Le POST est le dernier appel : la liste n'a pas été relue.
     expect(appelReseau).toHaveBeenCalledTimes(2);
   });

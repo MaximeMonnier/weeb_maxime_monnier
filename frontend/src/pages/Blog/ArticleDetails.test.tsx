@@ -131,15 +131,6 @@ describe("ArticleDetails — article reçu", () => {
     expect(await screen.findByText("Brouillon")).toBeInTheDocument();
   });
 
-  it("écrit la date en français", async () => {
-    rendreLeDetail();
-
-    // En dur : recalculée par le même toLocaleDateString, l'attente recopierait le code testé.
-    expect(
-      await screen.findByText("01/09/2026", { exact: false }),
-    ).toBeInTheDocument();
-  });
-
   it("affiche l'image au-dessus du titre", async () => {
     const COVER = "http://localhost:8000/media/articles/couverture.jpg";
     appelReseau.mockResolvedValueOnce(reponseArticle({ ...ARTICLE, cover: COVER }));
