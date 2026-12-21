@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, screen } from "@testing-library/react";
 import { MemoryRouter, RouterProvider, createMemoryRouter } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
@@ -7,6 +7,7 @@ import MesArticles from "./MesArticles";
 import { saveTokens } from "../../lib/tokens";
 import type { ArticleListItem } from "../../types/article";
 import { ARTICLE_DE_LISTE } from "../../test/articles";
+import { rendre } from "../../test/rendu";
 import {
   appelReseau,
   couperLeReseau,
@@ -25,7 +26,7 @@ const BROUILLON: ArticleListItem = {
 };
 
 function rendreLaPage() {
-  render(
+  rendre(
     <MemoryRouter initialEntries={["/mes-articles"]}>
       <MesArticles />
     </MemoryRouter>,
@@ -84,7 +85,7 @@ describe("MesArticles", () => {
       ],
       { initialEntries: ["/mes-articles"] },
     );
-    render(<RouterProvider router={router} />);
+    rendre(<RouterProvider router={router} />);
     await screen.findByText(BROUILLON.title);
     await act(() => router.navigate("/ailleurs"));
     expect(screen.queryByText(BROUILLON.title)).not.toBeInTheDocument();

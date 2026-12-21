@@ -1,6 +1,6 @@
 import { lazy } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   Link,
@@ -13,6 +13,7 @@ import "@testing-library/jest-dom/vitest";
 
 import NotFound from "../pages/NotFound";
 import MainLayout from "./MainLayout";
+import { rendre } from "../test/rendu";
 
 function PageQuiLeve(): never {
   throw new Error("rendu cassé");
@@ -46,7 +47,7 @@ const PageEnChargement = lazy(() => new Promise<never>(() => {}));
 const PageNonChargee = lazy(() => Promise.reject(new Error("paquet absent")));
 
 function rendreLeGabarit(adresse: string) {
-  render(
+  rendre(
     <MemoryRouter initialEntries={[adresse]}>
       <Routes>
         <Route element={<MainLayout />}>

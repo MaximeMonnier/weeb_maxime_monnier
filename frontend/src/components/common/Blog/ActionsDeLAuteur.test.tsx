@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   act,
   cleanup,
-  render,
   screen,
   waitFor,
   within,
@@ -17,6 +16,7 @@ import { listeRetenue, retenirLaListe } from "../../../lib/memoireDesListes";
 import { ARTICLE } from "../../../test/articles";
 import type { Article } from "../../../types/article";
 import { simulerLesDialogues } from "../../../test/modale";
+import { rendre } from "../../../test/rendu";
 import {
   appelCategories,
   appelReseau,
@@ -53,7 +53,7 @@ function afficher(article: Article = ARTICLE_DE_L_AUTEUR) {
     ],
     { initialEntries: ["/ailleurs", "/articles/1"] },
   );
-  render(<RouterProvider router={router} />);
+  rendre(<RouterProvider router={router} />);
   return router;
 }
 
