@@ -12,7 +12,7 @@ import { RouterProvider, createMemoryRouter } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import ActionsDeLAuteur from "./ActionsDeLAuteur";
-import { CLE_LISTES, queryClient } from "../../../lib/queryClient";
+import { cleDeListe, queryClient } from "../../../lib/queryClient";
 import { ARTICLE } from "../../../test/articles";
 import type { Article } from "../../../types/article";
 import { simulerLesDialogues } from "../../../test/modale";
@@ -247,14 +247,14 @@ describe("ActionsDeLAuteur — suppression", () => {
     expect(router.state.location.pathname).toBe("/ailleurs");
   });
 
-  it("périme les listes lues : le retour arrière les relit, l'article effacé compris", async () => {
+  it("oublie les listes lues : le retour arrière les relit, l'article effacé compris", async () => {
     appelReseau.mockResolvedValue(reponse(204));
-    queryClient.setQueryData([...CLE_LISTES, "/articles/", "a"], { pages: [], pageParams: [] });
+    queryClient.setQueryData(cleDeListe("/articles/", "a"), { pages: [], pageParams: [] });
     afficher();
 
     await confirmerLaSuppression();
 
     expect(await screen.findByText("Liste des articles")).toBeInTheDocument();
-    expect(queryClient.getQueryState([...CLE_LISTES, "/articles/", "a"])?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryData(cleDeListe("/articles/", "a"))).toBeUndefined();
   });
 });

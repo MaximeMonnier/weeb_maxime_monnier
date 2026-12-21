@@ -12,7 +12,7 @@ import "@testing-library/jest-dom/vitest";
 import FormArticle from "./FormArticle";
 import type { Article, Categorie } from "../../../types/article";
 import { TAILLE_IMAGE_MAX, TEXTE_AIDE_COUVERTURE } from "./couverture";
-import { CLE_LISTES, queryClient } from "../../../lib/queryClient";
+import { cleDeListe, queryClient } from "../../../lib/queryClient";
 import { ARTICLE } from "../../../test/articles";
 import {
   appelReseau,
@@ -477,15 +477,15 @@ describe("FormArticle — modification d'un article", () => {
     });
   });
 
-  it("périme les listes lues, que le retour arrière relit pour montrer le nouveau titre", async () => {
+  it("oublie les listes lues, que le retour arrière relit pour montrer le nouveau titre", async () => {
     appelReseau.mockResolvedValue(reponse(200, ARTICLE));
-    queryClient.setQueryData([...CLE_LISTES, "/articles/", "a"], { pages: [], pageParams: [] });
+    queryClient.setQueryData(cleDeListe("/articles/", "a"), { pages: [], pageParams: [] });
     afficherEdition();
 
     await remplacerEtEnregistrer(TITRE, CONTENU);
 
     await waitFor(() =>
-      expect(queryClient.getQueryState([...CLE_LISTES, "/articles/", "a"])?.isInvalidated).toBe(true),
+      expect(queryClient.getQueryData(cleDeListe("/articles/", "a"))).toBeUndefined(),
     );
   });
 

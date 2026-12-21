@@ -6,14 +6,18 @@ function base64url(objet: object): string {
   return btoa(JSON.stringify(objet)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-// Un JWT non signé : le front ne lit que `exp` (voir `sessionOuverte`).
-// `expireDans` en millisecondes, négatif pour un jeton périmé ; `jti` distingue deux jetons posés dans la même seconde.
+const enSecondes = (decalage: number) => Math.floor((Date.now() + decalage) / 1000);
+
+// Un JWT non signé : le front ne lit que `exp` et `iat` (voir `sessionOuverte`).
+// Durées en millisecondes depuis maintenant : `expireDans` négatif pour un jeton périmé, `emisDans`
+// négatif pour un serveur en retard sur le poste ; `jti` distingue deux jetons posés dans la même seconde.
 export function jetonFactice({
   expireDans = UNE_HEURE,
+  emisDans = 0,
   jti = "",
-}: { expireDans?: number; jti?: string } = {}): string {
-  const exp = Math.floor((Date.now() + expireDans) / 1000);
-  return `${base64url({ alg: "none", typ: "JWT" })}.${base64url({ exp, jti })}.`;
+}: { expireDans?: number; emisDans?: number; jti?: string } = {}): string {
+  const charge = { exp: enSecondes(expireDans), iat: enSecondes(emisDans), jti };
+  return `${base64url({ alg: "none", typ: "JWT" })}.${base64url(charge)}.`;
 }
 
 export const JETONS_VALIDES: Jetons = {

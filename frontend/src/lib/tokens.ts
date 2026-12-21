@@ -4,6 +4,8 @@ import { oublierLesListes } from "./queryClient";
 // Renommer une clé déconnecterait toutes les sessions ouvertes.
 const CLE_ACCES = "access";
 const CLE_RENOUVELLEMENT = "refresh";
+// Avance de l'horloge du poste sur celle du serveur, en secondes : `exp` est une heure du serveur.
+const CLE_DECALAGE = "horloge_decalage";
 
 export type Jetons = { access: string; refresh: string };
 
@@ -23,12 +25,13 @@ export function getRefreshToken(): string | null {
   return localStorage.getItem(CLE_RENOUVELLEMENT);
 }
 
-// Seul `exp` se lit ici, sans vérifier la signature : c'est l'affaire du serveur.
-function expirationDe(jeton: string): number | null {
+// Seuls `exp` et `iat` se lisent ici, sans vérifier la signature : c'est l'affaire du serveur.
+function datesDe(jeton: string): { exp: number; iat: number | null } | null {
   try {
     const milieu = jeton.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-    const { exp } = JSON.parse(atob(milieu));
-    return typeof exp === "number" ? exp : null;
+    const { exp, iat } = JSON.parse(atob(milieu));
+    if (typeof exp !== "number") return null;
+    return { exp, iat: typeof iat === "number" ? iat : null };
   } catch {
     return null;
   }
@@ -38,19 +41,26 @@ function expirationDe(jeton: string): number | null {
 export function sessionOuverte(): boolean {
   const refresh = getRefreshToken();
   if (refresh === null) return false;
-  const exp = expirationDe(refresh);
-  return exp !== null && exp * 1000 > Date.now();
+  const dates = datesDe(refresh);
+  if (dates === null) return false;
+  const decalage = Number(localStorage.getItem(CLE_DECALAGE)) || 0;
+  return (dates.exp + decalage) * 1000 > Date.now();
 }
 
 export function saveTokens(tokens: Jetons): void {
   localStorage.setItem(CLE_ACCES, tokens.access);
   localStorage.setItem(CLE_RENOUVELLEMENT, tokens.refresh);
+  // `iat` vient d'être posé par le serveur : l'écart avec maintenant est celui des deux horloges.
+  const iat = datesDe(tokens.refresh)?.iat;
+  if (iat == null) localStorage.removeItem(CLE_DECALAGE);
+  else localStorage.setItem(CLE_DECALAGE, String(Math.round(Date.now() / 1000 - iat)));
   prevenirAbonnes();
 }
 
 export function clearTokens(): void {
   localStorage.removeItem(CLE_ACCES);
   localStorage.removeItem(CLE_RENOUVELLEMENT);
+  localStorage.removeItem(CLE_DECALAGE);
   oublierLesListes();
   prevenirAbonnes();
 }

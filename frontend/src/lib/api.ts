@@ -4,6 +4,7 @@ import {
   getAccessToken,
   getRefreshToken,
   saveTokens,
+  sessionOuverte,
 } from "./tokens";
 import type { Jetons } from "./tokens";
 
@@ -96,7 +97,9 @@ export async function apiFetch<T>(
   path: string,
   options: RequestInit = {},
 ): Promise<T> {
-  const token = needsToken(path) ? getAccessToken() : null;
+  // Une session que l'écran tient pour fermée n'envoie pas son jeton : le serveur le refuserait,
+  // puis le renouvellement, avant un nouvel essai sans lui.
+  const token = needsToken(path) && sessionOuverte() ? getAccessToken() : null;
   let res = await envoyer(path, options, token);
 
   // Un seul nouvel essai, sans jeton si le renouvellement est refusé : seule l'API sait

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "./api";
+import type { Jetons } from "./tokens";
 import { JETONS_RENOUVELES, JETONS_VALIDES, jetonFactice } from "../test/jetons";
 import {
   appelReseau,
@@ -11,7 +12,11 @@ import {
 } from "../test/reseau";
 
 const BASE = import.meta.env.VITE_API_URL;
-const AUTRE_ONGLET = jetonFactice({ jti: "autre-onglet" });
+const ACCES_PERIME = jetonFactice({ jti: "acces-perime", expireDans: -1000 });
+const AUTRE_ONGLET: Jetons = {
+  access: jetonFactice({ jti: "acces-autre-onglet" }),
+  refresh: jetonFactice({ jti: "autre-onglet" }),
+};
 
 beforeEach(couperLeReseau);
 
@@ -61,13 +66,28 @@ describe("apiFetch — requête envoyée", () => {
 });
 
 describe("apiFetch — jeton d'accès", () => {
-  it("pose le Bearer quand un jeton est en localStorage", async () => {
-    localStorage.setItem("access", "jeton-de-test");
+  it("pose le Bearer quand une session est ouverte", async () => {
+    localStorage.setItem("access", JETONS_VALIDES.access);
+    localStorage.setItem("refresh", JETONS_VALIDES.refresh);
     appelReseau.mockResolvedValue(reponse(201, {}));
 
     await apiFetch("/articles/", { method: "POST", body: "{}" });
 
-    expect(dernierAppel().entetes.Authorization).toBe("Bearer jeton-de-test");
+    expect(dernierAppel().entetes.Authorization).toBe(`Bearer ${JETONS_VALIDES.access}`);
+  });
+
+  it.each([
+    ["périmé", jetonFactice({ expireDans: -1000 })],
+    ["absent", null],
+  ])("n'en pose aucun quand le refresh est %s, sans tenter de renouvellement", async (_, refresh) => {
+    localStorage.setItem("access", ACCES_PERIME);
+    if (refresh) localStorage.setItem("refresh", refresh);
+    appelReseau.mockResolvedValue(reponse(200, []));
+
+    await apiFetch("/articles/");
+
+    expect(appelReseau).toHaveBeenCalledTimes(1);
+    expect(dernierAppel().entetes.Authorization).toBeUndefined();
   });
 
   it("n'en pose aucun quand personne n'est connecté", async () => {
@@ -82,7 +102,8 @@ describe("apiFetch — jeton d'accès", () => {
   it.each(["/auth/register/", "/auth/password-reset/", "/auth/login/"])(
     "l'omet sur %s, même avec un jeton en localStorage",
     async (chemin) => {
-      localStorage.setItem("access", "jeton-perime");
+      localStorage.setItem("access", ACCES_PERIME);
+      localStorage.setItem("refresh", JETONS_VALIDES.refresh);
       appelReseau.mockResolvedValue(reponse(200, {}));
 
       await apiFetch(chemin, { method: "POST", body: "{}" });
@@ -100,7 +121,7 @@ describe("apiFetch — jeton d'accès expiré", () => {
   }
 
   beforeEach(() => {
-    localStorage.setItem("access", "acces-perime");
+    localStorage.setItem("access", ACCES_PERIME);
     localStorage.setItem("refresh", JETONS_VALIDES.refresh);
   });
 
@@ -142,7 +163,7 @@ describe("apiFetch — jeton d'accès expiré", () => {
     appelReseau.mockImplementation(async (url: string, options: RequestInit) => {
       if (url === RENOUVELLEMENT) return reponse(200, JETONS_RENOUVELES);
       const entetes = options.headers as Record<string, string>;
-      return entetes.Authorization === "Bearer acces-perime"
+      return entetes.Authorization === `Bearer ${ACCES_PERIME}`
         ? reponse(401)
         : reponse(200, []);
     });
@@ -188,10 +209,12 @@ describe("apiFetch — jeton d'accès expiré", () => {
     expect(localStorage.getItem("refresh")).toBeNull();
   });
 
-  it("rejoue sans Authorization quand aucun jeton de rafraîchissement n'est stocké", async () => {
-    localStorage.removeItem("refresh");
+  it("rejoue sans Authorization quand le refresh a disparu pendant l'envoi", async () => {
     appelReseau
-      .mockResolvedValueOnce(reponse(401))
+      .mockImplementationOnce(async () => {
+        localStorage.removeItem("refresh");
+        return reponse(401);
+      })
       .mockResolvedValueOnce(reponse(200, []));
 
     await apiFetch("/articles/");
@@ -216,15 +239,15 @@ describe("apiFetch — jeton d'accès expiré", () => {
     await expect(apiFetch("/articles/")).rejects.toEqual(attendue);
 
     expect(appelReseau).toHaveBeenCalledTimes(2);
-    expect(localStorage.getItem("access")).toBe("acces-perime");
+    expect(localStorage.getItem("access")).toBe(ACCES_PERIME);
     expect(localStorage.getItem("refresh")).toBe(JETONS_VALIDES.refresh);
   });
 
   it("attend l'onglet qui renouvelle et reprend ses jetons", async () => {
     // Doublure du verrou : l'autre onglet renouvelle avant de rendre la main.
     const verrou = vi.fn(async (_nom: string, tache: () => Promise<unknown>) => {
-      localStorage.setItem("access", "acces-autre-onglet");
-      localStorage.setItem("refresh", AUTRE_ONGLET);
+      localStorage.setItem("access", AUTRE_ONGLET.access);
+      localStorage.setItem("refresh", AUTRE_ONGLET.refresh);
       return tache();
     });
     Object.defineProperty(navigator, "locks", {
@@ -239,23 +262,23 @@ describe("apiFetch — jeton d'accès expiré", () => {
 
     expect(verrou).toHaveBeenCalledWith("renouvellement-des-jetons", expect.any(Function));
     expect(appelsA(RENOUVELLEMENT)).toHaveLength(0);
-    expect(dernierAppel().entetes.Authorization).toBe("Bearer acces-autre-onglet");
+    expect(dernierAppel().entetes.Authorization).toBe(`Bearer ${AUTRE_ONGLET.access}`);
   });
 
   it("garde les jetons qu'un autre onglet vient de ranger malgré le refus", async () => {
     appelReseau
       .mockResolvedValueOnce(reponse(401))
       .mockImplementationOnce(async () => {
-        localStorage.setItem("access", "acces-autre-onglet");
-        localStorage.setItem("refresh", AUTRE_ONGLET);
+        localStorage.setItem("access", AUTRE_ONGLET.access);
+        localStorage.setItem("refresh", AUTRE_ONGLET.refresh);
         return reponse(401);
       })
       .mockResolvedValueOnce(reponse(200, []));
 
     await apiFetch("/articles/");
 
-    expect(dernierAppel().entetes.Authorization).toBe("Bearer acces-autre-onglet");
-    expect(localStorage.getItem("refresh")).toBe(AUTRE_ONGLET);
+    expect(dernierAppel().entetes.Authorization).toBe(`Bearer ${AUTRE_ONGLET.access}`);
+    expect(localStorage.getItem("refresh")).toBe(AUTRE_ONGLET.refresh);
   });
 });
 
