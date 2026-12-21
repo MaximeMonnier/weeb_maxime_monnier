@@ -12,7 +12,7 @@ import { RouterProvider, createMemoryRouter } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import ActionsDeLAuteur from "./ActionsDeLAuteur";
-import { listeRetenue, retenirLaListe } from "../../../lib/memoireDesListes";
+import { CLE_LISTES, queryClient } from "../../../lib/queryClient";
 import { ARTICLE } from "../../../test/articles";
 import type { Article } from "../../../types/article";
 import { simulerLesDialogues } from "../../../test/modale";
@@ -247,14 +247,14 @@ describe("ActionsDeLAuteur — suppression", () => {
     expect(router.state.location.pathname).toBe("/ailleurs");
   });
 
-  it("oublie les listes lues : le retour arrière y montrerait l'article effacé", async () => {
+  it("périme les listes lues : le retour arrière y montrerait l'article effacé", async () => {
     appelReseau.mockResolvedValue(reponse(204));
-    retenirLaListe("a", "/articles/", {});
+    queryClient.setQueryData([...CLE_LISTES, "/articles/", "a"], { pages: [], pageParams: [] });
     afficher();
 
     await confirmerLaSuppression();
 
     expect(await screen.findByText("Liste des articles")).toBeInTheDocument();
-    expect(listeRetenue("a", "/articles/")).toBeUndefined();
+    expect(queryClient.getQueryState([...CLE_LISTES, "/articles/", "a"])?.isInvalidated).toBe(true);
   });
 });

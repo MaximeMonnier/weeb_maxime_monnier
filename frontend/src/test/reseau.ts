@@ -1,6 +1,5 @@
 import { expect, vi } from "vitest";
 
-import { oublierLesListes } from "../lib/memoireDesListes";
 import { queryClient } from "../lib/queryClient";
 
 // Coupé à `fetch` et non à `apiFetch` : le test traverse la vraie chaîne.
@@ -11,7 +10,6 @@ const FETCH_ORIGINAL = globalThis.fetch;
 export function couperLeReseau() {
   appelReseau.mockReset();
   // La première entrée d'un `MemoryRouter` a toujours la même clé : un cas rendrait la liste du précédent.
-  oublierLesListes();
   queryClient.clear();
   globalThis.fetch = appelReseau as unknown as typeof fetch;
 }

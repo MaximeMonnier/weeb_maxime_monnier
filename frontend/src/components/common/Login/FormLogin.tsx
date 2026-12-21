@@ -9,7 +9,7 @@ import {
   cheminDOrigine,
 } from "../../../lib/navigation";
 import { MOT_DE_PASSE_REQUIS, schemaEmail, schemaRequis } from "../../../lib/validationRules";
-import { oublierLesListes } from "../../../lib/memoireDesListes";
+import { oublierLesListes } from "../../../lib/queryClient";
 import { saveTokens } from "../../../lib/tokens";
 import type { Jetons } from "../../../lib/tokens";
 import { useFormulaire } from "../../../hooks/useFormulaire";

@@ -22,7 +22,7 @@ export default function MainLayout() {
     // `?q=` et `?category=` filtrent la page sans la quitter.
     if (pathname === location.pathname && search !== location.search) return;
     // Au retour arrière, le navigateur rend sa position à une page déjà à sa hauteur : une liste
-    // sort de `memoireDesListes`, un article relu, lui, la perd.
+    // sort du cache des requêtes, un article relu, lui, la perd.
     if (navigationType === "POP") return;
     window.scrollTo(0, 0);
     main.current?.focus({ preventScroll: true });

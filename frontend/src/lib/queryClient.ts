@@ -7,3 +7,17 @@ export const queryClient = new QueryClient({
     queries: { retry: false, refetchOnWindowFocus: false },
   },
 });
+
+// Préfixe des clés des listes paginées : `useListePaginee` y ajoute l'adresse et l'entrée d'historique.
+export const CLE_LISTES = ["liste"] as const;
+
+// Écrire ou supprimer un article les périme : chaque liste se relit à sa prochaine lecture. Celle
+// qui est affichée ne repart pas d'elle-même : sa page décide de la recharger (un brouillon, non).
+export function invaliderLesListes(): void {
+  void queryClient.invalidateQueries({ queryKey: CLE_LISTES, refetchType: "none" });
+}
+
+// Une session qui change : les listes du membre d'avant ne doivent pas se rendre au suivant.
+export function oublierLesListes(): void {
+  queryClient.removeQueries({ queryKey: CLE_LISTES });
+}

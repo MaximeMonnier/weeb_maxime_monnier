@@ -3,7 +3,7 @@ import { useCategories } from "./useCategories";
 import { useNavigationSiMonte } from "../../../hooks/useNavigationSiMonte";
 import { apiFetch } from "../../../lib/api";
 import { toFormErrors } from "../../../lib/apiErrors";
-import { oublierLesListes } from "../../../lib/memoireDesListes";
+import { invaliderLesListes } from "../../../lib/queryClient";
 import { LIEN_BLOG } from "../../../lib/navigation";
 import type { Article } from "../../../types/article";
 import Button from "../../ui/Button/Button";
@@ -60,7 +60,7 @@ export default function ActionsDeLAuteur({
     setDeleteError(null);
     try {
       await apiFetch<null>(`/articles/${articleId}/`, { method: "DELETE" });
-      oublierLesListes();
+      invaliderLesListes();
       // replace : le retour arrière rouvrirait un article effacé.
       navigate(LIEN_BLOG.to, { replace: true });
     } catch (err) {

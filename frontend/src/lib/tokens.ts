@@ -1,4 +1,4 @@
-import { oublierLesListes } from "./memoireDesListes";
+import { oublierLesListes } from "./queryClient";
 
 // Seul fichier à toucher aux jetons, sinon les abonnés ne sont pas prévenus.
 // Renommer une clé déconnecterait toutes les sessions ouvertes.

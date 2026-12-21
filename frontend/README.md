@@ -64,8 +64,8 @@ src/
 │   ├── apiErrors.ts        # toFormErrors : refus de l'API -> messages du formulaire
 │   ├── cx.ts               # assemblage de classes conditionnelles
 │   ├── focus.ts            # rend le focus du clavier, s'il est retombé sur la page
-│   ├── memoireDesListes.ts # listes lues, rendues au retour arrière
 │   ├── navigation.ts       # CHEMINS et LIEN_* : tout chemin interne
+│   ├── queryClient.ts      # client TanStack Query, et ce qui périme ou oublie les listes lues
 │   ├── recherche.ts        # ?q= et ?category= : terme normalisé, adresse filtrée
 │   ├── session.ts          # logout : révoque le refresh, puis efface les jetons
 │   ├── tokens.ts           # seul accès aux jetons JWT
