@@ -49,6 +49,16 @@ describe("Slider", () => {
     const images = screen.getByRole("group").parentElement;
     expect(images).toHaveAttribute("aria-live", "off");
 
+    // Le focus clavier sur l'une ou l'autre flèche arrête le défilement.
+    for (const nom of ["Slide suivante", "Slide précédente"]) {
+      fireEvent.focus(screen.getByRole("button", { name: nom }));
+      expect(images).toHaveAttribute("aria-live", "polite");
+      fireEvent.click(
+        screen.getByRole("button", { name: "Reprendre le défilement" }),
+      );
+      expect(images).toHaveAttribute("aria-live", "off");
+    }
+
     // Un clic sans focus, comme dans Safari.
     fireEvent.click(screen.getByRole("button", { name: "Slide suivante" }));
     expect(images).toHaveAttribute("aria-live", "polite");

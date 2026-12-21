@@ -2,8 +2,8 @@ import { vi } from "vitest";
 
 type OptionsEmbla = { watchResize?: (api: unknown) => boolean };
 
-export const ecouteurs = new Map<string, Set<() => void>>();
-export const etat = {
+const ecouteurs = new Map<string, Set<() => void>>();
+const etat = {
   rang: 0,
   enLecture: false,
   playOnInit: false,
@@ -27,7 +27,7 @@ export const lecteur = {
   isPlaying: () => etat.enLecture,
 };
 
-export const api = {
+const api = {
   plugins: () => ({ autoplay: lecteur }),
   on: (evenement: string, ecouteur: () => void) => {
     const attendus = ecouteurs.get(evenement) ?? new Set();
