@@ -6,20 +6,19 @@ import { apiFetch } from "../../../lib/api";
 import { CHEMINS } from "../../../lib/navigation";
 import {
   MESSAGE_LONGUEUR_MAX,
-  NOM_REQUIS,
-  PRENOM_REQUIS,
+  NOM_LONGUEUR_MAX,
   schemaEmail,
-  schemaRequis,
+  schemaNom,
   schemaTexte,
 } from "../../../lib/validationRules";
 import { useFormulaire } from "../../../hooks/useFormulaire";
 import Alert from "../../ui/Alert/Alert";
 
 const schema = z.object({
-  first_name: schemaRequis(PRENOM_REQUIS),
-  last_name: schemaRequis(NOM_REQUIS),
+  first_name: schemaNom("Le prénom"),
+  last_name: schemaNom("Le nom"),
   email: schemaEmail,
-  subject: schemaRequis("Le sujet est requis"),
+  subject: schemaNom("Le sujet"),
   message: schemaTexte("Le message", MESSAGE_LONGUEUR_MAX),
 });
 
@@ -84,6 +83,7 @@ const FormContact = () => {
           label="Sujet"
           type="text"
           placeholder="Objet de votre message"
+          maxLength={NOM_LONGUEUR_MAX}
           {...register("subject")}
           error={errors.subject?.message}
           required

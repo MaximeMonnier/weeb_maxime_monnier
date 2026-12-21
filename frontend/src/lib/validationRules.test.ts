@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import {
+  NOM_LONGUEUR_MAX,
   avecConfirmation,
-  erreursDe,
   schemaEmail,
+  schemaNom,
   schemaNouveauMotDePasse,
   schemaRequis,
   schemaTexte,
@@ -15,14 +16,6 @@ function refus(schema: z.ZodType, saisie: unknown): string | undefined {
   const resultat = schema.safeParse(saisie);
   return resultat.success ? undefined : resultat.error.issues[0]?.message;
 }
-
-describe("erreursDe", () => {
-  it("retire les règles muettes : useForm tient toute clé présente pour un refus", () => {
-    expect(
-      erreursDe({ email: undefined, message: "Le message est requis" }),
-    ).toEqual({ message: "Le message est requis" });
-  });
-});
 
 describe("schéma email", () => {
   it.each([
@@ -46,6 +39,20 @@ describe("schéma requis", () => {
     expect(refus(schema, "")).toBe("Le prénom est requis");
     expect(refus(schema, "   ")).toBe("Le prénom est requis");
     expect(refus(schema, " Ada ")).toBeUndefined();
+  });
+});
+
+describe("schéma nom", () => {
+  it("refuse un nom de 151 caractères et accepte celui de 150", () => {
+    const schema = schemaNom("Le nom");
+    expect(refus(schema, "x".repeat(NOM_LONGUEUR_MAX))).toBeUndefined();
+    expect(refus(schema, "x".repeat(NOM_LONGUEUR_MAX + 1))).toBe(
+      "Le nom doit contenir au plus 150 caractères",
+    );
+  });
+
+  it("refuse le vide avec le message d'un champ requis", () => {
+    expect(refus(schemaNom("Le prénom"), "  ")).toBe("Le prénom est requis");
   });
 });
 
@@ -87,11 +94,11 @@ describe("schéma nouveau mot de passe", () => {
     ["Aa1xxxx", "Le mot de passe doit contenir au moins 8 caractères"],
     [
       "Aa1" + "x".repeat(126),
-      "Le mot de passe doit contenir au plus 128 caractères",
+      "Le mot de passe doit contenir au plus 128 caractères.",
     ],
     ...["motdepassesansrien", "motdepasse123", "MOTDEPASSE123"].map((saisie) => [
       saisie,
-      "Le mot de passe doit contenir au moins une majuscule, une minuscule et un chiffre",
+      "Le mot de passe doit contenir au moins une majuscule, une minuscule et un chiffre.",
     ]),
   ])("refuse %j", (saisie, message) => {
     expect(refus(schemaNouveauMotDePasse, saisie)).toBe(message);
@@ -105,7 +112,7 @@ describe("schéma nouveau mot de passe", () => {
 
   it("compte les espaces des bords vers le maximum, que le serveur garde", () => {
     expect(refus(schemaNouveauMotDePasse, "Aa1" + "x".repeat(125) + " ")).toBe(
-      "Le mot de passe doit contenir au plus 128 caractères",
+      "Le mot de passe doit contenir au plus 128 caractères.",
     );
   });
 });

@@ -5,12 +5,10 @@ import TextLink from "../Navigation/TextLink";
 import { apiFetch } from "../../../lib/api";
 import { CHEMINS, LIEN_CONNEXION } from "../../../lib/navigation";
 import {
-  NOM_REQUIS,
-  PRENOM_REQUIS,
   avecConfirmation,
   schemaEmail,
+  schemaNom,
   schemaNouveauMotDePasse,
-  schemaRequis,
 } from "../../../lib/validationRules";
 import { useFormulaire } from "../../../hooks/useFormulaire";
 import Alert from "../../ui/Alert/Alert";
@@ -18,8 +16,8 @@ import ChampsNouveauMotDePasse from "../Compte/ChampsNouveauMotDePasse";
 
 const schema = avecConfirmation(
   z.object({
-    first_name: schemaRequis(PRENOM_REQUIS),
-    last_name: schemaRequis(NOM_REQUIS),
+    first_name: schemaNom("Le prénom"),
+    last_name: schemaNom("Le nom"),
     email: schemaEmail,
     password: schemaNouveauMotDePasse,
     confirmPassword: z.string(),

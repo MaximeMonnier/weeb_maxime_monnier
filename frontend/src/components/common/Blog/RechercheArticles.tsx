@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useForm } from "../../../hooks/useForm";
 import Button from "../../ui/Button/Button";
 import { Input } from "../../ui/Input";
 
@@ -12,33 +11,31 @@ export default function RechercheArticles({
   valeur,
   onRechercher,
 }: RechercheArticlesProps) {
-  const { formData, setFormData, handleChange, submit } = useForm({ q: valeur });
+  const [saisie, setSaisie] = useState(valeur);
 
   // Le champ suit l'adresse (retour arrière) sans être remonté : un `key` ferait perdre le focus.
   const [valeurVue, setValeurVue] = useState(valeur);
   if (valeur !== valeurVue) {
     setValeurVue(valeur);
-    setFormData({ q: valeur });
+    setSaisie(valeur);
   }
 
   return (
     <form
       role="search"
       className="flex items-end gap-4"
-      onSubmit={(e) =>
-        submit(e, {
-          fields: ["q"],
-          send: async ({ q }) => onRechercher(q),
-        })
-      }
+      onSubmit={(e) => {
+        e.preventDefault();
+        onRechercher(saisie);
+      }}
     >
       <Input
         label="Rechercher un article"
         name="q"
         type="search"
         autoComplete="off"
-        value={formData.q}
-        onChange={handleChange}
+        value={saisie}
+        onChange={(e) => setSaisie(e.target.value)}
         fullWidth
       />
       <Button type="submit" variant="primary">
