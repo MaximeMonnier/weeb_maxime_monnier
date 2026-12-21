@@ -1,4 +1,4 @@
-import { lazy } from "react";
+import { lazy, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -12,6 +12,7 @@ import {
 import "@testing-library/jest-dom/vitest";
 
 import MainLayout from "./MainLayout";
+import EnAttente from "../components/ui/Attente/EnAttente";
 import { rendre } from "../test/rendu";
 
 function PageQuiLeve(): never {
@@ -42,6 +43,23 @@ function Ailleurs() {
   );
 }
 
+function DeuxAttentes() {
+  const [premiere, setPremiere] = useState(true);
+  const [seconde, setSeconde] = useState(true);
+  return (
+    <>
+      {premiere && <EnAttente />}
+      {seconde && <EnAttente />}
+      <button type="button" onClick={() => setPremiere(false)}>
+        Finir la première
+      </button>
+      <button type="button" onClick={() => setSeconde(false)}>
+        Finir la seconde
+      </button>
+    </>
+  );
+}
+
 const PageEnChargement = lazy(() => new Promise<never>(() => {}));
 const PageNonChargee = lazy(() => Promise.reject(new Error("paquet absent")));
 
@@ -54,6 +72,7 @@ function rendreLeGabarit(adresse: string) {
           <Route path="/en-chargement" element={<PageEnChargement />} />
           <Route path="/non-chargee" element={<PageNonChargee />} />
           <Route path="/ailleurs" element={<Ailleurs />} />
+          <Route path="/deux-attentes" element={<DeuxAttentes />} />
           <Route path="/" element={<Accueil />} />
         </Route>
       </Routes>
@@ -127,6 +146,18 @@ describe("MainLayout — garde-fou de rendu", () => {
     expect(screen.getByRole("status")).toBe(annonce);
     expect(annonce).toHaveTextContent("Chargement…");
     expect(screen.queryByText("Accueil d'essai")).toBeNull();
+  });
+
+  it("annonce l'attente jusqu'à la fin de la dernière", async () => {
+    rendreLeGabarit("/deux-attentes");
+    const annonce = screen.getByRole("status");
+    expect(annonce).toHaveTextContent("Chargement…");
+
+    await userEvent.click(screen.getByRole("button", { name: "Finir la première" }));
+    expect(annonce).toHaveTextContent("Chargement…");
+
+    await userEvent.click(screen.getByRole("button", { name: "Finir la seconde" }));
+    expect(annonce).toBeEmptyDOMElement();
   });
 
   it("montre la page d'erreur quand le téléchargement d'une page échoue", async () => {

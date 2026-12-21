@@ -41,7 +41,12 @@ export default function ModalDeConfirmation({
       <Alert ton="erreur" message={erreur} />
       <p className="mb-6">{children}</p>
       <div className="flex justify-end gap-4">
-        <Button variant="outline" disabled={enCours} onClick={onClose}>
+        {/* Ferme le dialogue sans prévenir : son événement `close` appelle `onClose`, une seule fois. */}
+        <Button
+          variant="outline"
+          disabled={enCours}
+          onClick={(e) => e.currentTarget.closest("dialog")?.close()}
+        >
           Annuler
         </Button>
         <Button ref={confirmer} disabled={enCours} onClick={onConfirmer}>
