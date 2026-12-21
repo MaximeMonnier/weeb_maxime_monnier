@@ -27,12 +27,13 @@ describe("référencement", () => {
     expect(ligne).toBe(`Sitemap: ${ORIGINE}/sitemap.xml`);
   });
 
-  // `/admin/` et `/api/` ne sont pas des routes de l'application : le test des pages ne les voit pas.
-  it("écarte l'administration et l'API des moteurs dans robots.txt", () => {
+  // `/admin/` n'est pas une route de l'application : le test des pages ne le voit pas.
+  // `/api/` reste ouvert : le blog charge ses articles par là, un moteur qui l'ignore rend une page vide.
+  it("écarte l'administration des moteurs dans robots.txt, pas l'API", () => {
     const lignes = sourceDesRobots.split("\n");
 
     expect(lignes).toContain("Disallow: /admin/");
-    expect(lignes).toContain("Disallow: /api/");
+    expect(lignes).not.toContain("Disallow: /api/");
   });
 
   it("ne liste dans sitemap.xml que des pages de l'application, sur la même origine", () => {
