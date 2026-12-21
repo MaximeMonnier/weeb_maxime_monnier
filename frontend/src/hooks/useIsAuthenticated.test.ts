@@ -23,7 +23,7 @@ afterEach(() => {
 });
 
 describe("useIsAuthenticated — premier rendu", () => {
-  it("vaut connecté dès le premier rendu quand un jeton de renouvellement est stocké", () => {
+  it("vaut connecté dès le premier rendu quand un jeton de renouvellement valide est stocké", () => {
     localStorage.setItem("refresh", JETONS_VALIDES.refresh);
 
     const { rendus } = suivreLesRendus();

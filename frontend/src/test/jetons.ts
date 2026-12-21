@@ -6,7 +6,7 @@ function base64url(objet: object): string {
   return btoa(JSON.stringify(objet)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-// Un JWT non signé : le front ne lit que `exp`, la signature est l'affaire du serveur.
+// Un JWT non signé : le front ne lit que `exp` (voir `sessionOuverte`).
 // `expireDans` en millisecondes, négatif pour un jeton périmé ; `jti` distingue deux jetons posés dans la même seconde.
 export function jetonFactice({
   expireDans = UNE_HEURE,
