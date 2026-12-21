@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { apiFetch } from "../lib/api";
 import { statutDe, toFormErrors } from "../lib/apiErrors";
 import type { Commentaire } from "../types/commentaire";
@@ -33,18 +34,20 @@ export function useMasquage(recharger: () => void) {
     setAMasquer(null);
   }
 
-  async function confirmer() {
-    const commentaire = ouvert.current;
-    if (!commentaire) return;
-    setEnvoyes((avant) => [...avant, commentaire.id]);
-    setErreur(null);
-    try {
-      await apiFetch(`/comments/${commentaire.id}/`, {
+  // Rappels du hook et non de `mutate` : chaque masquage en vol garde les siens, pas seulement le dernier.
+  const masquage = useMutation({
+    mutationFn: (commentaire: Commentaire) =>
+      apiFetch(`/comments/${commentaire.id}/`, {
         method: "PATCH",
         body: JSON.stringify({ is_hidden: true }),
-      });
-      terminer(commentaire, { succes: true, message: COMMENTAIRE_MASQUE });
-    } catch (err) {
+      }),
+    onMutate: (commentaire) => {
+      setEnvoyes((avant) => [...avant, commentaire.id]);
+      setErreur(null);
+    },
+    onSuccess: (_reponse, commentaire) =>
+      terminer(commentaire, { succes: true, message: COMMENTAIRE_MASQUE }),
+    onError: (err, commentaire) => {
       if (statutDe(err) === 404) {
         const { formError } = toFormErrors(err, [], { notFound: "commentaire" });
         terminer(commentaire, { succes: false, message: formError });
@@ -54,9 +57,13 @@ export function useMasquage(recharger: () => void) {
         // Sa fenêtre est fermée ou porte un autre commentaire : le refus se lit au-dessus de la liste.
         setIssue({ succes: false, message: toFormErrors(err, []).formError });
       }
-    } finally {
-      setEnvoyes((avant) => avant.filter((id) => id !== commentaire.id));
-    }
+    },
+    onSettled: (_reponse, _erreur, commentaire) =>
+      setEnvoyes((avant) => avant.filter((id) => id !== commentaire.id)),
+  });
+
+  function confirmer() {
+    if (ouvert.current) masquage.mutate(ouvert.current);
   }
 
   // Le serveur a tranché : la liste se relit, mais la fenêtre d'un autre commentaire reste ouverte.

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 
 import { useListePaginee } from "./useListePaginee";
-import { invaliderLesListes, oublierLesListes } from "../lib/queryClient";
+import { invaliderLesListes, oublierLaSession } from "../lib/queryClient";
 import { clearTokens } from "../lib/tokens";
 import { envelopperDuClient } from "../test/rendu";
 import {
@@ -412,7 +412,7 @@ describe("useListePaginee — retour arrière", () => {
       .mockReturnValueOnce(promesse)
       .mockResolvedValueOnce(reponsePage(elementsDe(2)));
     const premiere = liste("/articles/", "a");
-    oublierLesListes();
+    oublierLaSession();
     await act(async () => livrer(reponsePage(elementsDe(1))));
     await waitFor(() => expect(ids(premiere.result.current.elements)).toEqual([2]));
     premiere.unmount();
@@ -429,7 +429,7 @@ describe("useListePaginee — retour arrière", () => {
     await waitFor(() => expect(ids(result.current.elements)).toEqual([1]));
 
     // Aucun rendu entre l'oubli et l'ajout : la liste doit suivre son cache sans lui.
-    act(() => oublierLesListes());
+    act(() => oublierLaSession());
     await waitFor(() => expect(appelReseau).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(result.current.chargement).toBe(false));
     act(() => result.current.ajouter({ id: 9 }));

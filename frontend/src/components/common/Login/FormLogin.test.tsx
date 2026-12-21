@@ -11,7 +11,7 @@ import {
 import "@testing-library/jest-dom/vitest";
 
 import FormLogin from "./FormLogin";
-import { cleDeListe, queryClient } from "../../../lib/queryClient";
+import { cleArticle, cleDeListe, queryClient } from "../../../lib/queryClient";
 import { JETONS_VALIDES } from "../../../test/jetons";
 import {
   appelReseau,
@@ -124,15 +124,17 @@ describe("FormLogin — réponse de l'API", () => {
     expect(localStorage.getItem("refresh")).toBe(JETONS_VALIDES.refresh);
   });
 
-  it("oublie les listes lues par le membre d'avant", async () => {
+  it("oublie les listes et les articles lus par le membre d'avant", async () => {
     appelReseau.mockResolvedValue(reponse(200, JETONS_VALIDES));
     queryClient.setQueryData(cleDeListe("/articles/mine/", "a"), { pages: [], pageParams: [] });
+    queryClient.setQueryData(cleArticle(3), { id: 3, title: "Brouillon d'avant" });
     afficherFormulaire();
 
     await remplirEtEnvoyer("jean.dupont@example.com", "motdepasse123");
 
     expect(await screen.findByText("Page d'accueil")).toBeInTheDocument();
     expect(queryClient.getQueryData(cleDeListe("/articles/mine/", "a"))).toBeUndefined();
+    expect(queryClient.getQueryData(cleArticle(3))).toBeUndefined();
   });
 
   it("ramène à la page d'origine après la connexion", async () => {
