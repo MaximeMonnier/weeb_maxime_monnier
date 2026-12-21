@@ -85,7 +85,7 @@ export function schemaNom(sujet: string) {
   return schemaTexte(sujet, NOM_LONGUEUR_MAX, 1);
 }
 
-export const schemaNouveauMotDePasse =schemaChaine((value) => {
+export const schemaNouveauMotDePasse = schemaChaine((value) => {
   if (!value.trim()) return MOT_DE_PASSE_REQUIS;
   const taille = longueurMotDePasse(value);
   if (taille < PASSWORD_MIN_LENGTH) return MOT_DE_PASSE_TROP_COURT;

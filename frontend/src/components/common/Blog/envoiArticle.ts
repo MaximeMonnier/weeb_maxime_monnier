@@ -20,7 +20,6 @@ export const CHAMPS = [
 ] as const;
 
 export const schemaArticle = z.object({
-  // Minimum de 1 : le vide est refusé comme requis, jamais par ce minimum.
   title: schemaTexte("Le titre", TITRE_LONGUEUR_MAX, 1),
   content: schemaTexte("Le contenu", CONTENU_LONGUEUR_MAX),
   cover: z.custom<ChoixDeCouverture>().superRefine((image, ctx) => {
