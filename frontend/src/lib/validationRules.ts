@@ -139,7 +139,7 @@ export const schemaNouveauMotDePasse = schemaChaine(regleNouveauMotDePasse);
 // Nom que les trois formulaires à mot de passe donnent à leur confirmation.
 const CLE_CONFIRMATION = "confirmPassword";
 
-// `cle` nomme le champ mot de passe confirmé ; le refus se pose sous `confirmPassword`.
+// `cle` nomme le champ mot de passe confirmé.
 export function avecConfirmation<K extends string>(
   schema: z.ZodObject<Record<K | typeof CLE_CONFIRMATION, z.ZodString>>,
   cle: K,

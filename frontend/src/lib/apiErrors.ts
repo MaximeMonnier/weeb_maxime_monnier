@@ -16,12 +16,14 @@ const SERVER =
 const THROTTLED = "Trop de tentatives. Patientez avant de réessayer.";
 const UNEXPECTED = "Une erreur est survenue. Réessayez dans un instant.";
 
+// Contenus masculins seulement : la phrase du 404 dit « il a été retiré ».
 const CE_CONTENU = { article: "Cet article", commentaire: "Ce commentaire" };
 
 export type ContenuSupprime = keyof typeof CE_CONTENU;
 
 // Le texte saisi se perd à la reconnexion : le dire avant, pas après.
-export const sessionPerdue = (objet: string) =>
+// Noms masculins seulement : « il ne sera pas conservé » est écrit en dur.
+export const sessionPerdue = (objet: "texte" | "commentaire") =>
   `Copiez votre ${objet} avant de vous reconnecter : il ne sera pas conservé.`;
 
 // Sans serveur joignable, `fetch` rejette un TypeError, pas un ApiError.
