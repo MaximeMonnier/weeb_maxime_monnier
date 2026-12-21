@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useIsAuthenticated } from "../../hooks/useIsAuthenticated";
-import { useCategories } from "../../hooks/useCategories";
+import { useCategories } from "../../components/common/Blog/useCategories";
 import { useListePaginee } from "../../hooks/useListePaginee";
 import {
   CHEMINS,

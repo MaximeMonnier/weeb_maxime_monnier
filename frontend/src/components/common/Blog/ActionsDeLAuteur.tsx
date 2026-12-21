@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { useCategories } from "../../../hooks/useCategories";
+import { useCategories } from "./useCategories";
 import { useNavigationSiMonte } from "../../../hooks/useNavigationSiMonte";
 import { apiFetch } from "../../../lib/api";
 import { toFormErrors } from "../../../lib/apiErrors";
