@@ -5,6 +5,7 @@ import "@testing-library/jest-dom/vitest";
 
 import MesArticles from "./MesArticles";
 import { saveTokens } from "../../lib/tokens";
+import { JETONS_VALIDES } from "../../test/jetons";
 import type { ArticleListItem } from "../../types/article";
 import { ARTICLE_DE_LISTE } from "../../test/articles";
 import { rendre } from "../../test/rendu";
@@ -61,7 +62,7 @@ describe("MesArticles", () => {
   });
 
   it("au membre : appelle /articles/mine/ et affiche ses articles", async () => {
-    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    saveTokens(JETONS_VALIDES);
     rendreLaPage();
 
     expect(await screen.findByText(BROUILLON.title)).toBeInTheDocument();
@@ -77,7 +78,7 @@ describe("MesArticles", () => {
   });
 
   it("rend ses articles sans les relire au retour arrière", async () => {
-    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    saveTokens(JETONS_VALIDES);
     const router = createMemoryRouter(
       [
         { path: "/mes-articles", element: <MesArticles /> },
@@ -98,7 +99,7 @@ describe("MesArticles", () => {
 
   it("une session expirée ramène au message réservé aux membres", async () => {
     appelReseau.mockResolvedValue(reponse(401, { detail: "Jeton expiré" }));
-    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    saveTokens(JETONS_VALIDES);
     rendreLaPage();
 
     expect(
@@ -109,7 +110,7 @@ describe("MesArticles", () => {
 
   it("sans article : annonce la liste vide et renvoie au blog", async () => {
     appelReseau.mockResolvedValueOnce(reponsePage([]));
-    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    saveTokens(JETONS_VALIDES);
     rendreLaPage();
 
     expect(

@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import { saveTokens } from "../../lib/tokens";
+import { JETONS_VALIDES } from "../../test/jetons";
 import { routesDeLApp } from "../../test/routes";
 import NavBar from "./Navigation/NavBar";
 import Footer from "./Footer";
@@ -116,7 +117,7 @@ describe("Footer — visiteur", () => {
 
 describe("Footer — membre connecté", () => {
   it("remplace les entrées du visiteur par la gestion du compte", () => {
-    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    saveTokens(JETONS_VALIDES);
     rendreLePiedDePage();
 
     for (const libelle of ["Se connecter", "Nous rejoindre", "Mot de passe oublié"]) {

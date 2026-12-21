@@ -6,6 +6,7 @@ import "@testing-library/jest-dom/vitest";
 
 import ListeCommentaires from "./ListeCommentaires";
 import { saveTokens } from "../../../lib/tokens";
+import { JETONS_VALIDES } from "../../../test/jetons";
 import { simulerLesDialogues } from "../../../test/modale";
 import { rendre } from "../../../test/rendu";
 import {
@@ -104,7 +105,7 @@ describe("ListeCommentaires", () => {
   });
 
   it("montre le commentaire publié même quand il reste des pages", async () => {
-    saveTokens({ access: "a", refresh: "r" });
+    saveTokens(JETONS_VALIDES);
     appelReseau
       .mockResolvedValueOnce(reponsePage([PREMIER], "http://api/suivante"))
       .mockResolvedValueOnce(reponse(201, SECOND));
@@ -258,7 +259,7 @@ describe("ListeCommentaires", () => {
     });
 
     it("laisse le focus à qui écrit un commentaire", async () => {
-      saveTokens({ access: "a", refresh: "r" });
+      saveTokens(JETONS_VALIDES);
       const livrer = await ouvrirLeSecondPendantQueLePremierAttend();
       await userEvent.click(fenetre().getByRole("button", { name: "Annuler" }));
       await userEvent.type(screen.getByLabelText("Votre commentaire"), "En cours");

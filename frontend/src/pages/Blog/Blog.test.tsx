@@ -19,6 +19,7 @@ import "@testing-library/jest-dom/vitest";
 
 import Blog from "./Blog";
 import { saveTokens } from "../../lib/tokens";
+import { JETONS_VALIDES } from "../../test/jetons";
 import type { Categorie } from "../../types/article";
 import { ARTICLE_DE_LISTE as ARTICLE } from "../../test/articles";
 import {
@@ -149,7 +150,7 @@ describe("Blog — création d'article", () => {
   });
 
   it("donne au formulaire de création les catégories déjà lues pour la barre", async () => {
-    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    saveTokens(JETONS_VALIDES);
     await afficherLeBlog();
     await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
 
@@ -165,7 +166,7 @@ describe("Blog — création d'article", () => {
       .mockResolvedValueOnce(reponsePage([ARTICLE]))
       .mockResolvedValueOnce(reponse(201, ARTICLE_PUBLIE))
       .mockResolvedValueOnce(reponsePage([ARTICLE]));
-    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    saveTokens(JETONS_VALIDES);
     rendreLeBlog("/blog?category=design");
     expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
     expect(
@@ -191,7 +192,7 @@ describe("Blog — création d'article", () => {
     appelReseau
       .mockResolvedValueOnce(reponsePage([ARTICLE]))
       .mockResolvedValueOnce(reponse(201, { ...ARTICLE_PUBLIE, status: "draft" }));
-    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    saveTokens(JETONS_VALIDES);
     await afficherLeBlog();
     await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
     await userEvent.click(screen.getByLabelText("Enregistrer comme brouillon"));
@@ -217,7 +218,7 @@ describe("Blog — création d'article", () => {
 
 describe("Blog — fenêtre de création rouverte", () => {
   it("le refus disparaît à la réouverture", async () => {
-    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    saveTokens(JETONS_VALIDES);
     await afficherLeBlog();
     await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
     await userEvent.type(screen.getByLabelText("Titre de l'article"), "   ");
@@ -247,7 +248,7 @@ describe("Blog — message d'ensemble de la fenêtre rouverte", () => {
     appelReseau
       .mockResolvedValueOnce(reponsePage([ARTICLE]))
       .mockReturnValueOnce(promesse);
-    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    saveTokens(JETONS_VALIDES);
     await afficherLeBlog();
     await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
     const fenetre = document.querySelector("dialog");
@@ -268,7 +269,7 @@ describe("Blog — message d'ensemble de la fenêtre rouverte", () => {
     appelReseau
       .mockResolvedValueOnce(reponsePage([ARTICLE]))
       .mockReturnValueOnce(promesse);
-    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    saveTokens(JETONS_VALIDES);
     await afficherLeBlog();
     await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
     await publierUnArticle();
@@ -348,7 +349,7 @@ describe("Blog — retour arrière", () => {
     appelReseau
       .mockResolvedValueOnce(reponsePage([ARTICLE]))
       .mockReturnValueOnce(promesse);
-    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    saveTokens(JETONS_VALIDES);
     await afficherLeBlog();
     await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
     await publierUnArticle();

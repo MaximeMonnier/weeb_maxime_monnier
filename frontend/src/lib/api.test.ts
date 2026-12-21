@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiFetch } from "./api";
+import { JETONS_RENOUVELES, JETONS_VALIDES, jetonFactice } from "../test/jetons";
 import {
   appelReseau,
   couperLeReseau,
@@ -10,6 +11,7 @@ import {
 } from "../test/reseau";
 
 const BASE = import.meta.env.VITE_API_URL;
+const AUTRE_ONGLET = jetonFactice({ jti: "autre-onglet" });
 
 beforeEach(couperLeReseau);
 
@@ -92,7 +94,6 @@ describe("apiFetch — jeton d'accès", () => {
 
 describe("apiFetch — jeton d'accès expiré", () => {
   const RENOUVELLEMENT = `${BASE}/auth/login/refresh/`;
-  const JETONS_NEUFS = { access: "acces-neuf", refresh: "refresh-neuf" };
 
   function appelsA(url: string) {
     return appelReseau.mock.calls.filter(([adresse]) => adresse === url);
@@ -100,13 +101,13 @@ describe("apiFetch — jeton d'accès expiré", () => {
 
   beforeEach(() => {
     localStorage.setItem("access", "acces-perime");
-    localStorage.setItem("refresh", "refresh-valide");
+    localStorage.setItem("refresh", JETONS_VALIDES.refresh);
   });
 
   it("rejoue la requête avec le jeton neuf et rend son corps", async () => {
     appelReseau
       .mockResolvedValueOnce(reponse(401))
-      .mockResolvedValueOnce(reponse(200, JETONS_NEUFS))
+      .mockResolvedValueOnce(reponse(200, JETONS_RENOUVELES))
       .mockResolvedValueOnce(reponse(201, { id: 7 }));
 
     await expect(
@@ -114,7 +115,7 @@ describe("apiFetch — jeton d'accès expiré", () => {
     ).resolves.toEqual({ id: 7 });
 
     expect(dernierAppel().url).toBe(`${BASE}/articles/`);
-    expect(dernierAppel().entetes.Authorization).toBe("Bearer acces-neuf");
+    expect(dernierAppel().entetes.Authorization).toBe(`Bearer ${JETONS_RENOUVELES.access}`);
     expect(dernierAppel().options).toMatchObject({ method: "POST", body: "{}" });
   });
 
@@ -122,7 +123,7 @@ describe("apiFetch — jeton d'accès expiré", () => {
   it("stocke les deux jetons rendus par login/refresh/", async () => {
     appelReseau
       .mockResolvedValueOnce(reponse(401))
-      .mockResolvedValueOnce(reponse(200, JETONS_NEUFS))
+      .mockResolvedValueOnce(reponse(200, JETONS_RENOUVELES))
       .mockResolvedValueOnce(reponse(200, []));
 
     await apiFetch("/articles/");
@@ -130,16 +131,16 @@ describe("apiFetch — jeton d'accès expiré", () => {
     const [, options] = appelsA(RENOUVELLEMENT)[0] as [string, RequestInit];
     expect(options).toMatchObject({
       method: "POST",
-      body: '{"refresh":"refresh-valide"}',
+      body: JSON.stringify({ refresh: JETONS_VALIDES.refresh }),
     });
-    expect(localStorage.getItem("access")).toBe("acces-neuf");
-    expect(localStorage.getItem("refresh")).toBe("refresh-neuf");
+    expect(localStorage.getItem("access")).toBe(JETONS_RENOUVELES.access);
+    expect(localStorage.getItem("refresh")).toBe(JETONS_RENOUVELES.refresh);
   });
 
   // StrictMode lance deux fois les effets de /blog.
   it("ne renouvelle qu'une fois pour deux 401 simultanés", async () => {
     appelReseau.mockImplementation(async (url: string, options: RequestInit) => {
-      if (url === RENOUVELLEMENT) return reponse(200, JETONS_NEUFS);
+      if (url === RENOUVELLEMENT) return reponse(200, JETONS_RENOUVELES);
       const entetes = options.headers as Record<string, string>;
       return entetes.Authorization === "Bearer acces-perime"
         ? reponse(401)
@@ -164,7 +165,7 @@ describe("apiFetch — jeton d'accès expiré", () => {
   it("lève le 401 de la requête rejouée sans renouveler une seconde fois", async () => {
     appelReseau
       .mockResolvedValueOnce(reponse(401))
-      .mockResolvedValueOnce(reponse(200, JETONS_NEUFS))
+      .mockResolvedValueOnce(reponse(200, JETONS_RENOUVELES))
       .mockResolvedValueOnce(reponse(401));
 
     await expect(apiFetch("/articles/")).rejects.toMatchObject({ status: 401 });
@@ -216,14 +217,14 @@ describe("apiFetch — jeton d'accès expiré", () => {
 
     expect(appelReseau).toHaveBeenCalledTimes(2);
     expect(localStorage.getItem("access")).toBe("acces-perime");
-    expect(localStorage.getItem("refresh")).toBe("refresh-valide");
+    expect(localStorage.getItem("refresh")).toBe(JETONS_VALIDES.refresh);
   });
 
   it("attend l'onglet qui renouvelle et reprend ses jetons", async () => {
     // Doublure du verrou : l'autre onglet renouvelle avant de rendre la main.
     const verrou = vi.fn(async (_nom: string, tache: () => Promise<unknown>) => {
       localStorage.setItem("access", "acces-autre-onglet");
-      localStorage.setItem("refresh", "refresh-autre-onglet");
+      localStorage.setItem("refresh", AUTRE_ONGLET);
       return tache();
     });
     Object.defineProperty(navigator, "locks", {
@@ -246,7 +247,7 @@ describe("apiFetch — jeton d'accès expiré", () => {
       .mockResolvedValueOnce(reponse(401))
       .mockImplementationOnce(async () => {
         localStorage.setItem("access", "acces-autre-onglet");
-        localStorage.setItem("refresh", "refresh-autre-onglet");
+        localStorage.setItem("refresh", AUTRE_ONGLET);
         return reponse(401);
       })
       .mockResolvedValueOnce(reponse(200, []));
@@ -254,7 +255,7 @@ describe("apiFetch — jeton d'accès expiré", () => {
     await apiFetch("/articles/");
 
     expect(dernierAppel().entetes.Authorization).toBe("Bearer acces-autre-onglet");
-    expect(localStorage.getItem("refresh")).toBe("refresh-autre-onglet");
+    expect(localStorage.getItem("refresh")).toBe(AUTRE_ONGLET);
   });
 });
 

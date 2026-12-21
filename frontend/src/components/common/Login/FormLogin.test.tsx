@@ -12,6 +12,7 @@ import "@testing-library/jest-dom/vitest";
 
 import FormLogin from "./FormLogin";
 import { CLE_LISTES, queryClient } from "../../../lib/queryClient";
+import { JETONS_VALIDES } from "../../../test/jetons";
 import {
   appelReseau,
   couperLeReseau,
@@ -105,9 +106,7 @@ describe("FormLogin — réponse de l'API", () => {
   });
 
   it("garde les deux jetons et mène à l'accueil après un succès", async () => {
-    appelReseau.mockResolvedValue(
-      reponse(200, { access: "jeton-acces", refresh: "jeton-renouvellement" }),
-    );
+    appelReseau.mockResolvedValue(reponse(200, JETONS_VALIDES));
     afficherFormulaire();
 
     await remplirEtEnvoyer("jean.dupont@example.com", "motdepasse123");
@@ -121,14 +120,12 @@ describe("FormLogin — réponse de l'API", () => {
         password: "motdepasse123",
       },
     });
-    expect(localStorage.getItem("access")).toBe("jeton-acces");
-    expect(localStorage.getItem("refresh")).toBe("jeton-renouvellement");
+    expect(localStorage.getItem("access")).toBe(JETONS_VALIDES.access);
+    expect(localStorage.getItem("refresh")).toBe(JETONS_VALIDES.refresh);
   });
 
   it("oublie les listes lues par le membre d'avant", async () => {
-    appelReseau.mockResolvedValue(
-      reponse(200, { access: "jeton-acces", refresh: "jeton-renouvellement" }),
-    );
+    appelReseau.mockResolvedValue(reponse(200, JETONS_VALIDES));
     queryClient.setQueryData([...CLE_LISTES, "/articles/mine/", "a"], { pages: [], pageParams: [] });
     afficherFormulaire();
 
@@ -139,9 +136,7 @@ describe("FormLogin — réponse de l'API", () => {
   });
 
   it("ramène à la page d'origine après la connexion", async () => {
-    appelReseau.mockResolvedValue(
-      reponse(200, { access: "jeton-acces", refresh: "jeton-renouvellement" }),
-    );
+    appelReseau.mockResolvedValue(reponse(200, JETONS_VALIDES));
     afficherFormulaire({ depuis: "/blog" });
 
     await remplirEtEnvoyer("jean.dupont@example.com", "motdepasse123");
@@ -156,9 +151,7 @@ describe("FormLogin — réponse de l'API", () => {
     "/\t/exemple.com",
     "/\n\\exemple.com",
   ])("ignore une origine qui sortirait du site : %j", async (depuis) => {
-    appelReseau.mockResolvedValue(
-      reponse(200, { access: "jeton-acces", refresh: "jeton-renouvellement" }),
-    );
+    appelReseau.mockResolvedValue(reponse(200, JETONS_VALIDES));
     afficherFormulaire({ depuis });
 
     await remplirEtEnvoyer("jean.dupont@example.com", "motdepasse123");
@@ -168,9 +161,7 @@ describe("FormLogin — réponse de l'API", () => {
 
   // La longueur minimale ne vaut qu'à la création : un compte du shell peut être plus court.
   it("envoie un mot de passe de moins de huit caractères", async () => {
-    appelReseau.mockResolvedValue(
-      reponse(200, { access: "jeton-acces", refresh: "jeton-renouvellement" }),
-    );
+    appelReseau.mockResolvedValue(reponse(200, JETONS_VALIDES));
     afficherFormulaire();
 
     await remplirEtEnvoyer("jean.dupont@example.com", "court12");
@@ -195,7 +186,7 @@ describe("FormLogin — envoi en cours", () => {
     expect(bouton()).toHaveTextContent("Veuillez patienter…");
     expect(bouton()).toBeDisabled();
 
-    livrer(reponse(200, { access: "jeton-acces", refresh: "renouvellement" }));
+    livrer(reponse(200, JETONS_VALIDES));
     expect(await screen.findByText("Page d'accueil")).toBeInTheDocument();
   });
 
@@ -218,7 +209,7 @@ describe("FormLogin — navigation après la réponse", () => {
 
     await remplirEtEnvoyer("jean.dupont@example.com", "motdepasse123");
     await act(() => router.navigate("/blog"));
-    const livree = reponse(200, { access: "jeton-acces", refresh: "renouvellement" });
+    const livree = reponse(200, JETONS_VALIDES);
     livrer(livree);
     await waitFor(() => expect(livree.json).toHaveBeenCalled());
     await act(async () => {});
@@ -228,9 +219,7 @@ describe("FormLogin — navigation après la réponse", () => {
   });
 
   it("remplace la connexion dans l'historique", async () => {
-    appelReseau.mockResolvedValue(
-      reponse(200, { access: "jeton-acces", refresh: "renouvellement" }),
-    );
+    appelReseau.mockResolvedValue(reponse(200, JETONS_VALIDES));
     const router = afficherAvecHistorique(["/blog", "/login"]);
 
     await remplirEtEnvoyer("jean.dupont@example.com", "motdepasse123");
