@@ -6,7 +6,7 @@ import { useForm } from "../hooks/useForm";
 import type { FormErrors } from "../hooks/useForm";
 import { useIsAuthenticated } from "../hooks/useIsAuthenticated";
 import BoutonEnvoi from "../components/ui/Button/BoutonEnvoi";
-import SaisieVerrouillee from "../components/ui/Input/SaisieVerrouillee";
+import { SaisieVerrouillee } from "../components/ui/Input";
 import PageFormulaire from "../components/ui/Cadre/PageFormulaire";
 import Alert from "../components/ui/Alert/Alert";
 import ChampMotDePasseActuel from "../components/common/Compte/ChampMotDePasseActuel";
