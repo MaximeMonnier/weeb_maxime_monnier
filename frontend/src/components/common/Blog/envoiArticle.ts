@@ -1,11 +1,19 @@
+import { z } from "zod";
 import {
   CONTENU_LONGUEUR_MAX,
   erreursDe,
   regleRequise,
   regleTexte,
+  schemaRequis,
+  schemaTexte,
 } from "../../../lib/validationRules";
 import type { FormErrors } from "../../../hooks/useForm";
-import type { Categorie, ChoixDeCouverture, StatutArticle } from "../../../types/article";
+import {
+  STATUTS_ARTICLE,
+  type Categorie,
+  type ChoixDeCouverture,
+  type StatutArticle,
+} from "../../../types/article";
 import { regleImage } from "./couverture";
 
 // Pas `FormData` : le nom masquerait celui du navigateur, qui porte l'image.
@@ -21,6 +29,17 @@ export const CHAMPS = [
   "status",
   "category_slugs",
 ] as const;
+
+export const schemaArticle = z.object({
+  title: schemaRequis("Le titre est requis"),
+  content: schemaTexte("Le contenu", CONTENU_LONGUEUR_MAX),
+  cover: z.custom<ChoixDeCouverture>().superRefine((image, ctx) => {
+    const message = regleImage(image);
+    if (message) ctx.addIssue({ code: "custom", message });
+  }),
+  status: z.enum(STATUTS_ARTICLE),
+  category_slugs: z.array(z.string()),
+});
 
 export const reglesDeSaisie = (
   formData: Saisie,
