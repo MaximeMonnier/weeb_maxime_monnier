@@ -5,7 +5,7 @@ import {
   monterLeFormulaire,
   refusApi,
   saisir,
-} from "./useFormulaire.support";
+} from "../test/formulaire";
 
 afterEach(() => {
   cleanup();
@@ -50,26 +50,30 @@ describe("useFormulaire - focus sur le refus", () => {
     expect(erreurAuFocus).toBe("Le sujet est requis");
   });
 
-  it("attend que le champ soit rouvert avant de lui donner le focus", async () => {
-    const rendu = monterLeFormulaire({ champs: ["sujet"] });
-    saisir(rendu, "email", "jean@example.com");
+  it("donne le focus au premier champ refusé dans l'ordre du DOM, pas dans celui des valeurs initiales", async () => {
+    const rendu = monterLeFormulaire({ ordreDom: ["message", "sujet", "email"] });
+
+    await act(() => rendu.result.current.envoyer(vi.fn())());
+
+    await waitFor(() => expect(document.activeElement).toBe(rendu.saisies.message));
+  });
+
+  it("rend le focus à l'élément qui l'avait quand aucun champ refusé ne peut le prendre", async () => {
+    const rendu = monterLeFormulaire({ champs: ["email"], sansRef: ["email"] });
+    act(() => rendu.result.current.setValue("email", "jean@example.com"));
     saisir(rendu, "sujet", "Devis");
     saisir(rendu, "message", "Bonjour");
-    // Un champ désactivé ne prend pas le focus : l'envoi doit déjà être relâché.
-    let champDesactiveAuFocus: boolean | undefined;
-    rendu.saisies.sujet.addEventListener("focus", () => {
-      champDesactiveAuFocus = rendu.saisies.sujet.matches(":disabled");
-    });
+    rendu.saisies.sujet.focus();
 
     await act(() =>
       rendu.result.current.envoyer(async () => {
-        rendu.fieldset.disabled = true;
-        return refusApi({ sujet: ["Sujet refusé."] });
+        rendu.saisies.sujet.blur();
+        return refusApi({ email: ["Email refusé."] });
       })(),
     );
 
-    await waitFor(() => expect(document.activeElement).toBe(rendu.saisies.sujet));
-    expect(champDesactiveAuFocus).toBe(false);
+    expect(rendu.result.current.errors.email?.message).toBe("Email refusé.");
+    expect(document.activeElement).toBe(rendu.saisies.sujet);
   });
 });
 

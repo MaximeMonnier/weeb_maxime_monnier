@@ -34,6 +34,19 @@ type Options<T extends FieldValues, F extends Path<T>> = {
 
 const SERVEUR = "root.serveur";
 
+// L'ordre des erreurs suit le schéma ou l'API, pas la page : le focus va au champ que l'on lit en premier.
+function premierDansLeDom(refs: unknown[]) {
+  const champs = refs.filter(
+    (ref): ref is HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement =>
+      ref instanceof HTMLInputElement ||
+      ref instanceof HTMLTextAreaElement ||
+      ref instanceof HTMLSelectElement,
+  );
+  return champs.sort((a, b) =>
+    a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+  )[0];
+}
+
 export function useFormulaire<T extends FieldValues, F extends Path<T> = Path<T>>({
   schema,
   valeursInitiales,
@@ -62,8 +75,9 @@ export function useFormulaire<T extends FieldValues, F extends Path<T> = Path<T>
   const [confirmation, setConfirmation] = useState<string | null>(null);
   const focusAPoser = useRef(false);
   const focusARendre = useRef<Element | null>(null);
+  const focusAvant = useRef<Element | null>(null);
 
-  // Aucune revalidation à la frappe : une erreur réécrite à chaque touche serait relue en boucle.
+  // `reValidateMode` laisse l'erreur en place à la frappe : c'est ici qu'elle se périme, champ par champ.
   useEffect(() => {
     return subscribe({
       formState: { values: true },
@@ -82,12 +96,13 @@ export function useFormulaire<T extends FieldValues, F extends Path<T> = Path<T>
   useEffect(() => {
     if (isSubmitting) return;
     if (focusAPoser.current) {
-      const premier = Object.keys(valeursInitiales).find(
-        (nom) => errors[nom as keyof typeof errors],
-      );
-      if (premier) {
-        setFocus(premier as Path<T>);
+      const refuses = Object.entries(errors).filter(([nom]) => nom !== "root");
+      if (refuses.length > 0) {
         focusAPoser.current = false;
+        const refs = refuses.map(([, erreur]) => (erreur as { ref?: unknown } | undefined)?.ref);
+        const premier = premierDansLeDom(refs);
+        if (premier) setFocus(premier.name as Path<T>);
+        else focusARendre.current = focusAvant.current;
       }
     }
     if (focusARendre.current) {
@@ -107,7 +122,8 @@ export function useFormulaire<T extends FieldValues, F extends Path<T> = Path<T>
     }: OptionsEnvoi<F, R> = {},
   ) {
     return async (e?: BaseSyntheticEvent) => {
-      const focusAvant = document.activeElement;
+      const avant = document.activeElement;
+      focusAvant.current = avant;
       // Avant la validation : un refus ne doit pas s'afficher à côté du succès précédent.
       setConfirmation(null);
       await handleSubmit(async (valeurs) => {
@@ -123,7 +139,7 @@ export function useFormulaire<T extends FieldValues, F extends Path<T> = Path<T>
           }
           if (formError) setError(SERVEUR, { type: "serveur", message: formError });
           if (refuses.length > 0) focusAPoser.current = true;
-          else focusARendre.current = focusAvant;
+          else focusARendre.current = avant;
           return;
         }
         const texte = typeof succes === "function" ? succes(resultat) : succes;
@@ -131,7 +147,7 @@ export function useFormulaire<T extends FieldValues, F extends Path<T> = Path<T>
           reset(valeursInitiales);
           setConfirmation(texte);
         }
-        focusARendre.current = focusAvant;
+        focusARendre.current = avant;
         apresSucces?.();
       }, () => {
         focusAPoser.current = true;

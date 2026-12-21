@@ -6,7 +6,7 @@ import {
   monterLeFormulaire,
   refusApi,
   saisir,
-} from "./useFormulaire.support";
+} from "../test/formulaire";
 
 afterEach(() => {
   cleanup();

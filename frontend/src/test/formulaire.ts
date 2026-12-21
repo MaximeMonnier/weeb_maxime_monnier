@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { z } from "zod";
 
-import { useFormulaire } from "./useFormulaire";
+import { useFormulaire } from "../hooks/useFormulaire";
 
 const schema = z.object({
   email: z.string().min(1, "L'email est requis"),
@@ -13,10 +13,16 @@ export const CHAMPS_INITIAUX = { email: "", sujet: "", message: "" };
 export const NOMS = ["email", "sujet", "message"] as const;
 
 // Un `fieldset` comme `SaisieVerrouillee`, désactivé tant que l'envoi dure.
-export function monterLeFormulaire(options: { champs?: readonly (typeof NOMS)[number][] } = {}) {
+export function monterLeFormulaire(options: {
+  champs?: readonly (typeof NOMS)[number][];
+  // Ordre des champs dans le DOM, quand il diffère de celui des valeurs initiales.
+  ordreDom?: readonly (typeof NOMS)[number][];
+  // Champs affichés sans `register` : un refus qui les vise n'a aucune ref à focaliser.
+  sansRef?: readonly (typeof NOMS)[number][];
+} = {}) {
   const fieldset = document.createElement("fieldset");
   const saisies = {} as Record<(typeof NOMS)[number], HTMLInputElement>;
-  for (const nom of NOMS) {
+  for (const nom of options.ordreDom ?? NOMS) {
     const saisie = document.createElement("input");
     saisie.name = nom;
     fieldset.append(saisie);
@@ -34,7 +40,9 @@ export function monterLeFormulaire(options: { champs?: readonly (typeof NOMS)[nu
     return formulaire;
   });
   // Ce que fait l'étalement de `register` sur un `Input` : la `ref` relie le champ au hook.
-  for (const nom of NOMS) rendu.result.current.register(nom).ref(saisies[nom]);
+  for (const nom of NOMS) {
+    if (!options.sansRef?.includes(nom)) rendu.result.current.register(nom).ref(saisies[nom]);
+  }
 
   return { ...rendu, saisies, fieldset };
 }
