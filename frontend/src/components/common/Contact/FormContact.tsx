@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { ChampEmail, ChampsPrenomNom, Input, SaisieVerrouillee, Textarea } from "../../ui/Input";
 import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
 import TextLink from "../Navigation/TextLink";
@@ -7,22 +8,22 @@ import {
   MESSAGE_LONGUEUR_MAX,
   NOM_REQUIS,
   PRENOM_REQUIS,
-  erreursDe,
-  regleEmail,
-  regleRequise,
-  regleTexte,
+  schemaEmail,
+  schemaRequis,
+  schemaTexte,
 } from "../../../lib/validationRules";
-import { useForm } from "../../../hooks/useForm";
-import type { FormErrors } from "../../../hooks/useForm";
+import { useFormulaire } from "../../../hooks/useFormulaire";
 import Alert from "../../ui/Alert/Alert";
 
-type FormData = {
-  first_name: string;
-  last_name: string;
-  email: string;
-  subject: string;
-  message: string;
-};
+const schema = z.object({
+  first_name: schemaRequis(PRENOM_REQUIS),
+  last_name: schemaRequis(NOM_REQUIS),
+  email: schemaEmail,
+  subject: schemaRequis("Le sujet est requis"),
+  message: schemaTexte("Le message", MESSAGE_LONGUEUR_MAX),
+});
+
+type FormData = z.infer<typeof schema>;
 
 const CHAMPS = [
   "first_name",
@@ -40,89 +41,60 @@ const VALEURS_INITIALES: FormData = {
   message: "",
 };
 
-const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
-  erreursDe({
-    first_name: regleRequise(formData.first_name, PRENOM_REQUIS),
-    last_name: regleRequise(formData.last_name, NOM_REQUIS),
-    email: regleEmail(formData.email),
-    subject: regleRequise(formData.subject, "Le sujet est requis"),
-    message: regleTexte(formData.message, "Le message", MESSAGE_LONGUEUR_MAX),
-  });
-
 const FormContact = () => {
-  const {
-    formData,
-    setFormData,
-    errors,
-    formError,
-    confirmation,
-    setConfirmation,
-    isSubmitting,
-    handleChange,
-    submit,
-  } = useForm<FormData>(VALEURS_INITIALES);
+  const { register, errors, formError, confirmation, isSubmitting, envoyer } =
+    useFormulaire({ schema, valeursInitiales: VALEURS_INITIALES, champs: CHAMPS });
 
-  const handleSubmit = (e: React.FormEvent) =>
-    submit(e, {
-      rules: reglesDeSaisie,
-      fields: CHAMPS,
-      send: async (values) => {
-        await apiFetch("/contact/", {
-          method: "POST",
-          body: JSON.stringify({
-            first_name: values.first_name,
-            last_name: values.last_name,
-            email: values.email,
-            subject: values.subject,
-            message: values.message,
-          }),
-        });
-        setFormData(VALEURS_INITIALES);
-        setConfirmation("Votre message est parti. Nous vous répondrons par email.");
-      },
+  const send = (values: FormData) =>
+    apiFetch("/contact/", {
+      method: "POST",
+      body: JSON.stringify({
+        first_name: values.first_name,
+        last_name: values.last_name,
+        email: values.email,
+        subject: values.subject,
+        message: values.message,
+      }),
     });
 
   // noValidate : la bulle du navigateur sur type="email" passerait avant la règle, son message et le focus.
   return (
-    <form onSubmit={handleSubmit} noValidate>
+    <form
+      onSubmit={envoyer(send, {
+        succes: "Votre message est parti. Nous vous répondrons par email.",
+      })}
+      noValidate
+    >
       <Alert ton="erreur" message={formError} />
       <Alert ton="succes" message={confirmation} />
 
       <SaisieVerrouillee enCours={isSubmitting}>
         <ChampsPrenomNom
-          firstName={formData.first_name}
-          lastName={formData.last_name}
-          firstNameError={errors.first_name}
-          lastNameError={errors.last_name}
-          onChange={handleChange}
+          prenom={{ ...register("first_name"), error: errors.first_name?.message }}
+          nom={{ ...register("last_name"), error: errors.last_name?.message }}
         />
 
         <ChampEmail
-          value={formData.email}
-          onChange={handleChange}
-          error={errors.email}
+          {...register("email")}
+          error={errors.email?.message}
           helperText="Nous ne partagerons jamais votre email"
         />
 
         <Input
           label="Sujet"
-          name="subject"
           type="text"
           placeholder="Objet de votre message"
-          value={formData.subject}
-          onChange={handleChange}
-          error={errors.subject}
+          {...register("subject")}
+          error={errors.subject?.message}
           required
           fullWidth
         />
 
         <Textarea
           label="Message"
-          name="message"
           placeholder="Écrivez votre message ici..."
-          value={formData.message}
-          onChange={handleChange}
-          error={errors.message}
+          {...register("message")}
+          error={errors.message?.message}
           required
           fullWidth
         />
