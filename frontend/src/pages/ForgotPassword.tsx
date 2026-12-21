@@ -2,9 +2,8 @@ import { apiFetch } from "../lib/api";
 import { erreursDe, regleEmail } from "../lib/validationRules";
 import { useForm } from "../hooks/useForm";
 import type { FormErrors } from "../hooks/useForm";
-import { ChampEmail } from "../components/ui/Input";
+import { ChampEmail, SaisieVerrouillee } from "../components/ui/Input";
 import BoutonEnvoi from "../components/ui/Button/BoutonEnvoi";
-import SaisieVerrouillee from "../components/ui/Input/SaisieVerrouillee";
 import PageFormulaire from "../components/ui/Cadre/PageFormulaire";
 import Alert from "../components/ui/Alert/Alert";
 

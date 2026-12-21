@@ -1,7 +1,6 @@
 import { useImperativeHandle, useState } from "react";
-import { Checkbox, Input, Textarea } from "../../ui/Input";
+import { Checkbox, Input, SaisieVerrouillee, Textarea } from "../../ui/Input";
 import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
-import SaisieVerrouillee from "../../ui/Input/SaisieVerrouillee";
 import { apiFetch } from "../../../lib/api";
 import { sessionPerdue } from "../../../lib/apiErrors";
 import { oublierLesListes } from "../../../lib/memoireDesListes";

@@ -7,7 +7,7 @@ import {
   couperLeReseau,
   reponse,
   retablirLeReseau,
-} from "../test/reseau";
+} from "../../../test/reseau";
 
 beforeEach(couperLeReseau);
 

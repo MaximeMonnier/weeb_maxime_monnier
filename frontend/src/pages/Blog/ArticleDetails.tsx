@@ -48,7 +48,8 @@ function ArticleIntrouvable() {
     <>
       <h1 className="text-2xl font-bold mb-4">Article introuvable</h1>
       <p className="text-ink-soft mb-6">
-        Cet article n'existe pas ou a été supprimé.
+        Cet article n'existe pas ou n'est plus disponible : il a été retiré ou
+        supprimé.
       </p>
       <RetourAuxArticles />
     </>

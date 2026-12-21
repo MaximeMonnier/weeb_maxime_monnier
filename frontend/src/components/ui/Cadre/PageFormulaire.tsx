@@ -6,7 +6,7 @@ type PageFormulaireProps = {
   onglet: string;
   line1: React.ReactNode;
   line2?: React.ReactNode;
-  introduction?: React.ReactNode;
+  introduction?: string;
   largeur?: React.ComponentProps<typeof Cadre>["largeur"];
   children: React.ReactNode;
 };
@@ -24,7 +24,9 @@ export default function PageFormulaire({
       <TitreDOnglet>{onglet}</TitreDOnglet>
       <div className="flex flex-col items-center justify-center">
         <HeroTitle line1={line1} line2={line2} />
-        {introduction}
+        {introduction && (
+          <p className="text-center w-full md:w-1/2 py-6">{introduction}</p>
+        )}
         <Cadre largeur={largeur}>{children}</Cadre>
       </div>
     </div>
