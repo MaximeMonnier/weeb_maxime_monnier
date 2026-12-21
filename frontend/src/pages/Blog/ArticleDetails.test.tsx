@@ -241,6 +241,8 @@ describe("ArticleDetails — article absent", () => {
     expect(screen.getByText(/il a été retiré ou supprimé\./)).toBeInTheDocument();
     expect(screen.queryByText(CHARGEMENT)).not.toBeInTheDocument();
     expect(alerte()).toBeEmptyDOMElement();
+    // Relire ne changerait rien : l'article n'existe plus.
+    expect(screen.queryByRole("button", { name: "Réessayer" })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("link", RETOUR_AUX_ARTICLES));
 
@@ -267,15 +269,27 @@ describe("ArticleDetails — refus de l'API", () => {
     expect(screen.queryByText(INTROUVABLE)).not.toBeInTheDocument();
   });
 
-  it("distingue la panne du serveur de l'article supprimé", async () => {
-    appelReseau.mockResolvedValueOnce(reponse(500));
+  it("annonce Article indisponible et propose de réessayer sur une panne du serveur", async () => {
+    appelReseau
+      .mockResolvedValueOnce(reponse(500))
+      .mockResolvedValueOnce(reponseArticle(ARTICLE));
     rendreLeDetail();
 
-    await waitFor(() =>
-      expect(alerte()).toHaveTextContent(SERVICE_INDISPONIBLE),
-    );
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Article indisponible" }),
+    ).toBeInTheDocument();
+    expect(alerte()).toHaveTextContent(SERVICE_INDISPONIBLE);
     expect(screen.getByRole("link", RETOUR_AUX_ARTICLES)).toBeInTheDocument();
     expect(screen.queryByText(INTROUVABLE)).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Réessayer" }));
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: ARTICLE.title }),
+    ).toBeInTheDocument();
+    expect(appelReseau).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText("Article indisponible")).not.toBeInTheDocument();
+    expect(alerte()).toBeEmptyDOMElement();
   });
 });
 

@@ -13,6 +13,9 @@ export const CLE_LISTES = ["liste"] as const;
 
 export const cleDeListe = (url: string, entree: string | undefined) => [...CLE_LISTES, url, entree];
 
+// Seule écriture de la clé d'un article : sa page la lit, ses actions l'écrivent ou la retirent.
+export const cleArticle = (id: string | number) => ["article", String(id)] as const;
+
 // Écrire ou supprimer un article les périme. Les listes cachées sont retirées, page en vol comprise :
 // périmées seulement, une page arrivée après l'écriture les dirait à jour. Celle qui est affichée ne
 // repart pas d'elle-même : sa page décide de la recharger (un brouillon, non).
