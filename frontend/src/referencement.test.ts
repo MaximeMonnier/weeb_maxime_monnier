@@ -32,8 +32,13 @@ describe("référencement", () => {
   it("écarte l'administration des moteurs dans robots.txt, pas l'API", () => {
     const lignes = sourceDesRobots.split("\n");
 
-    expect(lignes).toContain("Disallow: /admin/");
-    expect(lignes).not.toContain("Disallow: /api/");
+    const fermes = lignes
+      .filter((ligne) => ligne.startsWith("Disallow:"))
+      .map((ligne) => ligne.slice("Disallow:".length).trim());
+
+    expect(fermes).toContain("/admin/");
+    // `Disallow:` vide autorise tout ; `/api`, `/` ou `/a` fermeraient l'API.
+    expect(fermes.filter((chemin) => chemin && "/api/".startsWith(chemin))).toEqual([]);
   });
 
   it("ne liste dans sitemap.xml que des pages de l'application, sur la même origine", () => {

@@ -128,11 +128,11 @@ Le texte d'un article porte `prose prose-theme` : `@utility prose-theme` branche
 --color-line --color-line-strong                            /* bordures */
 --color-accent --color-accent-hover --color-success --color-error
 --color-overlay                                             /* voile derrière les fenêtres */
+--color-shadow                                              /* couleur des ombres */
 --text-body --text-body-sm
 --radius-button --radius-input
---shadow-glow-primary --shadow-focus-primary --shadow-focus-error
+--shadow-md --shadow-xl --shadow-glow-primary --shadow-focus-primary --shadow-focus-error
 ```
 
 **Tailwind balaie aussi ce README** : toute classe ou variable citée ici sort dans le CSS, même
-sans lecteur. Retirer une variable, c'est retirer sa ligne ici. L'ombre `dark-md` ne s'écrit que
-sous la forme `dark:shadow-dark-md`, son seul usage.
+sans lecteur. Retirer une variable, c'est retirer sa ligne ici.
