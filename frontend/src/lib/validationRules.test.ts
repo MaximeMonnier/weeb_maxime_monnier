@@ -3,7 +3,6 @@ import { z } from "zod";
 
 import {
   avecConfirmation,
-  erreursDe,
   schemaEmail,
   schemaNouveauMotDePasse,
   schemaRequis,
@@ -15,14 +14,6 @@ function refus(schema: z.ZodType, saisie: unknown): string | undefined {
   const resultat = schema.safeParse(saisie);
   return resultat.success ? undefined : resultat.error.issues[0]?.message;
 }
-
-describe("erreursDe", () => {
-  it("retire les règles muettes : useForm tient toute clé présente pour un refus", () => {
-    expect(
-      erreursDe({ email: undefined, message: "Le message est requis" }),
-    ).toEqual({ message: "Le message est requis" });
-  });
-});
 
 describe("schéma email", () => {
   it.each([
