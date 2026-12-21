@@ -1,5 +1,6 @@
 import { useRef, type ReactNode } from "react";
 import Alert from "../Alert/Alert";
+import BoutonReessayer from "../Button/BoutonReessayer";
 import BoutonVoirPlus from "../Button/BoutonVoirPlus";
 import EnAttente from "../Attente/EnAttente";
 
@@ -12,6 +13,8 @@ type HabillageListePagineeProps = {
   pageSuivante: number | null;
   chargement: boolean;
   onVoirPlus: () => void;
+  // Relit la première page : sans elle, la liste n'a rien à montrer et « Voir plus » n'existe pas.
+  onReessayer: () => void;
   // Le conteneur des éléments, qui porte `aria-busy`.
   children: ReactNode;
 };
@@ -24,6 +27,7 @@ export default function HabillageListePaginee({
   pageSuivante,
   chargement,
   onVoirPlus,
+  onReessayer,
   children,
 }: HabillageListePagineeProps) {
   const finDeListe = useRef<HTMLParagraphElement>(null);
@@ -44,6 +48,11 @@ export default function HabillageListePaginee({
       {children}
       <div className="mt-6">
         <Alert ton="erreur" message={erreur} />
+        {erreur && nombre === null && (
+          <div className="mt-4">
+            <BoutonReessayer onClick={onReessayer} />
+          </div>
+        )}
       </div>
       {pageSuivante !== null && (
         <BoutonVoirPlus

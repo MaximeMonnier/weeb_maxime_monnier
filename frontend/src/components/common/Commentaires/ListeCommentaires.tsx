@@ -52,6 +52,7 @@ export default function ListeCommentaires({
         pageSuivante={pageSuivante}
         chargement={chargement}
         onVoirPlus={voirPlus}
+        onReessayer={recharger}
       >
         <ul aria-busy={chargement} className="space-y-6">
           {elements?.map((commentaire) => (
