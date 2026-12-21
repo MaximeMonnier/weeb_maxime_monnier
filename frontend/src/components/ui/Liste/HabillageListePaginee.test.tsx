@@ -52,6 +52,23 @@ describe("HabillageListePaginee — Réessayer", () => {
     expect(reessayer).toHaveBeenCalledTimes(1);
   });
 
+  it("propose Réessayer quand un ajout s'affiche sur une première page en échec", () => {
+    render(liste(false, null, "Le service est indisponible.", 1));
+
+    expect(screen.getByRole("button", { name: "Réessayer" })).toBeInTheDocument();
+  });
+
+  it("donne le focus au début de la liste quand la reprise réussit", () => {
+    const echec = "Le service est indisponible.";
+    const { rerender } = render(liste(false, null, echec, null));
+    act(() => screen.getByRole("button", { name: "Réessayer" }).focus());
+    rerender(liste(true, null, echec, null));
+
+    rerender(liste(false, null, null, 3));
+
+    expect(screen.getByRole("status")).toHaveFocus();
+  });
+
   it("ne propose pas Réessayer quand une page suivante échoue", () => {
     render(liste(false, 2, "Le service est indisponible."));
 

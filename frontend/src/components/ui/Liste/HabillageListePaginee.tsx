@@ -1,4 +1,5 @@
 import { useRef, type ReactNode } from "react";
+import { useFocusApresAttente } from "../../../hooks/useFocusApresAttente";
 import Alert from "../Alert/Alert";
 import BoutonReessayer from "../Button/BoutonReessayer";
 import BoutonVoirPlus from "../Button/BoutonVoirPlus";
@@ -31,13 +32,16 @@ export default function HabillageListePaginee({
   children,
 }: HabillageListePagineeProps) {
   const finDeListe = useRef<HTMLParagraphElement>(null);
+  const statut = useRef<HTMLParagraphElement>(null);
+  // Une reprise réussie retire « Réessayer » : le focus passe au début de la liste.
+  const reessayer = useFocusApresAttente(chargement, statut);
   // Un élément ajouté peut s'afficher sans que la liste ait été lue.
   const toutEstLu = !!nombre && pageSuivante === null && !chargement && !erreur;
 
   return (
     <>
       {/* Toujours montée : une région live apparue avec son texte n'est pas annoncée. */}
-      <p role="status" className="text-ink-soft">
+      <p ref={statut} tabIndex={-1} role="status" className="text-ink-soft outline-none">
         {nombre === 0 && messageSiVide}
       </p>
       {nombre === null && chargement && (
@@ -48,9 +52,10 @@ export default function HabillageListePaginee({
       {children}
       <div className="mt-6">
         <Alert ton="erreur" message={erreur} />
-        {erreur && nombre === null && (
+        {/* Sur `pageSuivante` et non sur `nombre` : un ajout s'affiche sans que la première page soit lue. */}
+        {erreur && pageSuivante === null && (
           <div className="mt-4">
-            <BoutonReessayer onClick={onReessayer} />
+            <BoutonReessayer ref={reessayer} onClick={onReessayer} />
           </div>
         )}
       </div>
