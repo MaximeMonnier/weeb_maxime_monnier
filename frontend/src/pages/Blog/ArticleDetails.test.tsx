@@ -13,6 +13,7 @@ import "@testing-library/jest-dom/vitest";
 import ArticleDetails from "./ArticleDetails";
 import MainLayout from "../../layouts/MainLayout";
 import { ARTICLE } from "../../test/articles";
+import { commentaire } from "../../test/commentaires";
 import {
   appelCommentaires,
   appelReseau,
@@ -392,19 +393,16 @@ describe("ArticleDetails — modification par l'auteur", () => {
   });
 
   it("ne propose de masquer un commentaire qu'à l'auteur de l'article", async () => {
-    const commentaire = {
+    const avis = commentaire({
       id: 5,
-      content: "Un avis.",
       author: "Marie Curie",
       created_at: "2026-09-02T10:00:00Z",
-    };
-    appelCommentaires.mockResolvedValue(
-      reponsePage([commentaire]),
-    );
+    });
+    appelCommentaires.mockResolvedValue(reponsePage([avis]));
     const masquer = { name: /Masquer le commentaire/ };
 
     rendreLeDetail();
-    await screen.findByText(commentaire.content);
+    await screen.findByText(avis.content);
     expect(screen.queryByRole("button", masquer)).not.toBeInTheDocument();
 
     cleanup();

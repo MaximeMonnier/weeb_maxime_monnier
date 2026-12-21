@@ -7,6 +7,7 @@ import "@testing-library/jest-dom/vitest";
 import FormCommentaire from "./FormCommentaire";
 import { cheminDOrigine } from "../../../lib/navigation";
 import { saveTokens } from "../../../lib/tokens";
+import { commentaire } from "../../../test/commentaires";
 import { JETONS_VALIDES } from "../../../test/jetons";
 import {
   appelReseau,
@@ -22,12 +23,7 @@ function PageConnexion() {
   return <p>Retour vers {cheminDOrigine(useLocation().state)}</p>;
 }
 
-const PUBLIE = {
-  id: 9,
-  content: "Bel article.",
-  author: "Jean Dupont",
-  created_at: "2026-09-01T10:00:00Z",
-};
+const PUBLIE = commentaire({ id: 9, content: "Bel article." });
 
 function afficherFormulaire() {
   const onCree = vi.fn();
