@@ -1,13 +1,13 @@
-import { useEffect, useRef, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Modal from "../../ui/Modal/Modal";
-import type { PoigneeFormArticle } from "./FormArticle";
+import type { LiaisonFormArticle, PoigneeFormArticle } from "./FormArticle";
 
 type ModaleFormArticleProps = {
   open: boolean;
   title: string;
   onClose: () => void;
   // À étaler sur le formulaire : ce que la fenêtre lui demande ou lui lit.
-  children: (formulaire: { ref: RefObject<PoigneeFormArticle | null> }) => ReactNode;
+  children: (formulaire: LiaisonFormArticle) => ReactNode;
 };
 
 export default function ModaleFormArticle({
@@ -17,6 +17,12 @@ export default function ModaleFormArticle({
   children,
 }: ModaleFormArticleProps) {
   const formulaire = useRef<PoigneeFormArticle>(null);
+  // Un compteur : deux fenêtres fermées de force peuvent avoir leur envoi en vol ensemble.
+  const [envoisEnVol, setEnvoisEnVol] = useState(0);
+  const surEnvoi = useCallback(
+    (enCours: boolean) => setEnvoisEnVol((n) => n + (enCours ? 1 : -1)),
+    [],
+  );
 
   // Vidé à l'ouverture : Chrome laisse un second Échap fermer pendant l'envoi, et le refus arrive après.
   useEffect(() => {
@@ -33,7 +39,7 @@ export default function ModaleFormArticle({
         if (formulaire.current?.envoiEnCours()) e.preventDefault();
       }}
     >
-      {children({ ref: formulaire })}
+      {children({ ref: formulaire, surEnvoi, verrouille: envoisEnVol > 0 })}
     </Modal>
   );
 }

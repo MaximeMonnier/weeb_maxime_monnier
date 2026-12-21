@@ -8,7 +8,7 @@ import { LIEN_BLOG } from "../../../lib/navigation";
 import type { Article } from "../../../types/article";
 import Button from "../../ui/Button/Button";
 import ModalDeConfirmation from "../../ui/Modal/ModalDeConfirmation";
-import FormArticle, { type PoigneeFormArticle } from "./FormArticle";
+import FormArticle, { type LiaisonFormArticle } from "./FormArticle";
 import ModaleFormArticle from "./ModaleFormArticle";
 
 type ActionsDeLAuteurProps = {
@@ -16,22 +16,21 @@ type ActionsDeLAuteurProps = {
   onUpdated: (article: Article) => void;
 };
 
-type FormulaireDeModificationProps = {
+type FormulaireDeModificationProps = LiaisonFormArticle & {
   article: Article;
   onUpdated: (article: Article) => void;
-  ref: React.Ref<PoigneeFormArticle>;
 };
 
 // Monté à l'ouverture seulement : l'auteur qui ne modifie pas ne relit pas les catégories.
 function FormulaireDeModification({
   article,
   onUpdated,
-  ref,
+  ...liaison
 }: FormulaireDeModificationProps) {
   const categories = useCategories();
   return (
     <FormArticle
-      ref={ref}
+      {...liaison}
       article={article}
       categories={categories ?? []}
       onUpdated={onUpdated}

@@ -59,7 +59,12 @@ type FormArticleProps = {
   onCreated?: (article: Article) => void;
   onUpdated?: (article: Article) => void;
   ref?: React.Ref<PoigneeFormArticle>;
+  // Une fenêtre fermée de force laisse son envoi courir : la rouverte reste verrouillée jusqu'à sa fin.
+  surEnvoi?: (enCours: boolean) => void;
+  verrouille?: boolean;
 };
+
+export type LiaisonFormArticle = Pick<FormArticleProps, "ref" | "surEnvoi" | "verrouille">;
 
 const FormArticle = ({
   article,
@@ -67,6 +72,8 @@ const FormArticle = ({
   onCreated,
   onUpdated,
   ref,
+  surEnvoi,
+  verrouille = false,
 }: FormArticleProps) => {
   const libelles = article ? LIBELLES.edition : LIBELLES.creation;
   const {
@@ -106,20 +113,25 @@ const FormArticle = ({
       values.status,
       slugsAEnvoyer(values.category_slugs, categories),
     );
-    if (article) {
-      const enregistre = await apiFetch<Article>(`/articles/${article.id}/`, {
-        method: "PATCH",
-        body,
-      });
+    surEnvoi?.(true);
+    try {
+      if (article) {
+        const enregistre = await apiFetch<Article>(`/articles/${article.id}/`, {
+          method: "PATCH",
+          body,
+        });
+        oublierLesListes();
+        onUpdated?.(enregistre);
+        return;
+      }
+      const cree = await apiFetch<Article>("/articles/", { method: "POST", body });
       oublierLesListes();
-      onUpdated?.(enregistre);
-      return;
+      vider();
+      reset(valeursDe());
+      onCreated?.(cree);
+    } finally {
+      surEnvoi?.(false);
     }
-    const cree = await apiFetch<Article>("/articles/", { method: "POST", body });
-    oublierLesListes();
-    vider();
-    reset(valeursDe());
-    onCreated?.(cree);
   };
 
   return (
@@ -130,7 +142,7 @@ const FormArticle = ({
       })}
       noValidate
     >
-      <SaisieVerrouillee enCours={isSubmitting}>
+      <SaisieVerrouillee enCours={isSubmitting || verrouille}>
         <Input
           label="Titre de l'article"
           type="text"

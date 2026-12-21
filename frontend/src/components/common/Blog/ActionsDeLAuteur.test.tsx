@@ -127,7 +127,7 @@ describe("ActionsDeLAuteur — modification", () => {
     );
   });
 
-  it("garde ouverte la fenêtre rouverte quand l'envoi d'avant une fermeture forcée aboutit", async () => {
+  it("garde ouverte et verrouillée la fenêtre rouverte tant que l'envoi d'avant est en vol", async () => {
     const enregistre = {
       ...ARTICLE_DE_L_AUTEUR,
       title: "Titre corrigé",
@@ -145,6 +145,10 @@ describe("ActionsDeLAuteur — modification", () => {
     const fenetre = screen.getByRole("dialog") as HTMLDialogElement;
     act(() => fenetre.close());
     await userEvent.click(screen.getByRole("button", MODIFIER));
+    const titre = () =>
+      within(screen.getByRole("dialog")).getByLabelText("Titre de l'article");
+    // Tapé maintenant, le texte serait effacé quand l'envoi d'avant aboutit.
+    expect(titre()).toBeDisabled();
 
     livrer(reponse(200, enregistre));
 
@@ -152,9 +156,8 @@ describe("ActionsDeLAuteur — modification", () => {
       await screen.findByRole("heading", { level: 1, name: enregistre.title }),
     ).toBeInTheDocument();
     // Rouverte sur l'ancien texte, elle effacerait l'enregistrement au suivant.
-    expect(
-      within(screen.getByRole("dialog")).getByLabelText("Titre de l'article"),
-    ).toHaveValue(enregistre.title);
+    await waitFor(() => expect(titre()).toBeEnabled());
+    expect(titre()).toHaveValue(enregistre.title);
   });
 });
 
