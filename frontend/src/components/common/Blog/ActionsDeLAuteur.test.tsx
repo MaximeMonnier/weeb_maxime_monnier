@@ -12,7 +12,7 @@ import { RouterProvider, createMemoryRouter } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import ActionsDeLAuteur from "./ActionsDeLAuteur";
-import { cleDeListe, queryClient } from "../../../lib/queryClient";
+import { cleArticle, cleDeListe, queryClient } from "../../../lib/queryClient";
 import { ARTICLE } from "../../../test/articles";
 import type { Article } from "../../../types/article";
 import { simulerLesDialogues } from "../../../test/modale";
@@ -233,9 +233,11 @@ describe("ActionsDeLAuteur — suppression", () => {
     expect(rouverte.getByRole("alert")).toBeEmptyDOMElement();
   });
 
-  it("ne ramène pas qui a quitté la page", async () => {
+  it("ne ramène pas qui a quitté la page, mais oublie quand même l'article et les listes", async () => {
     const { promesse, livrer } = reponseDifferee();
     appelReseau.mockReturnValue(promesse);
+    queryClient.setQueryData(cleDeListe("/articles/", "a"), { pages: [], pageParams: [] });
+    queryClient.setQueryData(cleArticle(ARTICLE.id), ARTICLE_DE_L_AUTEUR);
     const router = afficher();
 
     await confirmerLaSuppression();
@@ -245,16 +247,20 @@ describe("ActionsDeLAuteur — suppression", () => {
 
     expect(screen.getByText("Page ailleurs")).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/ailleurs");
+    expect(queryClient.getQueryData(cleDeListe("/articles/", "a"))).toBeUndefined();
+    expect(queryClient.getQueryData(cleArticle(ARTICLE.id))).toBeUndefined();
   });
 
-  it("oublie les listes lues : le retour arrière les relit, l'article effacé compris", async () => {
+  it("oublie les listes lues et l'article effacé : le retour arrière les relit", async () => {
     appelReseau.mockResolvedValue(reponse(204));
     queryClient.setQueryData(cleDeListe("/articles/", "a"), { pages: [], pageParams: [] });
+    queryClient.setQueryData(cleArticle(ARTICLE.id), ARTICLE_DE_L_AUTEUR);
     afficher();
 
     await confirmerLaSuppression();
 
     expect(await screen.findByText("Liste des articles")).toBeInTheDocument();
     expect(queryClient.getQueryData(cleDeListe("/articles/", "a"))).toBeUndefined();
+    expect(queryClient.getQueryData(cleArticle(ARTICLE.id))).toBeUndefined();
   });
 });
