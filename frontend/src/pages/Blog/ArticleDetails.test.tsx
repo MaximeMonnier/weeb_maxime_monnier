@@ -10,7 +10,6 @@ import { ARTICLE } from "../../test/articles";
 import {
   ARTICLE_SUIVANT,
   preparerLeDetail,
-  rangerLeDetail,
   rendreLeDetail,
   reponseArticle,
 } from "../../test/articleDetails";
@@ -21,7 +20,7 @@ import {
   SERVEUR_INJOIGNABLE,
   SERVICE_INDISPONIBLE,
 } from "../../test/reseau";
-import { rendre } from "../../test/rendu";
+import { rangerLeCas, rendre } from "../../test/rendu";
 import { cleArticle, queryClient } from "../../lib/queryClient";
 
 const CHARGEMENT = "Chargement…";
@@ -33,7 +32,7 @@ const RETOUR_AUX_ARTICLES = { name: "Retour aux articles" };
 const premiereAlerte = () => screen.getAllByRole("alert")[0];
 
 beforeEach(preparerLeDetail);
-afterEach(rangerLeDetail);
+afterEach(rangerLeCas);
 
 describe("ArticleDetails — article reçu", () => {
   it("affiche le titre, l'auteur, la date en français et le texte", async () => {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
@@ -12,8 +12,8 @@ import {
   dernierAppel,
   reponse,
   requeteEnvoyee,
-  retablirLeReseau,
 } from "../test/reseau";
+import { rangerLeCasEtLeStockage } from "../test/rendu";
 
 function afficherPage() {
   render(
@@ -33,11 +33,7 @@ async function confirmerAvec(motDePasse: string) {
 
 beforeEach(couperLeReseau);
 
-afterEach(() => {
-  cleanup();
-  retablirLeReseau();
-  localStorage.clear();
-});
+afterEach(rangerLeCasEtLeStockage);
 
 describe("DeleteAccount — visiteur", () => {
   it("renvoie à la connexion sans afficher le formulaire", () => {

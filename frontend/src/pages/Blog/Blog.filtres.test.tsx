@@ -11,7 +11,6 @@ import {
   LISTE_VIDE,
   parametres,
   preparerLeBlog,
-  rangerLeBlog,
   rendreLeBlog,
 } from "../../test/blog";
 import {
@@ -21,11 +20,11 @@ import {
   reponse,
   reponsePage,
 } from "../../test/reseau";
-import { alerte } from "../../test/rendu";
+import { alerte, rangerLeCasEtLeStockage } from "../../test/rendu";
 
 beforeEach(preparerLeBlog);
 
-afterEach(rangerLeBlog);
+afterEach(rangerLeCasEtLeStockage);
 
 describe("Blog — recherche", () => {
   const CHAMP_DE_RECHERCHE = "Rechercher un article";

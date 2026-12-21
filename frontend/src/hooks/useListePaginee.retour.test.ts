@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { act, cleanup, waitFor } from "@testing-library/react";
+import { act, waitFor } from "@testing-library/react";
 
 import { useListePaginee } from "./useListePaginee";
 import { invaliderLesListes, oublierLaSession } from "../lib/queryClient";
 import { clearTokens } from "../lib/tokens";
 import { adressesAppelees, type ElementDeListe, elementsDe, ids } from "../test/listes";
-import { rendreLeHook } from "../test/rendu";
+import { rangerLeCas, rendreLeHook } from "../test/rendu";
 import {
   appelReseau,
   BASE,
@@ -13,15 +13,11 @@ import {
   reponse,
   reponseDifferee,
   reponsePage,
-  retablirLeReseau,
 } from "../test/reseau";
 
 beforeEach(couperLeReseau);
 
-afterEach(() => {
-  cleanup();
-  retablirLeReseau();
-});
+afterEach(rangerLeCas);
 
 describe("useListePaginee — retour arrière", () => {
   const liste = (url: string, entree: string) =>

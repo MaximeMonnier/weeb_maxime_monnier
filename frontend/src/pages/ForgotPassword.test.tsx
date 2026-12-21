@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
@@ -12,8 +12,8 @@ import {
   couperLeReseau,
   reponse,
   requeteEnvoyee,
-  retablirLeReseau,
 } from "../test/reseau";
+import { rangerLeCas } from "../test/rendu";
 
 const EMAIL = "jean.dupont@exemple.fr";
 
@@ -30,10 +30,7 @@ async function saisirEtEnvoyer() {
 
 beforeEach(couperLeReseau);
 
-afterEach(() => {
-  cleanup();
-  retablirLeReseau();
-});
+afterEach(rangerLeCas);
 
 describe("ForgotPassword", () => {
   it("reste servie à /forgot-password, que l'email d'avis d'inscription envoie", async () => {

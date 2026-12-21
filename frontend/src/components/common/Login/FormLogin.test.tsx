@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   MemoryRouter,
@@ -19,9 +19,8 @@ import {
   reponse,
   reponseDifferee,
   requeteEnvoyee,
-  retablirLeReseau,
 } from "../../../test/reseau";
-import { alerte } from "../../../test/rendu";
+import { alerte, rangerLeCasEtLeStockage } from "../../../test/rendu";
 
 function afficherFormulaire(etat?: unknown) {
   render(
@@ -61,11 +60,7 @@ async function remplirEtEnvoyer(email: string, motDePasse: string) {
 
 beforeEach(couperLeReseau);
 
-afterEach(() => {
-  cleanup();
-  retablirLeReseau();
-  localStorage.clear();
-});
+afterEach(rangerLeCasEtLeStockage);
 
 describe("FormLogin — refus avant tout appel", () => {
   it("nomme les deux champs vides", async () => {
