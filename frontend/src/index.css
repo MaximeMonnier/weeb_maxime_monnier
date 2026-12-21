@@ -36,13 +36,10 @@
 
   --shadow-dark-md: 0 4px 6px -1px var(--color-overlay);
 
-  --shadow-focus-primary: 0 0 0 3px
-    color-mix(in oklab, var(--color-accent) 15%, transparent);
-  --shadow-focus-error: 0 0 0 3px
-    color-mix(in oklab, var(--color-error) 15%, transparent);
+  --shadow-focus-primary: 0 0 0 3px color-mix(in oklab, var(--color-accent) 15%, transparent);
+  --shadow-focus-error: 0 0 0 3px color-mix(in oklab, var(--color-error) 15%, transparent);
 
-  --shadow-glow-primary: 0 0 20px
-    color-mix(in oklab, var(--color-accent) 30%, transparent);
+  --shadow-glow-primary: 0 0 20px color-mix(in oklab, var(--color-accent) 30%, transparent);
 }
 
 @layer base {

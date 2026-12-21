@@ -190,6 +190,10 @@ describe("thème de index.css", () => {
     expect(ombres.length).toBeGreaterThan(0);
     // Une ombre porte en plus ses mesures (`0 0 0 3px`) : seules elles sont tolérées.
     const MESURES = /-?\d+(\.\d+)?(px)?/g;
+    // Coupée par un retour à la ligne, la dernière mesure passerait pour la couleur chez Tailwind.
+    for (const [, nom, valeur] of ombres) {
+      expect(valeur, nom).not.toContain("\n");
+    }
     for (const [, nom, valeur] of [...declarations, ...ombres]) {
       // Une couleur écrite en dur ne suivrait pas le mode sombre.
       expect(valeur, nom).toMatch(/var\(--color-[\w-]+\)/);
