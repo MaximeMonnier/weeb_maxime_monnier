@@ -13,10 +13,9 @@ export const CLE_LISTES = ["liste"] as const;
 
 export const cleDeListe = (url: string, entree: string | undefined) => [...CLE_LISTES, url, entree];
 
-// Écrire ou supprimer un article les périme. Celles qui ne sont pas affichées sont retirées, page en
-// vol comprise : périmée seulement, une page arrivée après l'écriture la rendrait à jour, et le
-// retour arrière relirait toutes ses pages. Celle qui est affichée ne repart pas d'elle-même : sa
-// page décide de la recharger (un brouillon, non).
+// Écrire ou supprimer un article les périme. Les listes cachées sont retirées, page en vol comprise :
+// périmées seulement, une page arrivée après l'écriture les dirait à jour. Celle qui est affichée ne
+// repart pas d'elle-même : sa page décide de la recharger (un brouillon, non).
 export function invaliderLesListes(): void {
   queryClient.removeQueries({ queryKey: CLE_LISTES, type: "inactive" });
   void queryClient.invalidateQueries({ queryKey: CLE_LISTES, refetchType: "none" });
