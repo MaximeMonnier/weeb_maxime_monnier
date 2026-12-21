@@ -1,20 +1,19 @@
 import { useId } from "react";
+import type { UseFormRegisterReturn } from "react-hook-form";
 import { Checkbox } from "../../ui/Input";
 import type { Categorie } from "../../../types/article";
 
 type ChampCategoriesProps = {
   categories: Categorie[];
-  choisies: string[];
+  enregistrement: UseFormRegisterReturn<"category_slugs">;
   error?: string;
-  onChoisir: (slug: string, cochee: boolean) => void;
 };
 
 // Rien sans catégorie : la lecture a échoué ou la liste est vide, le choix est facultatif.
 const ChampCategories = ({
   categories,
-  choisies,
+  enregistrement,
   error,
-  onChoisir,
 }: ChampCategoriesProps) => {
   const idErreur = `${useId()}-error`;
   if (categories.length === 0) return null;
@@ -27,10 +26,8 @@ const ChampCategories = ({
           <Checkbox
             key={slug}
             label={name}
-            name="category_slugs"
+            {...enregistrement}
             value={slug}
-            checked={choisies.includes(slug)}
-            onChange={(e) => onChoisir(slug, e.target.checked)}
           />
         ))}
       </div>

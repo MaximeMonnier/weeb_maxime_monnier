@@ -53,6 +53,27 @@ describe("useFormulaire - cycle d'envoi", () => {
     expect(rendu.result.current.isSubmitting).toBe(false);
   });
 
+  it("signale le départ et la fin de l'envoi, refusé ou non", async () => {
+    const surEnvoi = vi.fn();
+    const rendu = monterLeFormulaire();
+    remplir(rendu);
+
+    await act(() =>
+      rendu.result.current.envoyer(() => Promise.reject({ status: 500, data: {} }), { surEnvoi })(),
+    );
+
+    expect(surEnvoi.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it("ne signale rien quand le schéma refuse la saisie", async () => {
+    const surEnvoi = vi.fn();
+    const rendu = monterLeFormulaire();
+
+    await act(() => rendu.result.current.envoyer(vi.fn(), { surEnvoi })());
+
+    expect(surEnvoi).not.toHaveBeenCalled();
+  });
+
   it("n'appelle pas l'API quand le schéma refuse la saisie", async () => {
     const send = vi.fn();
     const rendu = monterLeFormulaire();
