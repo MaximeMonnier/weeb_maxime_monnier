@@ -97,6 +97,7 @@ const Terms = () => {
           que vous pouvez en attendre, et ce que nous attendons de vous.
         </>
       }
+      miseAJour="6 décembre 2026"
       sections={SECTIONS}
     />
   );
