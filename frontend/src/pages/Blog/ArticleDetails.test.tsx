@@ -248,6 +248,8 @@ describe("ArticleDetails — article absent", () => {
     rendreLeDetail("/articles/999999");
 
     expect(await screen.findByText(INTROUVABLE)).toBeInTheDocument();
+    // Un brouillon répond aussi 404 : « supprimé » seul serait faux.
+    expect(screen.getByText(/il a été retiré ou supprimé\./)).toBeInTheDocument();
     expect(screen.queryByText(CHARGEMENT)).not.toBeInTheDocument();
     expect(alerte()).toBeEmptyDOMElement();
 
