@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useId, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import { buttonClasses } from "../../ui/Button/buttonClasses";
 import Logo from "../../ui/Logo/Logo";
@@ -28,6 +28,28 @@ function NavBar() {
 
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const idDuMenu = useId();
+  const boutonDuMenu = useRef<HTMLButtonElement>(null);
+
+  // Toute navigation le referme, retour arrière compris : aucun lien du menu n'y a été cliqué.
+  const { key } = useLocation();
+  const [cleAffichee, setCleAffichee] = useState(key);
+  if (cleAffichee !== key) {
+    setCleAffichee(key);
+    setIsMobileMenuOpen(false);
+  }
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const surTouche = (evenement: KeyboardEvent) => {
+      if (evenement.key !== "Escape") return;
+      setIsMobileMenuOpen(false);
+      // Le focus était peut-être dans le menu, qui devient `inert` : il revient au bouton.
+      boutonDuMenu.current?.focus();
+    };
+    document.addEventListener("keydown", surTouche);
+    return () => document.removeEventListener("keydown", surTouche);
+  }, [isMobileMenuOpen]);
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 10);
@@ -85,6 +107,7 @@ function NavBar() {
             <ThemeToggle isDark={isDark} onToggle={toggleTheme} />
 
             <button
+              ref={boutonDuMenu}
               onClick={toggleMobileMenu}
               className={buttonClasses({
                 variant: "ghost",
@@ -95,6 +118,7 @@ function NavBar() {
                 isMobileMenuOpen ? "Fermer le menu" : "Ouvrir le menu"
               }
               aria-expanded={isMobileMenuOpen}
+              aria-controls={idDuMenu}
             >
               {isMobileMenuOpen ? (
                 <X className="h-6 w-6" />
@@ -107,6 +131,7 @@ function NavBar() {
       </div>
 
       <MobileMenu
+        id={idDuMenu}
         isOpen={isMobileMenuOpen}
         isAuthenticated={isAuthenticated}
         navItems={NAV_ITEMS}
