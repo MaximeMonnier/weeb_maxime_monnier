@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { SaisieVerrouillee, Textarea } from "../../ui/Input";
 import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
 import TextLink from "../Navigation/TextLink";
@@ -8,11 +9,9 @@ import { CHEMINS, LIEN_CONNEXION, etatDOrigine } from "../../../lib/navigation";
 import {
   COMMENTAIRE_LONGUEUR_MAX,
   COMMENTAIRE_LONGUEUR_MIN,
-  erreursDe,
-  regleTexte,
+  schemaTexte,
 } from "../../../lib/validationRules";
-import { useForm } from "../../../hooks/useForm";
-import type { FormErrors } from "../../../hooks/useForm";
+import { useFormulaire } from "../../../hooks/useFormulaire";
 import { useIsAuthenticated } from "../../../hooks/useIsAuthenticated";
 import type { Commentaire } from "../../../types/commentaire";
 
@@ -21,7 +20,11 @@ type FormCommentaireProps = {
   onCree: (commentaire: Commentaire) => void;
 };
 
-type FormData = { content: string };
+const schema = z.object({
+  content: schemaTexte("Le commentaire", COMMENTAIRE_LONGUEUR_MAX, COMMENTAIRE_LONGUEUR_MIN),
+});
+
+type FormData = z.infer<typeof schema>;
 
 const CHAMPS = ["content"] as const;
 
@@ -29,33 +32,14 @@ const COMMENTAIRE_PUBLIE = "Votre commentaire est publié.";
 
 const VALEURS_INITIALES: FormData = { content: "" };
 
-const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
-  erreursDe({
-    content: regleTexte(
-      formData.content,
-      "Le commentaire",
-      COMMENTAIRE_LONGUEUR_MAX,
-      COMMENTAIRE_LONGUEUR_MIN,
-    ),
-  });
-
 export default function FormCommentaire({ articleId, onCree }: FormCommentaireProps) {
   const isAuthenticated = useIsAuthenticated();
-  const {
-    formData,
-    setFormData,
-    errors,
-    formError,
-    confirmation,
-    setConfirmation,
-    isSubmitting,
-    handleChange,
-    submit,
-  } = useForm<FormData>(VALEURS_INITIALES);
+  const { register, errors, formError, confirmation, isSubmitting, valeurs, envoyer } =
+    useFormulaire({ schema, valeursInitiales: VALEURS_INITIALES, champs: CHAMPS });
 
   // Une session qui meurt retire les jetons avant la fin de l'envoi : tant que le champ a du
   // texte, le formulaire reste, sinon le lien de connexion ferait tout perdre.
-  if (!isAuthenticated && formData.content === "") {
+  if (!isAuthenticated && valeurs.content === "") {
     return (
       <p className="mt-8">
         <TextLink
@@ -68,34 +52,31 @@ export default function FormCommentaire({ articleId, onCree }: FormCommentairePr
     );
   }
 
-  const handleSubmit = (e: React.FormEvent) =>
-    submit(e, {
-      rules: reglesDeSaisie,
-      fields: CHAMPS,
-      unauthorized: `Votre session a expiré. ${sessionPerdue("commentaire")}`,
-      notFound: "article",
-      send: async (values) => {
-        const commentaire = await apiFetch<Commentaire>(
-          `/articles/${articleId}/comments/`,
-          { method: "POST", body: JSON.stringify({ content: values.content }) },
-        );
-        setFormData(VALEURS_INITIALES);
-        setConfirmation(COMMENTAIRE_PUBLIE);
-        onCree(commentaire);
-      },
-    });
+  const send = async (values: FormData) => {
+    const commentaire = await apiFetch<Commentaire>(
+      `/articles/${articleId}/comments/`,
+      { method: "POST", body: JSON.stringify({ content: values.content }) },
+    );
+    onCree(commentaire);
+  };
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="mt-8">
+    <form
+      onSubmit={envoyer(send, {
+        unauthorized: `Votre session a expiré. ${sessionPerdue("commentaire")}`,
+        notFound: "article",
+        succes: COMMENTAIRE_PUBLIE,
+      })}
+      noValidate
+      className="mt-8"
+    >
       <Alert ton="erreur" message={formError} />
       <Alert ton="succes" message={confirmation} />
       <SaisieVerrouillee enCours={isSubmitting} className="space-y-4">
         <Textarea
           label="Votre commentaire"
-          name="content"
-          value={formData.content}
-          onChange={handleChange}
-          error={errors.content}
+          {...register("content")}
+          error={errors.content?.message}
           required
           fullWidth
         />
