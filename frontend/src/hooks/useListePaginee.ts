@@ -35,7 +35,8 @@ export function useListePaginee<T extends { id: number }>(url: string, entree?: 
   const cle = cleDe(url, entree);
   const cleAjouts = cleDesAjouts(cle);
   // Une entrée d'historique est une lecture à elle : tant qu'aucun écrit ne l'a périmée, le retour
-  // arrière ne relit rien. Sans entrée, la liste ne survit pas à son lecteur.
+  // arrière ne relit rien, pendant les 5 minutes que le cache la garde après son dernier lecteur.
+  // Sans entrée, la liste ne survit pas à son lecteur.
   const duree = entree ? { staleTime: Infinity } : { gcTime: 0 };
 
   // L'adresse affichée : un envoi lent rappelle le `recharger` du rendu où il est parti.
