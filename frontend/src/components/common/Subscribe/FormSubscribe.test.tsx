@@ -73,6 +73,17 @@ afterEach(() => {
 });
 
 describe("FormSubscribe — refus avant tout appel", () => {
+  it("refuse un mot de passe sans majuscule ni chiffre sans appeler l'API", async () => {
+    afficherFormulaire();
+
+    await remplirEtEnvoyer({ password: "motdepasse", confirmPassword: "motdepasse" });
+
+    expect(appelReseau).not.toHaveBeenCalled();
+    expect(champMotDePasse()).toHaveAccessibleDescription(
+      "Le mot de passe doit contenir au moins une majuscule, une minuscule et un chiffre.",
+    );
+  });
+
   it("refuse deux mots de passe différents", async () => {
     afficherFormulaire();
 

@@ -71,7 +71,7 @@ src/
 │   ├── tokens.ts           # seul accès aux jetons JWT
 │   └── validationRules.ts  # règles partagées entre formulaires
 ├── types/           # types partagés
-├── test/            # aides partagées des tests : articles (article d'exemple), css, focus (perte du focus), modale (dialog), reseau (fetch), routes, scriptEnLigne
+├── test/            # aides partagées des tests : articles (article d'exemple), commentaires (commentaire d'exemple), css, focus (perte du focus), formulaire (useFormulaire monté seul), jetons (JWT factices), modale (dialog), rendu (client de requêtes), reseau (fetch), routes, scriptEnLigne
 ├── routes.tsx       # ROUTES : chemin et page, la ligne * en dernier
 ├── App.tsx          # routeur, sous MainLayout
 └── index.css        # thème et classes maison

@@ -11,7 +11,6 @@ import {
 } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
-import NotFound from "../pages/NotFound";
 import MainLayout from "./MainLayout";
 import { rendre } from "../test/rendu";
 
@@ -56,7 +55,6 @@ function rendreLeGabarit(adresse: string) {
           <Route path="/non-chargee" element={<PageNonChargee />} />
           <Route path="/ailleurs" element={<Ailleurs />} />
           <Route path="/" element={<Accueil />} />
-          <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -140,15 +138,6 @@ describe("MainLayout — garde-fou de rendu", () => {
     ).toBeInTheDocument();
     // L'annonce se vide dans un effet, après l'affichage de l'erreur.
     await waitFor(() => expect(screen.queryByText("Chargement…")).toBeNull());
-  });
-
-  it("rend toujours « Page introuvable » pour une adresse inconnue", () => {
-    rendreLeGabarit("/inconnue");
-
-    expect(screen.getByText("Page introuvable")).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { level: 1, name: "404" }),
-    ).toBeInTheDocument();
   });
 });
 

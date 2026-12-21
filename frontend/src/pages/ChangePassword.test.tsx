@@ -166,6 +166,17 @@ describe("ChangePassword — membre connecté", () => {
     expect(localStorage.getItem("refresh")).toBe(JETONS_VALIDES.refresh);
   });
 
+  it("refuse un mot de passe sans majuscule ni chiffre sans appeler l'API", async () => {
+    afficherPage();
+
+    await remplirEtEnvoyer("AncienSecret123", "motdepasse");
+
+    expect(appelReseau).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Nouveau mot de passe")).toHaveAccessibleDescription(
+      "Le mot de passe doit contenir au moins une majuscule, une minuscule et un chiffre.",
+    );
+  });
+
   it("refuse un nouveau mot de passe vide sans appeler l'API", async () => {
     afficherPage();
 

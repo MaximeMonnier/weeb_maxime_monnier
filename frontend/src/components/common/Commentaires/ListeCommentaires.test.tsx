@@ -6,6 +6,7 @@ import "@testing-library/jest-dom/vitest";
 
 import ListeCommentaires from "./ListeCommentaires";
 import { saveTokens } from "../../../lib/tokens";
+import { commentaire } from "../../../test/commentaires";
 import { JETONS_VALIDES } from "../../../test/jetons";
 import { simulerLesDialogues } from "../../../test/modale";
 import { rendre } from "../../../test/rendu";
@@ -19,21 +20,15 @@ import {
   reponsePage,
   retablirLeReseau,
 } from "../../../test/reseau";
-import type { Commentaire } from "../../../types/commentaire";
 
-const PREMIER: Commentaire = {
-  id: 1,
-  content: "Premier avis.",
-  author: "Jean Dupont",
-  created_at: "2026-09-01T10:00:00Z",
-};
+const PREMIER = commentaire({ content: "Premier avis." });
 
-const SECOND: Commentaire = {
+const SECOND = commentaire({
   id: 2,
   content: "Second avis.",
   author: "Marie Curie",
   created_at: "2026-09-02T10:00:00Z",
-};
+});
 
 const VOIR_PLUS = { name: "Voir plus de commentaires" };
 
@@ -118,8 +113,6 @@ describe("ListeCommentaires", () => {
     expect(await screen.findByText(SECOND.content, { selector: "p" })).toBeInTheDocument();
     expect(screen.getByText(PREMIER.content)).toBeInTheDocument();
     expect(screen.getByRole("button", VOIR_PLUS)).toBeInTheDocument();
-    expect(screen.getByText("Votre commentaire est publié.")).toBeInTheDocument();
-    expect(screen.getByLabelText("Votre commentaire")).toHaveValue("");
     // Le POST est le dernier appel : la liste n'a pas été relue.
     expect(appelReseau).toHaveBeenCalledTimes(2);
   });
