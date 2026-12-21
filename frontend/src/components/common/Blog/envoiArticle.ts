@@ -8,7 +8,6 @@ import {
   STATUTS_ARTICLE,
   type Categorie,
   type ChoixDeCouverture,
-  type StatutArticle,
 } from "../../../types/article";
 import { regleImage } from "./couverture";
 
@@ -44,10 +43,9 @@ export function slugsAEnvoyer(choisis: string[], categories: Categorie[]) {
 // Multipart seulement quand l'image change : le JSON ne la touche pas.
 export function corpsDeLEnvoi(
   values: Saisie,
-  image: ChoixDeCouverture,
-  status: StatutArticle,
   slugs: string[] | undefined,
 ): BodyInit {
+  const { cover: image, status } = values;
   if (image === null) {
     return JSON.stringify({
       title: values.title,

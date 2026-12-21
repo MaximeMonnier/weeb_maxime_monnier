@@ -109,8 +109,6 @@ const FormArticle = ({
     // L'auteur est posé par l'API (perform_create), jamais envoyé d'ici.
     const body = corpsDeLEnvoi(
       values,
-      values.cover,
-      values.status,
       slugsAEnvoyer(values.category_slugs, categories),
     );
     if (article) {
