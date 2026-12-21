@@ -1,138 +1,43 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import {
-  act,
-  cleanup,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import {
-  Link,
-  MemoryRouter,
-  Route,
-  Routes,
-  useLocation,
-  useNavigate,
-} from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
-import Blog from "./Blog";
 import { saveTokens } from "../../lib/tokens";
 import { JETONS_VALIDES } from "../../test/jetons";
-import type { Categorie } from "../../types/article";
 import { ARTICLE_DE_LISTE as ARTICLE } from "../../test/articles";
+import {
+  adresse,
+  afficherLeBlog,
+  alerte,
+  ARTICLE_PLUS_ANCIEN,
+  ARTICLE_PUBLIE,
+  BOUTON_DE_CREATION,
+  BOUTON_PAGE_SUIVANTE,
+  CATEGORIES,
+  LIEN_DE_CONNEXION,
+  LISTE_VIDE,
+  PAGE_2,
+  parametres,
+  preparerLeBlog,
+  publierUnArticle,
+  rangerLeBlog,
+  rendreLeBlog,
+  SERVEUR_INJOIGNABLE,
+  SERVICE_INDISPONIBLE,
+} from "../../test/blog";
 import {
   appelCategories,
   appelReseau,
-  couperLeReseau,
   dernierAppel,
   reponse,
   reponseDifferee,
   reponsePage,
-  repondreSelonLAdresse,
-  retablirLeReseau,
 } from "../../test/reseau";
-import { simulerLesDialogues } from "../../test/modale";
-import { rendre } from "../../test/rendu";
 
-const ARTICLE_PLUS_ANCIEN = { ...ARTICLE, id: 2, title: "Article plus ancien" };
+beforeEach(preparerLeBlog);
 
-const PAGE_2 = "http://localhost:8000/api/articles/?page=2";
-
-const CATEGORIES: Categorie[] = [
-  { name: "Design", slug: "design" },
-  { name: "Code", slug: "code" },
-];
-
-function PageDeConnexion() {
-  const { state } = useLocation() as { state: { depuis?: string } | null };
-  return (
-    <>
-      <p>Page de connexion</p>
-      <p>Origine : {state?.depuis}</p>
-    </>
-  );
-}
-
-function SondeDAdresse() {
-  const { pathname, search } = useLocation();
-  const naviguer = useNavigate();
-  return (
-    <>
-      <p data-testid="adresse">{`${pathname}${search}`}</p>
-      <Link to="/blog?q=autre">Autre adresse</Link>
-      <button type="button" onClick={() => naviguer(-1)}>
-        Page précédente
-      </button>
-    </>
-  );
-}
-
-function rendreLeBlog(entree = "/blog") {
-  rendre(
-    <MemoryRouter initialEntries={[entree]}>
-      <Routes>
-        <Route path="/blog" element={<Blog />} />
-        <Route path="/login" element={<PageDeConnexion />} />
-      </Routes>
-      <SondeDAdresse />
-    </MemoryRouter>,
-  );
-}
-
-async function afficherLeBlog() {
-  rendreLeBlog();
-  // Attendre la liste : sinon un rendu tombe après le cas.
-  expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
-}
-
-const ARTICLE_PUBLIE = { ...ARTICLE, id: 3, title: "Article tout juste publié" };
-
-// Dans la fenêtre de création déjà ouverte.
-async function publierUnArticle(bouton = "Publier l'article") {
-  await userEvent.type(
-    screen.getByLabelText("Titre de l'article"),
-    ARTICLE_PUBLIE.title,
-  );
-  await userEvent.type(
-    screen.getByLabelText("Contenu de l'article"),
-    "Un contenu assez long pour être publié.",
-  );
-  await userEvent.click(screen.getByRole("button", { name: bouton }));
-}
-
-const BOUTON_DE_CREATION = { name: "Créer un article" };
-const LIEN_DE_CONNEXION = { name: "Se connecter pour publier" };
-const BOUTON_PAGE_SUIVANTE = { name: "Voir plus d'articles" };
-
-const LISTE_VIDE = "Aucun article n'a encore été publié.";
-const SERVEUR_INJOIGNABLE =
-  "Le serveur est injoignable. Vérifiez votre connexion, puis réessayez.";
-const SERVICE_INDISPONIBLE =
-  "Le service est momentanément indisponible. Réessayez dans un instant.";
-
-const alerte = () => screen.getByRole("alert");
-
-// L'adresse d'un appel se lit par ses paramètres : `page=` s'ajoute en fin d'URL.
-// La base, parce qu'en CI VITE_API_URL vaut `/api`, relatif : `new URL` seul lèverait.
-const parametres = (url: string) =>
-  new URL(url, window.location.origin).searchParams;
-const adresse = () => screen.getByTestId("adresse");
-
-beforeEach(() => {
-  couperLeReseau();
-  appelReseau.mockResolvedValue(reponsePage([ARTICLE]));
-  repondreSelonLAdresse();
-  appelCategories.mockResolvedValue(reponse(200, CATEGORIES));
-  simulerLesDialogues();
-});
-
-afterEach(() => {
-  cleanup();
-  retablirLeReseau();
-  localStorage.clear();
-});
+afterEach(rangerLeBlog);
 
 describe("Blog — création d'article", () => {
   it("propose au visiteur de se connecter plutôt que d'écrire", async () => {
