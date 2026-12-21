@@ -11,7 +11,7 @@ import {
 import "@testing-library/jest-dom/vitest";
 
 import FormLogin from "./FormLogin";
-import { listeRetenue, retenirLaListe } from "../../../lib/memoireDesListes";
+import { CLE_LISTES, queryClient } from "../../../lib/queryClient";
 import {
   appelReseau,
   couperLeReseau,
@@ -129,13 +129,13 @@ describe("FormLogin — réponse de l'API", () => {
     appelReseau.mockResolvedValue(
       reponse(200, { access: "jeton-acces", refresh: "jeton-renouvellement" }),
     );
-    retenirLaListe("a", "/articles/mine/", {});
+    queryClient.setQueryData([...CLE_LISTES, "/articles/mine/", "a"], { pages: [], pageParams: [] });
     afficherFormulaire();
 
     await remplirEtEnvoyer("jean.dupont@example.com", "motdepasse123");
 
     expect(await screen.findByText("Page d'accueil")).toBeInTheDocument();
-    expect(listeRetenue("a", "/articles/mine/")).toBeUndefined();
+    expect(queryClient.getQueryData([...CLE_LISTES, "/articles/mine/", "a"])).toBeUndefined();
   });
 
   it("ramène à la page d'origine après la connexion", async () => {

@@ -12,7 +12,7 @@ import "@testing-library/jest-dom/vitest";
 import FormArticle from "./FormArticle";
 import type { Article, Categorie } from "../../../types/article";
 import { TAILLE_IMAGE_MAX, TEXTE_AIDE_COUVERTURE } from "./couverture";
-import { listeRetenue, retenirLaListe } from "../../../lib/memoireDesListes";
+import { CLE_LISTES, queryClient } from "../../../lib/queryClient";
 import { ARTICLE } from "../../../test/articles";
 import {
   appelReseau,
@@ -477,14 +477,16 @@ describe("FormArticle — modification d'un article", () => {
     });
   });
 
-  it("oublie les listes lues, qui montreraient l'ancien titre au retour arrière", async () => {
+  it("périme les listes lues, que le retour arrière relit pour montrer le nouveau titre", async () => {
     appelReseau.mockResolvedValue(reponse(200, ARTICLE));
-    retenirLaListe("a", "/articles/", {});
+    queryClient.setQueryData([...CLE_LISTES, "/articles/", "a"], { pages: [], pageParams: [] });
     afficherEdition();
 
     await remplacerEtEnregistrer(TITRE, CONTENU);
 
-    await waitFor(() => expect(listeRetenue("a", "/articles/")).toBeUndefined());
+    await waitFor(() =>
+      expect(queryClient.getQueryState([...CLE_LISTES, "/articles/", "a"])?.isInvalidated).toBe(true),
+    );
   });
 
   it("l'édition d'un brouillon coche la case, la décocher publie", async () => {

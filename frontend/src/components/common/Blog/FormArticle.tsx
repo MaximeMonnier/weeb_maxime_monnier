@@ -3,7 +3,7 @@ import { Checkbox, Input, SaisieVerrouillee, Textarea } from "../../ui/Input";
 import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
 import { apiFetch } from "../../../lib/api";
 import { sessionPerdue } from "../../../lib/apiErrors";
-import { oublierLesListes } from "../../../lib/memoireDesListes";
+import { invaliderLesListes } from "../../../lib/queryClient";
 import { TITRE_LONGUEUR_MAX } from "../../../lib/validationRules";
 import { useFormulaire } from "../../../hooks/useFormulaire";
 import Alert from "../../ui/Alert/Alert";
@@ -117,12 +117,12 @@ const FormArticle = ({
         method: "PATCH",
         body,
       });
-      oublierLesListes();
+      invaliderLesListes();
       onUpdated?.(enregistre);
       return;
     }
     const cree = await apiFetch<Article>("/articles/", { method: "POST", body });
-    oublierLesListes();
+    invaliderLesListes();
     vider();
     reset(valeursDe());
     onCreated?.(cree);
