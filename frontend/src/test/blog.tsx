@@ -1,6 +1,5 @@
 import { expect } from "vitest";
 import { cleanup, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
@@ -8,6 +7,7 @@ import Blog from "../pages/Blog/Blog";
 import type { Categorie } from "../types/article";
 import { ARTICLE_DE_LISTE as ARTICLE } from "./articles";
 import { SondeDAdresse } from "./blogComposants";
+import { remplirEtEnvoyer } from "./formArticle";
 import { PageDeConnexion } from "./connexion";
 import {
   appelCategories,
@@ -51,16 +51,8 @@ export async function afficherLeBlog() {
 export const ARTICLE_PUBLIE = { ...ARTICLE, id: 3, title: "Article tout juste publié" };
 
 // Dans la fenêtre de création déjà ouverte.
-export async function publierUnArticle(bouton = "Publier l'article") {
-  await userEvent.type(
-    screen.getByLabelText("Titre de l'article"),
-    ARTICLE_PUBLIE.title,
-  );
-  await userEvent.type(
-    screen.getByLabelText("Contenu de l'article"),
-    "Un contenu assez long pour être publié.",
-  );
-  await userEvent.click(screen.getByRole("button", { name: bouton }));
+export async function publierUnArticle(bouton?: string) {
+  await remplirEtEnvoyer(ARTICLE_PUBLIE.title, "Un contenu assez long pour être publié.", bouton);
 }
 
 export const BOUTON_DE_CREATION = { name: "Créer un article" };
@@ -69,7 +61,6 @@ export const BOUTON_PAGE_SUIVANTE = { name: "Voir plus d'articles" };
 
 export const LISTE_VIDE = "Aucun article n'a encore été publié.";
 
-export const alerte = () => screen.getByRole("alert");
 
 // L'adresse d'un appel se lit par ses paramètres : `page=` s'ajoute en fin d'URL.
 // La base, parce qu'en CI VITE_API_URL vaut `/api`, relatif : `new URL` seul lèverait.
@@ -77,7 +68,6 @@ export const parametres = (url: string) =>
   new URL(url, window.location.origin).searchParams;
 export const adresse = () => screen.getByTestId("adresse");
 
-// Corps du `beforeEach` des tests du blog.
 export function preparerLeBlog() {
   couperLeReseau();
   appelReseau.mockResolvedValue(reponsePage([ARTICLE]));
@@ -86,7 +76,6 @@ export function preparerLeBlog() {
   simulerLesDialogues();
 }
 
-// Corps du `afterEach` des tests du blog.
 export function rangerLeBlog() {
   cleanup();
   retablirLeReseau();

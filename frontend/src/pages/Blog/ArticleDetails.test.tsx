@@ -8,15 +8,11 @@ import ArticleDetails from "./ArticleDetails";
 import MainLayout from "../../layouts/MainLayout";
 import { ARTICLE } from "../../test/articles";
 import {
-  alerte,
   ARTICLE_SUIVANT,
-  CHARGEMENT,
-  INTROUVABLE,
   preparerLeDetail,
   rangerLeDetail,
   rendreLeDetail,
   reponseArticle,
-  RETOUR_AUX_ARTICLES,
 } from "../../test/articleDetails";
 import {
   appelReseau,
@@ -27,6 +23,14 @@ import {
 } from "../../test/reseau";
 import { rendre } from "../../test/rendu";
 import { cleArticle, queryClient } from "../../lib/queryClient";
+
+const CHARGEMENT = "Chargement…";
+const INTROUVABLE = "Article introuvable";
+
+const RETOUR_AUX_ARTICLES = { name: "Retour aux articles" };
+
+// La première : la liste des commentaires, plus bas, a la sienne.
+const premiereAlerte = () => screen.getAllByRole("alert")[0];
 
 beforeEach(preparerLeDetail);
 afterEach(rangerLeDetail);
@@ -44,7 +48,7 @@ describe("ArticleDetails — article reçu", () => {
       await screen.findByText("Aucun commentaire pour l'instant."),
     ).toBeInTheDocument();
     expect(screen.queryByText(CHARGEMENT)).not.toBeInTheDocument();
-    expect(alerte()).toBeEmptyDOMElement();
+    expect(premiereAlerte()).toBeEmptyDOMElement();
     // L'adresse entière : sans barre finale, la production répond 301.
     expect(appelReseau).toHaveBeenCalledWith(
       `${import.meta.env.VITE_API_URL}/articles/1/`,
@@ -199,7 +203,7 @@ describe("ArticleDetails — article absent", () => {
     // Un brouillon répond aussi 404 : « supprimé » seul serait faux.
     expect(screen.getByText(/il a été retiré ou supprimé\./)).toBeInTheDocument();
     expect(screen.queryByText(CHARGEMENT)).not.toBeInTheDocument();
-    expect(alerte()).toBeEmptyDOMElement();
+    expect(premiereAlerte()).toBeEmptyDOMElement();
     // Relire ne changerait rien : l'article n'existe plus.
     expect(screen.queryByRole("button", { name: "Réessayer" })).not.toBeInTheDocument();
 
@@ -222,7 +226,7 @@ describe("ArticleDetails — refus de l'API", () => {
     rendreLeDetail();
 
     await waitFor(() =>
-      expect(alerte()).toHaveTextContent(SERVEUR_INJOIGNABLE),
+      expect(premiereAlerte()).toHaveTextContent(SERVEUR_INJOIGNABLE),
     );
     expect(screen.queryByText(CHARGEMENT)).not.toBeInTheDocument();
     expect(screen.queryByText(INTROUVABLE)).not.toBeInTheDocument();
@@ -236,7 +240,7 @@ describe("ArticleDetails — refus de l'API", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "Article indisponible" }),
     ).toBeInTheDocument();
-    expect(alerte()).toHaveTextContent(SERVICE_INDISPONIBLE);
+    expect(premiereAlerte()).toHaveTextContent(SERVICE_INDISPONIBLE);
     expect(screen.getByRole("link", RETOUR_AUX_ARTICLES)).toBeInTheDocument();
     expect(screen.queryByText(INTROUVABLE)).not.toBeInTheDocument();
 
@@ -251,7 +255,7 @@ describe("ArticleDetails — refus de l'API", () => {
     ).toBeInTheDocument();
     expect(appelReseau).toHaveBeenCalledTimes(2);
     expect(screen.queryByText("Article indisponible")).not.toBeInTheDocument();
-    expect(alerte()).toBeEmptyDOMElement();
+    expect(premiereAlerte()).toBeEmptyDOMElement();
   });
 
   it("annonce la panne jusque dans l'onglet quand la relecture d'un article déjà lu échoue", async () => {
@@ -331,7 +335,7 @@ describe("ArticleDetails — changement d'article en cours de route", () => {
 
     expect(screen.getByText(ARTICLE_SUIVANT.content)).toBeInTheDocument();
     expect(screen.queryByText(INTROUVABLE)).not.toBeInTheDocument();
-    expect(alerte()).toBeEmptyDOMElement();
+    expect(premiereAlerte()).toBeEmptyDOMElement();
   });
 
   it("garde l'article suivant quand un enregistrement arrive tard", async () => {

@@ -6,7 +6,6 @@ import "@testing-library/jest-dom/vitest";
 import { TAILLE_IMAGE_MAX, TEXTE_AIDE_COUVERTURE } from "./couverture";
 import {
   afficherFormulaire,
-  alerte,
   apercu,
   boutonRetirer,
   champContenu,
@@ -27,6 +26,7 @@ import {
   reponse,
   requeteEnvoyee,
 } from "../../../test/reseau";
+import { alerte } from "../../../test/rendu";
 
 beforeEach(preparerLeFormulaire);
 afterEach(rangerLeFormulaire);

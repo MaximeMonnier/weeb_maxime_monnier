@@ -7,7 +7,6 @@ import FormArticle from "./FormArticle";
 import {
   ACTUALITES,
   afficherFormulaire,
-  alerte,
   BOUTON_BROUILLON,
   caseBrouillon,
   caseCategorie,
@@ -32,6 +31,7 @@ import {
   reponse,
   requeteEnvoyee,
 } from "../../../test/reseau";
+import { alerte } from "../../../test/rendu";
 
 beforeEach(preparerLeFormulaire);
 afterEach(rangerLeFormulaire);

@@ -7,7 +7,6 @@ import { ARTICLE_DE_LISTE as ARTICLE } from "../../test/articles";
 import {
   adresse,
   afficherLeBlog,
-  alerte,
   LIEN_DE_CONNEXION,
   LISTE_VIDE,
   parametres,
@@ -22,6 +21,7 @@ import {
   reponse,
   reponsePage,
 } from "../../test/reseau";
+import { alerte } from "../../test/rendu";
 
 beforeEach(preparerLeBlog);
 

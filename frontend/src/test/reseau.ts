@@ -2,6 +2,8 @@ import { expect, vi } from "vitest";
 
 import { queryClient } from "../lib/queryClient";
 
+export const BASE = import.meta.env.VITE_API_URL;
+
 // Coupé à `fetch` et non à `apiFetch` : le test traverse la vraie chaîne.
 export const appelReseau = vi.fn();
 
