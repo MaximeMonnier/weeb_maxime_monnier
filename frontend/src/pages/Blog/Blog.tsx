@@ -142,6 +142,7 @@ const Blog = () => {
           pageSuivante={pageSuivante}
           chargement={isLoading}
           onVoirPlus={voirPlus}
+          onReessayer={recharger}
         />
       </div>
 
