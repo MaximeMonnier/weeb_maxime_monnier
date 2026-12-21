@@ -265,6 +265,19 @@ describe("Slider", () => {
     );
   });
 
+  it("ne charge d'emblée que la première image", () => {
+    reduireLesAnimations(false);
+
+    render(<Slider />);
+
+    const images = screen.getAllByRole("img", { hidden: true });
+    expect(images).toHaveLength(NOMBRE_IMAGES);
+    expect(images[0]).not.toHaveAttribute("loading");
+    for (const image of images.slice(1)) {
+      expect(image).toHaveAttribute("loading", "lazy");
+    }
+  });
+
   it("change d'image par les flèches", () => {
     reduireLesAnimations(false);
 

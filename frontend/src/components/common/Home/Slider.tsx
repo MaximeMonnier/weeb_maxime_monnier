@@ -57,7 +57,12 @@ const Slider = () => {
               aria-hidden={rang !== courant}
               className="embla__slide"
             >
-              <img src={image.src} alt={image.alt} className={cadre} />
+              <img
+                src={image.src}
+                alt={image.alt}
+                className={cadre}
+                loading={rang === 0 ? undefined : "lazy"}
+              />
             </div>
           ))}
         </div>

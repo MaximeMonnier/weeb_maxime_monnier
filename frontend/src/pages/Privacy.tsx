@@ -117,6 +117,7 @@ const Privacy = () => {
           fonctionner le site.
         </>
       }
+      miseAJour="7 décembre 2026"
       sections={SECTIONS}
     />
   );

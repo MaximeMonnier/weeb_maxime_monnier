@@ -1,4 +1,5 @@
 User-agent: *
+Disallow: /admin/
 Disallow: /change-password
 Disallow: /delete-account
 Disallow: /mes-articles

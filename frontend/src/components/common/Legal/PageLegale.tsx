@@ -4,8 +4,6 @@ import HeroTitle from "../../ui/Title/HeroTitle";
 import SectionTitle from "../../ui/Title/SectionTitle";
 import TitreDOnglet from "../../ui/Title/TitreDOnglet";
 
-const MISE_A_JOUR = "7 décembre 2026";
-
 export type SectionLegale = {
   titre: string;
   contenu: ReactNode;
@@ -14,10 +12,16 @@ export type SectionLegale = {
 type PageLegaleProps = {
   titre: string;
   introduction: ReactNode;
+  miseAJour: string;
   sections: SectionLegale[];
 };
 
-const PageLegale = ({ titre, introduction, sections }: PageLegaleProps) => {
+const PageLegale = ({
+  titre,
+  introduction,
+  miseAJour,
+  sections,
+}: PageLegaleProps) => {
   return (
     <div className="container-custom">
       <TitreDOnglet>{titre}</TitreDOnglet>
@@ -29,7 +33,7 @@ const PageLegale = ({ titre, introduction, sections }: PageLegaleProps) => {
         <Encadre>
           <p className="text-ink-soft">{introduction}</p>
           <p className="text-ink-faint text-sm mt-4">
-            Dernière mise à jour : {MISE_A_JOUR}.
+            Dernière mise à jour : {miseAJour}.
           </p>
         </Encadre>
 
