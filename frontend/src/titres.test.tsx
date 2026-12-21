@@ -64,13 +64,17 @@ describe("titre de l'onglet", () => {
     expect(new Set(titres).size).toBe(titres.length);
   });
 
-  it("titre une page inconnue « Page introuvable »", async () => {
+  it("titre une page inconnue « Page introuvable » et l'affiche sous son 404", async () => {
     rendreA("/une-page-qui-n-existe-pas");
     await waitFor(() =>
       expect(document.title).toBe(`Page introuvable${SUFFIXE}`),
     );
-    // Rend le h1 « 404 » ; `findByRole` lève s'il manque.
-    await screen.findByRole("heading", { level: 1, name: "404" });
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "404" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Page introuvable" }),
+    ).toBeTruthy();
   });
 
   it("titre le détail d'un article par le titre de l'article", async () => {
