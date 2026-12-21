@@ -18,7 +18,6 @@ import {
   groupeCategories,
   PHOTO,
   preparerLeFormulaire,
-  rangerLeFormulaire,
   remplirEtEnvoyer,
   TITRE,
   TUTORIELS,
@@ -31,10 +30,10 @@ import {
   reponse,
   requeteEnvoyee,
 } from "../../../test/reseau";
-import { alerte } from "../../../test/rendu";
+import { alerte, rangerLeCasEtLeStockage } from "../../../test/rendu";
 
 beforeEach(preparerLeFormulaire);
-afterEach(rangerLeFormulaire);
+afterEach(rangerLeCasEtLeStockage);
 
 describe("FormArticle — refus avant tout appel", () => {
   it("refuse un titre fait d'espaces", async () => {

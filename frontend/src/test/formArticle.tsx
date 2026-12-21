@@ -1,11 +1,11 @@
 import { vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 
 import FormArticle from "../components/common/Blog/FormArticle";
 import type { Categorie } from "../types/article";
-import { couperLeReseau, retablirLeReseau } from "./reseau";
+import { couperLeReseau } from "./reseau";
 
 export const ACTUALITES = { name: "Actualités", slug: "actualites" };
 export const TUTORIELS = { name: "Tutoriels", slug: "tutoriels" };
@@ -56,10 +56,4 @@ export function preparerLeFormulaire() {
   // jsdom n'a pas d'URL d'objet.
   URL.createObjectURL = vi.fn((fichier: Blob) => `blob:${(fichier as File).name}`);
   URL.revokeObjectURL = vi.fn();
-}
-
-export function rangerLeFormulaire() {
-  cleanup();
-  retablirLeReseau();
-  localStorage.clear();
 }

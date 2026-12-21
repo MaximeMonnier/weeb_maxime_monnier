@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
@@ -14,9 +14,9 @@ import {
   reponse,
   reponseDifferee,
   requeteEnvoyee,
-  retablirLeReseau,
 } from "../../../test/reseau";
 import { PageDeConnexion } from "../../../test/connexion";
+import { rangerLeCasEtLeStockage } from "../../../test/rendu";
 
 const PUBLIE = commentaire({ id: 9, content: "Bel article." });
 
@@ -46,11 +46,7 @@ async function ecrireEtPublier(texte: string) {
 
 beforeEach(couperLeReseau);
 
-afterEach(() => {
-  cleanup();
-  localStorage.clear();
-  retablirLeReseau();
-});
+afterEach(rangerLeCasEtLeStockage);
 
 describe("FormCommentaire — visiteur", () => {
   it("invite à se connecter, sans champ ni bouton", () => {

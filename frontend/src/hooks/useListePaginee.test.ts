@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { act, cleanup, waitFor } from "@testing-library/react";
+import { act, waitFor } from "@testing-library/react";
 
 import { useListePaginee } from "./useListePaginee";
 import { adressesAppelees, type ElementDeListe, elementsDe, ids } from "../test/listes";
-import { rendreLeHook } from "../test/rendu";
+import { rangerLeCas, rendreLeHook } from "../test/rendu";
 import {
   appelReseau,
   BASE,
@@ -11,15 +11,11 @@ import {
   reponse,
   reponseDifferee,
   reponsePage,
-  retablirLeReseau,
 } from "../test/reseau";
 
 beforeEach(couperLeReseau);
 
-afterEach(() => {
-  cleanup();
-  retablirLeReseau();
-});
+afterEach(rangerLeCas);
 
 describe("useListePaginee", () => {
   it("vide la liste à un changement d'adresse et ignore la page tardive de l'ancienne", async () => {

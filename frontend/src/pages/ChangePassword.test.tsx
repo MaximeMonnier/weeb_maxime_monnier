@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
@@ -14,8 +14,8 @@ import {
   reponse,
   reponseDifferee,
   requeteEnvoyee,
-  retablirLeReseau,
 } from "../test/reseau";
+import { rangerLeCasEtLeStockage } from "../test/rendu";
 
 function afficherPage() {
   render(
@@ -37,11 +37,7 @@ async function remplirEtEnvoyer(actuel: string, nouveau: string, confirmation = 
 
 beforeEach(couperLeReseau);
 
-afterEach(() => {
-  cleanup();
-  retablirLeReseau();
-  localStorage.clear();
-});
+afterEach(rangerLeCasEtLeStockage);
 
 describe("ChangePassword — visiteur", () => {
   it("renvoie à la connexion sans afficher le formulaire", () => {

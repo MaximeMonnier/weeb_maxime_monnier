@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
@@ -10,9 +10,8 @@ import {
   couperLeReseau,
   reponse,
   requeteEnvoyee,
-  retablirLeReseau,
 } from "../../../test/reseau";
-import { alerte } from "../../../test/rendu";
+import { alerte, rangerLeCas } from "../../../test/rendu";
 
 function afficherFormulaire() {
   render(
@@ -57,10 +56,7 @@ async function remplirEtEnvoyer(modifications: Partial<typeof SAISIE> = {}) {
 
 beforeEach(couperLeReseau);
 
-afterEach(() => {
-  cleanup();
-  retablirLeReseau();
-});
+afterEach(rangerLeCas);
 
 describe("FormContact", () => {
   it("informe de l'usage des données entre le message et le bouton d'envoi", () => {

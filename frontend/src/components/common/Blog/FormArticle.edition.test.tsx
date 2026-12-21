@@ -20,7 +20,6 @@ import {
   CONTENU,
   PHOTO,
   preparerLeFormulaire,
-  rangerLeFormulaire,
   TITRE,
   TUTORIELS,
   utilisateur,
@@ -32,10 +31,10 @@ import {
   reponse,
   requeteEnvoyee,
 } from "../../../test/reseau";
-import { alerte } from "../../../test/rendu";
+import { alerte, rangerLeCasEtLeStockage } from "../../../test/rendu";
 
 beforeEach(preparerLeFormulaire);
-afterEach(rangerLeFormulaire);
+afterEach(rangerLeCasEtLeStockage);
 
 describe("FormArticle — modification d'un article", () => {
   function afficherEdition(article: Article = ARTICLE, categories = CATEGORIES) {

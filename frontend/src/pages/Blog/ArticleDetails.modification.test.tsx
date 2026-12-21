@@ -6,7 +6,6 @@ import "@testing-library/jest-dom/vitest";
 import { ARTICLE } from "../../test/articles";
 import {
   preparerLeDetail,
-  rangerLeDetail,
   reponseArticle,
   rendreLeDetail,
 } from "../../test/articleDetails";
@@ -17,9 +16,10 @@ import {
   reponse,
   reponsePage,
 } from "../../test/reseau";
+import { rangerLeCas } from "../../test/rendu";
 
 beforeEach(preparerLeDetail);
-afterEach(rangerLeDetail);
+afterEach(rangerLeCas);
 
 describe("ArticleDetails — modification par l'auteur", () => {
   const ARTICLE_DE_L_AUTEUR = { ...ARTICLE, is_author: true };

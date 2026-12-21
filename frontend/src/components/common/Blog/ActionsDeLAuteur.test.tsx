@@ -2,7 +2,6 @@ import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   act,
-  cleanup,
   screen,
   waitFor,
   within,
@@ -16,7 +15,7 @@ import { cleArticle, cleDeListe, queryClient } from "../../../lib/queryClient";
 import { ARTICLE } from "../../../test/articles";
 import type { Article } from "../../../types/article";
 import { simulerLesDialogues } from "../../../test/modale";
-import { rendre } from "../../../test/rendu";
+import { rangerLeCas, rendre } from "../../../test/rendu";
 import {
   appelCategories,
   appelReseau,
@@ -25,7 +24,6 @@ import {
   reponse,
   reponseDifferee,
   repondreSelonLAdresse,
-  retablirLeReseau,
 } from "../../../test/reseau";
 
 const ARTICLE_DE_L_AUTEUR = { ...ARTICLE, is_author: true };
@@ -74,10 +72,7 @@ beforeEach(() => {
   repondreSelonLAdresse();
 });
 
-afterEach(() => {
-  cleanup();
-  retablirLeReseau();
-});
+afterEach(rangerLeCas);
 
 describe("ActionsDeLAuteur — modification", () => {
   it("ne lit pas les catégories tant que l'auteur ne modifie pas", async () => {

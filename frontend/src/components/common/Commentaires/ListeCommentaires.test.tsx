@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
@@ -9,7 +9,7 @@ import { saveTokens } from "../../../lib/tokens";
 import { commentaire } from "../../../test/commentaires";
 import { JETONS_VALIDES } from "../../../test/jetons";
 import { simulerLesDialogues } from "../../../test/modale";
-import { rendre } from "../../../test/rendu";
+import { rangerLeCasEtLeStockage, rendre } from "../../../test/rendu";
 import {
   appelReseau,
   couperLeReseau,
@@ -18,7 +18,6 @@ import {
   reponse,
   reponseDifferee,
   reponsePage,
-  retablirLeReseau,
 } from "../../../test/reseau";
 
 const PREMIER = commentaire({ content: "Premier avis." });
@@ -53,11 +52,7 @@ beforeEach(() => {
   couperLeReseau();
 });
 
-afterEach(() => {
-  cleanup();
-  localStorage.clear();
-  retablirLeReseau();
-});
+afterEach(rangerLeCasEtLeStockage);
 
 describe("ListeCommentaires", () => {
   it("demande les commentaires de l'article et dit qu'il n'y en a aucun", async () => {

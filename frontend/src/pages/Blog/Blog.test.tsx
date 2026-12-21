@@ -18,7 +18,6 @@ import {
   parametres,
   preparerLeBlog,
   publierUnArticle,
-  rangerLeBlog,
   rendreLeBlog,
 } from "../../test/blog";
 import {
@@ -30,11 +29,11 @@ import {
   SERVEUR_INJOIGNABLE,
   SERVICE_INDISPONIBLE,
 } from "../../test/reseau";
-import { alerte } from "../../test/rendu";
+import { alerte, rangerLeCasEtLeStockage } from "../../test/rendu";
 
 beforeEach(preparerLeBlog);
 
-afterEach(rangerLeBlog);
+afterEach(rangerLeCasEtLeStockage);
 
 describe("Blog — pages suivantes", () => {
   it("ne propose rien de plus quand la liste tient en une page", async () => {

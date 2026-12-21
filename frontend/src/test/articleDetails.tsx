@@ -1,4 +1,3 @@
-import { cleanup } from "@testing-library/react";
 import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
@@ -11,7 +10,6 @@ import {
   couperLeReseau,
   reponse,
   repondreSelonLAdresse,
-  retablirLeReseau,
 } from "./reseau";
 
 export const ARTICLE_SUIVANT = {
@@ -42,9 +40,4 @@ export function preparerLeDetail() {
   couperLeReseau();
   repondreSelonLAdresse();
   appelReseau.mockResolvedValue(reponseArticle(ARTICLE));
-}
-
-export function rangerLeDetail() {
-  cleanup();
-  retablirLeReseau();
 }

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { act, cleanup, screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import { MemoryRouter, RouterProvider, createMemoryRouter } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
@@ -8,13 +8,12 @@ import { saveTokens } from "../../lib/tokens";
 import { JETONS_VALIDES } from "../../test/jetons";
 import type { ArticleListItem } from "../../types/article";
 import { ARTICLE_DE_LISTE } from "../../test/articles";
-import { rendre } from "../../test/rendu";
+import { rangerLeCasEtLeStockage, rendre } from "../../test/rendu";
 import {
   appelReseau,
   couperLeReseau,
   reponse,
   reponsePage,
-  retablirLeReseau,
 } from "../../test/reseau";
 
 const ARTICLE_PUBLIE = { ...ARTICLE_DE_LISTE, title: "Mon article publié" };
@@ -39,11 +38,7 @@ beforeEach(() => {
   appelReseau.mockResolvedValue(reponsePage([ARTICLE_PUBLIE, BROUILLON]));
 });
 
-afterEach(() => {
-  cleanup();
-  retablirLeReseau();
-  localStorage.clear();
-});
+afterEach(rangerLeCasEtLeStockage);
 
 describe("MesArticles", () => {
   it("au visiteur : message réservé aux membres, aucun appel réseau", async () => {

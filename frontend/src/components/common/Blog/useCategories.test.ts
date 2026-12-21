@@ -1,21 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, waitFor } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
 
 import { useCategories } from "./useCategories";
 import {
   appelReseau,
   couperLeReseau,
   reponse,
-  retablirLeReseau,
 } from "../../../test/reseau";
-import { rendreLeHook } from "../../../test/rendu";
+import { rangerLeCas, rendreLeHook } from "../../../test/rendu";
 
 beforeEach(couperLeReseau);
 
-afterEach(() => {
-  cleanup();
-  retablirLeReseau();
-});
+afterEach(rangerLeCas);
 
 describe("useCategories", () => {
   it("rend la liste lue", async () => {

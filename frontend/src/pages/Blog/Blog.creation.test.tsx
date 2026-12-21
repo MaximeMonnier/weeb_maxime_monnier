@@ -14,7 +14,6 @@ import {
   LIEN_DE_CONNEXION,
   preparerLeBlog,
   publierUnArticle,
-  rangerLeBlog,
   rendreLeBlog,
 } from "../../test/blog";
 import {
@@ -25,10 +24,11 @@ import {
   reponsePage,
   SERVICE_INDISPONIBLE,
 } from "../../test/reseau";
+import { rangerLeCasEtLeStockage } from "../../test/rendu";
 
 beforeEach(preparerLeBlog);
 
-afterEach(rangerLeBlog);
+afterEach(rangerLeCasEtLeStockage);
 
 describe("Blog — création d'article", () => {
   it("propose au visiteur de se connecter plutôt que d'écrire", async () => {

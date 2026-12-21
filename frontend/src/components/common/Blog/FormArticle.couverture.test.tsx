@@ -14,7 +14,6 @@ import {
   image,
   PHOTO,
   preparerLeFormulaire,
-  rangerLeFormulaire,
   remplirEtEnvoyer,
   TITRE,
   utilisateur,
@@ -26,10 +25,10 @@ import {
   reponse,
   requeteEnvoyee,
 } from "../../../test/reseau";
-import { alerte } from "../../../test/rendu";
+import { alerte, rangerLeCasEtLeStockage } from "../../../test/rendu";
 
 beforeEach(preparerLeFormulaire);
-afterEach(rangerLeFormulaire);
+afterEach(rangerLeCasEtLeStockage);
 
 describe("FormArticle — aide à la saisie", () => {
   it("montre le mémo Markdown sous le champ du texte", () => {

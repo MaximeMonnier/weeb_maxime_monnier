@@ -1,5 +1,5 @@
 import { expect } from "vitest";
-import { cleanup, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
@@ -16,7 +16,6 @@ import {
   reponse,
   reponsePage,
   repondreSelonLAdresse,
-  retablirLeReseau,
 } from "./reseau";
 import { simulerLesDialogues } from "./modale";
 import { rendre } from "./rendu";
@@ -74,10 +73,4 @@ export function preparerLeBlog() {
   repondreSelonLAdresse();
   appelCategories.mockResolvedValue(reponse(200, CATEGORIES));
   simulerLesDialogues();
-}
-
-export function rangerLeBlog() {
-  cleanup();
-  retablirLeReseau();
-  localStorage.clear();
 }
