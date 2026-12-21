@@ -1,11 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  act,
-  cleanup,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
@@ -13,65 +7,29 @@ import "@testing-library/jest-dom/vitest";
 import ArticleDetails from "./ArticleDetails";
 import MainLayout from "../../layouts/MainLayout";
 import { ARTICLE } from "../../test/articles";
-import { commentaire } from "../../test/commentaires";
 import {
-  appelCommentaires,
+  alerte,
+  ARTICLE_SUIVANT,
+  CHARGEMENT,
+  INTROUVABLE,
+  preparerLeDetail,
+  rangerLeDetail,
+  rendreLeDetail,
+  reponseArticle,
+  RETOUR_AUX_ARTICLES,
+} from "../../test/articleDetails";
+import {
   appelReseau,
-  couperLeReseau,
   reponse,
   reponseDifferee,
-  reponsePage,
-  repondreSelonLAdresse,
-  retablirLeReseau,
   SERVEUR_INJOIGNABLE,
   SERVICE_INDISPONIBLE,
 } from "../../test/reseau";
-import { simulerLesDialogues } from "../../test/modale";
 import { rendre } from "../../test/rendu";
 import { cleArticle, queryClient } from "../../lib/queryClient";
 
-const ARTICLE_SUIVANT = {
-  ...ARTICLE,
-  id: 2,
-  title: "Deuxième article",
-  content: "Un autre texte.",
-};
-
-function reponseArticle(article: typeof ARTICLE) {
-  return reponse(200, article);
-}
-
-const CHARGEMENT = "Chargement…";
-const INTROUVABLE = "Article introuvable";
-
-const RETOUR_AUX_ARTICLES = { name: "Retour aux articles" };
-
-// La première : la liste des commentaires, plus bas, a la sienne.
-const alerte = () => screen.getAllByRole("alert")[0];
-
-function rendreLeDetail(chemin = "/articles/1") {
-  rendre(
-    <MemoryRouter initialEntries={[chemin]}>
-      <Link to={`/articles/${ARTICLE_SUIVANT.id}`}>Article suivant</Link>
-      <Routes>
-        <Route path="/articles/:id" element={<ArticleDetails />} />
-        <Route path="/blog" element={<p>Liste des articles</p>} />
-      </Routes>
-    </MemoryRouter>,
-  );
-}
-
-beforeEach(() => {
-  simulerLesDialogues();
-  couperLeReseau();
-  repondreSelonLAdresse();
-  appelReseau.mockResolvedValue(reponseArticle(ARTICLE));
-});
-
-afterEach(() => {
-  cleanup();
-  retablirLeReseau();
-});
+beforeEach(preparerLeDetail);
+afterEach(rangerLeDetail);
 
 describe("ArticleDetails — article reçu", () => {
   it("affiche le titre, l'auteur, la date en français et le texte", async () => {
@@ -401,78 +359,5 @@ describe("ArticleDetails — changement d'article en cours de route", () => {
 
     expect(screen.getByText(ARTICLE_SUIVANT.title)).toBeInTheDocument();
     expect(screen.queryByText(CHARGEMENT)).not.toBeInTheDocument();
-  });
-});
-
-describe("ArticleDetails — modification par l'auteur", () => {
-  const ARTICLE_DE_L_AUTEUR = { ...ARTICLE, is_author: true };
-  const BOUTON_MODIFIER = { name: "Modifier" };
-
-  it("ne propose ni modification ni suppression à qui n'a pas écrit l'article", async () => {
-    rendreLeDetail();
-
-    expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", BOUTON_MODIFIER),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Supprimer" }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("ne propose de masquer un commentaire qu'à l'auteur de l'article", async () => {
-    const avis = commentaire({
-      id: 5,
-      author: "Marie Curie",
-      created_at: "2026-09-02T10:00:00Z",
-    });
-    appelCommentaires.mockResolvedValue(reponsePage([avis]));
-    const masquer = { name: /Masquer le commentaire/ };
-
-    rendreLeDetail();
-    await screen.findByText(avis.content);
-    expect(screen.queryByRole("button", masquer)).not.toBeInTheDocument();
-
-    cleanup();
-    appelReseau.mockResolvedValue(reponseArticle(ARTICLE_DE_L_AUTEUR));
-    rendreLeDetail();
-
-    expect(await screen.findByRole("button", masquer)).toBeInTheDocument();
-  });
-
-  it("affiche l'article enregistré sans le recharger", async () => {
-    const enregistre = {
-      ...ARTICLE_DE_L_AUTEUR,
-      title: "Titre corrigé",
-      content: "Le texte corrigé de l'article.",
-    };
-    appelReseau
-      .mockResolvedValueOnce(reponseArticle(ARTICLE_DE_L_AUTEUR))
-      .mockResolvedValueOnce(reponse(200, enregistre));
-    rendreLeDetail();
-
-    await userEvent.click(await screen.findByRole("button", BOUTON_MODIFIER));
-    const fenetre = within(screen.getByRole("dialog"));
-    const titre = fenetre.getByLabelText("Titre de l'article");
-    expect(titre).toHaveValue(ARTICLE.title);
-
-    await userEvent.clear(titre);
-    await userEvent.type(titre, enregistre.title);
-    const contenu = fenetre.getByLabelText("Contenu de l'article");
-    await userEvent.clear(contenu);
-    await userEvent.type(contenu, enregistre.content);
-    await userEvent.click(
-      fenetre.getByRole("button", { name: "Enregistrer les modifications" }),
-    );
-
-    expect(
-      await screen.findByRole("heading", { level: 1, name: enregistre.title }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(enregistre.content)).toBeInTheDocument();
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(
-      screen.queryByLabelText("Titre de l'article"),
-    ).not.toBeInTheDocument();
-    expect(appelReseau).toHaveBeenCalledTimes(2);
   });
 });
