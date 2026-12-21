@@ -65,7 +65,7 @@ src/
 │   ├── cx.ts               # assemblage de classes conditionnelles
 │   ├── focus.ts            # rend le focus du clavier, s'il est retombé sur la page
 │   ├── navigation.ts       # CHEMINS et LIEN_* : tout chemin interne
-│   ├── queryClient.ts      # client TanStack Query, et ce qui périme ou oublie les listes lues
+│   ├── queryClient.ts      # client TanStack Query unique, vidé au changement de session
 │   ├── recherche.ts        # ?q= et ?category= : terme normalisé, adresse filtrée
 │   ├── session.ts          # logout : révoque le refresh, puis efface les jetons
 │   ├── tokens.ts           # seul accès aux jetons JWT
