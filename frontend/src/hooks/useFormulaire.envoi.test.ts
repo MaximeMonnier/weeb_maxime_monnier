@@ -74,6 +74,7 @@ describe("useFormulaire - cycle d'envoi", () => {
       email: "jean@example.com",
       sujet: "Devis",
       message: "Bonjour",
+      themes: [],
     });
   });
 });
