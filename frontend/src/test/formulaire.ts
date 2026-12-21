@@ -10,7 +10,7 @@ const schema = z.object({
 });
 
 export const CHAMPS_INITIAUX = { email: "", sujet: "", message: "" };
-export const NOMS = ["email", "sujet", "message"] as const;
+const NOMS = ["email", "sujet", "message"] as const;
 
 // Un `fieldset` comme `SaisieVerrouillee`, désactivé tant que l'envoi dure.
 export function monterLeFormulaire(options: {
@@ -37,14 +37,15 @@ export function monterLeFormulaire(options: {
       champs: options.champs ?? NOMS,
     });
     fieldset.disabled = formulaire.isSubmitting;
+    // Ce que fait l'étalement de `register` sur un `Input`, à chaque rendu : `reset` vide les
+    // champs enregistrés, seule la `ref` rejouée au rendu suivant les relie de nouveau.
+    for (const nom of NOMS) {
+      if (!options.sansRef?.includes(nom)) formulaire.register(nom).ref(saisies[nom]);
+    }
     return formulaire;
   });
-  // Ce que fait l'étalement de `register` sur un `Input` : la `ref` relie le champ au hook.
-  for (const nom of NOMS) {
-    if (!options.sansRef?.includes(nom)) rendu.result.current.register(nom).ref(saisies[nom]);
-  }
 
-  return { ...rendu, saisies, fieldset };
+  return { ...rendu, saisies };
 }
 
 type Rendu = ReturnType<typeof monterLeFormulaire>;

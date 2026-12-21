@@ -134,7 +134,7 @@ describe("useFormulaire - refus de l'API", () => {
 });
 
 describe("useFormulaire - succès et confirmation", () => {
-  it("vide le formulaire, pose la confirmation puis lance apresSucces", async () => {
+  it("vide le formulaire, pose la confirmation et lance apresSucces", async () => {
     const apresSucces = vi.fn();
     const rendu = monterLeFormulaire();
     remplir(rendu);
@@ -183,8 +183,7 @@ describe("useFormulaire - succès et confirmation", () => {
     await act(() =>
       rendu.result.current.envoyer(async () => undefined, { succes: "Message parti." })(),
     );
-    // Le schéma refuse ce nouvel envoi : la confirmation ne reste pas à côté du refus.
-    saisir(rendu, "sujet", "");
+    // Le succès a vidé le formulaire : le schéma refuse ce nouvel envoi, la confirmation ne reste pas à côté.
     await act(() => rendu.result.current.envoyer(vi.fn())());
     expect(rendu.result.current.confirmation).toBeNull();
   });
