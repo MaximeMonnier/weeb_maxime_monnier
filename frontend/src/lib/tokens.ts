@@ -1,4 +1,4 @@
-import { oublierLesListes } from "./queryClient";
+import { oublierLaSession } from "./queryClient";
 
 // Seul fichier à toucher aux jetons, sinon les abonnés ne sont pas prévenus.
 // Renommer une clé déconnecterait toutes les sessions ouvertes.
@@ -66,7 +66,7 @@ export function clearTokens(): void {
   localStorage.removeItem(CLE_ACCES);
   localStorage.removeItem(CLE_RENOUVELLEMENT);
   localStorage.removeItem(CLE_DECALAGE);
-  oublierLesListes();
+  oublierLaSession();
   prevenirAbonnes();
 }
 
@@ -79,7 +79,7 @@ function concerneLesJetons(evenement: StorageEvent): boolean {
 function surAutreOnglet(evenement: StorageEvent) {
   if (!concerneLesJetons(evenement)) return;
   // Un autre membre a pu s'y connecter.
-  oublierLesListes();
+  oublierLaSession();
   prevenirAbonnes();
 }
 

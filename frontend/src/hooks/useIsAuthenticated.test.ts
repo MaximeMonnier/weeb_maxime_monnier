@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook } from "@testing-library/react";
 
 import { useIsAuthenticated } from "./useIsAuthenticated";
-import { cleDeListe, queryClient } from "../lib/queryClient";
+import { cleArticle, cleDeListe, queryClient } from "../lib/queryClient";
 import { clearTokens, saveTokens } from "../lib/tokens";
 import { JETONS_VALIDES, jetonFactice } from "../test/jetons";
 
@@ -110,9 +110,10 @@ describe("useIsAuthenticated — écritures du module", () => {
   });
 
   // `storage` n'est émis que dans les autres onglets : envoyé à la main.
-  it("suit un effacement fait dans un autre onglet, et oublie les listes lues", () => {
+  it("suit un effacement fait dans un autre onglet, et oublie les listes et les articles lus", () => {
     saveTokens(JETONS_VALIDES);
     queryClient.setQueryData(cleDeListe("/articles/mine/", "a"), { pages: [], pageParams: [] });
+    queryClient.setQueryData(cleArticle(3), { id: 3, title: "Brouillon d'avant" });
     const { result } = suivreLesRendus();
 
     localStorage.removeItem("refresh");
@@ -122,6 +123,7 @@ describe("useIsAuthenticated — écritures du module", () => {
 
     expect(result.current).toBe(false);
     expect(queryClient.getQueryData(cleDeListe("/articles/mine/", "a"))).toBeUndefined();
+    expect(queryClient.getQueryData(cleArticle(3))).toBeUndefined();
   });
 
   it("n'oublie les listes qu'une fois par événement, quel que soit le nombre d'abonnés", () => {
