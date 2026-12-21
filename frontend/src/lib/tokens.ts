@@ -23,6 +23,25 @@ export function getRefreshToken(): string | null {
   return localStorage.getItem(CLE_RENOUVELLEMENT);
 }
 
+// Seul `exp` se lit ici, sans vérifier la signature : c'est l'affaire du serveur.
+function expirationDe(jeton: string): number | null {
+  try {
+    const milieu = jeton.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const { exp } = JSON.parse(atob(milieu));
+    return typeof exp === "number" ? exp : null;
+  } catch {
+    return null;
+  }
+}
+
+// Un refresh illisible ou périmé vaut déconnecté. Sans effet : rien ne s'efface ici.
+export function sessionOuverte(): boolean {
+  const refresh = getRefreshToken();
+  if (refresh === null) return false;
+  const exp = expirationDe(refresh);
+  return exp !== null && exp * 1000 > Date.now();
+}
+
 export function saveTokens(tokens: Jetons): void {
   localStorage.setItem(CLE_ACCES, tokens.access);
   localStorage.setItem(CLE_RENOUVELLEMENT, tokens.refresh);

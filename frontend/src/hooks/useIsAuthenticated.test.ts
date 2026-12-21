@@ -4,7 +4,7 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { useIsAuthenticated } from "./useIsAuthenticated";
 import { CLE_LISTES, queryClient } from "../lib/queryClient";
 import { clearTokens, saveTokens } from "../lib/tokens";
-import { JETONS_VALIDES } from "../test/jetons";
+import { JETONS_VALIDES, jetonFactice } from "../test/jetons";
 
 // `result.current` ne donne que la dernière valeur : un état corrigé par un effet passerait.
 function suivreLesRendus() {
@@ -39,6 +39,22 @@ describe("useIsAuthenticated — premier rendu", () => {
 
   it("ne tient pas le seul jeton d'accès pour une session", () => {
     localStorage.setItem("access", JETONS_VALIDES.access);
+
+    const { rendus } = suivreLesRendus();
+
+    expect(rendus).toEqual([false]);
+  });
+
+  it("tient pour déconnecté un refresh périmé", () => {
+    localStorage.setItem("refresh", jetonFactice({ expireDans: -1000 }));
+
+    const { rendus } = suivreLesRendus();
+
+    expect(rendus).toEqual([false]);
+  });
+
+  it("tient pour déconnecté un refresh illisible", () => {
+    localStorage.setItem("refresh", "pas.un.jwt");
 
     const { rendus } = suivreLesRendus();
 

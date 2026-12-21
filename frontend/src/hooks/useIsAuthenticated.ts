@@ -1,13 +1,9 @@
 import { useSyncExternalStore } from "react";
 
-import { getRefreshToken, subscribeToTokens } from "../lib/tokens";
-
-// Le jeton d'accès expire en 15 minutes : seul le refresh dit qu'une session est ouverte.
-function aUneSession(): boolean {
-  return getRefreshToken() !== null;
-}
+import { sessionOuverte, subscribeToTokens } from "../lib/tokens";
 
 // Sans effet : une page rechargée n'affiche pas un instant l'état déconnecté.
+// L'expiration en cours de visite se voit au rendu suivant, sans minuterie.
 export function useIsAuthenticated(): boolean {
-  return useSyncExternalStore(subscribeToTokens, aUneSession);
+  return useSyncExternalStore(subscribeToTokens, sessionOuverte);
 }
