@@ -247,7 +247,7 @@ describe("ActionsDeLAuteur — suppression", () => {
     expect(router.state.location.pathname).toBe("/ailleurs");
   });
 
-  it("périme les listes lues : le retour arrière y montrerait l'article effacé", async () => {
+  it("périme les listes lues : le retour arrière les relit, l'article effacé compris", async () => {
     appelReseau.mockResolvedValue(reponse(204));
     queryClient.setQueryData([...CLE_LISTES, "/articles/", "a"], { pages: [], pageParams: [] });
     afficher();

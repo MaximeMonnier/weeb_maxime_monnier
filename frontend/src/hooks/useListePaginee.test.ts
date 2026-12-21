@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 
 import { useListePaginee } from "./useListePaginee";
-import { oublierLesListes } from "../lib/queryClient";
+import { invaliderLesListes, oublierLesListes } from "../lib/queryClient";
 import { clearTokens } from "../lib/tokens";
 import { envelopperDuClient } from "../test/rendu";
 import {
@@ -186,6 +186,22 @@ describe("useListePaginee — page suivante", () => {
     await waitFor(() => expect(result.current.pageSuivante).toBeNull());
     expect(result.current.erreur).toBeNull();
     expect(ids(result.current.elements)).toEqual([1]);
+  });
+
+  it("ne garde que la première page quand un rechargement échoue, et propose la suivante", async () => {
+    const result = await afficherLaPremierePage(() =>
+      appelReseau
+        .mockResolvedValueOnce(reponsePage(elementsDe(2)))
+        .mockResolvedValueOnce(reponse(500)),
+    );
+    act(() => result.current.voirPlus());
+    await waitFor(() => expect(ids(result.current.elements)).toEqual([1, 2]));
+
+    act(() => result.current.recharger());
+
+    await waitFor(() => expect(result.current.erreur).not.toBeNull());
+    expect(ids(result.current.elements)).toEqual([1]);
+    expect(result.current.pageSuivante).toBe(2);
   });
 
   it("efface le message d'un échec en arrivant", async () => {
@@ -398,11 +414,60 @@ describe("useListePaginee — retour arrière", () => {
     const premiere = liste("/articles/", "a");
     oublierLesListes();
     await act(async () => livrer(reponsePage(elementsDe(1))));
+    await waitFor(() => expect(ids(premiere.result.current.elements)).toEqual([2]));
     premiere.unmount();
 
     const { result } = liste("/articles/", "a");
 
+    expect(ids(result.current.elements)).toEqual([2]);
+    expect(appelReseau).toHaveBeenCalledTimes(2);
+  });
+
+  it("relit la liste affichée à un oubli, et lui garde ses ajouts d'après", async () => {
+    appelReseau.mockImplementation(async () => reponsePage(elementsDe(1)));
+    const { result } = liste("/articles/", "a");
+    await waitFor(() => expect(ids(result.current.elements)).toEqual([1]));
+
+    // Aucun rendu entre l'oubli et l'ajout : la liste doit suivre son cache sans lui.
+    act(() => oublierLesListes());
+    await waitFor(() => expect(appelReseau).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(result.current.chargement).toBe(false));
+    act(() => result.current.ajouter({ id: 9 }));
+
+    await waitFor(() => expect(ids(result.current.elements)).toEqual([1, 9]));
+  });
+
+  it("relit au retour arrière une entrée que l'écriture d'un article a périmée", async () => {
+    appelReseau
+      .mockResolvedValueOnce(reponsePage(elementsDe(1)))
+      .mockResolvedValueOnce(reponsePage(elementsDe(2)));
+    const premiere = liste("/articles/", "a");
+    await waitFor(() => expect(ids(premiere.result.current.elements)).toEqual([1]));
+    premiere.unmount();
+
+    invaliderLesListes();
+    const { result } = liste("/articles/", "a");
+
     await waitFor(() => expect(ids(result.current.elements)).toEqual([2]));
+    expect(appelReseau).toHaveBeenCalledTimes(2);
+  });
+
+  it("ne rend pas au retour arrière le message d'un « voir plus » en panne", async () => {
+    appelReseau
+      .mockResolvedValueOnce(reponsePage(elementsDe(1), `${BASE}/articles/?page=2`))
+      .mockResolvedValueOnce(reponse(500))
+      .mockResolvedValueOnce(reponsePage(elementsDe(1), `${BASE}/articles/?page=2`));
+    const premiere = liste("/articles/", "a");
+    await waitFor(() => expect(premiere.result.current.pageSuivante).toBe(2));
+    act(() => premiere.result.current.voirPlus());
+    await waitFor(() => expect(premiere.result.current.erreur).not.toBeNull());
+    premiere.unmount();
+
+    const { result } = liste("/articles/", "a");
+
+    await waitFor(() => expect(result.current.erreur).toBeNull());
+    expect(ids(result.current.elements)).toEqual([1]);
+    expect(appelReseau).toHaveBeenCalledTimes(3);
   });
 
   it("garde en cache la page arrivée après le départ de son lecteur", async () => {

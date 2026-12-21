@@ -477,7 +477,7 @@ describe("FormArticle — modification d'un article", () => {
     });
   });
 
-  it("périme les listes lues, qui montreraient l'ancien titre au retour arrière", async () => {
+  it("périme les listes lues, que le retour arrière relit pour montrer le nouveau titre", async () => {
     appelReseau.mockResolvedValue(reponse(200, ARTICLE));
     queryClient.setQueryData([...CLE_LISTES, "/articles/", "a"], { pages: [], pageParams: [] });
     afficherEdition();

@@ -18,6 +18,7 @@ export function invaliderLesListes(): void {
 }
 
 // Une session qui change : les listes du membre d'avant ne doivent pas se rendre au suivant.
+// Vidées et non retirées : un composant monté reste branché sur sa requête, et relit la sienne.
 export function oublierLesListes(): void {
-  queryClient.removeQueries({ queryKey: CLE_LISTES });
+  void queryClient.resetQueries({ queryKey: CLE_LISTES });
 }
