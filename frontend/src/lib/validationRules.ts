@@ -140,10 +140,10 @@ export const schemaNouveauMotDePasse = schemaChaine(regleNouveauMotDePasse);
 const CLE_CONFIRMATION = "confirmPassword";
 
 // `cle` nomme le champ mot de passe confirmé.
-export function avecConfirmation<K extends string>(
-  schema: z.ZodObject<Record<K | typeof CLE_CONFIRMATION, z.ZodString>>,
-  cle: K,
-) {
+export function avecConfirmation<
+  K extends string,
+  S extends Record<K | typeof CLE_CONFIRMATION, z.ZodString>,
+>(schema: z.ZodObject<S>, cle: K) {
   return schema.superRefine((valeurs, ctx) => {
     // TypeScript ne résout pas la sortie d'un `ZodObject` à clé générique : la contrainte du
     // paramètre garantit déjà deux `ZodString`.

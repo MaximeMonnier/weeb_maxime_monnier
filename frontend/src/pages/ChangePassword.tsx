@@ -1,15 +1,14 @@
+import { z } from "zod";
 import { apiFetch } from "../lib/api";
 import { getRefreshToken, saveTokens } from "../lib/tokens";
 import type { Jetons } from "../lib/tokens";
 import {
   MOT_DE_PASSE_ACTUEL_REQUIS,
-  erreursDe,
-  regleConfirmation,
-  regleNouveauMotDePasse,
-  regleRequise,
+  avecConfirmation,
+  schemaNouveauMotDePasse,
+  schemaRequis,
 } from "../lib/validationRules";
-import { useForm } from "../hooks/useForm";
-import type { FormErrors } from "../hooks/useForm";
+import { useFormulaire } from "../hooks/useFormulaire";
 import { useIsAuthenticated } from "../hooks/useIsAuthenticated";
 import BoutonEnvoi from "../components/ui/Button/BoutonEnvoi";
 import { SaisieVerrouillee } from "../components/ui/Input";
@@ -19,11 +18,16 @@ import ChampMotDePasseActuel from "../components/common/Compte/ChampMotDePasseAc
 import ChampsNouveauMotDePasse from "../components/common/Compte/ChampsNouveauMotDePasse";
 import ReserveAuxMembres from "../components/common/Compte/ReserveAuxMembres";
 
-type FormData = {
-  current_password: string;
-  new_password: string;
-  confirmPassword: string;
-};
+const schema = avecConfirmation(
+  z.object({
+    current_password: schemaRequis(MOT_DE_PASSE_ACTUEL_REQUIS),
+    new_password: schemaNouveauMotDePasse,
+    confirmPassword: z.string(),
+  }),
+  "new_password",
+);
+
+type FormData = z.infer<typeof schema>;
 
 const CHAMPS = ["current_password", "new_password"] as const;
 
@@ -33,52 +37,24 @@ const VALEURS_INITIALES: FormData = {
   confirmPassword: "",
 };
 
-const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
-  erreursDe({
-    current_password: regleRequise(formData.current_password, MOT_DE_PASSE_ACTUEL_REQUIS),
-    new_password: regleNouveauMotDePasse(formData.new_password),
-    confirmPassword: regleConfirmation(formData.new_password, formData.confirmPassword),
-  });
-
 const ChangePassword = () => {
   const isAuthenticated = useIsAuthenticated();
 
-  const {
-    formData,
-    setFormData,
-    errors,
-    formError,
-    confirmation,
-    setConfirmation,
-    isSubmitting,
-    handleChange,
-    submit,
-  } = useForm<FormData>(VALEURS_INITIALES);
+  const { register, errors, formError, confirmation, isSubmitting, envoyer } =
+    useFormulaire({ schema, valeursInitiales: VALEURS_INITIALES, champs: CHAMPS });
 
-  const handleSubmit = (e: React.FormEvent) =>
-    submit(e, {
-      rules: reglesDeSaisie,
-      fields: CHAMPS,
-      // Le renouvellement refusé a fermé la session : le formulaire part, ce message reste.
-      unauthorized:
-        "Votre session a expiré : votre mot de passe n'a pas été changé. Reconnectez-vous, puis recommencez.",
-      send: async (values) => {
-        const reponse = await apiFetch<Jetons>("/auth/password-change/", {
-          method: "POST",
-          body: JSON.stringify({
-            current_password: values.current_password,
-            new_password: values.new_password,
-          }),
-        });
-        // L'API a révoqué tous les refresh du compte : sans ces jetons, la session meurt.
-        // Déconnecté pendant l'envoi, on ne rouvre pas la session.
-        if (getRefreshToken()) saveTokens(reponse);
-        setFormData(VALEURS_INITIALES);
-        setConfirmation(
-          "Votre mot de passe est modifié. Vos autres appareils devront se reconnecter.",
-        );
-      },
+  const send = async (values: FormData) => {
+    const reponse = await apiFetch<Jetons>("/auth/password-change/", {
+      method: "POST",
+      body: JSON.stringify({
+        current_password: values.current_password,
+        new_password: values.new_password,
+      }),
     });
+    // L'API a révoqué tous les refresh du compte : sans ces jetons, la session meurt.
+    // Déconnecté pendant l'envoi, on ne rouvre pas la session.
+    if (getRefreshToken()) saveTokens(reponse);
+  };
 
   return (
     <PageFormulaire
@@ -92,25 +68,31 @@ const ChangePassword = () => {
       {!isAuthenticated ? (
         <ReserveAuxMembres action="pour changer votre mot de passe" />
       ) : (
-        <form onSubmit={handleSubmit}>
+        <form
+          onSubmit={envoyer(send, {
+            // Le renouvellement refusé a fermé la session : le formulaire part, ce message reste.
+            unauthorized:
+              "Votre session a expiré : votre mot de passe n'a pas été changé. Reconnectez-vous, puis recommencez.",
+            succes:
+              "Votre mot de passe est modifié. Vos autres appareils devront se reconnecter.",
+          })}
+        >
           <SaisieVerrouillee enCours={isSubmitting}>
             <ChampMotDePasseActuel
-              name="current_password"
               label="Mot de passe actuel"
-              value={formData.current_password}
-              error={errors.current_password}
-              onChange={handleChange}
+              {...register("current_password")}
+              error={errors.current_password?.message}
             />
 
             <ChampsNouveauMotDePasse
               name="new_password"
               label="Nouveau mot de passe"
               confirmationLabel="Confirmer le nouveau mot de passe"
-              value={formData.new_password}
-              confirmation={formData.confirmPassword}
-              error={errors.new_password}
-              confirmationError={errors.confirmPassword}
-              onChange={handleChange}
+              champ={{ ...register("new_password"), error: errors.new_password?.message }}
+              confirmationChamp={{
+                ...register("confirmPassword"),
+                error: errors.confirmPassword?.message,
+              }}
             />
 
             <BoutonEnvoi enCours={isSubmitting} fullWidth>
