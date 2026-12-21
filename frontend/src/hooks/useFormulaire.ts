@@ -35,13 +35,20 @@ type Options<T extends FieldValues, F extends Path<T>> = {
 const SERVEUR = "root.serveur";
 
 // L'ordre des erreurs suit le schéma ou l'API, pas la page : le focus va au champ que l'on lit en premier.
+type Champ = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+
+const estUnChamp = (n: unknown): n is Champ =>
+  n instanceof HTMLInputElement ||
+  n instanceof HTMLTextAreaElement ||
+  n instanceof HTMLSelectElement;
+
 function premierDansLeDom(refs: unknown[]) {
-  const champs = refs.filter(
-    (ref): ref is HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement =>
-      ref instanceof HTMLInputElement ||
-      ref instanceof HTMLTextAreaElement ||
-      ref instanceof HTMLSelectElement,
-  );
+  const champs = refs.flatMap((ref) => {
+    if (estUnChamp(ref)) return [ref];
+    // Cases et radios : RHF ne garde dans `ref` que `{ type, name }`, les éléments sont dans le document.
+    const nom = (ref as { name?: unknown } | undefined)?.name;
+    return typeof nom === "string" ? Array.from(document.getElementsByName(nom)).filter(estUnChamp) : [];
+  });
   return champs.sort((a, b) =>
     a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
   )[0];
