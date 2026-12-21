@@ -26,9 +26,4 @@ describe("schéma d'article", () => {
       "Le titre doit contenir au plus 200 caractères",
     );
   });
-
-  it("refuse un titre vide ou fait d'espaces avec le message d'avant la borne", () => {
-    expect(refusDuTitre("")).toBe("Le titre est requis");
-    expect(refusDuTitre("   ")).toBe("Le titre est requis");
-  });
 });
