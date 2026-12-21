@@ -27,6 +27,14 @@ describe("référencement", () => {
     expect(ligne).toBe(`Sitemap: ${ORIGINE}/sitemap.xml`);
   });
 
+  // `/admin/` et `/api/` ne sont pas des routes de l'application : le test des pages ne les voit pas.
+  it("écarte l'administration et l'API des moteurs dans robots.txt", () => {
+    const lignes = sourceDesRobots.split("\n");
+
+    expect(lignes).toContain("Disallow: /admin/");
+    expect(lignes).toContain("Disallow: /api/");
+  });
+
   it("ne liste dans sitemap.xml que des pages de l'application, sur la même origine", () => {
     const adresses = [...sourceDuSitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
       ([, adresse]) => adresse,
