@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   act,
   cleanup,
-  render,
   screen,
   waitFor,
   within,
@@ -25,6 +24,7 @@ import {
   retablirLeReseau,
 } from "../../test/reseau";
 import { simulerLesDialogues } from "../../test/modale";
+import { rendre } from "../../test/rendu";
 
 const ARTICLE_SUIVANT = {
   ...ARTICLE,
@@ -50,7 +50,7 @@ const RETOUR_AUX_ARTICLES = { name: "Retour aux articles" };
 const alerte = () => screen.getAllByRole("alert")[0];
 
 function rendreLeDetail(chemin = "/articles/1") {
-  render(
+  rendre(
     <MemoryRouter initialEntries={[chemin]}>
       <Link to={`/articles/${ARTICLE_SUIVANT.id}`}>Article suivant</Link>
       <Routes>
@@ -208,7 +208,7 @@ describe("ArticleDetails — article reçu", () => {
     try {
       const { promesse, livrer } = reponseDifferee();
       appelReseau.mockReturnValueOnce(promesse);
-      render(
+      rendre(
         <MemoryRouter initialEntries={["/"]}>
           <Routes>
             <Route element={<MainLayout />}>

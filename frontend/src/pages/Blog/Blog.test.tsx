@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   act,
   cleanup,
-  render,
   screen,
   waitFor,
   within,
@@ -34,6 +33,7 @@ import {
   retablirLeReseau,
 } from "../../test/reseau";
 import { simulerLesDialogues } from "../../test/modale";
+import { rendre } from "../../test/rendu";
 
 const ARTICLE_PLUS_ANCIEN = { ...ARTICLE, id: 2, title: "Article plus ancien" };
 
@@ -69,7 +69,7 @@ function SondeDAdresse() {
 }
 
 function rendreLeBlog(entree = "/blog") {
-  render(
+  rendre(
     <MemoryRouter initialEntries={[entree]}>
       <Routes>
         <Route path="/blog" element={<Blog />} />

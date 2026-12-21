@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
@@ -7,6 +7,7 @@ import "@testing-library/jest-dom/vitest";
 import ListeCommentaires from "./ListeCommentaires";
 import { saveTokens } from "../../../lib/tokens";
 import { simulerLesDialogues } from "../../../test/modale";
+import { rendre } from "../../../test/rendu";
 import {
   appelReseau,
   couperLeReseau,
@@ -37,7 +38,7 @@ const VOIR_PLUS = { name: "Voir plus de commentaires" };
 
 // Le formulaire sous la liste porte un lien de connexion : il lui faut un routeur.
 function afficher(peutMasquer?: boolean) {
-  return render(
+  return rendre(
     <MemoryRouter>
       <ListeCommentaires articleId={7} peutMasquer={peutMasquer} />
     </MemoryRouter>,

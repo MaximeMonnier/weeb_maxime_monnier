@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, waitFor } from "@testing-library/react";
+import { cleanup, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 import { ROUTES } from "./routes";
 import { routesDeLApp } from "./test/routes";
 import { ARTICLE } from "./test/articles";
+import { rendre } from "./test/rendu";
 import {
   appelReseau,
   couperLeReseau,
@@ -22,7 +23,7 @@ vi.mock("embla-carousel-react", () => ({
 const SUFFIXE = " · Weeb";
 
 function rendreA(chemin: string) {
-  render(
+  rendre(
     <MemoryRouter initialEntries={[chemin]}>
       <Suspense>
         <Routes>
