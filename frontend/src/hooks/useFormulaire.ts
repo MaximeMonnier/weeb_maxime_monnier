@@ -34,7 +34,6 @@ type Options<T extends FieldValues, F extends Path<T>> = {
 
 const SERVEUR = "root.serveur";
 
-// L'ordre des erreurs suit le schéma ou l'API, pas la page : le focus va au champ que l'on lit en premier.
 type Champ = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 
 const estUnChamp = (n: unknown): n is Champ =>
@@ -42,6 +41,7 @@ const estUnChamp = (n: unknown): n is Champ =>
   n instanceof HTMLTextAreaElement ||
   n instanceof HTMLSelectElement;
 
+// L'ordre des erreurs suit le schéma ou l'API, pas la page : le focus va au champ que l'on lit en premier.
 function premierDansLeDom(refs: unknown[]) {
   const champs = refs.flatMap((ref) => {
     if (estUnChamp(ref)) return [ref];
