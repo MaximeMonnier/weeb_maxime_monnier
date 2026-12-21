@@ -1,13 +1,9 @@
 import { z } from "zod";
 import {
   CONTENU_LONGUEUR_MAX,
-  erreursDe,
-  regleRequise,
-  regleTexte,
   schemaRequis,
   schemaTexte,
 } from "../../../lib/validationRules";
-import type { FormErrors } from "../../../hooks/useForm";
 import {
   STATUTS_ARTICLE,
   type Categorie,
@@ -15,12 +11,6 @@ import {
   type StatutArticle,
 } from "../../../types/article";
 import { regleImage } from "./couverture";
-
-// Pas `FormData` : le nom masquerait celui du navigateur, qui porte l'image.
-export type Saisie = {
-  title: string;
-  content: string;
-};
 
 export const CHAMPS = [
   "title",
@@ -41,15 +31,8 @@ export const schemaArticle = z.object({
   category_slugs: z.array(z.string()),
 });
 
-export const reglesDeSaisie = (
-  formData: Saisie,
-  image: ChoixDeCouverture,
-): FormErrors<Saisie, "cover"> =>
-  erreursDe({
-    title: regleRequise(formData.title, "Le titre est requis"),
-    content: regleTexte(formData.content, "Le contenu", CONTENU_LONGUEUR_MAX),
-    cover: regleImage(image),
-  });
+// Pas `FormData` : le nom masquerait celui du navigateur, qui porte l'image.
+export type Saisie = z.infer<typeof schemaArticle>;
 
 // Sans liste, rien n'a pu être choisi : absent de l'envoi, `category_slugs` garde le classement en base.
 // Avec elle, une catégorie disparue n'a plus de case : envoyée, l'API refuserait sans recours.

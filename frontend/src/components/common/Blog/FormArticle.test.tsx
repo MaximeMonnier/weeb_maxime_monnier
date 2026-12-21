@@ -323,6 +323,7 @@ describe("FormArticle — classement de l'article", () => {
     await waitFor(() =>
       expect(groupeCategories()).toHaveAccessibleDescription(refus),
     );
+    await waitFor(() => expect(caseCategorie(ACTUALITES.name)).toHaveFocus());
     expect(alerte()).toBeEmptyDOMElement();
   });
 });
@@ -397,6 +398,7 @@ describe("FormArticle — image de couverture", () => {
     await remplirEtEnvoyer(TITRE, CONTENU);
 
     expect(champImage()).toHaveAccessibleDescription(message);
+    await waitFor(() => expect(champImage()).toHaveFocus());
     expect(appelReseau).not.toHaveBeenCalled();
   });
 
@@ -517,7 +519,7 @@ describe("FormArticle — modification d'un article", () => {
 
     await waitFor(() => expect(onUpdated).toHaveBeenCalledTimes(1));
     expect(requeteEnvoyee().corps).toMatchObject({
-      category_slugs: [TUTORIELS.slug, ACTUALITES.slug],
+      category_slugs: [ACTUALITES.slug, TUTORIELS.slug],
     });
   });
 
