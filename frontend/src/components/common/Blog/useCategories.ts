@@ -3,7 +3,7 @@ import { apiFetch } from "../../../lib/api";
 import type { Categorie } from "../../../types/article";
 
 // `null` tant que la lecture est en cours ; un échec rend `[]` : la page vit sans catégories.
-// `Infinity` : la liste, lue une fois, ne se relit plus de la session.
+// `Infinity` : lue une fois, la liste ne se relit pas tant que le cache la garde (5 minutes après le dernier lecteur).
 export function useCategories(): Categorie[] | null {
   const { data, isError } = useQuery({
     queryKey: ["categories"],
