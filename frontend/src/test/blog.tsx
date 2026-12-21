@@ -7,7 +7,8 @@ import "@testing-library/jest-dom/vitest";
 import Blog from "../pages/Blog/Blog";
 import type { Categorie } from "../types/article";
 import { ARTICLE_DE_LISTE as ARTICLE } from "./articles";
-import { PageDeConnexion, SondeDAdresse } from "./blogComposants";
+import { SondeDAdresse } from "./blogComposants";
+import { PageDeConnexion } from "./connexion";
 import {
   appelCategories,
   appelReseau,
@@ -67,10 +68,6 @@ export const LIEN_DE_CONNEXION = { name: "Se connecter pour publier" };
 export const BOUTON_PAGE_SUIVANTE = { name: "Voir plus d'articles" };
 
 export const LISTE_VIDE = "Aucun article n'a encore été publié.";
-export const SERVEUR_INJOIGNABLE =
-  "Le serveur est injoignable. Vérifiez votre connexion, puis réessayez.";
-export const SERVICE_INDISPONIBLE =
-  "Le service est momentanément indisponible. Réessayez dans un instant.";
 
 export const alerte = () => screen.getByRole("alert");
 

@@ -1,16 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import ReserveAuxMembres from "./ReserveAuxMembres";
-import { cheminDOrigine } from "../../../lib/navigation";
-
-// Montre où la connexion renverrait le visiteur.
-function PageConnexion() {
-  return <p>Retour vers {cheminDOrigine(useLocation().state)}</p>;
-}
+import { PageDeConnexion } from "../../../test/connexion";
 
 afterEach(cleanup);
 
@@ -23,7 +18,7 @@ describe("ReserveAuxMembres", () => {
             path="/mes-articles"
             element={<ReserveAuxMembres action="pour retrouver vos articles" />}
           />
-          <Route path="/login" element={<PageConnexion />} />
+          <Route path="/login" element={<PageDeConnexion />} />
         </Routes>
       </MemoryRouter>,
     );

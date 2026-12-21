@@ -1,11 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import FormCommentaire from "./FormCommentaire";
-import { cheminDOrigine } from "../../../lib/navigation";
 import { saveTokens } from "../../../lib/tokens";
 import { commentaire } from "../../../test/commentaires";
 import { JETONS_VALIDES } from "../../../test/jetons";
@@ -17,11 +16,7 @@ import {
   requeteEnvoyee,
   retablirLeReseau,
 } from "../../../test/reseau";
-
-// Montre où la connexion renverrait le visiteur.
-function PageConnexion() {
-  return <p>Retour vers {cheminDOrigine(useLocation().state)}</p>;
-}
+import { PageDeConnexion } from "../../../test/connexion";
 
 const PUBLIE = commentaire({ id: 9, content: "Bel article." });
 
@@ -34,7 +29,7 @@ function afficherFormulaire() {
           path="/articles/7"
           element={<FormCommentaire articleId={7} onCree={onCree} />}
         />
-        <Route path="/login" element={<PageConnexion />} />
+        <Route path="/login" element={<PageDeConnexion />} />
       </Routes>
     </MemoryRouter>,
   );

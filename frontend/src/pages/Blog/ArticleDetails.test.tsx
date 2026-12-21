@@ -23,6 +23,8 @@ import {
   reponsePage,
   repondreSelonLAdresse,
   retablirLeReseau,
+  SERVEUR_INJOIGNABLE,
+  SERVICE_INDISPONIBLE,
 } from "../../test/reseau";
 import { simulerLesDialogues } from "../../test/modale";
 import { rendre } from "../../test/rendu";
@@ -40,10 +42,6 @@ function reponseArticle(article: typeof ARTICLE) {
 
 const CHARGEMENT = "Chargement…";
 const INTROUVABLE = "Article introuvable";
-const SERVEUR_INJOIGNABLE =
-  "Le serveur est injoignable. Vérifiez votre connexion, puis réessayez.";
-const SERVICE_INDISPONIBLE =
-  "Le service est momentanément indisponible. Réessayez dans un instant.";
 
 const RETOUR_AUX_ARTICLES = { name: "Retour aux articles" };
 
@@ -75,14 +73,13 @@ afterEach(() => {
 });
 
 describe("ArticleDetails — article reçu", () => {
-  it("affiche le titre, l'auteur et le texte", async () => {
+  it("affiche le titre, l'auteur, la date en français et le texte", async () => {
     rendreLeDetail();
 
     expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
     expect(screen.getByText(ARTICLE.content)).toBeInTheDocument();
-    expect(
-      screen.getByText(ARTICLE.author, { exact: false }),
-    ).toBeInTheDocument();
+    // En dur : recalculée par le même toLocaleDateString, l'attente recopierait le code testé.
+    expect(screen.getByText("Par Jean Dupont le 01/09/2026")).toBeInTheDocument();
     expect(screen.queryByText("Brouillon")).not.toBeInTheDocument();
     expect(
       await screen.findByText("Aucun commentaire pour l'instant."),
