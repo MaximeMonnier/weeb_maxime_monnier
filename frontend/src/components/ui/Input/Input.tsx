@@ -5,6 +5,9 @@ type InputProps = React.InputHTMLAttributes<HTMLInputElement> &
     ref?: React.Ref<HTMLInputElement>;
   };
 
+// Ce que reçoit un champ partagé : tout `Input`, le retour de `register` étalé compris.
+export type ChampProps = Omit<React.ComponentProps<typeof Input>, "label" | "name">;
+
 export default function Input({
   label,
   error,

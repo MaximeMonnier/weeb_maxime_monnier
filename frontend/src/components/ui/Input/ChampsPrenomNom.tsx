@@ -1,15 +1,21 @@
 import type { ChangeEvent } from "react";
-import Input from "./Input";
+import Input, { type ChampProps } from "./Input";
 
+// `prenom` et `nom` reçoivent chacun le retour de `register` et `error` ; les props à plat
+// restent pour les formulaires pas encore migrés.
 type ChampsPrenomNomProps = {
-  firstName: string;
-  lastName: string;
+  prenom?: ChampProps;
+  nom?: ChampProps;
+  firstName?: string;
+  lastName?: string;
   firstNameError?: string;
   lastNameError?: string;
-  onChange: (e: ChangeEvent<HTMLInputElement>) => void;
+  onChange?: (e: ChangeEvent<HTMLInputElement>) => void;
 };
 
 export default function ChampsPrenomNom({
+  prenom,
+  nom,
   firstName,
   lastName,
   firstNameError,
@@ -29,6 +35,7 @@ export default function ChampsPrenomNom({
         error={firstNameError}
         required
         fullWidth
+        {...prenom}
       />
       <Input
         label="Nom"
@@ -41,6 +48,7 @@ export default function ChampsPrenomNom({
         error={lastNameError}
         required
         fullWidth
+        {...nom}
       />
     </div>
   );
