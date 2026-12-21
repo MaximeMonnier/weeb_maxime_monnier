@@ -21,6 +21,7 @@ const AUTRE_ONGLET: Jetons = {
 beforeEach(couperLeReseau);
 
 afterEach(() => {
+  vi.useRealTimers();
   retablirLeReseau();
   localStorage.clear();
   Reflect.deleteProperty(navigator, "locks");
@@ -256,6 +257,34 @@ describe("apiFetch — jeton d'accès expiré", () => {
 
     expect(appelReseau).toHaveBeenCalledTimes(2);
     expect(localStorage.getItem("access")).toBe(ACCES_PERIME);
+    expect(localStorage.getItem("refresh")).toBe(JETONS_VALIDES.refresh);
+  });
+
+  // Un abandon est une panne : comme un réseau coupé, il garde les jetons et remonte.
+  it("abandonne le renouvellement après 10 s", async () => {
+    vi.useFakeTimers();
+    appelReseau
+      .mockResolvedValueOnce(reponse(401))
+      .mockImplementationOnce(
+        (_url: string, options: RequestInit) =>
+          new Promise((_resoudre, rejeter) => {
+            options.signal?.addEventListener("abort", () =>
+              rejeter(new DOMException("Délai dépassé", "AbortError")),
+            );
+          }),
+      );
+
+    const appel = apiFetch("/articles/");
+    const rejet = expect(appel).rejects.toMatchObject({ name: "AbortError" });
+    let tranche = false;
+    void appel.catch(() => {}).finally(() => (tranche = true));
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(tranche).toBe(false);
+    expect(appelReseau).toHaveBeenCalledTimes(2);
+
+    await vi.advanceTimersByTimeAsync(1);
+
+    await rejet;
     expect(localStorage.getItem("refresh")).toBe(JETONS_VALIDES.refresh);
   });
 
