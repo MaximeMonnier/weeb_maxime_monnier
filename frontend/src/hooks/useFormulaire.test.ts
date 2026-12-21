@@ -58,6 +58,21 @@ describe("useFormulaire - focus sur le refus", () => {
     await waitFor(() => expect(document.activeElement).toBe(rendu.saisies.message));
   });
 
+  it("donne le focus à un groupe de cases refusé, à son rang dans la page", async () => {
+    const rendu = monterLeFormulaire();
+    saisir(rendu, "email", "jean@example.com");
+    saisir(rendu, "sujet", "Devis");
+    saisir(rendu, "message", "Bonjour");
+
+    await act(() =>
+      rendu.result.current.envoyer(() =>
+        refusApi({ themes: ["Thème refusé."], message: ["Message refusé."] }),
+      )(),
+    );
+
+    await waitFor(() => expect(document.activeElement).toBe(rendu.cases[0]));
+  });
+
   it("rend le focus à l'élément qui l'avait quand aucun champ refusé ne peut le prendre", async () => {
     const rendu = monterLeFormulaire({ champs: ["email"], sansRef: ["email"] });
     act(() => rendu.result.current.setValue("email", "jean@example.com"));
