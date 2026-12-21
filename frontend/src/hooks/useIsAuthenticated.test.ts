@@ -4,8 +4,7 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { useIsAuthenticated } from "./useIsAuthenticated";
 import { CLE_LISTES, queryClient } from "../lib/queryClient";
 import { clearTokens, saveTokens } from "../lib/tokens";
-
-const JETONS = { access: "jeton-acces", refresh: "jeton-renouvellement" };
+import { JETONS_VALIDES } from "../test/jetons";
 
 // `result.current` ne donne que la dernière valeur : un état corrigé par un effet passerait.
 function suivreLesRendus() {
@@ -25,7 +24,7 @@ afterEach(() => {
 
 describe("useIsAuthenticated — premier rendu", () => {
   it("vaut connecté dès le premier rendu quand un jeton de renouvellement est stocké", () => {
-    localStorage.setItem("refresh", JETONS.refresh);
+    localStorage.setItem("refresh", JETONS_VALIDES.refresh);
 
     const { rendus } = suivreLesRendus();
 
@@ -39,7 +38,7 @@ describe("useIsAuthenticated — premier rendu", () => {
   });
 
   it("ne tient pas le seul jeton d'accès pour une session", () => {
-    localStorage.setItem("access", JETONS.access);
+    localStorage.setItem("access", JETONS_VALIDES.access);
 
     const { rendus } = suivreLesRendus();
 
@@ -49,7 +48,7 @@ describe("useIsAuthenticated — premier rendu", () => {
 
 describe("useIsAuthenticated — écritures du module", () => {
   it("passe à déconnecté quand le module efface les jetons, sans remonter le composant", () => {
-    saveTokens(JETONS);
+    saveTokens(JETONS_VALIDES);
     const { rendus, result } = suivreLesRendus();
 
     act(() => clearTokens());
@@ -61,14 +60,14 @@ describe("useIsAuthenticated — écritures du module", () => {
   it("passe à connecté quand le module enregistre les jetons", () => {
     const { result } = suivreLesRendus();
 
-    act(() => saveTokens(JETONS));
+    act(() => saveTokens(JETONS_VALIDES));
 
     expect(result.current).toBe(true);
   });
 
   // `storage` n'est émis que dans les autres onglets : envoyé à la main.
   it("suit un effacement fait dans un autre onglet, et oublie les listes lues", () => {
-    saveTokens(JETONS);
+    saveTokens(JETONS_VALIDES);
     queryClient.setQueryData([...CLE_LISTES, "/articles/mine/", "a"], { pages: [], pageParams: [] });
     const { result } = suivreLesRendus();
 

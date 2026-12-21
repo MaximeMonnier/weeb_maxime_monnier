@@ -7,6 +7,7 @@ import "@testing-library/jest-dom/vitest";
 import FormCommentaire from "./FormCommentaire";
 import { cheminDOrigine } from "../../../lib/navigation";
 import { saveTokens } from "../../../lib/tokens";
+import { JETONS_VALIDES } from "../../../test/jetons";
 import {
   appelReseau,
   couperLeReseau,
@@ -84,7 +85,7 @@ describe("FormCommentaire — visiteur", () => {
 });
 
 describe("FormCommentaire — membre", () => {
-  beforeEach(() => saveTokens({ access: "a", refresh: "r" }));
+  beforeEach(() => saveTokens(JETONS_VALIDES));
 
   it("envoie le seul texte à l'article, rend le commentaire publié à la liste et vide le champ", async () => {
     appelReseau.mockResolvedValue(reponse(201, PUBLIE));

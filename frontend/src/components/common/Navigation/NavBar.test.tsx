@@ -5,6 +5,7 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import { saveTokens } from "../../../lib/tokens";
+import { JETONS_VALIDES } from "../../../test/jetons";
 import {
   appelReseau,
   couperLeReseau,
@@ -122,7 +123,7 @@ describe("NavBar — menu mobile", () => {
 
 describe("NavBar — membre connecté", () => {
   it("remplace les deux jeux d'actions par une déconnexion", () => {
-    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    saveTokens(JETONS_VALIDES);
     rendreLaBarre();
 
     expect(screen.getAllByText("Se déconnecter")).toHaveLength(2);
@@ -131,7 +132,7 @@ describe("NavBar — membre connecté", () => {
   });
 
   it("propose Mes articles", () => {
-    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    saveTokens(JETONS_VALIDES);
     rendreLaBarre();
 
     // Bloc desktop et menu mobile : un lien de chaque côté, même destination.
@@ -142,7 +143,7 @@ describe("NavBar — membre connecté", () => {
   });
 
   it("marque Mes articles actif dans les deux menus", () => {
-    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    saveTokens(JETONS_VALIDES);
     rendreLaBarre("/mes-articles");
 
     const liens = screen.getAllByRole("link", { name: "Mes articles" });
@@ -158,7 +159,7 @@ describe("NavBar — membre connecté", () => {
 
     it("déconnecte depuis le menu mobile", async () => {
       appelReseau.mockResolvedValue(reponse(200));
-      saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+      saveTokens(JETONS_VALIDES);
       rendreLaBarre();
 
       await userEvent.click(screen.getByRole("button", { name: "Ouvrir le menu" }));
@@ -170,7 +171,7 @@ describe("NavBar — membre connecté", () => {
       await waitFor(() => expect(localStorage.getItem("access")).toBeNull());
       expect(requeteEnvoyee()).toMatchObject({
         url: expect.stringMatching(/\/auth\/logout\/$/),
-        corps: { refresh: "jeton-renouvellement" },
+        corps: { refresh: JETONS_VALIDES.refresh },
       });
       expect(await screen.findAllByText("Se connecter")).toHaveLength(2);
       expect(
@@ -181,7 +182,7 @@ describe("NavBar — membre connecté", () => {
     it("ne ramène pas qui a changé de page avant la réponse", async () => {
       const { promesse, livrer } = reponseDifferee();
       appelReseau.mockReturnValue(promesse);
-      saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+      saveTokens(JETONS_VALIDES);
       rendreLaBarre("/mes-articles");
 
       await userEvent.click(screen.getAllByRole("button", { name: "Se déconnecter" })[0]);

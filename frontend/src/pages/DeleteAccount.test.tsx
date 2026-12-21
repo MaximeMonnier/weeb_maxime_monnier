@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import DeleteAccount from "./DeleteAccount";
+import { JETONS_VALIDES } from "../test/jetons";
 import {
   appelReseau,
   couperLeReseau,
@@ -53,8 +54,8 @@ describe("DeleteAccount — visiteur", () => {
 
 describe("DeleteAccount — membre connecté", () => {
   beforeEach(() => {
-    localStorage.setItem("access", "acces-avant");
-    localStorage.setItem("refresh", "refresh-avant");
+    localStorage.setItem("access", JETONS_VALIDES.access);
+    localStorage.setItem("refresh", JETONS_VALIDES.refresh);
   });
 
   it("prévient que la suppression emporte les articles et les commentaires", () => {
@@ -83,7 +84,7 @@ describe("DeleteAccount — membre connecté", () => {
     const { entetes } = dernierAppel();
     expect(url).toMatch(/\/auth\/account\/$/);
     expect(methode).toBe("DELETE");
-    expect(entetes.Authorization).toBe("Bearer acces-avant");
+    expect(entetes.Authorization).toBe(`Bearer ${JETONS_VALIDES.access}`);
     expect(corps).toEqual({ password: "BonSecret123" });
     expect(localStorage.getItem("access")).toBeNull();
     expect(localStorage.getItem("refresh")).toBeNull();
@@ -133,8 +134,8 @@ describe("DeleteAccount — membre connecté", () => {
     expect(screen.getByLabelText("Mot de passe")).toHaveAccessibleDescription(
       "Le mot de passe est incorrect.",
     );
-    expect(localStorage.getItem("access")).toBe("acces-avant");
-    expect(localStorage.getItem("refresh")).toBe("refresh-avant");
+    expect(localStorage.getItem("access")).toBe(JETONS_VALIDES.access);
+    expect(localStorage.getItem("refresh")).toBe(JETONS_VALIDES.refresh);
   });
 
   it("n'appelle pas l'API sans mot de passe", async () => {
