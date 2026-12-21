@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 import { ROUTES } from "./routes";
@@ -69,6 +69,8 @@ describe("titre de l'onglet", () => {
     await waitFor(() =>
       expect(document.title).toBe(`Page introuvable${SUFFIXE}`),
     );
+    // Rend le h1 « 404 » ; `findByRole` lève s'il manque.
+    await screen.findByRole("heading", { level: 1, name: "404" });
   });
 
   it("titre le détail d'un article par le titre de l'article", async () => {
