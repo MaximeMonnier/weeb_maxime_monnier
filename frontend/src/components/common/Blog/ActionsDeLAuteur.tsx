@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useCategories } from "./useCategories";
 import { useNavigationSiMonte } from "../../../hooks/useNavigationSiMonte";
 import { apiFetch } from "../../../lib/api";
@@ -7,9 +7,9 @@ import { oublierLesListes } from "../../../lib/memoireDesListes";
 import { LIEN_BLOG } from "../../../lib/navigation";
 import type { Article } from "../../../types/article";
 import Button from "../../ui/Button/Button";
-import Modal from "../../ui/Modal/Modal";
 import ModalDeConfirmation from "../../ui/Modal/ModalDeConfirmation";
 import FormArticle, { type PoigneeFormArticle } from "./FormArticle";
+import ModaleFormArticle from "./ModaleFormArticle";
 
 type ActionsDeLAuteurProps = {
   article: Article;
@@ -45,7 +45,6 @@ export default function ActionsDeLAuteur({
 }: ActionsDeLAuteurProps) {
   // Un objet neuf par ouverture : la réponse d'une fenêtre fermée de force ne referme pas la suivante.
   const [edition, setEdition] = useState<object | null>(null);
-  const formulaire = useRef<PoigneeFormArticle>(null);
   const navigate = useNavigationSiMonte();
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -81,29 +80,27 @@ export default function ActionsDeLAuteur({
           Supprimer
         </Button>
       </div>
-      <Modal
+      <ModaleFormArticle
         open={edition !== null}
         title="Modifier l'article"
         onClose={() => setEdition(null)}
-        // Fermée en plein envoi, la fenêtre perdrait le refus.
-        onCancel={(e) => {
-          if (formulaire.current?.envoiEnCours()) e.preventDefault();
-        }}
       >
-        {/* Remonté à chaque ouverture : un brouillon abandonné ne revient pas. */}
-        {edition && (
-          <FormulaireDeModification
-            // Un enregistrement venu d'une fenêtre fermée de force remonte la rouverte sur l'article à jour.
-            key={article.updated_at}
-            ref={formulaire}
-            article={article}
-            onUpdated={(modifie) => {
-              setEdition((courante) => (courante === edition ? null : courante));
-              onUpdated(modifie);
-            }}
-          />
-        )}
-      </Modal>
+        {(formulaire) =>
+          // Remonté à chaque ouverture : une saisie abandonnée ne revient pas.
+          edition && (
+            <FormulaireDeModification
+              // Un enregistrement venu d'une fenêtre fermée de force remonte la rouverte sur l'article à jour.
+              key={article.updated_at}
+              {...formulaire}
+              article={article}
+              onUpdated={(modifie) => {
+                setEdition((courante) => (courante === edition ? null : courante));
+                onUpdated(modifie);
+              }}
+            />
+          )
+        }
+      </ModaleFormArticle>
       <ModalDeConfirmation
         open={isConfirmingDelete}
         title="Supprimer l'article"

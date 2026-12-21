@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useIsAuthenticated } from "../../hooks/useIsAuthenticated";
 import { useCategories } from "../../components/common/Blog/useCategories";
@@ -15,11 +15,9 @@ import Button from "../../components/ui/Button/Button";
 import { buttonClasses } from "../../components/ui/Button/buttonClasses";
 import HeroTitle from "../../components/ui/Title/HeroTitle";
 import TitreDOnglet from "../../components/ui/Title/TitreDOnglet";
-import Modal from "../../components/ui/Modal/Modal";
 import Alert from "../../components/ui/Alert/Alert";
-import FormArticle, {
-  type PoigneeFormArticle,
-} from "../../components/common/Blog/FormArticle";
+import FormArticle from "../../components/common/Blog/FormArticle";
+import ModaleFormArticle from "../../components/common/Blog/ModaleFormArticle";
 import ListeDArticles from "../../components/common/Blog/ListeDArticles";
 import PucesCategories from "../../components/common/Blog/PucesCategories";
 import RechercheArticles from "../../components/common/Blog/RechercheArticles";
@@ -36,7 +34,6 @@ const Blog = () => {
     categories?.find(({ slug }) => slug === category)?.name ?? category;
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [articleEcrit, setArticleEcrit] = useState<Article | null>(null);
-  const formulaire = useRef<PoigneeFormArticle>(null);
   const isAuthenticated = useIsAuthenticated();
 
   const {
@@ -79,9 +76,7 @@ const Blog = () => {
           <Button
             variant="primary"
             className="ml-4"
-            // Vidé à l'ouverture : Chrome laisse un second Échap fermer pendant l'envoi.
             onClick={() => {
-              formulaire.current?.effacerLesErreurs();
               setArticleEcrit(null);
               setIsModalOpen(true);
             }}
@@ -150,26 +145,24 @@ const Blog = () => {
         />
       </div>
 
-      <Modal
+      <ModaleFormArticle
         open={isModalOpen}
         title="Nouvel article"
         onClose={() => setIsModalOpen(false)}
-        // Fermée en plein envoi, la fenêtre perdrait le refus.
-        onCancel={(e) => {
-          if (formulaire.current?.envoiEnCours()) e.preventDefault();
-        }}
       >
-        <FormArticle
-          ref={formulaire}
-          categories={categories ?? []}
-          onCreated={(article) => {
-            setIsModalOpen(false);
-            setArticleEcrit(article);
-            // La liste publique ne rend pas les brouillons : la recharger ne le montrerait pas.
-            if (article.status !== "draft") recharger();
-          }}
-        />
-      </Modal>
+        {(formulaire) => (
+          <FormArticle
+            {...formulaire}
+            categories={categories ?? []}
+            onCreated={(article) => {
+              setIsModalOpen(false);
+              setArticleEcrit(article);
+              // La liste publique ne rend pas les brouillons : la recharger ne le montrerait pas.
+              if (article.status !== "draft") recharger();
+            }}
+          />
+        )}
+      </ModaleFormArticle>
     </div>
   );
 };
