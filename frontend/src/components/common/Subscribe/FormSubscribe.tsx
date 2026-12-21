@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { ChampEmail, ChampsPrenomNom, SaisieVerrouillee } from "../../ui/Input";
 import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
 import TextLink from "../Navigation/TextLink";
@@ -6,24 +7,27 @@ import { CHEMINS, LIEN_CONNEXION } from "../../../lib/navigation";
 import {
   NOM_REQUIS,
   PRENOM_REQUIS,
-  erreursDe,
-  regleConfirmation,
-  regleEmail,
-  regleNouveauMotDePasse,
-  regleRequise,
+  avecConfirmation,
+  schemaEmail,
+  schemaNouveauMotDePasse,
+  schemaRequis,
 } from "../../../lib/validationRules";
-import { useForm } from "../../../hooks/useForm";
-import type { FormErrors } from "../../../hooks/useForm";
+import { useFormulaire } from "../../../hooks/useFormulaire";
 import Alert from "../../ui/Alert/Alert";
 import ChampsNouveauMotDePasse from "../Compte/ChampsNouveauMotDePasse";
 
-type FormData = {
-  first_name: string;
-  last_name: string;
-  email: string;
-  password: string;
-  confirmPassword: string;
-};
+const schema = avecConfirmation(
+  z.object({
+    first_name: schemaRequis(PRENOM_REQUIS),
+    last_name: schemaRequis(NOM_REQUIS),
+    email: schemaEmail,
+    password: schemaNouveauMotDePasse,
+    confirmPassword: z.string(),
+  }),
+  "password",
+);
+
+type FormData = z.infer<typeof schema>;
 
 const CHAMPS = ["first_name", "last_name", "email", "password"] as const;
 
@@ -35,68 +39,42 @@ const VALEURS_INITIALES: FormData = {
   confirmPassword: "",
 };
 
-const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
-  erreursDe({
-    first_name: regleRequise(formData.first_name, PRENOM_REQUIS),
-    last_name: regleRequise(formData.last_name, NOM_REQUIS),
-    email: regleEmail(formData.email),
-    password: regleNouveauMotDePasse(formData.password),
-    confirmPassword: regleConfirmation(formData.password, formData.confirmPassword),
-  });
-
 const FormSubscribe = () => {
-  const {
-    formData,
-    setFormData,
-    errors,
-    formError,
-    confirmation,
-    setConfirmation,
-    isSubmitting,
-    handleChange,
-    submit,
-  } = useForm<FormData>(VALEURS_INITIALES);
+  const { register, errors, formError, confirmation, isSubmitting, envoyer } =
+    useFormulaire({ schema, valeursInitiales: VALEURS_INITIALES, champs: CHAMPS });
 
-  const handleSubmit = (e: React.FormEvent) =>
-    submit(e, {
-      rules: reglesDeSaisie,
-      fields: CHAMPS,
-      send: async (values) => {
-        await apiFetch("/auth/register/", {
-          method: "POST",
-          body: JSON.stringify({
-            first_name: values.first_name,
-            last_name: values.last_name,
-            email: values.email,
-            password: values.password,
-          }),
-        });
-        setFormData(VALEURS_INITIALES);
-        // Le même texte que l'adresse soit neuve ou déjà prise : l'API ne les distingue pas non plus.
-        setConfirmation(
-          "Inscription reçue. Si l'adresse est nouvelle, un administrateur doit activer le compte avant votre première connexion ; sinon, un email vient d'y être envoyé.",
-        );
-      },
+  const send = (values: FormData) =>
+    apiFetch("/auth/register/", {
+      method: "POST",
+      body: JSON.stringify({
+        first_name: values.first_name,
+        last_name: values.last_name,
+        email: values.email,
+        password: values.password,
+      }),
     });
 
   return (
-    <form onSubmit={handleSubmit} noValidate>
+    <form
+      onSubmit={envoyer(send, {
+        // Le même texte que l'adresse soit neuve ou déjà prise : l'API ne les distingue pas non plus.
+        succes:
+          "Inscription reçue. Si l'adresse est nouvelle, un administrateur doit activer le compte avant votre première connexion ; sinon, un email vient d'y être envoyé.",
+      })}
+      noValidate
+    >
       <Alert ton="erreur" message={formError} />
       <Alert ton="succes" message={confirmation} />
 
       <SaisieVerrouillee enCours={isSubmitting}>
         <ChampsPrenomNom
-          firstName={formData.first_name}
-          lastName={formData.last_name}
-          firstNameError={errors.first_name}
-          lastNameError={errors.last_name}
-          onChange={handleChange}
+          prenom={{ ...register("first_name"), error: errors.first_name?.message }}
+          nom={{ ...register("last_name"), error: errors.last_name?.message }}
         />
 
         <ChampEmail
-          value={formData.email}
-          onChange={handleChange}
-          error={errors.email}
+          {...register("email")}
+          error={errors.email?.message}
           helperText="Nous ne partagerons jamais votre email"
         />
 
@@ -104,11 +82,11 @@ const FormSubscribe = () => {
           name="password"
           label="Mot de passe"
           confirmationLabel="Confirmer le mot de passe"
-          value={formData.password}
-          confirmation={formData.confirmPassword}
-          error={errors.password}
-          confirmationError={errors.confirmPassword}
-          onChange={handleChange}
+          champ={{ ...register("password"), error: errors.password?.message }}
+          confirmationChamp={{
+            ...register("confirmPassword"),
+            error: errors.confirmPassword?.message,
+          }}
         />
 
         <div className="text-sm text-ink-soft">
