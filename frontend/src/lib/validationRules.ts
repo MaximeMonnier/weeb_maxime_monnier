@@ -7,6 +7,8 @@ const PASSWORD_MIN_LENGTH = 8;
 const PASSWORD_MAX_LENGTH = 128;
 
 const TEXTE_LONGUEUR_MIN = 10;
+export const TITRE_LONGUEUR_MAX = 200;
+export const NOM_LONGUEUR_MAX = 150;
 export const CONTENU_LONGUEUR_MAX = 20000;
 export const MESSAGE_LONGUEUR_MAX = 5000;
 export const COMMENTAIRE_LONGUEUR_MIN = 2;
@@ -20,14 +22,14 @@ const COMPLEXITE = /(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])/;
 
 const EMAIL_REQUIS = "L'email est requis";
 const EMAIL_INVALIDE = "L'email n'est pas valide";
-export const PRENOM_REQUIS = "Le prénom est requis";
-export const NOM_REQUIS = "Le nom est requis";
 export const MOT_DE_PASSE_REQUIS = "Le mot de passe est requis";
 export const MOT_DE_PASSE_ACTUEL_REQUIS = "Le mot de passe actuel est requis";
 const MOT_DE_PASSE_TROP_COURT = `Le mot de passe doit contenir au moins ${PASSWORD_MIN_LENGTH} caractères`;
-const MOT_DE_PASSE_TROP_LONG = `Le mot de passe doit contenir au plus ${PASSWORD_MAX_LENGTH} caractères`;
+// Les deux suivants valent mot pour mot les MESSAGE du serveur (point final compris), en chaîne
+// simple pour que ReglesJumellesTests les lise ; 128 y est gardé par un autre de ses tests.
+const MOT_DE_PASSE_TROP_LONG = "Le mot de passe doit contenir au plus 128 caractères.";
 const MOT_DE_PASSE_SIMPLE =
-  "Le mot de passe doit contenir au moins une majuscule, une minuscule et un chiffre";
+  "Le mot de passe doit contenir au moins une majuscule, une minuscule et un chiffre.";
 const CONFIRMATION_REQUISE = "La confirmation du mot de passe est requise";
 const CONFIRMATION_DIFFERENTE = "Les mots de passe ne correspondent pas";
 export const AIDE_MOT_DE_PASSE = `Au moins ${PASSWORD_MIN_LENGTH} caractères avec majuscule, minuscule et chiffre`;
@@ -78,7 +80,12 @@ export function schemaTexte(
   });
 }
 
-export const schemaNouveauMotDePasse = schemaChaine((value) => {
+// Le vide est déjà refusé comme requis : le minimum de 1 ne produit jamais son propre message.
+export function schemaNom(sujet: string) {
+  return schemaTexte(sujet, NOM_LONGUEUR_MAX, 1);
+}
+
+export const schemaNouveauMotDePasse =schemaChaine((value) => {
   if (!value.trim()) return MOT_DE_PASSE_REQUIS;
   const taille = longueurMotDePasse(value);
   if (taille < PASSWORD_MIN_LENGTH) return MOT_DE_PASSE_TROP_COURT;

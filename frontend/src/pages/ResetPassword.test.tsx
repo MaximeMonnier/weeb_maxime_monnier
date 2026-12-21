@@ -58,7 +58,7 @@ describe("ResetPassword", () => {
 
     expect(appelReseau).not.toHaveBeenCalled();
     expect(screen.getByLabelText("Nouveau mot de passe")).toHaveAccessibleDescription(
-      "Le mot de passe doit contenir au moins une majuscule, une minuscule et un chiffre",
+      "Le mot de passe doit contenir au moins une majuscule, une minuscule et un chiffre.",
     );
   });
 

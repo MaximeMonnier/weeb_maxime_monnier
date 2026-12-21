@@ -1,4 +1,5 @@
 import type { ChangeEvent } from "react";
+import { NOM_LONGUEUR_MAX } from "../../../lib/validationRules";
 import Input, { type ChampProps } from "./Input";
 
 // `prenom` et `nom` reçoivent chacun le retour de `register` et `error` ; les props à plat
@@ -30,6 +31,7 @@ export default function ChampsPrenomNom({
         type="text"
         autoComplete="given-name"
         placeholder="Jean"
+        maxLength={NOM_LONGUEUR_MAX}
         value={firstName}
         onChange={onChange}
         error={firstNameError}
@@ -43,6 +45,7 @@ export default function ChampsPrenomNom({
         type="text"
         autoComplete="family-name"
         placeholder="Dupont"
+        maxLength={NOM_LONGUEUR_MAX}
         value={lastName}
         onChange={onChange}
         error={lastNameError}

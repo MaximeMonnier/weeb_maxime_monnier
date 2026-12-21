@@ -1,7 +1,7 @@
 import { z } from "zod";
 import {
   CONTENU_LONGUEUR_MAX,
-  schemaRequis,
+  TITRE_LONGUEUR_MAX,
   schemaTexte,
 } from "../../../lib/validationRules";
 import {
@@ -20,7 +20,8 @@ export const CHAMPS = [
 ] as const;
 
 export const schemaArticle = z.object({
-  title: schemaRequis("Le titre est requis"),
+  // Minimum de 1 : le vide est refusé comme requis, jamais par ce minimum.
+  title: schemaTexte("Le titre", TITRE_LONGUEUR_MAX, 1),
   content: schemaTexte("Le contenu", CONTENU_LONGUEUR_MAX),
   cover: z.custom<ChoixDeCouverture>().superRefine((image, ctx) => {
     const message = regleImage(image);
