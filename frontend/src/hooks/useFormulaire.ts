@@ -71,7 +71,8 @@ export function useFormulaire<T extends FieldValues, F extends Path<T> = Path<T>
     // Le focus attend le rendu de l'erreur, que RHF ne garantit pas : voir l'effet.
     shouldFocusError: false,
   });
-  const valeurs = useWatch({ control });
+  // Les valeurs initiales sont complètes : useWatch les type en partiel.
+  const valeurs = useWatch({ control }) as T;
   const [confirmation, setConfirmation] = useState<string | null>(null);
   const focusAPoser = useRef(false);
   const focusARendre = useRef<Element | null>(null);
