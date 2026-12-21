@@ -71,6 +71,7 @@ describe("nginx.conf", () => {
   });
 
   // nginx type les `.js` en `text/javascript` : sans lui dans la liste, le bundle part non compressé.
+  // La réponse compressée elle-même se contrôle sur l'image, en CI.
   it("compresse le JavaScript sous son type servi", () => {
     const types = NGINX.match(/gzip_types\s+([^;]+);/)?.[1].split(/\s+/);
 

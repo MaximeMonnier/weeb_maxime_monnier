@@ -22,8 +22,6 @@ import {
   publierUnArticle,
   rangerLeBlog,
   rendreLeBlog,
-  SERVEUR_INJOIGNABLE,
-  SERVICE_INDISPONIBLE,
 } from "../../test/blog";
 import {
   appelCategories,
@@ -32,6 +30,8 @@ import {
   reponse,
   reponseDifferee,
   reponsePage,
+  SERVEUR_INJOIGNABLE,
+  SERVICE_INDISPONIBLE,
 } from "../../test/reseau";
 
 beforeEach(preparerLeBlog);
@@ -178,7 +178,7 @@ describe("Blog — recherche", () => {
     await userEvent.click(screen.getByRole("link", LIEN_DE_CONNEXION));
 
     expect(
-      screen.getByText("Origine : /blog?q=formulaires"),
+      screen.getByText("Retour vers /blog?q=formulaires"),
     ).toBeInTheDocument();
   });
 

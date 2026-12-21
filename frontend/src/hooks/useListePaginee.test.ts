@@ -437,19 +437,44 @@ describe("useListePaginee — retour arrière", () => {
     await waitFor(() => expect(ids(result.current.elements)).toEqual([1, 9]));
   });
 
-  it("relit au retour arrière une entrée que l'écriture d'un article a périmée", async () => {
+  it("repart de la page 1 au retour arrière sur une entrée que l'écriture d'un article a périmée", async () => {
     appelReseau
-      .mockResolvedValueOnce(reponsePage(elementsDe(1)))
-      .mockResolvedValueOnce(reponsePage(elementsDe(2)));
+      .mockResolvedValueOnce(reponsePage(elementsDe(1), `${BASE}/articles/?page=2`))
+      .mockResolvedValueOnce(reponsePage(elementsDe(2)))
+      .mockResolvedValueOnce(reponsePage(elementsDe(3)));
     const premiere = liste("/articles/", "a");
-    await waitFor(() => expect(ids(premiere.result.current.elements)).toEqual([1]));
+    await waitFor(() => expect(premiere.result.current.pageSuivante).toBe(2));
+    act(() => premiere.result.current.voirPlus());
+    await waitFor(() => expect(ids(premiere.result.current.elements)).toEqual([1, 2]));
     premiere.unmount();
 
     invaliderLesListes();
     const { result } = liste("/articles/", "a");
 
-    await waitFor(() => expect(ids(result.current.elements)).toEqual([2]));
-    expect(appelReseau).toHaveBeenCalledTimes(2);
+    expect(result.current.elements).toBeNull();
+    await waitFor(() => expect(ids(result.current.elements)).toEqual([3]));
+    expect(appelReseau).toHaveBeenCalledTimes(3);
+    expect(adressesAppelees().at(-1)).toBe(`${BASE}/articles/?page=1`);
+  });
+
+  it("ne garde pas une page arrivée après l'écriture d'un article", async () => {
+    const { promesse, livrer } = reponseDifferee();
+    appelReseau
+      .mockResolvedValueOnce(reponsePage(elementsDe(1), `${BASE}/articles/?page=2`))
+      .mockReturnValueOnce(promesse)
+      .mockResolvedValueOnce(reponsePage(elementsDe(3)));
+    const premiere = liste("/articles/", "a");
+    await waitFor(() => expect(premiere.result.current.pageSuivante).toBe(2));
+    act(() => premiere.result.current.voirPlus());
+    premiere.unmount();
+    invaliderLesListes();
+    await act(async () => livrer(reponsePage(elementsDe(2))));
+
+    const { result } = liste("/articles/", "a");
+
+    expect(result.current.elements).toBeNull();
+    await waitFor(() => expect(ids(result.current.elements)).toEqual([3]));
+    expect(appelReseau).toHaveBeenCalledTimes(3);
   });
 
   it("ne rend pas au retour arrière le message d'un « voir plus » en panne", async () => {

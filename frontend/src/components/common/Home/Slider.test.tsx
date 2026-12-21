@@ -106,17 +106,20 @@ describe("Slider", () => {
     );
   });
 
-  it("ne charge d'emblée que la première image", () => {
+  // Rognée par le cadre, une image différée ne partirait qu'à son arrivée : la suivante est prête.
+  it("ne charge d'emblée que l'image montrée et la suivante, puis une de plus à chaque pas", () => {
     reduireLesAnimations(false);
 
     render(<Slider />);
 
-    const images = screen.getAllByRole("img", { hidden: true });
-    expect(images).toHaveLength(NOMBRE_IMAGES);
-    expect(images[0]).not.toHaveAttribute("loading");
-    for (const image of images.slice(1)) {
-      expect(image).toHaveAttribute("loading", "lazy");
-    }
+    const differees = () =>
+      screen
+        .getAllByRole("img", { hidden: true })
+        .map((image) => image.getAttribute("loading") === "lazy");
+    expect(differees()).toEqual([false, false, true, true]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Slide suivante" }));
+    expect(differees()).toEqual([false, false, false, true]);
   });
 
   it("change d'image par les flèches", () => {

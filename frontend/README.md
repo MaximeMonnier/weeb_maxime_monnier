@@ -71,7 +71,7 @@ src/
 │   ├── tokens.ts           # seul accès aux jetons JWT
 │   └── validationRules.ts  # règles partagées entre formulaires
 ├── types/           # types partagés
-├── test/            # aides partagées des tests : articles (article d'exemple), blog (rendu et état de la page Blog), blogComposants (page de connexion et sonde d'adresse), commentaires (commentaire d'exemple), css, embla (doubles du carrousel et de son lecteur), focus (perte du focus), formulaire (useFormulaire monté seul), jetons (JWT factices), modale (dialog), rendu (client de requêtes), reseau (fetch), routes, scriptEnLigne
+├── test/            # aides partagées des tests : articles (article d'exemple), blog (rendu et état de la page Blog), blogComposants (sonde d'adresse), commentaires (commentaire d'exemple), connexion (fausse page de connexion), css, embla (doubles du carrousel et de son lecteur), focus (perte du focus), formulaire (useFormulaire monté seul), jetons (JWT factices), modale (dialog), rendu (client de requêtes), reseau (fetch), routes, scriptEnLigne
 ├── routes.tsx       # ROUTES : chemin et page, la ligne * en dernier
 ├── App.tsx          # routeur, sous MainLayout
 └── index.css        # thème et classes maison
@@ -128,11 +128,11 @@ Le texte d'un article porte `prose prose-theme` : `@utility prose-theme` branche
 --color-line --color-line-strong                            /* bordures */
 --color-accent --color-accent-hover --color-success --color-error
 --color-overlay                                             /* voile derrière les fenêtres */
+--color-shadow                                              /* couleur des ombres */
 --text-body --text-body-sm
 --radius-button --radius-input
---shadow-glow-primary --shadow-focus-primary --shadow-focus-error
+--shadow-md --shadow-xl --shadow-glow-primary --shadow-focus-primary --shadow-focus-error
 ```
 
 **Tailwind balaie aussi ce README** : toute classe ou variable citée ici sort dans le CSS, même
-sans lecteur. Retirer une variable, c'est retirer sa ligne ici. L'ombre `dark-md` ne s'écrit que
-sous la forme `dark:shadow-dark-md`, son seul usage.
+sans lecteur. Retirer une variable, c'est retirer sa ligne ici.

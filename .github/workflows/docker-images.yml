@@ -126,6 +126,11 @@ jobs:
           controler /media/covers/absent.jpg 404 -
           controler /articles/42 200 -
 
+          # Le plus gros script : sous `gzip_min_length`, un petit partirait non compressé à bon droit.
+          script=$(docker exec weeb-frontend-ci ls -S /usr/share/nginx/html/assets | grep '\.js$' | head -n 1)
+          curl -s -o /dev/null -D - -H 'Accept-Encoding: gzip' "$base/assets/$script" \
+            | grep -qi '^content-encoding: gzip'
+
       # `check --deploy` ne joint ni la base ni le relais SMTP.
       - name: Réglages de production
         if: matrix.image == 'backend'

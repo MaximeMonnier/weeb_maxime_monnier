@@ -16,7 +16,6 @@ import {
   publierUnArticle,
   rangerLeBlog,
   rendreLeBlog,
-  SERVICE_INDISPONIBLE,
 } from "../../test/blog";
 import {
   appelCategories,
@@ -24,6 +23,7 @@ import {
   reponse,
   reponseDifferee,
   reponsePage,
+  SERVICE_INDISPONIBLE,
 } from "../../test/reseau";
 
 beforeEach(preparerLeBlog);
@@ -40,9 +40,8 @@ describe("Blog — création d'article", () => {
 
     await userEvent.click(screen.getByRole("link", LIEN_DE_CONNEXION));
 
-    expect(screen.getByText("Page de connexion")).toBeInTheDocument();
     // La connexion doit pouvoir ramener ici.
-    expect(screen.getByText("Origine : /blog")).toBeInTheDocument();
+    expect(screen.getByText("Retour vers /blog")).toBeInTheDocument();
   });
 
   it("donne au formulaire de création les catégories déjà lues pour la barre", async () => {

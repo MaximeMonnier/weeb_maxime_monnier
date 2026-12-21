@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook } from "@testing-library/react";
 
 import { useIsAuthenticated } from "./useIsAuthenticated";
-import { CLE_LISTES, queryClient } from "../lib/queryClient";
+import { cleDeListe, queryClient } from "../lib/queryClient";
 import { clearTokens, saveTokens } from "../lib/tokens";
 import { JETONS_VALIDES, jetonFactice } from "../test/jetons";
 
@@ -17,9 +17,13 @@ function suivreLesRendus() {
   return { rendus, result };
 }
 
+const UN_JOUR = 86_400_000;
+const UNE_HEURE = 3_600_000;
+
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  vi.useRealTimers();
 });
 
 describe("useIsAuthenticated — premier rendu", () => {
@@ -62,6 +66,30 @@ describe("useIsAuthenticated — premier rendu", () => {
   });
 });
 
+describe("useIsAuthenticated — horloge", () => {
+  it("passe à déconnecté au rendu qui suit l'expiration du refresh", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    saveTokens(JETONS_VALIDES);
+    const { result, rerender } = renderHook(() => useIsAuthenticated());
+    expect(result.current).toBe(true);
+
+    vi.setSystemTime(Date.now() + 2 * UNE_HEURE);
+    rerender();
+
+    expect(result.current).toBe(false);
+  });
+
+  // `exp` est une heure du serveur : un poste qui avance de deux jours le croirait périmé.
+  it("reste connecté quand l'horloge du poste avance sur celle du serveur", () => {
+    const refresh = jetonFactice({ emisDans: -2 * UN_JOUR, expireDans: -2 * UN_JOUR + UNE_HEURE });
+    saveTokens({ access: JETONS_VALIDES.access, refresh });
+
+    const { rendus } = suivreLesRendus();
+
+    expect(rendus).toEqual([true]);
+  });
+});
+
 describe("useIsAuthenticated — écritures du module", () => {
   it("passe à déconnecté quand le module efface les jetons, sans remonter le composant", () => {
     saveTokens(JETONS_VALIDES);
@@ -84,7 +112,7 @@ describe("useIsAuthenticated — écritures du module", () => {
   // `storage` n'est émis que dans les autres onglets : envoyé à la main.
   it("suit un effacement fait dans un autre onglet, et oublie les listes lues", () => {
     saveTokens(JETONS_VALIDES);
-    queryClient.setQueryData([...CLE_LISTES, "/articles/mine/", "a"], { pages: [], pageParams: [] });
+    queryClient.setQueryData(cleDeListe("/articles/mine/", "a"), { pages: [], pageParams: [] });
     const { result } = suivreLesRendus();
 
     localStorage.removeItem("refresh");
@@ -93,7 +121,7 @@ describe("useIsAuthenticated — écritures du module", () => {
     });
 
     expect(result.current).toBe(false);
-    expect(queryClient.getQueryData([...CLE_LISTES, "/articles/mine/", "a"])).toBeUndefined();
+    expect(queryClient.getQueryData(cleDeListe("/articles/mine/", "a"))).toBeUndefined();
   });
 
   it("n'oublie les listes qu'une fois par événement, quel que soit le nombre d'abonnés", () => {

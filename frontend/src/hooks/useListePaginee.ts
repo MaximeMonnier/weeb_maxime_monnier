@@ -8,13 +8,11 @@ import {
 } from "@tanstack/react-query";
 import { apiFetch } from "../lib/api";
 import { statutDe, toFormErrors } from "../lib/apiErrors";
-import { CLE_LISTES } from "../lib/queryClient";
+import { cleDeListe } from "../lib/queryClient";
 import type { Page } from "../types/pagination";
 
 const adressePage = (url: string, numero: number) =>
   `${url}${url.includes("?") ? "&" : "?"}${new URLSearchParams({ page: String(numero) })}`;
-
-const cleDe = (url: string, entree: string | undefined) => [...CLE_LISTES, url, entree];
 
 // Les ajouts de `ajouter` ont leur entrée : le cache des pages est réécrit à chaque lecture.
 const cleDesAjouts = (cle: unknown[]) => [...cle, "ajouts"];
@@ -32,7 +30,7 @@ function aPlat<T extends { id: number }>({ pages }: InfiniteData<Page<T>, number
 // retour arrière rende la liste du cache telle quelle ; sans elle, rien n'est gardé.
 export function useListePaginee<T extends { id: number }>(url: string, entree?: string) {
   const client = useQueryClient();
-  const cle = cleDe(url, entree);
+  const cle = cleDeListe(url, entree);
   const cleAjouts = cleDesAjouts(cle);
   // Une entrée d'historique est une lecture à elle : tant qu'aucun écrit ne l'a périmée, le retour
   // arrière ne relit rien, pendant les 5 minutes que le cache la garde après son dernier lecteur.
@@ -99,7 +97,7 @@ export function useListePaginee<T extends { id: number }>(url: string, entree?: 
       void lue.fetchNextPage();
     },
     recharger: () => {
-      const cleAffichee = cleDe(affichee.current.url, affichee.current.entree);
+      const cleAffichee = cleDeListe(affichee.current.url, affichee.current.entree);
       // Repart de la première page : les suivantes ne se relisent pas toutes.
       client.setQueryData<InfiniteData<Page<T>, number>>(
         cleAffichee,

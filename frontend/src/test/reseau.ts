@@ -21,6 +21,12 @@ export function retablirLeReseau() {
 // Les catégories ont leur propre double : les réponses des autres appels restent dans l'ordre de `appelReseau`.
 export const appelCategories = vi.fn();
 
+// Ce qu'affiche `apiErrors` pour une panne : en dur, pour ne pas recopier le code testé.
+export const SERVEUR_INJOIGNABLE =
+  "Le serveur est injoignable. Vérifiez votre connexion, puis réessayez.";
+export const SERVICE_INDISPONIBLE =
+  "Le service est momentanément indisponible. Réessayez dans un instant.";
+
 export const PAGE_VIDE = { count: 0, next: null, previous: null, results: [] };
 
 export function reponsePage(results: unknown[], next: string | null = null) {
