@@ -1,86 +1,45 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  cleanup,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 
 import FormArticle from "./FormArticle";
-import type { Article, Categorie } from "../../../types/article";
-import { TAILLE_IMAGE_MAX, TEXTE_AIDE_COUVERTURE } from "./couverture";
+import type { Article } from "../../../types/article";
 import { cleDeListe, queryClient } from "../../../lib/queryClient";
 import { ARTICLE } from "../../../test/articles";
 import {
+  ACTUALITES,
+  afficherFormulaire,
+  alerte,
+  apercu,
+  BOUTON_BROUILLON,
+  boutonRetirer,
+  caseBrouillon,
+  caseCategorie,
+  CATEGORIES,
+  champContenu,
+  champImage,
+  champTitre,
+  CONTENU,
+  groupeCategories,
+  PHOTO,
+  preparerLeFormulaire,
+  rangerLeFormulaire,
+  remplirEtEnvoyer,
+  TITRE,
+  TUTORIELS,
+  utilisateur,
+} from "../../../test/formArticle";
+import {
   appelReseau,
   champsMultipart,
-  couperLeReseau,
   dernierAppel,
   reponse,
   requeteEnvoyee,
-  retablirLeReseau,
 } from "../../../test/reseau";
 
-const ACTUALITES = { name: "Actualités", slug: "actualites" };
-const TUTORIELS = { name: "Tutoriels", slug: "tutoriels" };
-const CATEGORIES: Categorie[] = [ACTUALITES, TUTORIELS];
-
-// Sans jeton : sinon apiFetch renouvellerait sur le 401 et ferait un second appel.
-function afficherFormulaire() {
-  const onCreated = vi.fn();
-  render(<FormArticle categories={CATEGORIES} onCreated={onCreated} />);
-  return onCreated;
-}
-
-const champTitre = () => screen.getByLabelText("Titre de l'article");
-const champContenu = () => screen.getByLabelText("Contenu de l'article");
-const alerte = () => screen.getByRole("alert");
-const champImage = () => screen.getByLabelText("Image de couverture");
-const apercu = () => screen.queryByAltText("Aperçu de l'image de couverture");
-const boutonRetirer = () => screen.getByRole("button", { name: "Retirer l'image" });
-const caseBrouillon = () => screen.getByLabelText("Enregistrer comme brouillon");
-const groupeCategories = () => screen.getByRole("group", { name: "Catégories" });
-const caseCategorie = (nom: string) => screen.getByLabelText(nom);
-
-function image(nom: string, type: string, octets = 1024) {
-  return new File([new Uint8Array(octets)], nom, { type });
-}
-const PHOTO = image("photo.jpg", "image/jpeg");
-
-// Sinon user-event filtrerait le GIF, que « Tous les fichiers » laisse passer.
-const utilisateur = () => userEvent.setup({ applyAccept: false });
-
-const TITRE = "Mon premier article";
-const CONTENU = "Un contenu assez long pour passer.";
-
-// Saisies non vides : les règles du formulaire refusent tout champ vide.
-async function remplirEtEnvoyer(
-  titre: string,
-  contenu: string,
-  bouton = "Publier l'article",
-) {
-  await userEvent.type(champTitre(), titre);
-  await userEvent.type(champContenu(), contenu);
-  await userEvent.click(screen.getByRole("button", { name: bouton }));
-}
-
-const BOUTON_BROUILLON = "Enregistrer le brouillon";
-
-beforeEach(() => {
-  couperLeReseau();
-  // jsdom n'a pas d'URL d'objet.
-  URL.createObjectURL = vi.fn((fichier: Blob) => `blob:${(fichier as File).name}`);
-  URL.revokeObjectURL = vi.fn();
-});
-
-afterEach(() => {
-  cleanup();
-  retablirLeReseau();
-  localStorage.clear();
-});
+beforeEach(preparerLeFormulaire);
+afterEach(rangerLeFormulaire);
 
 describe("FormArticle — refus avant tout appel", () => {
   it("refuse un titre fait d'espaces", async () => {
@@ -325,111 +284,6 @@ describe("FormArticle — classement de l'article", () => {
       expect(groupeCategories()).toHaveAccessibleDescription(refus),
     );
     await waitFor(() => expect(caseCategorie(ACTUALITES.name)).toHaveFocus());
-    expect(alerte()).toBeEmptyDOMElement();
-  });
-});
-
-describe("FormArticle — aide à la saisie", () => {
-  it("montre le mémo Markdown sous le champ du texte", () => {
-    afficherFormulaire();
-
-    // En dur : un fichier de composant ne peut exporter que le composant (react-refresh).
-    expect(champContenu()).toHaveAccessibleDescription(
-      "Mise en forme Markdown : ## Titre de section · - élément de liste · **gras** · [texte du lien](https://…). Une ligne vide sépare deux paragraphes.",
-    );
-  });
-});
-
-describe("FormArticle — image de couverture", () => {
-  it("envoie l'image choisie en multipart avec le titre, le contenu et le statut", async () => {
-    appelReseau.mockResolvedValue(reponse(201));
-    const onCreated = afficherFormulaire();
-
-    await utilisateur().upload(champImage(), PHOTO);
-    expect(apercu()).toHaveAttribute("src", "blob:photo.jpg");
-    await remplirEtEnvoyer(TITRE, CONTENU);
-
-    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
-    expect(dernierAppel().options.method).toBe("POST");
-    expect(champsMultipart()).toEqual({
-      title: TITRE,
-      content: CONTENU,
-      status: "published",
-      category_slugs: "",
-      cover: PHOTO,
-    });
-    expect(apercu()).not.toBeInTheDocument();
-  });
-
-  it("donne le focus au champ image après un retrait", async () => {
-    afficherFormulaire();
-
-    await utilisateur().upload(champImage(), PHOTO);
-    await userEvent.click(boutonRetirer());
-
-    expect(champImage()).toHaveFocus();
-  });
-
-  it("revient au JSON quand l'image choisie est retirée", async () => {
-    appelReseau.mockResolvedValue(reponse(201));
-    afficherFormulaire();
-
-    await utilisateur().upload(champImage(), PHOTO);
-    await userEvent.click(boutonRetirer());
-    expect(apercu()).not.toBeInTheDocument();
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:photo.jpg");
-    await remplirEtEnvoyer(TITRE, CONTENU);
-
-    await waitFor(() => expect(appelReseau).toHaveBeenCalledTimes(1));
-    expect(requeteEnvoyee().corps).toEqual({
-      title: TITRE,
-      content: CONTENU,
-      status: "published",
-      category_slugs: [],
-    });
-  });
-
-  it.each([
-    ["de plus de 5 Mo", image("photo.jpg", "image/jpeg", 5 * 1024 * 1024 + 1), "L'image dépasse 5 Mo."],
-    ["hors des trois formats", image("anime.gif", "image/gif"), "Formats acceptés : JPEG, PNG et WebP."],
-  ])("refuse une image %s sans rien envoyer", async (_cas, fichier, message) => {
-    afficherFormulaire();
-
-    await utilisateur().upload(champImage(), fichier);
-    await remplirEtEnvoyer(TITRE, CONTENU);
-
-    expect(champImage()).toHaveAccessibleDescription(message);
-    await waitFor(() => expect(champImage()).toHaveFocus());
-    expect(appelReseau).not.toHaveBeenCalled();
-  });
-
-  it("efface le refus quand une autre image est choisie", async () => {
-    afficherFormulaire();
-
-    await utilisateur().upload(champImage(), image("anime.gif", "image/gif"));
-    await remplirEtEnvoyer(TITRE, CONTENU);
-    await utilisateur().upload(champImage(), PHOTO);
-
-    expect(champImage()).toHaveAccessibleDescription(TEXTE_AIDE_COUVERTURE);
-  });
-
-  it("donne en texte d'aide la limite et les formats que le front applique", () => {
-    afficherFormulaire();
-
-    const mo = TAILLE_IMAGE_MAX / (1024 * 1024);
-    expect(TEXTE_AIDE_COUVERTURE).toBe(`JPEG, PNG ou WebP, ${mo} Mo au plus.`);
-    expect(champImage()).toHaveAccessibleDescription(TEXTE_AIDE_COUVERTURE);
-  });
-
-  it("range sous le champ le refus que l'API adresse à l'image", async () => {
-    const refus = "Formats acceptés : JPEG, PNG et WebP.";
-    appelReseau.mockResolvedValue(reponse(400, { cover: [refus] }));
-    afficherFormulaire();
-
-    await utilisateur().upload(champImage(), image("faux.png", "image/png"));
-    await remplirEtEnvoyer(TITRE, CONTENU);
-
-    await waitFor(() => expect(champImage()).toHaveAccessibleDescription(refus));
     expect(alerte()).toBeEmptyDOMElement();
   });
 });
