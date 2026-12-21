@@ -187,6 +187,7 @@ describe("FormArticle — statut de l'article", () => {
     await remplirEtEnvoyer(TITRE, CONTENU);
 
     await waitFor(() => expect(caseBrouillon()).toHaveAccessibleDescription(refus));
+    await waitFor(() => expect(caseBrouillon()).toHaveFocus());
   });
 
   it("laisse la case décochée à la création et la relie à son aide", () => {
