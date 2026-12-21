@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook } from "@testing-library/react";
 
 import { useIsAuthenticated } from "./useIsAuthenticated";
@@ -79,5 +79,18 @@ describe("useIsAuthenticated — écritures du module", () => {
 
     expect(result.current).toBe(false);
     expect(queryClient.getQueryData([...CLE_LISTES, "/articles/mine/", "a"])).toBeUndefined();
+  });
+
+  it("n'oublie les listes qu'une fois par événement, quel que soit le nombre d'abonnés", () => {
+    const oubli = vi.spyOn(queryClient, "resetQueries");
+    suivreLesRendus();
+    suivreLesRendus();
+
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: "refresh" }));
+    });
+
+    expect(oubli).toHaveBeenCalledTimes(1);
+    oubli.mockRestore();
   });
 });

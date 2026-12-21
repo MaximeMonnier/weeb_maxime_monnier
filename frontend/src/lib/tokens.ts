@@ -41,19 +41,20 @@ function concerneLesJetons(evenement: StorageEvent): boolean {
   return [null, CLE_ACCES, CLE_RENOUVELLEMENT].includes(evenement.key);
 }
 
-export function subscribeToTokens(abonne: Abonne): () => void {
-  const surAutreOnglet = (evenement: StorageEvent) => {
-    if (!concerneLesJetons(evenement)) return;
-    // Un autre membre a pu s'y connecter.
-    oublierLesListes();
-    abonne();
-  };
+// Un seul écouteur pour tous les abonnés : chacun relancerait la lecture des listes affichées.
+function surAutreOnglet(evenement: StorageEvent) {
+  if (!concerneLesJetons(evenement)) return;
+  // Un autre membre a pu s'y connecter.
+  oublierLesListes();
+  prevenirAbonnes();
+}
 
+export function subscribeToTokens(abonne: Abonne): () => void {
+  if (abonnes.size === 0) window.addEventListener("storage", surAutreOnglet);
   abonnes.add(abonne);
-  window.addEventListener("storage", surAutreOnglet);
 
   return () => {
     abonnes.delete(abonne);
-    window.removeEventListener("storage", surAutreOnglet);
+    if (abonnes.size === 0) window.removeEventListener("storage", surAutreOnglet);
   };
 }
