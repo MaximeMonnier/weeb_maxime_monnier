@@ -23,6 +23,8 @@ type OptionsEnvoi<F extends string, R> = {
   succes?: string | ((resultat: R) => string);
   // Après la confirmation : la navigation, par exemple.
   apresSucces?: () => void;
+  // Appelé à true juste avant `send`, puis à false quand il se termine, refusé ou non.
+  surEnvoi?: (enCours: boolean) => void;
 };
 
 type Options<T extends FieldValues, F extends Path<T>> = {
@@ -127,6 +129,7 @@ export function useFormulaire<T extends FieldValues, F extends Path<T> = Path<T>
       translate,
       succes,
       apresSucces,
+      surEnvoi,
     }: OptionsEnvoi<F, R> = {},
   ) {
     return async (e?: BaseSyntheticEvent) => {
@@ -136,6 +139,7 @@ export function useFormulaire<T extends FieldValues, F extends Path<T> = Path<T>
       setConfirmation(null);
       await handleSubmit(async (valeurs) => {
         let resultat: R;
+        surEnvoi?.(true);
         try {
           resultat = await send(valeurs);
         } catch (err) {
@@ -149,6 +153,8 @@ export function useFormulaire<T extends FieldValues, F extends Path<T> = Path<T>
           if (refuses.length > 0) focusAPoser.current = true;
           else focusARendre.current = avant;
           return;
+        } finally {
+          surEnvoi?.(false);
         }
         const texte = typeof succes === "function" ? succes(resultat) : succes;
         if (texte !== undefined) {

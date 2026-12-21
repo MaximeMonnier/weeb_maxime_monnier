@@ -113,25 +113,20 @@ const FormArticle = ({
       values.status,
       slugsAEnvoyer(values.category_slugs, categories),
     );
-    surEnvoi?.(true);
-    try {
-      if (article) {
-        const enregistre = await apiFetch<Article>(`/articles/${article.id}/`, {
-          method: "PATCH",
-          body,
-        });
-        oublierLesListes();
-        onUpdated?.(enregistre);
-        return;
-      }
-      const cree = await apiFetch<Article>("/articles/", { method: "POST", body });
+    if (article) {
+      const enregistre = await apiFetch<Article>(`/articles/${article.id}/`, {
+        method: "PATCH",
+        body,
+      });
       oublierLesListes();
-      vider();
-      reset(valeursDe());
-      onCreated?.(cree);
-    } finally {
-      surEnvoi?.(false);
+      onUpdated?.(enregistre);
+      return;
     }
+    const cree = await apiFetch<Article>("/articles/", { method: "POST", body });
+    oublierLesListes();
+    vider();
+    reset(valeursDe());
+    onCreated?.(cree);
   };
 
   return (
@@ -139,6 +134,7 @@ const FormArticle = ({
       onSubmit={envoyer(send, {
         unauthorized: libelles.unauthorized,
         notFound: article ? "article" : undefined,
+        surEnvoi,
       })}
       noValidate
     >
