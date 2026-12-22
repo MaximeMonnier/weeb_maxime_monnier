@@ -1,11 +1,13 @@
 import { statutDe, type ApiError } from "./apiErrors";
 import {
   clearTokens,
+  estTitulaire,
   getAccessToken,
   getRefreshToken,
   saveTokens,
   sessionOuverte,
   signalerLaFinDeSession,
+  titulaire,
 } from "./tokens";
 import type { Jetons } from "./tokens";
 
@@ -107,13 +109,14 @@ export async function apiFetch<T>(
   const ouverte = sessionOuverte();
   if (needsToken(path) && !ouverte && getRefreshToken() !== null) signalerLaFinDeSession();
   const token = needsToken(path) && ouverte ? getAccessToken() : null;
+  const membre = titulaire();
   let res = await envoyer(path, options, token);
 
-  // Un seul nouvel essai, sans jeton si le renouvellement est refusé : seule l'API sait
-  // si la route est publique.
+  // Un seul nouvel essai, sans jeton si la session est finie ou passée à un autre membre, pour
+  // ne pas agir en son nom : seule l'API sait si la route est publique.
   if (res.status === 401 && token) {
     await preparerNouvelEssai(token);
-    res = await envoyer(path, options, getAccessToken());
+    res = await envoyer(path, options, estTitulaire(membre) ? getAccessToken() : null);
   }
 
   if (!res.ok) {
