@@ -34,7 +34,6 @@ MATRICE = [
     ("get", "category-list", PUBLIC),
     ("post", "contact", PUBLIC),
     ("get", "api-root", CONNECTE),
-    ("get", "sitemap-articles", PUBLIC),
 ]
 
 
