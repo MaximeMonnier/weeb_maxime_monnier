@@ -21,7 +21,7 @@ import { rangerLeCas } from "../../test/rendu";
 beforeEach(preparerLeDetail);
 afterEach(rangerLeCas);
 
-describe("ArticleDetails — modification par l'auteur", () => {
+describe("ArticleDetails : modification par l'auteur", () => {
   const ARTICLE_DE_L_AUTEUR = { ...ARTICLE, is_author: true };
   const BOUTON_MODIFIER = { name: "Modifier" };
 

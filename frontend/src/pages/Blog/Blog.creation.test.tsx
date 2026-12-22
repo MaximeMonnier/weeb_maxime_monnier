@@ -30,7 +30,7 @@ beforeEach(preparerLeBlog);
 
 afterEach(rangerLeCasEtLeStockage);
 
-describe("Blog — création d'article", () => {
+describe("Blog : création d'article", () => {
   it("propose au visiteur de se connecter plutôt que d'écrire", async () => {
     await afficherLeBlog();
 
@@ -111,7 +111,7 @@ describe("Blog — création d'article", () => {
   });
 });
 
-describe("Blog — fenêtre de création rouverte", () => {
+describe("Blog : fenêtre de création rouverte", () => {
   it("le refus disparaît à la réouverture", async () => {
     saveTokens(JETONS_VALIDES);
     await afficherLeBlog();
@@ -137,7 +137,7 @@ describe("Blog — fenêtre de création rouverte", () => {
   });
 });
 
-describe("Blog — message d'ensemble de la fenêtre rouverte", () => {
+describe("Blog : message d'ensemble de la fenêtre rouverte", () => {
   it("refuse la fenêtre fermée avant la réponse de l'envoi", async () => {
     const { promesse, livrer: livrerLaReponse } = reponseDifferee();
     appelReseau

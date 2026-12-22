@@ -91,7 +91,7 @@ describe("FormContact", () => {
   });
 });
 
-describe("FormContact — refus avant tout appel", () => {
+describe("FormContact : refus avant tout appel", () => {
   it("refuse un email sans extension de domaine", async () => {
     afficherFormulaire();
 
@@ -113,7 +113,7 @@ describe("FormContact — refus avant tout appel", () => {
   });
 });
 
-describe("FormContact — envoi en cours", () => {
+describe("FormContact : envoi en cours", () => {
   it("bloque la saisie pendant l'envoi", async () => {
     appelReseau.mockReturnValue(new Promise(() => {}));
     afficherFormulaire();
@@ -126,7 +126,7 @@ describe("FormContact — envoi en cours", () => {
   });
 });
 
-describe("FormContact — réponse de l'API", () => {
+describe("FormContact : réponse de l'API", () => {
   it("envoie les cinq champs, et eux seuls", async () => {
     appelReseau.mockResolvedValue(reponse(201));
     afficherFormulaire();

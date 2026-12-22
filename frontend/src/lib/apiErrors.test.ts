@@ -4,7 +4,7 @@ import { sessionPerdue, toFormErrors } from "./apiErrors";
 
 const CHAMPS = ["email", "password"] as const;
 
-describe("toFormErrors — refus de validation (400)", () => {
+describe("toFormErrors : refus de validation (400)", () => {
   it("range le message sous le champ que l'API nomme", () => {
     const { fieldErrors, formError } = toFormErrors(
       { status: 400, data: { email: ["Cette adresse est déjà utilisée."] } },
@@ -80,7 +80,7 @@ describe("toFormErrors — refus de validation (400)", () => {
   });
 });
 
-describe("toFormErrors — refus d'authentification et de droits", () => {
+describe("toFormErrors : refus d'authentification et de droits", () => {
   it("affiche le libellé que l'appelant donne au 401", () => {
     const { formError } = toFormErrors({ status: 401, data: {} }, CHAMPS, {
       unauthorized: "Identifiants incorrects, ou compte pas encore validé.",
@@ -108,7 +108,7 @@ describe("toFormErrors — refus d'authentification et de droits", () => {
   });
 });
 
-describe("toFormErrors — quota de débit (429)", () => {
+describe("toFormErrors : quota de débit (429)", () => {
   it("n'invente pas de délai quand l'API n'en donne pas", () => {
     const { formError } = toFormErrors({ status: 429, data: {} }, CHAMPS);
 
@@ -116,7 +116,7 @@ describe("toFormErrors — quota de débit (429)", () => {
   });
 });
 
-describe("toFormErrors — panne du service et du réseau", () => {
+describe("toFormErrors : panne du service et du réseau", () => {
   it.each([500, 502])(
     "annonce une indisponibilité passagère sur un %i",
     (status) => {

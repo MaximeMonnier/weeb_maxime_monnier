@@ -74,7 +74,7 @@ beforeEach(() => {
 
 afterEach(rangerLeCas);
 
-describe("ActionsDeLAuteur — modification", () => {
+describe("ActionsDeLAuteur : modification", () => {
   it("ne lit pas les catégories tant que l'auteur ne modifie pas", async () => {
     afficher();
 
@@ -156,7 +156,7 @@ describe("ActionsDeLAuteur — modification", () => {
   });
 });
 
-describe("ActionsDeLAuteur — suppression", () => {
+describe("ActionsDeLAuteur : suppression", () => {
   it("ferme la confirmation sans rien envoyer à l'annulation", async () => {
     afficher();
     const fenetre = await ouvrirLaConfirmation();

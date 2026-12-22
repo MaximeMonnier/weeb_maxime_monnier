@@ -27,7 +27,7 @@ const bouton = (name: string) => screen.getByRole("button", { name });
 beforeEach(simulerLesDialogues);
 afterEach(cleanup);
 
-describe("ModalDeConfirmation — fermeture", () => {
+describe("ModalDeConfirmation : fermeture", () => {
   // Le parent referme comme le font les pages : la fermeture passe par `open`, qui ferme le dialogue.
   it("Annuler prévient une seule fois", async () => {
     const fermee = vi.fn();
@@ -58,7 +58,7 @@ describe("ModalDeConfirmation — fermeture", () => {
   });
 });
 
-describe("ModalDeConfirmation — focus après l'attente", () => {
+describe("ModalDeConfirmation : focus après l'attente", () => {
   it("rend le focus au bouton qui a confirmé", () => {
     const { rerender } = render(fenetre(false));
     act(() => bouton("Confirmer").focus());

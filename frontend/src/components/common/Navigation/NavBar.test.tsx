@@ -66,7 +66,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-describe("NavBar — visiteur", () => {
+describe("NavBar : visiteur", () => {
   it("sert la même destination des deux côtés pour un même libellé", () => {
     rendreLaBarre();
     const parLibelle = destinationsParLibelle();
@@ -111,7 +111,7 @@ describe("NavBar — visiteur", () => {
   });
 });
 
-describe("NavBar — menu mobile", () => {
+describe("NavBar : menu mobile", () => {
   it("menu mobile : s'ouvre au clavier, puis se referme sur un lien", async () => {
     rendreLaBarre();
     // Le dernier lien « Blog » est celui du menu mobile, rendu après le bloc desktop.
@@ -171,7 +171,7 @@ describe("NavBar — menu mobile", () => {
   });
 });
 
-describe("NavBar — membre connecté", () => {
+describe("NavBar : membre connecté", () => {
   it("remplace les deux jeux d'actions par une déconnexion", () => {
     saveTokens(JETONS_VALIDES);
     rendreLaBarre();

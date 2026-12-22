@@ -35,7 +35,7 @@ import { alerte, rangerLeCasEtLeStockage } from "../../../test/rendu";
 beforeEach(preparerLeFormulaire);
 afterEach(rangerLeCasEtLeStockage);
 
-describe("FormArticle — refus avant tout appel", () => {
+describe("FormArticle : refus avant tout appel", () => {
   it("refuse un titre fait d'espaces", async () => {
     afficherFormulaire();
 
@@ -57,7 +57,7 @@ describe("FormArticle — refus avant tout appel", () => {
   });
 });
 
-describe("FormArticle — réponse de l'API", () => {
+describe("FormArticle : réponse de l'API", () => {
   it("envoie le titre, le contenu et le statut publié", async () => {
     appelReseau.mockResolvedValue(reponse(201));
     afficherFormulaire();
@@ -131,7 +131,7 @@ describe("FormArticle — réponse de l'API", () => {
   });
 });
 
-describe("FormArticle — statut de l'article", () => {
+describe("FormArticle : statut de l'article", () => {
   it("range sous la case le refus que l'API adresse au statut", async () => {
     const refus = "« archive » n'est pas un choix valide.";
     appelReseau.mockResolvedValue(reponse(400, { status: [refus] }));
@@ -202,7 +202,7 @@ describe("FormArticle — statut de l'article", () => {
   });
 });
 
-describe("FormArticle — classement de l'article", () => {
+describe("FormArticle : classement de l'article", () => {
   // `champsMultipart()` ne garde que la dernière entrée d'une clé répétée.
   const slugsMultipart = () => {
     champsMultipart();

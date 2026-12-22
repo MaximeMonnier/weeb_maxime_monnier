@@ -94,7 +94,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("MainLayout — garde-fou de rendu", () => {
+describe("MainLayout : garde-fou de rendu", () => {
   it("montre la page d'erreur et garde la navigation quand une page lève", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     rendreLeGabarit("/casse");
@@ -172,7 +172,7 @@ describe("MainLayout — garde-fou de rendu", () => {
   });
 });
 
-describe("MainLayout — défilement et focus", () => {
+describe("MainLayout : défilement et focus", () => {
   it("remonte en haut et donne le focus au contenu", async () => {
     rendreLeGabarit("/");
     expect(defiler).not.toHaveBeenCalled();

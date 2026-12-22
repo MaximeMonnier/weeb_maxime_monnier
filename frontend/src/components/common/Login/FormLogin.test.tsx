@@ -62,7 +62,7 @@ beforeEach(couperLeReseau);
 
 afterEach(rangerLeCasEtLeStockage);
 
-describe("FormLogin — refus avant tout appel", () => {
+describe("FormLogin : refus avant tout appel", () => {
   it("nomme les deux champs vides", async () => {
     afficherFormulaire();
 
@@ -83,7 +83,7 @@ describe("FormLogin — refus avant tout appel", () => {
   });
 });
 
-describe("FormLogin — réponse de l'API", () => {
+describe("FormLogin : réponse de l'API", () => {
   it("substitue son libellé au 401 de simplejwt", async () => {
     appelReseau.mockResolvedValue(
       reponse(401, {
@@ -171,7 +171,7 @@ describe("FormLogin — réponse de l'API", () => {
   });
 });
 
-describe("FormLogin — envoi en cours", () => {
+describe("FormLogin : envoi en cours", () => {
   it("annonce l'attente et ferme le bouton jusqu'à la réponse", async () => {
     // Réponse retenue : le libellé d'attente ne s'affiche que pendant l'attente.
     const { promesse, livrer } = reponseDifferee();
@@ -198,7 +198,7 @@ describe("FormLogin — envoi en cours", () => {
   });
 });
 
-describe("FormLogin — navigation après la réponse", () => {
+describe("FormLogin : navigation après la réponse", () => {
   it("ne ramène pas qui a quitté la page", async () => {
     const { promesse, livrer } = reponseDifferee();
     appelReseau.mockReturnValue(promesse);

@@ -35,7 +35,7 @@ beforeEach(preparerLeBlog);
 
 afterEach(rangerLeCasEtLeStockage);
 
-describe("Blog — pages suivantes", () => {
+describe("Blog : pages suivantes", () => {
   it("ne propose rien de plus quand la liste tient en une page", async () => {
     await afficherLeBlog();
 
@@ -72,7 +72,7 @@ describe("Blog — pages suivantes", () => {
   });
 });
 
-describe("Blog — retour arrière", () => {
+describe("Blog : retour arrière", () => {
   const reculer = () =>
     userEvent.click(screen.getByRole("button", { name: "Page précédente" }));
 
@@ -119,7 +119,7 @@ describe("Blog — retour arrière", () => {
   });
 });
 
-describe("Blog — titre de la page", () => {
+describe("Blog : titre de la page", () => {
   it("pose un seul titre de niveau 1", async () => {
     await afficherLeBlog();
 
@@ -127,7 +127,7 @@ describe("Blog — titre de la page", () => {
   });
 });
 
-describe("Blog — premier chargement", () => {
+describe("Blog : premier chargement", () => {
   it("montre le chargement sans message de liste vide, puis la liste vide", async () => {
     const { promesse, livrer } = reponseDifferee();
     appelReseau.mockReturnValueOnce(promesse);

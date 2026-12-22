@@ -26,7 +26,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("useIsAuthenticated — premier rendu", () => {
+describe("useIsAuthenticated : premier rendu", () => {
   it("vaut connecté dès le premier rendu quand un jeton de renouvellement valide est stocké", () => {
     localStorage.setItem("refresh", JETONS_VALIDES.refresh);
 
@@ -66,7 +66,7 @@ describe("useIsAuthenticated — premier rendu", () => {
   });
 });
 
-describe("useIsAuthenticated — horloge", () => {
+describe("useIsAuthenticated : horloge", () => {
   it("passe à déconnecté au rendu qui suit l'expiration du refresh", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     saveTokens(JETONS_VALIDES);
@@ -90,7 +90,7 @@ describe("useIsAuthenticated — horloge", () => {
   });
 });
 
-describe("useIsAuthenticated — écritures du module", () => {
+describe("useIsAuthenticated : écritures du module", () => {
   it("passe à déconnecté quand le module efface les jetons, sans remonter le composant", () => {
     saveTokens(JETONS_VALIDES);
     const { rendus, result } = suivreLesRendus();

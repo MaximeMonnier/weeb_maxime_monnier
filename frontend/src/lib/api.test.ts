@@ -27,7 +27,7 @@ afterEach(() => {
   Reflect.deleteProperty(navigator, "locks");
 });
 
-describe("apiFetch — requête envoyée", () => {
+describe("apiFetch : requête envoyée", () => {
   it("préfixe le chemin par VITE_API_URL", async () => {
     appelReseau.mockResolvedValue(reponse(200, []));
 
@@ -66,7 +66,7 @@ describe("apiFetch — requête envoyée", () => {
   });
 });
 
-describe("apiFetch — jeton d'accès", () => {
+describe("apiFetch : jeton d'accès", () => {
   it("pose le Bearer quand une session est ouverte", async () => {
     localStorage.setItem("access", JETONS_VALIDES.access);
     localStorage.setItem("refresh", JETONS_VALIDES.refresh);
@@ -130,7 +130,7 @@ describe("apiFetch — jeton d'accès", () => {
   );
 });
 
-describe("apiFetch — jeton d'accès expiré", () => {
+describe("apiFetch : jeton d'accès expiré", () => {
   const RENOUVELLEMENT = `${BASE}/auth/login/refresh/`;
 
   function appelsA(url: string) {
@@ -327,7 +327,7 @@ describe("apiFetch — jeton d'accès expiré", () => {
   });
 });
 
-describe("apiFetch — lecture de la réponse", () => {
+describe("apiFetch : lecture de la réponse", () => {
   it("rend le corps analysé sur un succès", async () => {
     appelReseau.mockResolvedValue(reponse(200, [{ id: 1, title: "Titre" }]));
 
@@ -347,7 +347,7 @@ describe("apiFetch — lecture de la réponse", () => {
   });
 });
 
-describe("apiFetch — refus de l'API", () => {
+describe("apiFetch : refus de l'API", () => {
   it("lève le statut et le corps, matière première d'apiErrors", async () => {
     appelReseau.mockResolvedValue(
       reponse(400, { email: ["Cette adresse est déjà utilisée."] }),

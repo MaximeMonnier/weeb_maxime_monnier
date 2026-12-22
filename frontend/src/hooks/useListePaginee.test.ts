@@ -97,7 +97,7 @@ describe("useListePaginee", () => {
   });
 });
 
-describe("useListePaginee — page suivante", () => {
+describe("useListePaginee : page suivante", () => {
   const PAGE_2 = `${BASE}/articles/?page=2`;
 
   // `suivantes` range les réponses d'après derrière la première, dans l'ordre des appels.
@@ -201,7 +201,7 @@ describe("useListePaginee — page suivante", () => {
   });
 });
 
-describe("useListePaginee — ajouter", () => {
+describe("useListePaginee : ajouter", () => {
   const PAGE_2 = `${BASE}/articles/?page=2`;
 
   it("garde un élément ajouté en fin de liste, sans doublon quand sa page arrive", async () => {
@@ -277,7 +277,7 @@ describe("useListePaginee — ajouter", () => {
   });
 });
 
-describe("useListePaginee — adresse changée pendant un envoi", () => {
+describe("useListePaginee : adresse changée pendant un envoi", () => {
   // Le `recharger` et l'`ajouter` d'avant le changement, comme les garde un envoi lent.
   async function changerDAdresse() {
     appelReseau
