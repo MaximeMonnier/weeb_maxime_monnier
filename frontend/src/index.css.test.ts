@@ -139,6 +139,20 @@ describe("index.css", () => {
     );
   });
 
+  it("replie le bandeau quand les animations sont réduites", () => {
+    // `blocDe` s'arrête à la première accolade : la requête se lit jusqu'à la fin du fichier.
+    const reduit = sourceDuCss.slice(
+      sourceDuCss.indexOf("@media (prefers-reduced-motion: reduce)"),
+    );
+
+    expect(reduit).toMatch(
+      /\.marquee-group \{\s*animation: none;\s*flex-shrink: 1;\s*flex-wrap: wrap;/,
+    );
+    expect(reduit).toMatch(
+      /\.marquee-group \+ \.marquee-group \{\s*display: none;/,
+    );
+  });
+
   // Boutons et champs n'ont pas d'autre contour que la règle globale.
   it("garde le contour de focus des champs", () => {
     expect(blocDe("*:focus-visible")).toContain(
