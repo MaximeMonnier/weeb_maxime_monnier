@@ -17,17 +17,12 @@ type ActionsDeLAuteurProps = {
   onUpdated: (article: Article) => void;
 };
 
-type FormulaireDeModificationProps = LiaisonFormArticle & {
-  article: Article;
-  onUpdated: (article: Article) => void;
-};
-
 // Monté à l'ouverture seulement : l'auteur qui ne modifie pas ne relit pas les catégories.
 function FormulaireDeModification({
   article,
   onUpdated,
   ...liaison
-}: FormulaireDeModificationProps) {
+}: ActionsDeLAuteurProps & LiaisonFormArticle) {
   const categories = useCategories();
   return (
     <FormArticle
@@ -43,7 +38,7 @@ export default function ActionsDeLAuteur({
   article,
   onUpdated,
 }: ActionsDeLAuteurProps) {
-  // Un objet neuf par ouverture : la réponse d'une fenêtre fermée de force ne referme pas la suivante.
+  // Un objet neuf par ouverture : une réponse tardive ne referme pas la suivante.
   const [edition, setEdition] = useState<object | null>(null);
   const navigate = useNavigate();
   const client = useQueryClient();
@@ -65,7 +60,7 @@ export default function ActionsDeLAuteur({
     ? toFormErrors(suppression.error, [], { notFound: "article" }).formError
     : null;
 
-  // Vidé à l'ouverture : Chrome laisse un second Échap fermer pendant l'envoi, et le refus arrive après.
+  // Un refus a pu arriver fenêtre fermée.
   function ouvrirLaConfirmation() {
     if (!suppression.isPending) suppression.reset();
     setIsConfirmingDelete(true);
@@ -106,7 +101,7 @@ export default function ActionsDeLAuteur({
           // Remonté à chaque ouverture : une saisie abandonnée ne revient pas.
           edition && (
             <FormulaireDeModification
-              // Un enregistrement venu d'une fenêtre fermée de force remonte la rouverte sur l'article à jour.
+              // Remonte une fenêtre rouverte sur l'article à jour.
               key={article.updated_at}
               {...formulaire}
               article={article}

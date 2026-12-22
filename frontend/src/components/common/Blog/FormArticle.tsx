@@ -1,5 +1,5 @@
 import { useImperativeHandle, useRef, useState } from "react";
-import { Checkbox, Input, SaisieVerrouillee, Textarea } from "../../ui/Input";
+import { Input, SaisieVerrouillee, Textarea } from "../../ui/Input";
 import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
 import { apiFetch } from "../../../lib/api";
 import { sessionPerdue } from "../../../lib/apiErrors";
@@ -7,6 +7,7 @@ import { invaliderLesListes } from "../../../lib/queryClient";
 import { useFormulaire } from "../../../hooks/useFormulaire";
 import Alert from "../../ui/Alert/Alert";
 import type { Article, Categorie } from "../../../types/article";
+import CaseBrouillon from "./CaseBrouillon";
 import ChampCategories from "./ChampCategories";
 import ChampCouverture from "./ChampCouverture";
 import { useAncre } from "./useAncre";
@@ -49,7 +50,6 @@ const LIBELLES = {
 // Ce que le parent peut demander au formulaire sans le remonter : la saisie reste.
 export type PoigneeFormArticle = {
   effacerLesErreurs: () => void;
-  envoiEnCours: () => boolean;
 };
 
 type FormArticleProps = {
@@ -59,7 +59,7 @@ type FormArticleProps = {
   onCreated?: (article: Article) => void;
   onUpdated?: (article: Article) => void;
   ref?: React.Ref<PoigneeFormArticle>;
-  // Une fenêtre fermée de force laisse son envoi courir : la rouverte reste verrouillée jusqu'à sa fin.
+  // L'envoi survit à sa fenêtre : la rouverte reste verrouillée jusqu'à la fin.
   surEnvoi?: (enCours: boolean) => void;
   verrouille?: boolean;
 };
@@ -96,7 +96,6 @@ const FormArticle = ({
   });
   useImperativeHandle(ref, () => ({
     effacerLesErreurs: () => clearErrors(),
-    envoiEnCours: () => isSubmitting,
   }));
   const { apercu, champ: champImage, choisir, retirer, vider } = useCouverture(
     article?.cover,
@@ -106,7 +105,6 @@ const FormArticle = ({
   const caseBrouillon = useRef<HTMLInputElement>(null);
   const refCouverture = useAncre(champImage, register("cover"));
   const refBrouillon = useAncre(caseBrouillon, register("status"));
-  const brouillon = valeurs.status === "draft";
 
   const send = async (values: Saisie) => {
     // L'auteur est posé par l'API (perform_create), jamais envoyé d'ici.
@@ -171,25 +169,18 @@ const FormArticle = ({
           error={errors.category_slugs?.message}
         />
 
-        <Checkbox
+        <CaseBrouillon
           ref={refBrouillon}
-          label="Enregistrer comme brouillon"
-          name="status"
-          checked={brouillon}
-          onChange={(e) =>
-            setValue("status", e.target.checked ? "draft" : "published", {
-              shouldDirty: true,
-            })
-          }
+          statut={valeurs.status}
           error={errors.status?.message}
-          helperText="Un brouillon n'est visible que par vous."
+          onChange={(statut) => setValue("status", statut, { shouldDirty: true })}
         />
 
         {/* Au-dessus du bouton : en haut du formulaire, le refus serait hors de vue dans la fenêtre. */}
         <div>
           <Alert ton="erreur" message={formError} />
           <BoutonEnvoi enCours={isSubmitting}>
-            {!article && brouillon ? BOUTON_BROUILLON : libelles.bouton}
+            {!article && valeurs.status === "draft" ? BOUTON_BROUILLON : libelles.bouton}
           </BoutonEnvoi>
         </div>
       </SaisieVerrouillee>

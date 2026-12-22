@@ -36,7 +36,7 @@ export default function ModaleFormArticle({
       onClose={onClose}
       // Fermée en plein envoi, la fenêtre perdrait le refus.
       onCancel={(e) => {
-        if (formulaire.current?.envoiEnCours()) e.preventDefault();
+        if (envoisEnVol > 0) e.preventDefault();
       }}
     >
       {children({ ref: formulaire, surEnvoi, verrouille: envoisEnVol > 0 })}

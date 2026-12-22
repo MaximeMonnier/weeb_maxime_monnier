@@ -144,6 +144,10 @@ describe("ActionsDeLAuteur : modification", () => {
       within(screen.getByRole("dialog")).getByLabelText("Titre de l'article");
     // Tapé maintenant, le texte serait effacé quand l'envoi d'avant aboutit.
     expect(titre()).toBeDisabled();
+    await userEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Fermer" }),
+    );
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
 
     livrer(reponse(200, enregistre));
 
