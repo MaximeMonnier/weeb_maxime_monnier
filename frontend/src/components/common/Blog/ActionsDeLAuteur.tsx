@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useCategories } from "./useCategories";
 import { apiFetch } from "../../../lib/api";
-import { toFormErrors } from "../../../lib/apiErrors";
+import { statutDe, toFormErrors } from "../../../lib/apiErrors";
 import { cleArticle, invaliderLesListes } from "../../../lib/queryClient";
 import { LIEN_BLOG } from "../../../lib/navigation";
 import type { Article } from "../../../types/article";
@@ -56,6 +56,10 @@ export default function ActionsDeLAuteur({
       invaliderLesListes();
       client.removeQueries({ queryKey: cleArticle(articleId) });
     },
+    // Déjà supprimé ailleurs : les listes le montrent encore.
+    onError: (erreur) => {
+      if (statutDe(erreur) === 404) invaliderLesListes();
+    },
   });
   const deleteError = suppression.error
     ? toFormErrors(suppression.error, [], { notFound: "article" }).formError
@@ -65,6 +69,14 @@ export default function ActionsDeLAuteur({
   function ouvrirLaConfirmation() {
     if (!suppression.isPending) suppression.reset();
     setIsConfirmingDelete(true);
+  }
+
+  // Relu à la fermeture seulement : « Article introuvable » remplace la page une fois le message lu.
+  function fermerLaConfirmation() {
+    setIsConfirmingDelete(false);
+    if (statutDe(suppression.error) === 404) {
+      void client.invalidateQueries({ queryKey: cleArticle(article.id) });
+    }
   }
 
   function supprimer(articleId: number) {
@@ -113,7 +125,7 @@ export default function ActionsDeLAuteur({
         erreur={deleteError}
         enCours={suppression.isPending}
         onConfirmer={() => supprimer(article.id)}
-        onClose={() => setIsConfirmingDelete(false)}
+        onClose={fermerLaConfirmation}
       >
         La suppression est définitive : l'article ne pourra pas être récupéré.
       </ModalDeConfirmation>

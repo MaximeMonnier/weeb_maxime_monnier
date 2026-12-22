@@ -228,6 +228,29 @@ describe("ActionsDeLAuteur : suppression", () => {
     expect(rouverte.getByRole("alert")).toBeEmptyDOMElement();
   });
 
+  it("oublie les listes sur un 404 et périme l'article à la fermeture", async () => {
+    queryClient.setQueryData(cleDeListe("/articles/", "a"), { pages: [], pageParams: [] });
+    queryClient.setQueryData(cleArticle(ARTICLE.id), ARTICLE_DE_L_AUTEUR);
+    const perime = () => queryClient.getQueryState(cleArticle(ARTICLE.id))?.isInvalidated;
+    const router = afficher();
+    const fenetre = await ouvrirLaConfirmation();
+    appelReseau.mockResolvedValueOnce(reponse(404));
+
+    await userEvent.click(fenetre.getByRole("button", SUPPRIMER));
+
+    await waitFor(() =>
+      expect(queryClient.getQueryData(cleDeListe("/articles/", "a"))).toBeUndefined(),
+    );
+    // Nouveau rendu : le message tient, et l'article n'est pas encore relu.
+    await act(() => router.navigate("/articles/1"));
+    expect(fenetre.getByRole("alert")).toHaveTextContent("Cet article n'est plus disponible");
+    expect(perime()).toBe(false);
+
+    await userEvent.click(fenetre.getByRole("button", { name: "Annuler" }));
+
+    expect(perime()).toBe(true);
+  });
+
   it("ne ramène pas qui a quitté la page, mais oublie quand même l'article et les listes", async () => {
     const { promesse, livrer } = reponseDifferee();
     appelReseau.mockReturnValue(promesse);
