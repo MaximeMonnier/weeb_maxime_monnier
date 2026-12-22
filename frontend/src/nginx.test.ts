@@ -75,15 +75,11 @@ describe("nginx.conf", () => {
     expect(format).not.toMatch(
       /\$(request|request_uri|args|query_string|arg_\w+|http_referer)\b/,
     );
-    expect(journaux).toContain("/dev/stdout sans_parametres");
+    // Un second journal reprendrait le format de nginx, adresse entière comprise ; un journal
+    // coupé ne laisserait aucune trace d'un fichier absent.
+    expect(journaux).toEqual(["/dev/stdout sans_parametres"]);
     // Le journal d'erreurs, hors format, recopierait le Referer d'un fichier absent.
     expect(NGINX).toContain("log_not_found off;");
-    // Sans format nommé, un `access_log` reprend celui de nginx, adresse entière comprise.
-    expect(
-      journaux.filter(
-        (cible) => !["off", "/dev/stdout sans_parametres"].includes(cible),
-      ),
-    ).toEqual([]);
   });
 
   // L'aperçu d'une image choisie est une adresse `blob:`.
