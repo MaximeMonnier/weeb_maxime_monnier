@@ -39,8 +39,11 @@ export default function ListeCommentaires({
   // Une réponse tardive ne l'enlève pas à qui l'a placé ailleurs.
   useEffect(() => {
     if (!issue) return;
-    if (document.activeElement?.id === `${prefixe}-masquer-${issue.id}`) titre.current?.focus();
-    else rendreLeFocus(titre.current);
+    const actif = document.activeElement;
+    // Une ligne partie à la fermeture (page 2 et au-delà) laisse le focus dans la fenêtre fermée.
+    if (actif?.id === `${prefixe}-masquer-${issue.id}` || actif?.closest("dialog:not([open])")) {
+      titre.current?.focus();
+    } else rendreLeFocus(titre.current);
   }, [issue, prefixe]);
 
   return (

@@ -151,6 +151,25 @@ describe("ListeCommentaires", () => {
     expect(screen.getByRole("heading", { name: "Commentaires" })).toHaveFocus();
   });
 
+  // La relecture repart de la page 1 : la ligne s'en va à la fermeture même de la fenêtre.
+  it("rend le focus au titre après le masquage d'un commentaire d'une page suivante", async () => {
+    appelReseau
+      .mockResolvedValueOnce(reponsePage([PREMIER], "http://api/suivante"))
+      .mockResolvedValueOnce(reponsePage([SECOND]))
+      .mockResolvedValueOnce(reponse(200, { id: 2, is_hidden: true }))
+      .mockReturnValueOnce(reponseDifferee().promesse);
+    afficher(true);
+
+    await userEvent.click(await screen.findByRole("button", VOIR_PLUS));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Masquer le commentaire de Marie Curie" }),
+    );
+    await userEvent.click(fenetre().getByRole("button", { name: "Masquer" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    expect(screen.getByRole("heading", { name: "Commentaires" })).toHaveFocus();
+  });
+
   it("Annuler ferme la confirmation sans rien envoyer", async () => {
     appelReseau.mockResolvedValueOnce(reponsePage([PREMIER]));
     afficher(true);
