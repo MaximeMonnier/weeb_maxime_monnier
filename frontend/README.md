@@ -57,7 +57,7 @@ src/
 │   └── ui/          # générique, sans métier : Alert, Attente, Button, Cadre, Input, Liste, Logo, Modal, PageDeMessage, Signature, Title
 ├── pages/           # une page par route, plus PageEnErreur (repli de rendu)
 ├── layouts/         # MainLayout
-├── hooks/           # useCarrousel, useFocusApresAttente, useFocusSurMessage, useFormulaire, useIsAuthenticated, useListePaginee, useMasquage, useNavigationSiMonte, useTheme
+├── hooks/           # useCarrousel, useFocusApresAttente, useFocusDuRefus, useFocusSurMessage, useFormulaire, useIsAuthenticated, useListePaginee, useMasquage, useNavigationSiMonte, useTheme
 ├── lib/
 │   ├── annonceAttente.ts   # contexte : une page annonce son attente dans la zone du gabarit
 │   ├── api.ts              # apiFetch, seul point d'appel réseau
@@ -88,7 +88,7 @@ Un test Vitest (`*.test.ts(x)`) vit à côté de sa source.
 - **Données** : une lecture passe par `useQuery` ou `useInfiniteQuery` (TanStack Query), une écriture par `useMutation`, sauf celle d'un formulaire, envoyée par `useFormulaire` ; écrire ou supprimer un article invalide les listes (`invaliderLesListes()` de `lib/queryClient.ts`).
 - **Jetons** : seul `lib/tokens.ts` touche aux jetons du `localStorage`, sinon
   `useIsAuthenticated` n'est pas prévenu ; le thème y est écrit par `useTheme`.
-- **Formulaires** : `useFormulaire` enveloppe React Hook Form (focus sur le premier refus, message d'ensemble effacé à la frappe) ; les champs sont dans `SaisieVerrouillee` (un `fieldset` désactivé pendant l'envoi), et le bouton est `BoutonEnvoi`. Les règles sont un schéma Zod hors du composant, tiré de `lib/validationRules.ts`. Un refus de l'API passe par `toFormErrors` ; un libellé propre au formulaire par les options `unauthorized`, `notFound` ou `translate`. Modèle : `FormContact.tsx`.
+- **Formulaires** : `useFormulaire` enveloppe React Hook Form (focus sur le premier refus, message d'ensemble effacé à la frappe) et `champ(nom)` branche un champ (`register` et message du refus) ; les champs sont dans `SaisieVerrouillee` (un `fieldset` désactivé pendant l'envoi), et le bouton est `BoutonEnvoi`. Les règles sont un schéma Zod hors du composant, tiré de `lib/validationRules.ts`. Un refus de l'API passe par `toFormErrors` ; un libellé propre au formulaire par les options `unauthorized`, `notFound` ou `translate`. Modèle : `FormContact.tsx`.
 - **Liens de navigation** : tout chemin interne vient de `CHEMINS` ou d'un `LIEN_*` de
   `lib/navigation.ts`, jamais écrit en dur (ESLint refuse un `to` ou un `navigate` littéral) ; un
   lien dans le texte passe par `TextLink`.

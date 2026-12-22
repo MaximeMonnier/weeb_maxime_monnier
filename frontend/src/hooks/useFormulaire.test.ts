@@ -12,6 +12,24 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+describe("useFormulaire - branchement d'un champ", () => {
+  it("champ rend l'enregistrement et le message du refus", async () => {
+    const rendu = monterLeFormulaire();
+    saisir(rendu, "email", "jean@example.com");
+
+    await act(() => rendu.result.current.envoyer(vi.fn())());
+
+    expect(rendu.result.current.champ("sujet")).toEqual({
+      name: "sujet",
+      onChange: expect.any(Function),
+      onBlur: expect.any(Function),
+      ref: expect.any(Function),
+      error: "Le sujet est requis",
+    });
+    expect(rendu.result.current.champ("email").error).toBeUndefined();
+  });
+});
+
 describe("useFormulaire - focus sur le refus", () => {
   it("déplace le focus après le rendu de l'erreur", async () => {
     const rendu = monterLeFormulaire({ champs: ["message", "sujet"] });

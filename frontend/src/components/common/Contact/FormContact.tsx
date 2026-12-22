@@ -1,12 +1,13 @@
 import { z } from "zod";
-import { ChampEmail, ChampsPrenomNom, Input, SaisieVerrouillee, Textarea } from "../../ui/Input";
+import { ChampEmail, Input, SaisieVerrouillee, Textarea } from "../../ui/Input";
 import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
+import ChampsPrenomNom from "../Compte/ChampsPrenomNom";
 import TextLink from "../Navigation/TextLink";
 import { apiFetch } from "../../../lib/api";
 import { CHEMINS } from "../../../lib/navigation";
 import {
+  AIDE_EMAIL,
   MESSAGE_LONGUEUR_MAX,
-  NOM_LONGUEUR_MAX,
   schemaEmail,
   schemaNom,
   schemaTexte,
@@ -41,7 +42,7 @@ const VALEURS_INITIALES: FormData = {
 };
 
 const FormContact = () => {
-  const { register, errors, formError, confirmation, isSubmitting, envoyer } =
+  const { champ, formError, confirmation, isSubmitting, envoyer } =
     useFormulaire({ schema, valeursInitiales: VALEURS_INITIALES, champs: CHAMPS });
 
   const send = (values: FormData) =>
@@ -59,24 +60,15 @@ const FormContact = () => {
       <Alert ton="succes" message={confirmation} />
 
       <SaisieVerrouillee enCours={isSubmitting}>
-        <ChampsPrenomNom
-          prenom={{ ...register("first_name"), error: errors.first_name?.message }}
-          nom={{ ...register("last_name"), error: errors.last_name?.message }}
-        />
+        <ChampsPrenomNom prenom={champ("first_name")} nom={champ("last_name")} />
 
-        <ChampEmail
-          {...register("email")}
-          error={errors.email?.message}
-          helperText="Nous ne partagerons jamais votre email"
-        />
+        <ChampEmail {...champ("email")} helperText={AIDE_EMAIL} />
 
         <Input
           label="Sujet"
           type="text"
           placeholder="Objet de votre message"
-          maxLength={NOM_LONGUEUR_MAX}
-          {...register("subject")}
-          error={errors.subject?.message}
+          {...champ("subject")}
           required
           fullWidth
         />
@@ -84,8 +76,7 @@ const FormContact = () => {
         <Textarea
           label="Message"
           placeholder="Écrivez votre message ici..."
-          {...register("message")}
-          error={errors.message?.message}
+          {...champ("message")}
           required
           fullWidth
         />

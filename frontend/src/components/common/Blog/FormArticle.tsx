@@ -4,7 +4,6 @@ import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
 import { apiFetch } from "../../../lib/api";
 import { sessionPerdue } from "../../../lib/apiErrors";
 import { invaliderLesListes } from "../../../lib/queryClient";
-import { TITRE_LONGUEUR_MAX } from "../../../lib/validationRules";
 import { useFormulaire } from "../../../hooks/useFormulaire";
 import Alert from "../../ui/Alert/Alert";
 import type { Article, Categorie } from "../../../types/article";
@@ -78,6 +77,7 @@ const FormArticle = ({
 }: FormArticleProps) => {
   const libelles = article ? LIBELLES.edition : LIBELLES.creation;
   const {
+    champ,
     register,
     errors,
     formError,
@@ -96,13 +96,13 @@ const FormArticle = ({
     effacerLesErreurs: () => clearErrors(),
     envoiEnCours: () => isSubmitting,
   }));
-  const { apercu, champ, choisir, retirer, vider } = useCouverture(
+  const { apercu, champ: champImage, choisir, retirer, vider } = useCouverture(
     article?.cover,
     valeurs.cover,
     (choix) => setValue("cover", choix, { shouldDirty: true }),
   );
   const caseBrouillon = useRef<HTMLInputElement>(null);
-  const refCouverture = useAncre(champ, register("cover"));
+  const refCouverture = useAncre(champImage, register("cover"));
   const refBrouillon = useAncre(caseBrouillon, register("status"));
   const brouillon = valeurs.status === "draft";
 
@@ -142,17 +142,14 @@ const FormArticle = ({
           label="Titre de l'article"
           type="text"
           placeholder="Titre de votre article"
-          maxLength={TITRE_LONGUEUR_MAX}
-          {...register("title")}
-          error={errors.title?.message}
+          {...champ("title")}
           required
           fullWidth
         />
         <Textarea
           label="Contenu de l'article"
           placeholder="Écrivez votre article ici..."
-          {...register("content")}
-          error={errors.content?.message}
+          {...champ("content")}
           helperText={AIDE_MARKDOWN}
           required
           fullWidth

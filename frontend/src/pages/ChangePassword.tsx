@@ -40,7 +40,7 @@ const VALEURS_INITIALES: FormData = {
 const ChangePassword = () => {
   const isAuthenticated = useIsAuthenticated();
 
-  const { register, errors, formError, confirmation, isSubmitting, envoyer } =
+  const { champ, formError, confirmation, isSubmitting, envoyer } =
     useFormulaire({ schema, valeursInitiales: VALEURS_INITIALES, champs: CHAMPS });
 
   const send = async (values: FormData) => {
@@ -82,18 +82,14 @@ const ChangePassword = () => {
           <SaisieVerrouillee enCours={isSubmitting}>
             <ChampMotDePasseActuel
               label="Mot de passe actuel"
-              {...register("current_password")}
-              error={errors.current_password?.message}
+              {...champ("current_password")}
             />
 
             <ChampsNouveauMotDePasse
               label="Nouveau mot de passe"
               confirmationLabel="Confirmer le nouveau mot de passe"
-              champ={{ ...register("new_password"), error: errors.new_password?.message }}
-              confirmationChamp={{
-                ...register("confirmPassword"),
-                error: errors.confirmPassword?.message,
-              }}
+              champ={champ("new_password")}
+              confirmationChamp={champ("confirmPassword")}
             />
 
             <BoutonEnvoi enCours={isSubmitting} fullWidth>

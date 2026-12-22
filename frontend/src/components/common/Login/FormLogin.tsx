@@ -35,7 +35,7 @@ const FormLogin = () => {
   const navigate = useNavigationSiMonte();
   const { state } = useLocation();
 
-  const { register, errors, formError, isSubmitting, envoyer } = useFormulaire({
+  const { champ, formError, isSubmitting, envoyer } = useFormulaire({
     schema,
     valeursInitiales: VALEURS_INITIALES,
     champs: CHAMPS,
@@ -63,15 +63,9 @@ const FormLogin = () => {
       <Alert ton="erreur" message={formError} />
 
       <SaisieVerrouillee enCours={isSubmitting}>
-        <ChampEmail
-          {...register("email")}
-          error={errors.email?.message}
-        />
+        <ChampEmail {...champ("email")} />
 
-        <ChampMotDePasseActuel
-          {...register("password")}
-          error={errors.password?.message}
-        />
+        <ChampMotDePasseActuel {...champ("password")} />
 
         <div className="flex justify-end">
           <TextLink to={CHEMINS.motDePasseOublie} className="text-sm">
