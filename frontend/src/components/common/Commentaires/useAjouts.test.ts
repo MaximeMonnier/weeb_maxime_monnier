@@ -40,8 +40,10 @@ describe("useAjouts", () => {
       elementsDe(1),
       () => new Promise<boolean>((resolve) => (aboutir = resolve)),
     );
+    // Le `recharger` d'avant l'ajout, comme le garde un masquage lent.
+    const { recharger } = result.current;
     act(() => result.current.ajouter({ id: 2 }));
-    act(() => void result.current.recharger());
+    act(() => void recharger());
     act(() => result.current.ajouter({ id: 3 }));
 
     await act(async () => aboutir(true));
