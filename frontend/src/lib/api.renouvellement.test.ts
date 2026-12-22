@@ -222,4 +222,27 @@ describe("apiFetch : jeton d'accès expiré", () => {
     expect(dernierAppel().entetes.Authorization).toBe(`Bearer ${AUTRE_ONGLET.access}`);
     expect(localStorage.getItem("refresh")).toBe(AUTRE_ONGLET.refresh);
   });
+
+  it("rejoue sans Authorization plutôt qu'avec le jeton d'un autre membre", async () => {
+    const autreMembre: Jetons = {
+      access: jetonFactice({ membre: "2", jti: "acces-membre-2" }),
+      refresh: jetonFactice({ membre: "2", jti: "refresh-membre-2" }),
+    };
+    appelReseau
+      .mockImplementationOnce(async () => {
+        localStorage.setItem("access", autreMembre.access);
+        localStorage.setItem("refresh", autreMembre.refresh);
+        return reponse(401);
+      })
+      .mockResolvedValueOnce(reponse(401));
+
+    await expect(
+      apiFetch("/articles/1/comments/", { method: "POST", body: "{}" }),
+    ).rejects.toMatchObject({ status: 401 });
+
+    expect(dernierAppel().entetes.Authorization).toBeUndefined();
+    expect(appelsA(RENOUVELLEMENT)).toHaveLength(0);
+    expect(localStorage.getItem("access")).toBe(autreMembre.access);
+    expect(localStorage.getItem("refresh")).toBe(autreMembre.refresh);
+  });
 });
