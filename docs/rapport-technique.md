@@ -1,4 +1,4 @@
-# Rapport technique — Weeb
+# Rapport technique : Weeb
 
 Weeb est un site vitrine avec un blog et un espace membre. Ce rapport décrit le code tel qu'il
 est sur la branche `preprod` à la clôture du dernier lot de [`journal.md`](journal.md) : comment le prendre en
@@ -238,14 +238,14 @@ Chaque application regroupe un domaine et suit le même découpage :
 | `admin.py` | l'écran d'administration |
 | `tests.py` (un paquet `tests/` au-delà de 400 lignes) | les tests automatisés |
 
-**`accounts`** — `CustomUser` remplace l'utilisateur de Django : on se connecte par email, sans
+**`accounts`** : `CustomUser` remplace l'utilisateur de Django : on se connecte par email, sans
 nom d'utilisateur. `public_name` rend « Prénom Nom » (ou « Auteur anonyme »), seul nom montré aux visiteurs.
 `validators.py` impose la complexité du mot de passe. `emails.py` rédige et envoie le lien de
 réinitialisation et l'avis de tentative d'inscription, une fois au plus par fenêtre. Les vues
 couvrent l'inscription, la connexion, le renouvellement des jetons, la réinitialisation et le
 changement du mot de passe, la suppression du compte.
 
-**`articles`** — `Article` porte un titre, un texte, une image facultative, un auteur, un statut
+**`articles`** : `Article` porte un titre, un texte, une image facultative, un auteur, un statut
 (brouillon ou publié) et trois dates. `ArticleViewSet` fournit les cinq opérations (lister, lire,
 créer, modifier, supprimer) et une sixième, lister ses propres articles.
 La liste rend un extrait du texte, calculé par la base, au lieu du texte entier.
@@ -253,9 +253,9 @@ La liste rend un extrait du texte, calculé par la base, au lieu du texte entier
 supprime. `signals.py` efface du disque l'image d'un article remplacée ou supprimée. La commande
 `peupler_articles` publie ou réécrit 30 articles de démonstration en sections Markdown ; `--production` l'ouvre à la base de production. Le modèle `Article` a évolué par migration sur une base remplie : le statut et la date de publication ont été ajoutés, les articles existants marqués publiés à leur date de création. `Category` (nom, slug) classe les articles par une relation plusieurs-à-plusieurs, gérée dans l'admin ; la liste charge les catégories de toute une page en une requête (`prefetch_related`), au lieu d'une par article.
 
-**`comments`** — `Comment` rattache un texte de 2 à 2 000 caractères à un article et à son auteur, avec un drapeau `is_hidden`. `ArticleCommentsView` rend à tout visiteur les commentaires visibles d'un article et en crée un pour le membre connecté ; le brouillon d'un autre y répond 404, par la même règle que le détail d'article. `CommentModerationView` masque ou démasque un commentaire ; `permissions.py` contient `PeutModerer` : seuls l'auteur de l'article commenté et l'équipe le peuvent ; tout autre membre reçoit 403, ou 404 sous un brouillon. L'admin masque ou supprime un commentaire, sans le réécrire ni en créer.
+**`comments`** : `Comment` rattache un texte de 2 à 2 000 caractères à un article et à son auteur, avec un drapeau `is_hidden`. `ArticleCommentsView` rend à tout visiteur les commentaires visibles d'un article et en crée un pour le membre connecté ; le brouillon d'un autre y répond 404, par la même règle que le détail d'article. `CommentModerationView` masque ou démasque un commentaire ; `permissions.py` contient `PeutModerer` : seuls l'auteur de l'article commenté et l'équipe le peuvent ; tout autre membre reçoit 403, ou 404 sous un brouillon. L'admin masque ou supprime un commentaire, sans le réécrire ni en créer.
 
-**`contact`** — `Contact` enregistre prénom, nom, email, sujet et message. `ContactCreateView`
+**`contact`** : `Contact` enregistre prénom, nom, email, sujet et message. `ContactCreateView`
 reçoit le formulaire sans connexion. La commande `purger_contacts` supprime les messages de plus
 de 90 jours. L'admin les lit et les supprime, sans les modifier ni en créer.
 
@@ -307,7 +307,7 @@ Le bloc `overrides` de `package.json` impose une version corrigée à des dépen
 | PostgreSQL | 17 (image `postgres:17-alpine`) | base relationnelle robuste, la même en développement et en production |
 | Mailpit | 1.31 | reçoit les emails du développement et les affiche sans les envoyer |
 | nginx | 1.30 | sert le site construit, les images et les fichiers statiques en production |
-| GitHub Actions | — | lance les tests et contrôle les images sur `preprod`, `main` et leurs PR ; sur `main`, publie les images sur GHCR puis déploie sur le serveur en SSH (`docs/deploiement.md`) |
+| GitHub Actions | - | lance les tests et contrôle les images sur `preprod`, `main` et leurs PR ; sur `main`, publie les images sur GHCR puis déploie sur le serveur en SSH (`docs/deploiement.md`) |
 
 ## 5. Authentification et sécurisation
 
