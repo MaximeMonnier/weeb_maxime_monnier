@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { waitFor } from "@testing-library/react";
+import { act, waitFor } from "@testing-library/react";
 
 import { useCategories } from "./useCategories";
 import { DESIGN } from "../../../test/articles";
@@ -35,5 +35,25 @@ describe("useCategories", () => {
 
     expect(second.result.current).toEqual(lues);
     expect(appelReseau).toHaveBeenCalledTimes(1);
+  });
+
+  it("relit les catégories au retour du réseau, si la lecture avait échoué", async () => {
+    const lues = [DESIGN];
+    const couperPuisRetablir = () =>
+      act(() => {
+        window.dispatchEvent(new Event("offline"));
+        window.dispatchEvent(new Event("online"));
+      });
+    appelReseau
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValue(reponse(200, lues));
+    const { result } = rendreLeHook(() => useCategories());
+    await waitFor(() => expect(result.current).toEqual([]));
+
+    couperPuisRetablir();
+    await waitFor(() => expect(result.current).toEqual(lues));
+    couperPuisRetablir();
+
+    expect(appelReseau).toHaveBeenCalledTimes(2);
   });
 });
