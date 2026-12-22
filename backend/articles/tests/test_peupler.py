@@ -9,6 +9,7 @@ from config.outils_de_test import compte
 
 from ..management.commands.peupler_articles import DEMO_AUTHOR_EMAIL, demo_author
 from ..models import Article, Category
+from ..texte import texte_brut
 from ..views import LONGUEUR_EXTRAIT
 from .outils import fichiers_de_couverture
 
@@ -43,6 +44,17 @@ class PeuplerArticlesTests(TestCase):
 
         self.assertEqual(self.demonstration().filter(status=Article.Statut.PUBLIE).count(), 30)
         self.assertFalse(self.demonstration().filter(published_at__isnull=True).exists())
+
+    def test_chaque_article_peuple_a_un_texte(self):
+        """bulk_create et bulk_update ne passent pas par save() : la commande pose le texte brut elle-même."""
+        Article.objects.create(title="Premiers pas : l'accessibilité", content="Ancien texte.", author=demo_author())
+
+        self.peupler()
+
+        for article in self.demonstration():
+            self.assertEqual(article.texte, texte_brut(article.content))
+            self.assertNotIn("##", article.texte)
+            self.assertNotIn("**", article.texte)
 
     def test_un_article_deja_publie_est_reecrit_sur_place(self):
         """Même auteur et même titre : le texte change, l'identité et l'image restent."""

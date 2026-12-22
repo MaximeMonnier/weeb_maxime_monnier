@@ -5,6 +5,8 @@ from django.db import models
 from django.conf import settings
 from django.utils import timezone
 
+from .texte import texte_brut
+
 # Au modèle : l'API et l'admin le refusent de même, le ModelSerializer reprend les validateurs.
 # Un TextField n'a pas de longueur en base : le maximum n'existe que par son validateur.
 LONGUEUR_CONTENU_MIN = 10
@@ -60,6 +62,8 @@ class Article(models.Model):
     content = models.TextField(
         validators=[MinLengthValidator(LONGUEUR_CONTENU_MIN), MaxLengthValidator(LONGUEUR_CONTENU_MAX)],
     )
+    # Le contenu sans Markdown, posé par save() : l'extrait des listes se coupe dessus.
+    texte = models.TextField(db_default="", blank=True, editable=False)
     cover = models.ImageField(upload_to="articles/", blank=True)
 
     author = models.ForeignKey(
@@ -102,6 +106,7 @@ class Article(models.Model):
     def save(self, *args, **kwargs):
         if self.status == self.Statut.PUBLIE and self.published_at is None:
             self.published_at = timezone.now()
+        self.texte = texte_brut(self.content)
         super().save(*args, **kwargs)
 
     def est_ecrit_par(self, user):

@@ -1,6 +1,7 @@
 from django.contrib.postgres.search import SearchQuery, SearchRank
 from django.db import transaction
-from django.db.models.functions import Left, Length
+from django.db.models import Value
+from django.db.models.functions import Coalesce, Left, Length, NullIf
 from django.db.models.lookups import GreaterThan
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, viewsets
@@ -53,11 +54,13 @@ class ArticleViewSet(viewsets.ModelViewSet):
             queryset = queryset.visibles_par(user)
         if self.action in ACTIONS_DE_LISTE:
             queryset = self.filtrer_par_recherche(queryset)
-            # Sans l'annotate, content serait rechargé ligne par ligne ; sans le defer, il voyagerait entier.
+            # Sans l'annotate, content et texte seraient rechargés ligne par ligne ; sans le defer, ils voyageraient entiers.
             # La coupure se mesure ici : au front, il faudrait recopier LONGUEUR_EXTRAIT.
-            return queryset.defer("content").annotate(
-                excerpt=Left("content", LONGUEUR_EXTRAIT),
-                excerpt_truncated=GreaterThan(Length("content"), LONGUEUR_EXTRAIT),
+            # Texte vide (écrit sans save(), ou sans mot) : le Markdown brut du contenu sert d'extrait.
+            source = Coalesce(NullIf("texte", Value("")), "content")
+            return queryset.defer("content", "texte").annotate(
+                excerpt=Left(source, LONGUEUR_EXTRAIT),
+                excerpt_truncated=GreaterThan(Length(source), LONGUEUR_EXTRAIT),
             )
         return queryset
 

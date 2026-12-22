@@ -113,7 +113,7 @@ describe("ArticleCard", () => {
     expect(screen.queryByText("Brouillon")).not.toBeInTheDocument();
   });
 
-  it("affiche l'extrait en texte simple", () => {
+  it("affiche l'extrait tel que l'API le rend, Markdown littéral compris", () => {
     const extrait = "## Titre\n\nUn **mot** et - rien";
     render(
       <MemoryRouter>
@@ -121,8 +121,9 @@ describe("ArticleCard", () => {
       </MemoryRouter>,
     );
 
-    const paragraphe = screen.getByText("Titre", { exact: false });
-    expect(paragraphe).toHaveTextContent("Titre Un mot et - rien");
+    expect(screen.getByText(/Un \*\*mot\*\* et - rien/)).toHaveTextContent(
+      "## Titre Un **mot** et - rien",
+    );
     expect(screen.getAllByRole("heading")).toHaveLength(1);
     expect(document.querySelector("strong")).toBeNull();
   });
@@ -152,27 +153,23 @@ describe("ArticleCard", () => {
     expect(cadre).toHaveClass("aspect-video");
   });
 
-  it("ne suspend que l'extrait que l'API dit coupé, et lui retire la marque laissée ouverte", () => {
+  it("ne suspend que l'extrait que l'API dit coupé", () => {
     const { rerender } = render(
       <MemoryRouter>
         <ArticleCard
-          article={{
-            ...ARTICLE,
-            excerpt: "Du *italique coup",
-            excerpt_truncated: true,
-          }}
+          article={{ ...ARTICLE, excerpt: "Du texte coup", excerpt_truncated: true }}
         />
       </MemoryRouter>,
     );
 
-    expect(screen.getByText("Du italique coup...")).toBeInTheDocument();
+    expect(screen.getByText("Du texte coup...")).toBeInTheDocument();
 
     rerender(
       <MemoryRouter>
-        <ArticleCard article={{ ...ARTICLE, excerpt: "Du *italique coup" }} />
+        <ArticleCard article={{ ...ARTICLE, excerpt: "Du texte coup" }} />
       </MemoryRouter>,
     );
 
-    expect(screen.getByText("Du *italique coup")).toBeInTheDocument();
+    expect(screen.getByText("Du texte coup")).toBeInTheDocument();
   });
 });

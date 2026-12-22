@@ -221,7 +221,7 @@ backend/
 | `settings/development.py` | mode debug, emails vers Mailpit |
 | `settings/test.py` | clé factice, emails gardés en mémoire, quotas éteints |
 | `settings/production.py` | debug coupé, HTTPS imposé, aucune valeur par défaut pour les secrets |
-| `urls.py` | répartit les adresses : `/api/auth/` vers `accounts`, `/api/` vers `articles`, `comments` et `contact`, `/admin/` |
+| `urls.py` | répartit les adresses : `/api/auth/` vers `accounts`, `/api/` vers `articles`, `comments` et `contact`, `/admin/`, et `/sitemap-articles.xml` (le plan du site des articles) |
 | `views.py` | `/health/`, la sonde qui vérifie que la base répond, utilisée par Docker |
 | `rapport_erreurs.py` | le rapport envoyé par email lors d'une erreur 500, sans donnée personnelle |
 
@@ -273,8 +273,9 @@ de 90 jours. L'admin les lit et les supprime, sans les modifier ni en créer.
 | pillow | 13.0.0 | lit et réencode les images d'article : vérifie leur contenu, retire leurs métadonnées |
 | python-dotenv | 1.2.3 | lit le fichier `.env` en développement |
 | gunicorn | 26.2.0 | serveur d'application de production, à la place du `runserver` de développement |
+| markdown-it-py | 4.4.0 | tire le texte brut d'un article pour l'extrait des listes (CommonMark, comme le détail, coût linéaire) |
 
-Les autres lignes du fichier (`asgiref`, `sqlparse`, `PyJWT`, `typing_extensions`) sont des
+Les autres lignes du fichier (`asgiref`, `sqlparse`, `PyJWT`, `typing_extensions`, `mdurl`) sont des
 dépendances de celles-ci, figées pour que chaque installation soit identique.
 
 ### Frontend (`frontend/package.json`)

@@ -19,12 +19,13 @@ describe("référencement", () => {
     );
   });
 
-  it("annonce le plan du site sur la même origine dans robots.txt", () => {
-    const ligne = sourceDesRobots
-      .split("\n")
-      .find((l) => l.startsWith("Sitemap:"));
+  it("annonce les deux plans du site sur la même origine dans robots.txt", () => {
+    const lignes = sourceDesRobots.split("\n").filter((l) => l.startsWith("Sitemap:"));
 
-    expect(ligne).toBe(`Sitemap: ${ORIGINE}/sitemap.xml`);
+    expect(lignes).toEqual([
+      `Sitemap: ${ORIGINE}/sitemap.xml`,
+      `Sitemap: ${ORIGINE}/sitemap-articles.xml`,
+    ]);
   });
 
   // `/admin/` n'est pas une route de l'application : le test des pages ne le voit pas.

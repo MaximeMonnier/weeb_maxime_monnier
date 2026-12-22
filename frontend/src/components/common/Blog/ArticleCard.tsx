@@ -1,9 +1,7 @@
 import type { ArticleListItem } from "../../../types/article";
-import Markdown from "react-markdown";
 import { Link } from "react-router-dom";
 import { cx } from "../../../lib/cx";
 import { CHEMINS } from "../../../lib/navigation";
-import { sansMarqueCoupee } from "./extrait";
 import MentionBrouillon from "./MentionBrouillon";
 import PucesCategories from "./PucesCategories";
 import Signature from "../../ui/Signature/Signature";
@@ -47,11 +45,7 @@ export default function ArticleCard({ article }: ArticleCardProps) {
         />
         <PucesCategories categories={article.categories} className="mb-4" />
         <p className="text-ink-soft">
-          <Markdown allowedElements={[]} unwrapDisallowed>
-            {article.excerpt_truncated
-              ? sansMarqueCoupee(article.excerpt)
-              : article.excerpt}
-          </Markdown>
+          {article.excerpt}
           {article.excerpt_truncated && "..."}
         </p>
       </div>

@@ -110,6 +110,27 @@ class ArticleExtraitDeListeTests(TestCase):
         self.assertEqual(article["excerpt"], self.contenu[:LONGUEUR_EXTRAIT])
         self.assertEqual(len(article["excerpt"]), LONGUEUR_EXTRAIT)
 
+    def test_l_extrait_est_sans_marque_markdown(self):
+        """Coupé dans le texte brut : un `__` ou un `_` ne reste jamais ouvert au bord de l'extrait."""
+        Article.objects.create(
+            title="Article en gras", content="__gras__ et _italique_ " * 20, author=self.article.author,
+        )
+
+        response = self.client.get(reverse("article-list"))
+
+        extrait = next(a for a in response.json()["results"] if a["title"] == "Article en gras")
+        self.assertTrue(extrait["excerpt_truncated"])
+        self.assertEqual(len(extrait["excerpt"]), LONGUEUR_EXTRAIT)
+        self.assertNotIn("_", extrait["excerpt"])
+
+    def test_l_extrait_se_replie_sur_le_contenu_sans_texte(self):
+        """Un article écrit sans passer par save() (ancienne image) n'a pas de texte : le contenu sert."""
+        Article.objects.filter(pk=self.article.pk).update(texte="")
+
+        response = self.client.get(reverse("article-list"))
+
+        self.assertEqual(response.json()["results"][0]["excerpt"], self.contenu[:LONGUEUR_EXTRAIT])
+
     def test_la_liste_dit_quels_extraits_sont_coupes(self):
         """À LONGUEUR_EXTRAIT caractères pile, l'article est entier : pas de « ... »."""
         auteur = self.article.author
@@ -135,17 +156,20 @@ class ArticleExtraitDeListeTests(TestCase):
         })
 
     def test_la_liste_ne_lit_le_contenu_qu_au_travers_de_l_extrait(self):
-        """Sans le defer, content voyagerait entier de la base au serializer, qui le tairait."""
+        """Sans le defer, content et texte voyageraient entiers de la base au serializer, qui les tairait."""
         with CaptureQueriesContext(connection) as requetes:
             response = self.client.get(reverse("article-list"))
 
         self.assertEqual(response.status_code, 200)
         table = connection.ops.quote_name(Article._meta.db_table)
-        colonne = f"{table}.{connection.ops.quote_name('content')}"
+        colonnes = [f"{table}.{connection.ops.quote_name(nom)}" for nom in ("texte", "content")]
         sql = " ".join(requete["sql"] for requete in requetes)
+        # Les seules lectures permises : les fonctions de l'extrait, qui coupent en base.
+        hors_extrait = re.sub(r"(?:LEFT|LENGTH)\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)", "", sql)
         # Présente au moins une fois : un nom mal écrit ferait passer le refus à vide.
-        self.assertIn(colonne, sql)
-        self.assertNotRegex(sql, rf"(?<!\(){re.escape(colonne)}")
+        self.assertTrue(any(colonne in sql for colonne in colonnes))
+        for colonne in colonnes:
+            self.assertNotIn(colonne, hors_extrait)
 
     def test_le_detail_rend_le_contenu_entier_et_pas_d_extrait(self):
         response = self.client.get(reverse("article-detail", args=[self.article.pk]))
