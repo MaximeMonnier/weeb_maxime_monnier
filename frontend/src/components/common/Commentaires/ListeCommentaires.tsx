@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from "react";
 import { useListePaginee } from "../../../hooks/useListePaginee";
+import { rendreLeFocus } from "../../../lib/focus";
 import type { Commentaire } from "../../../types/commentaire";
 import Alert from "../../ui/Alert/Alert";
 import Button from "../../ui/Button/Button";
@@ -27,10 +28,12 @@ export default function ListeCommentaires({
   const prefixe = useId();
 
   // Le bouton cliqué part avec son commentaire : sans cela le focus tomberait sur la page.
-  // Une réponse tardive ne l'enlève pas à qui écrit déjà un commentaire.
+  // Une réponse tardive ne l'enlève pas à qui l'a placé ailleurs.
   useEffect(() => {
-    if (issue && !document.activeElement?.matches("textarea")) titre.current?.focus();
-  }, [issue]);
+    if (!issue) return;
+    if (document.activeElement?.id === `${prefixe}-masquer-${issue.id}`) titre.current?.focus();
+    else rendreLeFocus(titre.current);
+  }, [issue, prefixe]);
 
   return (
     <section aria-labelledby="titre-commentaires" className="mt-12">
@@ -68,6 +71,7 @@ export default function ListeCommentaires({
               </p>
               {peutMasquer && (
                 <Button
+                  id={`${prefixe}-masquer-${commentaire.id}`}
                   variant="outline"
                   size="sm"
                   className="mt-2"

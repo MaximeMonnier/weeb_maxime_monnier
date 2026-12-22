@@ -122,15 +122,19 @@ describe("ListeCommentaires", () => {
   });
 
   it("Masquer demande confirmation, envoie is_hidden puis recharge et rend le focus au titre", async () => {
+    const { promesse, livrer } = reponseDifferee();
     appelReseau
       .mockResolvedValueOnce(reponsePage([PREMIER, SECOND]))
       .mockResolvedValueOnce(reponse(200, { id: 1, is_hidden: true }))
-      .mockResolvedValueOnce(reponsePage([SECOND]));
+      .mockReturnValueOnce(promesse);
     afficher(true);
 
     await userEvent.click(await screen.findByRole("button", MASQUER_PREMIER));
     expect(appelReseau).toHaveBeenCalledTimes(1);
     await userEvent.click(fenetre().getByRole("button", { name: "Masquer" }));
+    // La relecture répond après la fermeture, comme sur un vrai réseau.
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await act(async () => livrer(reponsePage([SECOND])));
 
     await waitFor(() => expect(screen.queryByText(PREMIER.content)).not.toBeInTheDocument());
     expect(screen.getByText(SECOND.content)).toBeInTheDocument();
@@ -246,16 +250,17 @@ describe("ListeCommentaires", () => {
       expect(fenetre().getByText(/Le commentaire de Marie Curie/)).toBeInTheDocument();
     });
 
-    it("laisse le focus à qui écrit un commentaire", async () => {
+    it("laisse le focus à qui s'est déplacé", async () => {
       saveTokens(JETONS_VALIDES);
       const livrer = await ouvrirLeSecondPendantQueLePremierAttend();
       await userEvent.click(fenetre().getByRole("button", { name: "Annuler" }));
       await userEvent.type(screen.getByLabelText("Votre commentaire"), "En cours");
+      await userEvent.tab();
 
       await act(async () => livrer(reponse(200, { id: 1, is_hidden: true })));
 
       await waitFor(() => expect(screen.queryByText(PREMIER.content)).not.toBeInTheDocument());
-      expect(screen.getByLabelText("Votre commentaire")).toHaveFocus();
+      expect(screen.getByRole("button", { name: "Publier le commentaire" })).toHaveFocus();
     });
   });
 });
