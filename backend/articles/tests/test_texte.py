@@ -15,6 +15,11 @@ class TexteBrutTests(SimpleTestCase):
     def test_les_entites_sont_decodees_et_les_balises_retirees(self):
         self.assertEqual(texte_brut("<b>Tom</b> &amp; Jerry"), "Tom & Jerry")
 
+    def test_un_contenu_que_strip_tags_refuse_rend_un_texte_vide(self):
+        contenu = '<p title="' + "<a" * 600 + '">x</p>'
+
+        self.assertEqual(texte_brut(contenu), "")
+
 
 class TexteDeLArticleTests(TestCase):
     def test_save_pose_le_texte_brut(self):
