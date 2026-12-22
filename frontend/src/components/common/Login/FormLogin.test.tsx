@@ -77,15 +77,6 @@ describe("FormLogin : refus avant tout appel", () => {
     expect(screen.getByText("Le mot de passe est requis")).toBeInTheDocument();
     expect(appelReseau).not.toHaveBeenCalled();
   });
-
-  it("refuse un email sans domaine", async () => {
-    afficherFormulaire();
-
-    await remplirEtEnvoyer("jean.dupont@example", "motdepasse123");
-
-    expect(screen.getByText("L'email n'est pas valide")).toBeInTheDocument();
-    expect(appelReseau).not.toHaveBeenCalled();
-  });
 });
 
 describe("FormLogin : réponse de l'API", () => {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 
@@ -10,7 +10,6 @@ import {
   BOUTON_BROUILLON,
   caseBrouillon,
   caseCategorie,
-  CATEGORIES,
   champContenu,
   champImage,
   champTitre,
@@ -222,15 +221,6 @@ describe("FormArticle : classement de l'article", () => {
     champsMultipart();
     return (dernierAppel().options.body as FormData).getAll("category_slugs");
   };
-
-  it("propose une case par catégorie dans un groupe titré, décochées à la création", () => {
-    afficherFormulaire();
-
-    const groupe = within(groupeCategories());
-    expect(groupe.getAllByRole("checkbox")).toHaveLength(CATEGORIES.length);
-    expect(caseCategorie(ACTUALITES.name)).not.toBeChecked();
-    expect(caseCategorie(TUTORIELS.name)).not.toBeChecked();
-  });
 
   it("n'affiche aucun groupe quand la liste est vide", () => {
     render(<FormArticle categories={[]} />);

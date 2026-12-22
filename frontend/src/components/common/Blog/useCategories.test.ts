@@ -14,15 +14,6 @@ beforeEach(couperLeReseau);
 afterEach(rangerLeCas);
 
 describe("useCategories", () => {
-  it("rend la liste lue", async () => {
-    const lues = [{ name: "Design", slug: "design" }];
-    appelReseau.mockResolvedValueOnce(reponse(200, lues));
-    const { result } = rendreLeHook(() => useCategories());
-    expect(result.current).toBeNull();
-
-    await waitFor(() => expect(result.current).toEqual(lues));
-  });
-
   it("rend une liste vide quand la lecture échoue", async () => {
     appelReseau.mockResolvedValueOnce(reponse(500));
     const { result } = rendreLeHook(() => useCategories());
@@ -35,6 +26,7 @@ describe("useCategories", () => {
     const lues = [{ name: "Design", slug: "design" }];
     appelReseau.mockResolvedValueOnce(reponse(200, lues));
     const premier = rendreLeHook(() => useCategories());
+    expect(premier.result.current).toBeNull();
     await waitFor(() => expect(premier.result.current).toEqual(lues));
     premier.unmount();
 

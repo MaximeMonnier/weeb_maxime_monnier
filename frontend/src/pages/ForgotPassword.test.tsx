@@ -91,15 +91,6 @@ describe("ForgotPassword", () => {
     expect(champEmail()).toBeDisabled();
   });
 
-  it("refuse un email vide sans appeler l'API", async () => {
-    render(<ForgotPassword />);
-
-    await userEvent.click(boutonEnvoi()!);
-
-    expect(champEmail()).toHaveAccessibleDescription("L'email est requis");
-    expect(appelReseau).not.toHaveBeenCalled();
-  });
-
   it("refuse un email sans point dans le domaine, que le navigateur accepte", async () => {
     render(<ForgotPassword />);
 

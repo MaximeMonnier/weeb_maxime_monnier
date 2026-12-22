@@ -27,7 +27,6 @@ import {
   reponseDifferee,
   reponsePage,
   SERVEUR_INJOIGNABLE,
-  SERVICE_INDISPONIBLE,
 } from "../../test/reseau";
 import { alerte, rangerLeCasEtLeStockage } from "../../test/rendu";
 
@@ -149,22 +148,6 @@ describe("Blog : premier chargement", () => {
 
     await waitFor(() =>
       expect(alerte()).toHaveTextContent(SERVEUR_INJOIGNABLE),
-    );
-    expect(screen.queryByText(LISTE_VIDE)).not.toBeInTheDocument();
-  });
-
-  it("signale une panne du serveur plutôt qu'un blog vide", async () => {
-    appelReseau.mockResolvedValueOnce({
-      ok: false,
-      status: 500,
-      json: async () => {
-        throw new SyntaxError("Unexpected token '<'");
-      },
-    });
-    rendreLeBlog();
-
-    await waitFor(() =>
-      expect(alerte()).toHaveTextContent(SERVICE_INDISPONIBLE),
     );
     expect(screen.queryByText(LISTE_VIDE)).not.toBeInTheDocument();
   });

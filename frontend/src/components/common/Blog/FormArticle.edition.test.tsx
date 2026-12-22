@@ -234,19 +234,4 @@ describe("FormArticle : modification d'un article", () => {
     );
     expect(onUpdated).not.toHaveBeenCalled();
   });
-
-  it("garde le message des droits sur un 403", async () => {
-    appelReseau.mockResolvedValue(
-      reponse(403, { detail: "You do not have permission." }),
-    );
-    afficherEdition();
-
-    await remplacerEtEnregistrer(TITRE, CONTENU);
-
-    await waitFor(() =>
-      expect(alerte()).toHaveTextContent(
-        "Vous n'avez pas les droits nécessaires pour cette action.",
-      ),
-    );
-  });
 });

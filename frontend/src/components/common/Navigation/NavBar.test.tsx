@@ -192,24 +192,15 @@ describe("NavBar : membre connecté", () => {
     expect(screen.queryAllByText("Nous rejoindre")).toHaveLength(0);
   });
 
-  it("propose Mes articles", () => {
-    saveTokens(JETONS_VALIDES);
-    rendreLaBarre();
-
-    // Bloc desktop et menu mobile : un lien de chaque côté, même destination.
-    expect(destinationsParLibelle().get("Mes articles")).toEqual([
-      "/mes-articles",
-      "/mes-articles",
-    ]);
-  });
-
   it("marque Mes articles actif dans les deux menus", () => {
     saveTokens(JETONS_VALIDES);
     rendreLaBarre("/mes-articles");
 
+    // Bloc desktop et menu mobile : un lien de chaque côté, même destination.
     const liens = screen.getAllByRole("link", { name: "Mes articles" });
     expect(liens).toHaveLength(2);
     for (const lien of liens) {
+      expect(lien).toHaveAttribute("href", "/mes-articles");
       expect(lien).toHaveClass("active");
     }
   });
