@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -10,6 +10,7 @@ import { ARTICLE_DE_LISTE as ARTICLE } from "../../test/articles";
 import {
   adresse,
   afficherLeBlog,
+  CATEGORIES,
   LIEN_DE_CONNEXION,
   LISTE_VIDE,
   parametres,
@@ -139,9 +140,13 @@ describe("Blog : recherche", () => {
 });
 
 describe("Blog : position dans la page", () => {
-  it("reste en place au filtre, et remonte au clic sur « Blog »", async () => {
+  it("reste en place au filtre, remonte au clic sur « Blog » et sur une carte", async () => {
     // jsdom n'a pas `scrollTo`.
     const defiler = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    onTestFinished(() => defiler.mockRestore());
+    appelReseau.mockResolvedValue(
+      reponsePage([{ ...ARTICLE, categories: [CATEGORIES[1]] }]),
+    );
     rendre(
       <MemoryRouter initialEntries={["/blog"]}>
         <Routes>
@@ -152,7 +157,8 @@ describe("Blog : position dans la page", () => {
       </MemoryRouter>,
     );
 
-    await userEvent.click(await screen.findByRole("link", { name: "Design" }));
+    const barre = await screen.findByRole("navigation", { name: "Catégories" });
+    await userEvent.click(within(barre).getByRole("link", { name: "Design" }));
     await userEvent.type(
       screen.getByLabelText("Rechercher un article"),
       "mode{Enter}",
@@ -170,7 +176,12 @@ describe("Blog : position dans la page", () => {
     await userEvent.click(within(entete).getAllByRole("link", { name: "Blog" })[0]);
 
     expect(defiler).toHaveBeenCalledExactlyOnceWith(0, 0);
-    defiler.mockRestore();
+
+    // Une puce de carte lance un nouveau parcours, hors de la barre : elle remonte aussi.
+    const carte = await screen.findByRole("article");
+    await userEvent.click(within(carte).getByRole("link", { name: "Code" }));
+
+    expect(defiler).toHaveBeenCalledTimes(2);
   });
 });
 
