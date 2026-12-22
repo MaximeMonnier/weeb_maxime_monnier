@@ -45,16 +45,7 @@ const FormContact = () => {
     useFormulaire({ schema, valeursInitiales: VALEURS_INITIALES, champs: CHAMPS });
 
   const send = (values: FormData) =>
-    apiFetch("/contact/", {
-      method: "POST",
-      body: JSON.stringify({
-        first_name: values.first_name,
-        last_name: values.last_name,
-        email: values.email,
-        subject: values.subject,
-        message: values.message,
-      }),
-    });
+    apiFetch<unknown>("/contact/", { method: "POST", body: JSON.stringify(values) });
 
   // noValidate : la bulle du navigateur sur type="email" passerait avant la règle, son message et le focus.
   return (

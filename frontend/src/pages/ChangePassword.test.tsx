@@ -6,7 +6,8 @@ import "@testing-library/jest-dom/vitest";
 
 import ChangePassword from "./ChangePassword";
 import { logout } from "../lib/session";
-import { JETONS_RENOUVELES, JETONS_VALIDES } from "../test/jetons";
+import { saveTokens } from "../lib/tokens";
+import { JETONS_RENOUVELES, JETONS_VALIDES, jetonFactice } from "../test/jetons";
 import {
   appelReseau,
   couperLeReseau,
@@ -109,6 +110,23 @@ describe("ChangePassword : membre connecté", () => {
     expect(screen.queryByLabelText("Mot de passe actuel")).toBeNull();
     expect(screen.getByRole("status")).toHaveTextContent("mot de passe est modifié");
     expect(screen.getByRole("status")).toHaveFocus();
+  });
+
+  it("ne remplace pas la session d'un autre membre", async () => {
+    const autre = jetonFactice({ membre: "2" });
+    const { promesse, livrer } = reponseDifferee();
+    const neuve = reponse(200, JETONS_RENOUVELES);
+    appelReseau.mockReturnValue(promesse);
+    afficherPage();
+
+    await remplirEtEnvoyer("AncienSecret123", "NouveauSecret456");
+    act(() => saveTokens({ access: autre, refresh: autre }));
+    livrer(neuve);
+    await waitFor(() => expect(neuve.json).toHaveBeenCalled());
+    await act(async () => {});
+
+    expect(localStorage.getItem("access")).toBe(autre);
+    expect(localStorage.getItem("refresh")).toBe(autre);
   });
 
   it("dit que rien n'a changé quand la session expire", async () => {

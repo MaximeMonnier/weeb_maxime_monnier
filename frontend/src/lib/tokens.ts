@@ -25,11 +25,15 @@ export function getRefreshToken(): string | null {
   return localStorage.getItem(CLE_RENOUVELLEMENT);
 }
 
+// L'encodage de la charge d'un jeton et de l'`uid` d'un lien. Lève si le texte est illisible.
+export function decoderBase64Url(texte: string): string {
+  return atob(texte.replace(/-/g, "+").replace(/_/g, "/"));
+}
+
 // Lue sans vérifier la signature : c'est l'affaire du serveur.
 function chargeDe(jeton: string): Record<string, unknown> | null {
   try {
-    const milieu = jeton.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-    return JSON.parse(atob(milieu));
+    return JSON.parse(decoderBase64Url(jeton.split(".")[1]));
   } catch {
     return null;
   }
@@ -57,6 +61,11 @@ export function titulaire(): string | null {
   if (refresh === null || !sessionOuverte()) return null;
   const membre = chargeDe(refresh)?.user_id;
   return typeof membre === "string" ? membre : null;
+}
+
+// La session ouverte est-elle toujours celle de ce membre ? Jamais pour personne (null).
+export function estTitulaire(membre: string | null): boolean {
+  return membre !== null && titulaire() === membre;
 }
 
 // En mémoire seulement : le cache qu'ils décrivent ne survit pas non plus à la page.

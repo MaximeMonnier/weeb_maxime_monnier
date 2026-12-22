@@ -1,4 +1,7 @@
-import type { ApiError } from "./api";
+export type ApiError = {
+  status: number;
+  data: unknown;
+};
 
 export type FormApiErrors<F extends string = string> = {
   fieldErrors: Partial<Record<F, string>>;

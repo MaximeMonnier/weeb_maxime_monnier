@@ -2,10 +2,12 @@ import { QueryClient, type Query } from "@tanstack/react-query";
 import type { Article } from "../types/article";
 
 // Un module et non un contexte : `tokens.ts` vide listes et articles hors de React.
-// Pas de reprise : un échec s'affiche tout de suite.
+// Pas de reprise : un échec s'affiche tout de suite. `always` : sans réseau, l'appel échoue au
+// lieu d'attendre en pause, puis de partir seul au retour, suppression comprise.
 export const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { retry: false, refetchOnWindowFocus: false },
+    queries: { retry: false, refetchOnWindowFocus: false, networkMode: "always" },
+    mutations: { networkMode: "always" },
   },
 });
 

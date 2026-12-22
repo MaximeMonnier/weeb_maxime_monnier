@@ -12,7 +12,6 @@ export default function ChampsPrenomNom({ prenom, nom }: ChampsPrenomNomProps) {
     <div className="flex gap-4">
       <Input
         label="Prénom"
-        name="first_name"
         type="text"
         autoComplete="given-name"
         placeholder="Jean"
@@ -23,7 +22,6 @@ export default function ChampsPrenomNom({ prenom, nom }: ChampsPrenomNomProps) {
       />
       <Input
         label="Nom"
-        name="last_name"
         type="text"
         autoComplete="family-name"
         placeholder="Dupont"

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { apiFetch } from "../lib/api";
-import { getRefreshToken, saveTokens } from "../lib/tokens";
+import { estTitulaire, saveTokens, titulaire } from "../lib/tokens";
 import type { Jetons } from "../lib/tokens";
 import {
   MOT_DE_PASSE_ACTUEL_REQUIS,
@@ -44,6 +44,7 @@ const ChangePassword = () => {
     useFormulaire({ schema, valeursInitiales: VALEURS_INITIALES, champs: CHAMPS });
 
   const send = async (values: FormData) => {
+    const membre = titulaire();
     const reponse = await apiFetch<Jetons>("/auth/password-change/", {
       method: "POST",
       body: JSON.stringify({
@@ -52,8 +53,8 @@ const ChangePassword = () => {
       }),
     });
     // L'API a révoqué tous les refresh du compte : sans ces jetons, la session meurt.
-    // Déconnecté pendant l'envoi, on ne rouvre pas la session.
-    if (getRefreshToken()) saveTokens(reponse);
+    // Déconnecté ou remplacé par un autre membre pendant l'envoi : ils ne sont pas posés.
+    if (estTitulaire(membre)) saveTokens(reponse);
   };
 
   return (
@@ -76,6 +77,7 @@ const ChangePassword = () => {
             succes:
               "Votre mot de passe est modifié. Vos autres appareils devront se reconnecter.",
           })}
+          noValidate
         >
           <SaisieVerrouillee enCours={isSubmitting}>
             <ChampMotDePasseActuel
@@ -85,7 +87,6 @@ const ChangePassword = () => {
             />
 
             <ChampsNouveauMotDePasse
-              name="new_password"
               label="Nouveau mot de passe"
               confirmationLabel="Confirmer le nouveau mot de passe"
               champ={{ ...register("new_password"), error: errors.new_password?.message }}
