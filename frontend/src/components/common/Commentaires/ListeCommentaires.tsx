@@ -8,6 +8,7 @@ import HabillageListePaginee from "../../ui/Liste/HabillageListePaginee";
 import ModalDeConfirmation from "../../ui/Modal/ModalDeConfirmation";
 import Signature from "../../ui/Signature/Signature";
 import FormCommentaire from "./FormCommentaire";
+import { useAjouts } from "./useAjouts";
 import { useMasquage } from "./useMasquage";
 
 type ListeCommentairesProps = {
@@ -20,8 +21,15 @@ export default function ListeCommentaires({
   articleId,
   peutMasquer = false,
 }: ListeCommentairesProps) {
-  const { elements, pageSuivante, chargement, erreur, voirPlus, recharger, ajouter } =
-    useListePaginee<Commentaire>(`/articles/${articleId}/comments/`);
+  const {
+    elements: lus,
+    pageSuivante,
+    chargement,
+    erreur,
+    voirPlus,
+    recharger: relire,
+  } = useListePaginee<Commentaire>(`/articles/${articleId}/comments/`);
+  const { elements, ajouter, recharger } = useAjouts(lus, relire);
   const { aMasquer, enCours, erreur: erreurDansLaFenetre, issue, demander, annuler, confirmer } =
     useMasquage(recharger);
   const titre = useRef<HTMLHeadingElement>(null);

@@ -110,18 +110,15 @@ describe("useListePaginee : retour arrière", () => {
     expect(appelReseau).toHaveBeenCalledTimes(2);
   });
 
-  it("relit la liste affichée à un oubli, et lui garde ses ajouts d'après", async () => {
+  it("relit la liste affichée à un oubli", async () => {
     appelReseau.mockImplementation(async () => reponsePage(elementsDe(1)));
     const { result } = liste("/articles/", "a");
     await waitFor(() => expect(ids(result.current.elements)).toEqual([1]));
 
-    // Aucun rendu entre l'oubli et l'ajout : la liste doit suivre son cache sans lui.
     act(() => oublierLaSession());
-    await waitFor(() => expect(appelReseau).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(result.current.chargement).toBe(false));
-    act(() => result.current.ajouter({ id: 9 }));
 
-    await waitFor(() => expect(ids(result.current.elements)).toEqual([1, 9]));
+    await waitFor(() => expect(appelReseau).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(ids(result.current.elements)).toEqual([1]));
   });
 
   it("repart de la page 1 au retour arrière sur une entrée que l'écriture d'un article a périmée", async () => {

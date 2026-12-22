@@ -34,8 +34,7 @@ export function invaliderLesListes(): void {
 const estDeSession = ({ queryKey }: Query) =>
   queryKey[0] === CLE_LISTES[0] || queryKey[0] === CLE_ARTICLE;
 
-// Session fermée : l'écran reste, le reste part. Compté en lecteurs : les ajouts d'une liste, sans
-// `queryFn`, passent pour inactifs même affichés.
+// Session fermée : l'écran reste, le reste part.
 export function fermerLaSession(): void {
   queryClient.removeQueries({
     predicate: (requete) => estDeSession(requete) && requete.getObserversCount() === 0,
