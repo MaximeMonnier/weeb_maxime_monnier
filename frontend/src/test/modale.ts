@@ -9,6 +9,7 @@ export function simulerLesDialogues() {
     this.removeAttribute("open");
     // Comme le navigateur : le focus revient où il était avant l'ouverture.
     const avant = avantOuverture.get(this);
-    if (avant instanceof HTMLElement) avant.focus();    this.dispatchEvent(new Event("close"));
+    if (avant instanceof HTMLElement) avant.focus();
+    this.dispatchEvent(new Event("close"));
   };
 }

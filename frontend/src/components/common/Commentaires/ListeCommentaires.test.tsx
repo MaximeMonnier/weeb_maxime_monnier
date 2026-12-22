@@ -7,6 +7,7 @@ import "@testing-library/jest-dom/vitest";
 import ListeCommentaires from "./ListeCommentaires";
 import { saveTokens } from "../../../lib/tokens";
 import { commentaire } from "../../../test/commentaires";
+import { perdreLeFocus } from "../../../test/focus";
 import { JETONS_VALIDES } from "../../../test/jetons";
 import { simulerLesDialogues } from "../../../test/modale";
 import { rangerLeCasEtLeStockage, rendre } from "../../../test/rendu";
@@ -248,6 +249,16 @@ describe("ListeCommentaires", () => {
       expect(await screen.findByText(refus)).toBeInTheDocument();
       expect(fenetre().queryByText(refus)).not.toBeInTheDocument();
       expect(fenetre().getByText(/Le commentaire de Marie Curie/)).toBeInTheDocument();
+    });
+
+    it("donne le focus au titre quand il est retombé sur la page", async () => {
+      const livrer = await ouvrirLeSecondPendantQueLePremierAttend();
+      await userEvent.click(fenetre().getByRole("button", { name: "Annuler" }));
+      perdreLeFocus();
+
+      await act(async () => livrer(reponse(200, { id: 1, is_hidden: true })));
+
+      expect(screen.getByRole("heading", { name: "Commentaires" })).toHaveFocus();
     });
 
     it("laisse le focus à qui s'est déplacé", async () => {
