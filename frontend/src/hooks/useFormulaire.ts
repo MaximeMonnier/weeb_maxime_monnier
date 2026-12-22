@@ -1,8 +1,10 @@
 import { useEffect, useState, type BaseSyntheticEvent } from "react";
 import {
+  get,
   useForm,
   useWatch,
   type DefaultValues,
+  type FieldError,
   type FieldValues,
   type Path,
 } from "react-hook-form";
@@ -83,6 +85,12 @@ export function useFormulaire<T extends FieldValues, F extends Path<T> = Path<T>
     });
   }, [subscribe, clearErrors, oublier]);
 
+  // Ce qu'un champ étale : son enregistrement et le message de son refus.
+  const champ = <N extends Path<T>>(nom: N) => ({
+    ...register(nom),
+    error: (get(errors, nom) as FieldError | undefined)?.message,
+  });
+
   function envoyer<R>(
     send: (valeurs: T) => Promise<R>,
     {
@@ -130,6 +138,7 @@ export function useFormulaire<T extends FieldValues, F extends Path<T> = Path<T>
   }
 
   return {
+    champ,
     register,
     errors,
     formError: errors.root?.serveur?.message ?? null,

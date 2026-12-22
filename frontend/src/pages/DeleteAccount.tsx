@@ -24,7 +24,7 @@ const VALEURS_INITIALES: FormData = { password: "" };
 const DeleteAccount = () => {
   const isAuthenticated = useIsAuthenticated();
 
-  const { register, errors, formError, confirmation, isSubmitting, envoyer } =
+  const { champ, formError, confirmation, isSubmitting, envoyer } =
     useFormulaire({ schema, valeursInitiales: VALEURS_INITIALES, champs: CHAMPS });
 
   const send = (values: FormData) =>
@@ -75,8 +75,7 @@ const DeleteAccount = () => {
 
           <SaisieVerrouillee enCours={isSubmitting}>
             <ChampMotDePasseActuel
-              {...register("password")}
-              error={errors.password?.message}
+              {...champ("password")}
               helperText="Redonnez votre mot de passe pour confirmer"
             />
 

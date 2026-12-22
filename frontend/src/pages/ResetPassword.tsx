@@ -42,7 +42,7 @@ const ResetPassword = () => {
   const uid = searchParams.get("uid");
   const token = searchParams.get("token");
 
-  const { register, errors, formError, confirmation, isSubmitting, envoyer } =
+  const { champ, formError, confirmation, isSubmitting, envoyer } =
     useFormulaire({ schema, valeursInitiales: VALEURS_INITIALES, champs: CHAMPS });
 
   const send = (values: FormData) =>
@@ -102,11 +102,8 @@ const ResetPassword = () => {
               <ChampsNouveauMotDePasse
                 label="Nouveau mot de passe"
                 confirmationLabel="Confirmer le nouveau mot de passe"
-                champ={{ ...register("new_password"), error: errors.new_password?.message }}
-                confirmationChamp={{
-                  ...register("confirmPassword"),
-                  error: errors.confirmPassword?.message,
-                }}
+                champ={champ("new_password")}
+                confirmationChamp={champ("confirmPassword")}
               />
 
               <BoutonEnvoi enCours={isSubmitting} fullWidth>

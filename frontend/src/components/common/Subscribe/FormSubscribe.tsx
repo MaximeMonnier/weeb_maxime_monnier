@@ -38,7 +38,7 @@ const VALEURS_INITIALES: FormData = {
 };
 
 const FormSubscribe = () => {
-  const { register, errors, formError, confirmation, isSubmitting, envoyer } =
+  const { champ, formError, confirmation, isSubmitting, envoyer } =
     useFormulaire({ schema, valeursInitiales: VALEURS_INITIALES, champs: CHAMPS });
 
   const send = (values: FormData) =>
@@ -65,25 +65,18 @@ const FormSubscribe = () => {
       <Alert ton="succes" message={confirmation} />
 
       <SaisieVerrouillee enCours={isSubmitting}>
-        <ChampsPrenomNom
-          prenom={{ ...register("first_name"), error: errors.first_name?.message }}
-          nom={{ ...register("last_name"), error: errors.last_name?.message }}
-        />
+        <ChampsPrenomNom prenom={champ("first_name")} nom={champ("last_name")} />
 
         <ChampEmail
-          {...register("email")}
-          error={errors.email?.message}
+          {...champ("email")}
           helperText="Nous ne partagerons jamais votre email"
         />
 
         <ChampsNouveauMotDePasse
           label="Mot de passe"
           confirmationLabel="Confirmer le mot de passe"
-          champ={{ ...register("password"), error: errors.password?.message }}
-          confirmationChamp={{
-            ...register("confirmPassword"),
-            error: errors.confirmPassword?.message,
-          }}
+          champ={champ("password")}
+          confirmationChamp={champ("confirmPassword")}
         />
 
         <div className="text-sm text-ink-soft">

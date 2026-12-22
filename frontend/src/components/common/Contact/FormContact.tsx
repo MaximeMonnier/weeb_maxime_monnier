@@ -40,7 +40,7 @@ const VALEURS_INITIALES: FormData = {
 };
 
 const FormContact = () => {
-  const { register, errors, formError, confirmation, isSubmitting, envoyer } =
+  const { champ, formError, confirmation, isSubmitting, envoyer } =
     useFormulaire({ schema, valeursInitiales: VALEURS_INITIALES, champs: CHAMPS });
 
   const send = (values: FormData) =>
@@ -58,14 +58,10 @@ const FormContact = () => {
       <Alert ton="succes" message={confirmation} />
 
       <SaisieVerrouillee enCours={isSubmitting}>
-        <ChampsPrenomNom
-          prenom={{ ...register("first_name"), error: errors.first_name?.message }}
-          nom={{ ...register("last_name"), error: errors.last_name?.message }}
-        />
+        <ChampsPrenomNom prenom={champ("first_name")} nom={champ("last_name")} />
 
         <ChampEmail
-          {...register("email")}
-          error={errors.email?.message}
+          {...champ("email")}
           helperText="Nous ne partagerons jamais votre email"
         />
 
@@ -73,8 +69,7 @@ const FormContact = () => {
           label="Sujet"
           type="text"
           placeholder="Objet de votre message"
-          {...register("subject")}
-          error={errors.subject?.message}
+          {...champ("subject")}
           required
           fullWidth
         />
@@ -82,8 +77,7 @@ const FormContact = () => {
         <Textarea
           label="Message"
           placeholder="Écrivez votre message ici..."
-          {...register("message")}
-          error={errors.message?.message}
+          {...champ("message")}
           required
           fullWidth
         />
