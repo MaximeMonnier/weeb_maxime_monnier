@@ -26,7 +26,7 @@ beforeEach(preparerLeBlog);
 
 afterEach(rangerLeCasEtLeStockage);
 
-describe("Blog — recherche", () => {
+describe("Blog : recherche", () => {
   const CHAMP_DE_RECHERCHE = "Rechercher un article";
   const BOUTON_DE_RECHERCHE = { name: "Rechercher" };
 
@@ -123,7 +123,7 @@ describe("Blog — recherche", () => {
   });
 });
 
-describe("Blog — catégories", () => {
+describe("Blog : catégories", () => {
   const puce = (nom: string) => screen.findByRole("link", { name: nom });
 
   it("filtre par catégorie depuis la barre", async () => {

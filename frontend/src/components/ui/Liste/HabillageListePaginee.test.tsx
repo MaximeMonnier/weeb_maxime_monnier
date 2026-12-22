@@ -42,7 +42,7 @@ function attendreLaSuite() {
 
 afterEach(cleanup);
 
-describe("HabillageListePaginee — Réessayer", () => {
+describe("HabillageListePaginee : Réessayer", () => {
   it("propose Réessayer sur la première page en échec et relance au clic", async () => {
     const reessayer = vi.fn();
     render(liste(false, null, "Le service est indisponible.", null, reessayer));
@@ -77,7 +77,7 @@ describe("HabillageListePaginee — Réessayer", () => {
   });
 });
 
-describe("HabillageListePaginee — focus après « Voir plus »", () => {
+describe("HabillageListePaginee : focus après « Voir plus »", () => {
   it("le rend au bouton quand il reste une page", () => {
     const rerender = attendreLaSuite();
 
@@ -104,7 +104,7 @@ describe("HabillageListePaginee — focus après « Voir plus »", () => {
   });
 });
 
-describe("HabillageListePaginee — premier chargement", () => {
+describe("HabillageListePaginee : premier chargement", () => {
   it("l'annonce dans la zone du gabarit, puis la liste vide dans la sienne", () => {
     const gabarit = (contenu: ReactNode) => (
       <MemoryRouter initialEntries={["/"]}>

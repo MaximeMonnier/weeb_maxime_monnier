@@ -69,7 +69,7 @@ beforeEach(couperLeReseau);
 
 afterEach(rangerLeCas);
 
-describe("FormSubscribe — refus avant tout appel", () => {
+describe("FormSubscribe : refus avant tout appel", () => {
   it("refuse un mot de passe sans majuscule ni chiffre sans appeler l'API", async () => {
     afficherFormulaire();
 
@@ -93,7 +93,7 @@ describe("FormSubscribe — refus avant tout appel", () => {
   });
 });
 
-describe("FormSubscribe — refus de l'API", () => {
+describe("FormSubscribe : refus de l'API", () => {
   it("range sous son champ le refus de l'API", async () => {
     const refus = "Saisissez une adresse e-mail valide.";
     appelReseau.mockResolvedValue(reponse(400, { email: [refus] }));
@@ -107,7 +107,7 @@ describe("FormSubscribe — refus de l'API", () => {
   });
 });
 
-describe("FormSubscribe — envoi en cours", () => {
+describe("FormSubscribe : envoi en cours", () => {
   it("bloque la saisie pendant l'envoi", async () => {
     appelReseau.mockReturnValue(new Promise(() => {}));
     afficherFormulaire();
@@ -122,7 +122,7 @@ describe("FormSubscribe — envoi en cours", () => {
   });
 });
 
-describe("FormSubscribe — inscription acceptée", () => {
+describe("FormSubscribe : inscription acceptée", () => {
   beforeEach(() => {
     appelReseau.mockResolvedValue(reponse(201, { detail: "Inscription reçue." }));
   });

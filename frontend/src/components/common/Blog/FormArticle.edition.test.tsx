@@ -36,7 +36,7 @@ import { alerte, rangerLeCasEtLeStockage } from "../../../test/rendu";
 beforeEach(preparerLeFormulaire);
 afterEach(rangerLeCasEtLeStockage);
 
-describe("FormArticle — modification d'un article", () => {
+describe("FormArticle : modification d'un article", () => {
   function afficherEdition(article: Article = ARTICLE, categories = CATEGORIES) {
     const onUpdated = vi.fn();
     render(

@@ -19,7 +19,7 @@ beforeEach(couperLeReseau);
 
 afterEach(rangerLeCas);
 
-describe("useListePaginee — retour arrière", () => {
+describe("useListePaginee : retour arrière", () => {
   const liste = (url: string, entree: string) =>
     rendreLeHook((props) => useListePaginee<ElementDeListe>(props.url, props.entree), {
       initialProps: { url, entree },

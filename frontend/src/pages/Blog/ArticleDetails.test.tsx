@@ -34,7 +34,7 @@ const premiereAlerte = () => screen.getAllByRole("alert")[0];
 beforeEach(preparerLeDetail);
 afterEach(rangerLeCas);
 
-describe("ArticleDetails — article reçu", () => {
+describe("ArticleDetails : article reçu", () => {
   it("affiche le titre, l'auteur, la date en français et le texte", async () => {
     rendreLeDetail();
 
@@ -191,7 +191,7 @@ describe("ArticleDetails — article reçu", () => {
   });
 });
 
-describe("ArticleDetails — article absent", () => {
+describe("ArticleDetails : article absent", () => {
   it("propose le retour au blog plutôt qu'un chargement sans fin", async () => {
     appelReseau.mockResolvedValueOnce(
       reponse(404, { detail: "Pas trouvé." }),
@@ -219,7 +219,7 @@ describe("ArticleDetails — article absent", () => {
   });
 });
 
-describe("ArticleDetails — refus de l'API", () => {
+describe("ArticleDetails : refus de l'API", () => {
   it("signale un serveur injoignable plutôt qu'un chargement figé", async () => {
     appelReseau.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     rendreLeDetail();
@@ -280,7 +280,7 @@ describe("ArticleDetails — refus de l'API", () => {
   });
 });
 
-describe("ArticleDetails — changement d'article en cours de route", () => {
+describe("ArticleDetails : changement d'article en cours de route", () => {
   it("retire l'article affiché le temps de charger le suivant", async () => {
     const { promesse, livrer: livrerLeSecond } = reponseDifferee();
     appelReseau

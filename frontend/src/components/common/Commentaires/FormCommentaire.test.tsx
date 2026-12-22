@@ -48,7 +48,7 @@ beforeEach(couperLeReseau);
 
 afterEach(rangerLeCasEtLeStockage);
 
-describe("FormCommentaire — visiteur", () => {
+describe("FormCommentaire : visiteur", () => {
   it("invite à se connecter, sans champ ni bouton", () => {
     afficherFormulaire();
 
@@ -71,7 +71,7 @@ describe("FormCommentaire — visiteur", () => {
   });
 });
 
-describe("FormCommentaire — membre", () => {
+describe("FormCommentaire : membre", () => {
   beforeEach(() => saveTokens(JETONS_VALIDES));
 
   it("envoie le seul texte à l'article, rend le commentaire publié à la liste et vide le champ", async () => {

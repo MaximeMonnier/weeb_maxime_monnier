@@ -35,7 +35,7 @@ beforeEach(couperLeReseau);
 
 afterEach(rangerLeCasEtLeStockage);
 
-describe("DeleteAccount — visiteur", () => {
+describe("DeleteAccount : visiteur", () => {
   it("renvoie à la connexion sans afficher le formulaire", () => {
     afficherPage();
 
@@ -48,7 +48,7 @@ describe("DeleteAccount — visiteur", () => {
   });
 });
 
-describe("DeleteAccount — membre connecté", () => {
+describe("DeleteAccount : membre connecté", () => {
   beforeEach(() => {
     localStorage.setItem("access", JETONS_VALIDES.access);
     localStorage.setItem("refresh", JETONS_VALIDES.refresh);

@@ -30,7 +30,7 @@ import { alerte, rangerLeCasEtLeStockage } from "../../../test/rendu";
 beforeEach(preparerLeFormulaire);
 afterEach(rangerLeCasEtLeStockage);
 
-describe("FormArticle — aide à la saisie", () => {
+describe("FormArticle : aide à la saisie", () => {
   it("montre le mémo Markdown sous le champ du texte", () => {
     afficherFormulaire();
 
@@ -41,7 +41,7 @@ describe("FormArticle — aide à la saisie", () => {
   });
 });
 
-describe("FormArticle — image de couverture", () => {
+describe("FormArticle : image de couverture", () => {
   it("envoie l'image choisie en multipart avec le titre, le contenu et le statut", async () => {
     appelReseau.mockResolvedValue(reponse(201));
     const onCreated = afficherFormulaire();

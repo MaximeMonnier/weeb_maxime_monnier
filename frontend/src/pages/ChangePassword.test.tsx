@@ -39,7 +39,7 @@ beforeEach(couperLeReseau);
 
 afterEach(rangerLeCasEtLeStockage);
 
-describe("ChangePassword — visiteur", () => {
+describe("ChangePassword : visiteur", () => {
   it("renvoie à la connexion sans afficher le formulaire", () => {
     afficherPage();
 
@@ -51,7 +51,7 @@ describe("ChangePassword — visiteur", () => {
   });
 });
 
-describe("ChangePassword — membre connecté", () => {
+describe("ChangePassword : membre connecté", () => {
   beforeEach(() => {
     localStorage.setItem("access", JETONS_VALIDES.access);
     localStorage.setItem("refresh", JETONS_VALIDES.refresh);
