@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { apiFetch } from "../../lib/api";
@@ -6,7 +6,7 @@ import { statutDe, toFormErrors } from "../../lib/apiErrors";
 import { rendreLeFocus } from "../../lib/focus";
 import { LIEN_BLOG } from "../../lib/navigation";
 import { cleArticle } from "../../lib/queryClient";
-import { titulaire } from "../../lib/tokens";
+import { subscribeToTokens, titulaire } from "../../lib/tokens";
 import type { Article } from "../../types/article";
 import Alert from "../../components/ui/Alert/Alert";
 import EnAttente from "../../components/ui/Attente/EnAttente";
@@ -70,13 +70,16 @@ const ArticleDetails = () => {
   });
 
   // Une session fermée laisse l'article à l'écran : quitté, il ne doit pas revenir par « Précédent ».
-  const [ouvertParUnMembre] = useState(() => titulaire() !== null);
+  // `vuParUnMembre` : dès l'ouverture, ou connecté depuis dans un autre onglet.
+  const membre = useSyncExternalStore(subscribeToTokens, titulaire);
+  const [vuParUnMembre, setVuParUnMembre] = useState(membre !== null);
+  if (membre !== null && !vuParUnMembre) setVuParUnMembre(true);
   useEffect(() => {
-    if (!ouvertParUnMembre || id === null) return;
+    if (!vuParUnMembre || id === null) return;
     return () => {
       if (titulaire() === null) client.removeQueries({ queryKey: cleArticle(id) });
     };
-  }, [client, id, ouvertParUnMembre]);
+  }, [client, id, vuParUnMembre]);
 
   // Le temps d'un « Réessayer », l'attente remplace la panne ; une panne ne garde rien de l'article lu avant elle.
   function lire() {
@@ -114,7 +117,10 @@ const ArticleDetails = () => {
         <ArticleLu
           article={lecture.article}
           // Écrit sous la clé de l'article enregistré : un enregistrement tardif ne touche pas celui qui l'a remplacé.
-          onUpdated={(modifie) => client.setQueryData(cleArticle(modifie.id), modifie)}
+          // Répondu après son départ, il se rendrait au membre suivant.
+          onUpdated={(modifie) => {
+            if (titulaire() === membre) client.setQueryData(cleArticle(modifie.id), modifie);
+          }}
         />
       )}
     </div>
