@@ -33,7 +33,7 @@ const Blog = () => {
 
   const {
     elements: articles,
-    pageSuivante,
+    resteUnePage,
     chargement: isLoading,
     erreur,
     voirPlus,
@@ -93,7 +93,7 @@ const Blog = () => {
                 : "Aucun article n'a encore été publié."
           }
           erreur={erreur}
-          pageSuivante={pageSuivante}
+          resteUnePage={resteUnePage}
           chargement={isLoading}
           onVoirPlus={voirPlus}
           onReessayer={recharger}

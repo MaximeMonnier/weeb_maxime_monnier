@@ -6,7 +6,8 @@ import type { Commentaire } from "../../../types/commentaire";
 
 const COMMENTAIRE_MASQUE = "Le commentaire est masqué.";
 
-type Issue = { succes: boolean; message: string | null };
+// `id` : celui du commentaire tranché.
+type Issue = { id: number; succes: boolean; message: string | null };
 
 // `recharger` relit la liste une fois le masquage tranché par le serveur.
 export function useMasquage(recharger: () => void) {
@@ -45,17 +46,16 @@ export function useMasquage(recharger: () => void) {
       setEnvoyes((avant) => [...avant, commentaire.id]);
       setErreur(null);
     },
-    onSuccess: (_reponse, commentaire) =>
-      terminer(commentaire, { succes: true, message: COMMENTAIRE_MASQUE }),
+    onSuccess: (_reponse, commentaire) => terminer(commentaire, true, COMMENTAIRE_MASQUE),
     onError: (err, commentaire) => {
       if (statutDe(err) === 404) {
         const { formError } = toFormErrors(err, [], { notFound: "commentaire" });
-        terminer(commentaire, { succes: false, message: formError });
+        terminer(commentaire, false, formError);
       } else if (fenetreEstCelleDe(commentaire)) {
         setErreur(toFormErrors(err, []).formError);
       } else {
         // Sa fenêtre est fermée ou porte un autre commentaire : le refus se lit au-dessus de la liste.
-        setIssue({ succes: false, message: toFormErrors(err, []).formError });
+        setIssue({ id: commentaire.id, succes: false, message: toFormErrors(err, []).formError });
       }
     },
     onSettled: (_reponse, _erreur, commentaire) =>
@@ -67,9 +67,9 @@ export function useMasquage(recharger: () => void) {
   }
 
   // Le serveur a tranché : la liste se relit, mais la fenêtre d'un autre commentaire reste ouverte.
-  function terminer(commentaire: Commentaire, resultat: Issue) {
+  function terminer(commentaire: Commentaire, succes: boolean, message: string | null) {
     if (fenetreEstCelleDe(commentaire)) annuler();
-    setIssue(resultat);
+    setIssue({ id: commentaire.id, succes, message });
     recharger();
   }
 

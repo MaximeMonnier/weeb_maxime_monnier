@@ -33,7 +33,7 @@ describe("useListePaginee", () => {
 
     rerender({ url: "/articles/?q=x" });
     expect(result.current.elements).toBeNull();
-    expect(result.current.pageSuivante).toBeNull();
+    expect(result.current.resteUnePage).toBe(false);
     await waitFor(() => expect(ids(result.current.elements)).toEqual([2]));
 
     await act(async () => {
@@ -50,13 +50,13 @@ describe("useListePaginee", () => {
       ({ url }) => useListePaginee<ElementDeListe>(url),
       { initialProps: { url: "/articles/" } },
     );
-    await waitFor(() => expect(result.current.pageSuivante).toBe(2));
+    await waitFor(() => expect(result.current.resteUnePage).toBe(true));
 
     rerender({ url: "/articles/?q=x" });
     await waitFor(() => expect(result.current.erreur).not.toBeNull());
 
     expect(result.current.elements).toBeNull();
-    expect(result.current.pageSuivante).toBeNull();
+    expect(result.current.resteUnePage).toBe(false);
   });
 
   it("repart de la page 1 sur recharger()", async () => {
@@ -65,17 +65,21 @@ describe("useListePaginee", () => {
       .mockResolvedValueOnce(reponsePage(elementsDe(2), `${BASE}/articles/?page=3`))
       .mockResolvedValueOnce(reponsePage(elementsDe(9, 1), `${BASE}/articles/?page=2`));
     const { result } = rendreLeHook(() => useListePaginee<ElementDeListe>("/articles/"));
-    await waitFor(() => expect(result.current.pageSuivante).toBe(2));
+    await waitFor(() => expect(result.current.resteUnePage).toBe(true));
 
     act(() => result.current.voirPlus());
     await waitFor(() => expect(ids(result.current.elements)).toEqual([1, 2]));
 
-    act(() => result.current.recharger());
+    let arrivee: boolean | undefined;
+    await act(async () => {
+      arrivee = await result.current.recharger();
+    });
+    expect(arrivee).toBe(true);
     await waitFor(() => expect(ids(result.current.elements)).toEqual([9, 1]));
     expect(adressesAppelees().at(-1)).toBe(`${BASE}/articles/?page=1`);
     // Les pages d'après ne sont pas relues d'office.
     expect(appelReseau).toHaveBeenCalledTimes(3);
-    expect(result.current.pageSuivante).toBe(2);
+    expect(result.current.resteUnePage).toBe(true);
   });
 
   it("ajoute page=<n> à une adresse qui porte déjà une requête, sans doubler le « ? »", async () => {
@@ -85,7 +89,7 @@ describe("useListePaginee", () => {
     const { result } = rendreLeHook(() =>
       useListePaginee<ElementDeListe>("/articles/?q=a&category=b"),
     );
-    await waitFor(() => expect(result.current.pageSuivante).toBe(2));
+    await waitFor(() => expect(result.current.resteUnePage).toBe(true));
 
     act(() => result.current.voirPlus());
     await waitFor(() => expect(ids(result.current.elements)).toEqual([1, 2]));
@@ -105,7 +109,7 @@ describe("useListePaginee : page suivante", () => {
     appelReseau.mockResolvedValueOnce(reponsePage(elementsDe(1), PAGE_2));
     suivantes();
     const rendu = rendreLeHook(() => useListePaginee<ElementDeListe>("/articles/"));
-    await waitFor(() => expect(rendu.result.current.pageSuivante).toBe(2));
+    await waitFor(() => expect(rendu.result.current.resteUnePage).toBe(true));
     return rendu.result;
   }
 
@@ -126,7 +130,7 @@ describe("useListePaginee : page suivante", () => {
         .mockResolvedValueOnce(reponsePage(elementsDe(9, 1))),
     );
     act(() => result.current.voirPlus());
-    act(() => result.current.recharger());
+    act(() => void result.current.recharger());
     await waitFor(() => expect(ids(result.current.elements)).toEqual([9, 1]));
 
     const tardive = reponsePage(elementsDe(2));
@@ -141,7 +145,7 @@ describe("useListePaginee : page suivante", () => {
     const result = await afficherLaPremierePage(() =>
       appelReseau.mockReturnValueOnce(new Promise(() => {})),
     );
-    act(() => result.current.recharger());
+    act(() => void result.current.recharger());
 
     act(() => result.current.voirPlus());
 
@@ -151,7 +155,7 @@ describe("useListePaginee : page suivante", () => {
     ]);
   });
 
-  it("garde la liste et le numéro après une panne, puis retire le numéro et le message quand la page a disparu", async () => {
+  it("garde la liste et sa suite après une panne, puis retire la suite et le message quand la page a disparu", async () => {
     const result = await afficherLaPremierePage(() =>
       appelReseau
         .mockResolvedValueOnce(reponse(500))
@@ -161,10 +165,10 @@ describe("useListePaginee : page suivante", () => {
     act(() => result.current.voirPlus());
     await waitFor(() => expect(result.current.erreur).not.toBeNull());
     expect(ids(result.current.elements)).toEqual([1]);
-    expect(result.current.pageSuivante).toBe(2);
+    expect(result.current.resteUnePage).toBe(true);
 
     act(() => result.current.voirPlus());
-    await waitFor(() => expect(result.current.pageSuivante).toBeNull());
+    await waitFor(() => expect(result.current.resteUnePage).toBe(false));
     expect(result.current.erreur).toBeNull();
     expect(ids(result.current.elements)).toEqual([1]);
   });
@@ -178,11 +182,15 @@ describe("useListePaginee : page suivante", () => {
     act(() => result.current.voirPlus());
     await waitFor(() => expect(ids(result.current.elements)).toEqual([1, 2]));
 
-    act(() => result.current.recharger());
+    let arrivee: boolean | undefined;
+    await act(async () => {
+      arrivee = await result.current.recharger();
+    });
 
+    expect(arrivee).toBe(false);
     await waitFor(() => expect(result.current.erreur).not.toBeNull());
     expect(ids(result.current.elements)).toEqual([1]);
-    expect(result.current.pageSuivante).toBe(2);
+    expect(result.current.resteUnePage).toBe(true);
   });
 
   it("efface le message d'un échec en arrivant", async () => {
@@ -201,84 +209,8 @@ describe("useListePaginee : page suivante", () => {
   });
 });
 
-describe("useListePaginee : ajouter", () => {
-  const PAGE_2 = `${BASE}/articles/?page=2`;
-
-  it("garde un élément ajouté en fin de liste, sans doublon quand sa page arrive", async () => {
-    appelReseau
-      .mockResolvedValueOnce(reponsePage(elementsDe(1), PAGE_2))
-      .mockResolvedValueOnce(reponsePage(elementsDe(2), `${BASE}/articles/?page=3`))
-      .mockResolvedValueOnce(reponsePage(elementsDe(9, 10)));
-    const { result } = rendreLeHook(() => useListePaginee<ElementDeListe>("/articles/"));
-    await waitFor(() => expect(result.current.pageSuivante).toBe(2));
-
-    act(() => result.current.ajouter({ id: 9 }));
-    await waitFor(() => expect(ids(result.current.elements)).toEqual([1, 9]));
-
-    act(() => result.current.voirPlus());
-    await waitFor(() => expect(result.current.pageSuivante).toBe(3));
-    expect(ids(result.current.elements)).toEqual([1, 2, 9]);
-
-    act(() => result.current.voirPlus());
-    await waitFor(() => expect(result.current.pageSuivante).toBeNull());
-    expect(ids(result.current.elements)).toEqual([1, 2, 9, 10]);
-  });
-
-  it("garde un élément ajouté avant l'arrivée de la première page", async () => {
-    const { promesse, livrer } = reponseDifferee();
-    appelReseau.mockReturnValueOnce(promesse);
-    const { result } = rendreLeHook(() => useListePaginee<ElementDeListe>("/articles/"));
-
-    act(() => result.current.ajouter({ id: 9 }));
-    await waitFor(() => expect(ids(result.current.elements)).toEqual([9]));
-
-    await act(async () => {
-      livrer(reponsePage(elementsDe(1)));
-    });
-    await waitFor(() => expect(ids(result.current.elements)).toEqual([1, 9]));
-  });
-
-  it("vide les éléments ajoutés sur recharger() et à un changement d'adresse", async () => {
-    appelReseau
-      .mockResolvedValueOnce(reponsePage(elementsDe(1)))
-      .mockResolvedValueOnce(reponsePage(elementsDe(1)))
-      .mockResolvedValueOnce(reponsePage(elementsDe(5)));
-    const { result, rerender } = rendreLeHook(
-      ({ url }) => useListePaginee<ElementDeListe>(url),
-      { initialProps: { url: "/articles/" } },
-    );
-    await waitFor(() => expect(ids(result.current.elements)).toEqual([1]));
-
-    act(() => result.current.ajouter({ id: 2 }));
-    act(() => result.current.recharger());
-    await waitFor(() => expect(result.current.chargement).toBe(false));
-    expect(ids(result.current.elements)).toEqual([1]);
-
-    act(() => result.current.ajouter({ id: 3 }));
-    rerender({ url: "/articles/?q=x" });
-    await waitFor(() => expect(ids(result.current.elements)).toEqual([5]));
-  });
-
-  it("garde un élément ajouté quand le rechargement échoue", async () => {
-    appelReseau
-      .mockResolvedValueOnce(reponsePage(elementsDe(1), PAGE_2))
-      .mockResolvedValueOnce(reponse(500))
-      .mockResolvedValueOnce(reponsePage(elementsDe(2)));
-    const { result } = rendreLeHook(() => useListePaginee<ElementDeListe>("/articles/"));
-    await waitFor(() => expect(result.current.pageSuivante).toBe(2));
-    act(() => result.current.ajouter({ id: 9 }));
-
-    act(() => result.current.recharger());
-    await waitFor(() => expect(result.current.erreur).not.toBeNull());
-    expect(ids(result.current.elements)).toEqual([1, 9]);
-
-    act(() => result.current.voirPlus());
-    await waitFor(() => expect(ids(result.current.elements)).toEqual([1, 2, 9]));
-  });
-});
-
 describe("useListePaginee : adresse changée pendant un envoi", () => {
-  // Le `recharger` et l'`ajouter` d'avant le changement, comme les garde un envoi lent.
+  // Le `recharger` d'avant le changement, comme le garde un envoi lent.
   async function changerDAdresse() {
     appelReseau
       .mockResolvedValueOnce(reponsePage(elementsDe(1)))
@@ -298,17 +230,9 @@ describe("useListePaginee : adresse changée pendant un envoi", () => {
   it("recharge la liste affichée", async () => {
     const { result, ancien } = await changerDAdresse();
 
-    act(() => ancien.recharger());
+    act(() => void ancien.recharger());
 
     await waitFor(() => expect(ids(result.current.elements)).toEqual([6, 5]));
     expect(adressesAppelees().at(-1)).toBe(`${BASE}/articles/?q=x&page=1`);
-  });
-
-  it("n'ajoute pas à la liste affichée l'élément d'une autre", async () => {
-    const { result, ancien } = await changerDAdresse();
-
-    act(() => ancien.ajouter({ id: 9 }));
-
-    expect(ids(result.current.elements)).toEqual([5]);
   });
 });
