@@ -1,20 +1,15 @@
-import { statutDe, type FormApiErrors } from "../../../lib/apiErrors";
+import { z } from "zod";
 import {
   CONTENU_LONGUEUR_MAX,
-  erreursDe,
-  regleRequise,
-  regleTexte,
+  TITRE_LONGUEUR_MAX,
+  schemaTexte,
 } from "../../../lib/validationRules";
-import type { FormErrors } from "../../../hooks/useForm";
-import type { Categorie, ChoixDeCouverture, StatutArticle } from "../../../types/article";
-import { ARTICLE_SUPPRIME } from "./messages";
+import {
+  STATUTS_ARTICLE,
+  type Categorie,
+  type ChoixDeCouverture,
+} from "../../../types/article";
 import { regleImage } from "./couverture";
-
-// Pas `FormData` : le nom masquerait celui du navigateur, qui porte l'image.
-export type Saisie = {
-  title: string;
-  content: string;
-};
 
 export const CHAMPS = [
   "title",
@@ -24,15 +19,19 @@ export const CHAMPS = [
   "category_slugs",
 ] as const;
 
-export const reglesDeSaisie = (
-  formData: Saisie,
-  image: ChoixDeCouverture,
-): FormErrors<Saisie, "cover"> =>
-  erreursDe({
-    title: regleRequise(formData.title, "Le titre est requis"),
-    content: regleTexte(formData.content, "Le contenu", CONTENU_LONGUEUR_MAX),
-    cover: regleImage(image),
-  });
+export const schemaArticle = z.object({
+  title: schemaTexte("Le titre", TITRE_LONGUEUR_MAX, 1),
+  content: schemaTexte("Le contenu", CONTENU_LONGUEUR_MAX),
+  cover: z.custom<ChoixDeCouverture>().superRefine((image, ctx) => {
+    const message = regleImage(image);
+    if (message) ctx.addIssue({ code: "custom", message });
+  }),
+  status: z.enum(STATUTS_ARTICLE),
+  category_slugs: z.array(z.string()),
+});
+
+// Pas `FormData` : le nom masquerait celui du navigateur, qui porte l'image.
+export type Saisie = z.infer<typeof schemaArticle>;
 
 // Sans liste, rien n'a pu être choisi : absent de l'envoi, `category_slugs` garde le classement en base.
 // Avec elle, une catégorie disparue n'a plus de case : envoyée, l'API refuserait sans recours.
@@ -44,10 +43,9 @@ export function slugsAEnvoyer(choisis: string[], categories: Categorie[]) {
 // Multipart seulement quand l'image change : le JSON ne la touche pas.
 export function corpsDeLEnvoi(
   values: Saisie,
-  image: ChoixDeCouverture,
-  status: StatutArticle,
   slugs: string[] | undefined,
 ): BodyInit {
+  const { cover: image, status } = values;
   if (image === null) {
     return JSON.stringify({
       title: values.title,
@@ -66,13 +64,4 @@ export function corpsDeLEnvoi(
   // Vide : l'API reçoit None et retire l'image.
   corps.append("cover", image === "retiree" ? "" : image.fichier);
   return corps;
-}
-
-export function traduireRefusEdition(
-  refus: FormApiErrors<(typeof CHAMPS)[number]>,
-  err: unknown,
-) {
-  return statutDe(err) === 404
-    ? { ...refus, formError: ARTICLE_SUPPRIME }
-    : refus;
 }

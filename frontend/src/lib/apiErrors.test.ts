@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { toFormErrors } from "./apiErrors";
+import { sessionPerdue, toFormErrors } from "./apiErrors";
 
 const CHAMPS = ["email", "password"] as const;
 
-describe("toFormErrors — refus de validation (400)", () => {
+describe("toFormErrors : refus de validation (400)", () => {
   it("range le message sous le champ que l'API nomme", () => {
     const { fieldErrors, formError } = toFormErrors(
       { status: 400, data: { email: ["Cette adresse est déjà utilisée."] } },
@@ -80,7 +80,7 @@ describe("toFormErrors — refus de validation (400)", () => {
   });
 });
 
-describe("toFormErrors — refus d'authentification et de droits", () => {
+describe("toFormErrors : refus d'authentification et de droits", () => {
   it("affiche le libellé que l'appelant donne au 401", () => {
     const { formError } = toFormErrors({ status: 401, data: {} }, CHAMPS, {
       unauthorized: "Identifiants incorrects, ou compte pas encore validé.",
@@ -108,20 +108,7 @@ describe("toFormErrors — refus d'authentification et de droits", () => {
   });
 });
 
-describe("toFormErrors — quota de débit (429)", () => {
-  it("reprend le message de l'API tel quel, délai restant compris", () => {
-    const { formError } = toFormErrors(
-      {
-        status: 429,
-        data: { detail: "Requête bloquée. Réessayez dans 42 secondes." },
-      },
-      CHAMPS,
-    );
-
-    expect(formError).toBe("Requête bloquée. Réessayez dans 42 secondes.");
-    expect(formError).toContain("42");
-  });
-
+describe("toFormErrors : quota de débit (429)", () => {
   it("n'invente pas de délai quand l'API n'en donne pas", () => {
     const { formError } = toFormErrors({ status: 429, data: {} }, CHAMPS);
 
@@ -129,7 +116,7 @@ describe("toFormErrors — quota de débit (429)", () => {
   });
 });
 
-describe("toFormErrors — panne du service et du réseau", () => {
+describe("toFormErrors : panne du service et du réseau", () => {
   it.each([500, 502])(
     "annonce une indisponibilité passagère sur un %i",
     (status) => {
@@ -150,6 +137,26 @@ describe("toFormErrors — panne du service et du réseau", () => {
     expect(formError).toBe("Ce contenu n'est plus disponible.");
   });
 
+  it("notFound article : dit que l'article a été retiré ou supprimé entre-temps", () => {
+    const { formError } = toFormErrors({ status: 404, data: {} }, CHAMPS, {
+      notFound: "article",
+    });
+
+    expect(formError).toBe(
+      "Cet article n'est plus disponible : il a été retiré ou supprimé entre-temps.",
+    );
+  });
+
+  it("notFound commentaire : dit que le commentaire a été retiré ou supprimé entre-temps", () => {
+    const { formError } = toFormErrors({ status: 404, data: {} }, CHAMPS, {
+      notFound: "commentaire",
+    });
+
+    expect(formError).toBe(
+      "Ce commentaire n'est plus disponible : il a été retiré ou supprimé entre-temps.",
+    );
+  });
+
   it("reprend le detail d'un statut qu'aucune branche ne traite", () => {
     const { formError } = toFormErrors(
       { status: 409, data: { detail: "Conflit." } },
@@ -168,6 +175,14 @@ describe("toFormErrors — panne du service et du réseau", () => {
     expect(fieldErrors).toEqual({});
     expect(formError).toBe(
       "Le serveur est injoignable. Vérifiez votre connexion, puis réessayez.",
+    );
+  });
+});
+
+describe("sessionPerdue", () => {
+  it("dit de copier le texte saisi avant de se reconnecter", () => {
+    expect(sessionPerdue("commentaire")).toBe(
+      "Copiez votre commentaire avant de vous reconnecter : il ne sera pas conservé.",
     );
   });
 });

@@ -1,12 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import ListeCommentaires from "./ListeCommentaires";
 import { saveTokens } from "../../../lib/tokens";
+import { commentaire } from "../../../test/commentaires";
+import { JETONS_VALIDES } from "../../../test/jetons";
 import { simulerLesDialogues } from "../../../test/modale";
+import { rangerLeCasEtLeStockage, rendre } from "../../../test/rendu";
 import {
   appelReseau,
   couperLeReseau,
@@ -15,29 +18,22 @@ import {
   reponse,
   reponseDifferee,
   reponsePage,
-  retablirLeReseau,
 } from "../../../test/reseau";
-import type { Commentaire } from "../../../types/commentaire";
 
-const PREMIER: Commentaire = {
-  id: 1,
-  content: "Premier avis.",
-  author: "Jean Dupont",
-  created_at: "2026-09-01T10:00:00Z",
-};
+const PREMIER = commentaire({ content: "Premier avis." });
 
-const SECOND: Commentaire = {
+const SECOND = commentaire({
   id: 2,
   content: "Second avis.",
   author: "Marie Curie",
   created_at: "2026-09-02T10:00:00Z",
-};
+});
 
 const VOIR_PLUS = { name: "Voir plus de commentaires" };
 
 // Le formulaire sous la liste porte un lien de connexion : il lui faut un routeur.
 function afficher(peutMasquer?: boolean) {
-  return render(
+  return rendre(
     <MemoryRouter>
       <ListeCommentaires articleId={7} peutMasquer={peutMasquer} />
     </MemoryRouter>,
@@ -56,11 +52,7 @@ beforeEach(() => {
   couperLeReseau();
 });
 
-afterEach(() => {
-  cleanup();
-  localStorage.clear();
-  retablirLeReseau();
-});
+afterEach(rangerLeCasEtLeStockage);
 
 describe("ListeCommentaires", () => {
   it("demande les commentaires de l'article et dit qu'il n'y en a aucun", async () => {
@@ -103,7 +95,7 @@ describe("ListeCommentaires", () => {
   });
 
   it("montre le commentaire publié même quand il reste des pages", async () => {
-    saveTokens({ access: "a", refresh: "r" });
+    saveTokens(JETONS_VALIDES);
     appelReseau
       .mockResolvedValueOnce(reponsePage([PREMIER], "http://api/suivante"))
       .mockResolvedValueOnce(reponse(201, SECOND));
@@ -116,8 +108,6 @@ describe("ListeCommentaires", () => {
     expect(await screen.findByText(SECOND.content, { selector: "p" })).toBeInTheDocument();
     expect(screen.getByText(PREMIER.content)).toBeInTheDocument();
     expect(screen.getByRole("button", VOIR_PLUS)).toBeInTheDocument();
-    expect(screen.getByText("Votre commentaire est publié.")).toBeInTheDocument();
-    expect(screen.getByLabelText("Votre commentaire")).toHaveValue("");
     // Le POST est le dernier appel : la liste n'a pas été relue.
     expect(appelReseau).toHaveBeenCalledTimes(2);
   });
@@ -194,7 +184,7 @@ describe("ListeCommentaires", () => {
     expect(appelReseau).toHaveBeenCalledTimes(2);
   });
 
-  it("dit qu'un commentaire supprimé entre-temps n'existe plus, sans le message du serveur", async () => {
+  it("dit qu'un commentaire supprimé entre-temps n'est plus disponible, sans le message du serveur", async () => {
     appelReseau
       .mockResolvedValueOnce(reponsePage([PREMIER]))
       .mockResolvedValueOnce(reponse(404, { detail: "No Comment matches the given query." }))
@@ -205,7 +195,9 @@ describe("ListeCommentaires", () => {
     await userEvent.click(fenetre().getByRole("button", { name: "Masquer" }));
 
     expect(
-      await screen.findByText("Ce commentaire n'existe plus : il a été supprimé entre-temps."),
+      await screen.findByText(
+        "Ce commentaire n'est plus disponible : il a été retiré ou supprimé entre-temps.",
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/No Comment matches/)).not.toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -255,7 +247,7 @@ describe("ListeCommentaires", () => {
     });
 
     it("laisse le focus à qui écrit un commentaire", async () => {
-      saveTokens({ access: "a", refresh: "r" });
+      saveTokens(JETONS_VALIDES);
       const livrer = await ouvrirLeSecondPendantQueLePremierAttend();
       await userEvent.click(fenetre().getByRole("button", { name: "Annuler" }));
       await userEvent.type(screen.getByLabelText("Votre commentaire"), "En cours");

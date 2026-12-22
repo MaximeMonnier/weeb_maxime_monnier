@@ -1,21 +1,13 @@
-import type { ChangeEvent } from "react";
-import Input from "./Input";
+import { NOM_LONGUEUR_MAX } from "../../../lib/validationRules";
+import Input, { type ChampProps } from "./Input";
 
+// `prenom` et `nom` reçoivent chacun le retour de `register` et `error`.
 type ChampsPrenomNomProps = {
-  firstName: string;
-  lastName: string;
-  firstNameError?: string;
-  lastNameError?: string;
-  onChange: (e: ChangeEvent<HTMLInputElement>) => void;
+  prenom: ChampProps;
+  nom: ChampProps;
 };
 
-export default function ChampsPrenomNom({
-  firstName,
-  lastName,
-  firstNameError,
-  lastNameError,
-  onChange,
-}: ChampsPrenomNomProps) {
+export default function ChampsPrenomNom({ prenom, nom }: ChampsPrenomNomProps) {
   return (
     <div className="flex gap-4">
       <Input
@@ -24,11 +16,10 @@ export default function ChampsPrenomNom({
         type="text"
         autoComplete="given-name"
         placeholder="Jean"
-        value={firstName}
-        onChange={onChange}
-        error={firstNameError}
+        maxLength={NOM_LONGUEUR_MAX}
         required
         fullWidth
+        {...prenom}
       />
       <Input
         label="Nom"
@@ -36,11 +27,10 @@ export default function ChampsPrenomNom({
         type="text"
         autoComplete="family-name"
         placeholder="Dupont"
-        value={lastName}
-        onChange={onChange}
-        error={lastNameError}
+        maxLength={NOM_LONGUEUR_MAX}
         required
         fullWidth
+        {...nom}
       />
     </div>
   );

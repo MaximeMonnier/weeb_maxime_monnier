@@ -1,6 +1,6 @@
-import { lazy } from "react";
+import { lazy, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   Link,
@@ -11,8 +11,9 @@ import {
 } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
-import NotFound from "../pages/NotFound";
 import MainLayout from "./MainLayout";
+import EnAttente from "../components/ui/Attente/EnAttente";
+import { rendre } from "../test/rendu";
 
 function PageQuiLeve(): never {
   throw new Error("rendu cassé");
@@ -42,11 +43,28 @@ function Ailleurs() {
   );
 }
 
+function DeuxAttentes() {
+  const [premiere, setPremiere] = useState(true);
+  const [seconde, setSeconde] = useState(true);
+  return (
+    <>
+      {premiere && <EnAttente />}
+      {seconde && <EnAttente />}
+      <button type="button" onClick={() => setPremiere(false)}>
+        Finir la première
+      </button>
+      <button type="button" onClick={() => setSeconde(false)}>
+        Finir la seconde
+      </button>
+    </>
+  );
+}
+
 const PageEnChargement = lazy(() => new Promise<never>(() => {}));
 const PageNonChargee = lazy(() => Promise.reject(new Error("paquet absent")));
 
 function rendreLeGabarit(adresse: string) {
-  render(
+  rendre(
     <MemoryRouter initialEntries={[adresse]}>
       <Routes>
         <Route element={<MainLayout />}>
@@ -54,8 +72,8 @@ function rendreLeGabarit(adresse: string) {
           <Route path="/en-chargement" element={<PageEnChargement />} />
           <Route path="/non-chargee" element={<PageNonChargee />} />
           <Route path="/ailleurs" element={<Ailleurs />} />
+          <Route path="/deux-attentes" element={<DeuxAttentes />} />
           <Route path="/" element={<Accueil />} />
-          <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -76,7 +94,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("MainLayout — garde-fou de rendu", () => {
+describe("MainLayout : garde-fou de rendu", () => {
   it("montre la page d'erreur et garde la navigation quand une page lève", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     rendreLeGabarit("/casse");
@@ -130,6 +148,18 @@ describe("MainLayout — garde-fou de rendu", () => {
     expect(screen.queryByText("Accueil d'essai")).toBeNull();
   });
 
+  it("annonce l'attente jusqu'à la fin de la dernière", async () => {
+    rendreLeGabarit("/deux-attentes");
+    const annonce = screen.getByRole("status");
+    expect(annonce).toHaveTextContent("Chargement…");
+
+    await userEvent.click(screen.getByRole("button", { name: "Finir la première" }));
+    expect(annonce).toHaveTextContent("Chargement…");
+
+    await userEvent.click(screen.getByRole("button", { name: "Finir la seconde" }));
+    expect(annonce).toBeEmptyDOMElement();
+  });
+
   it("montre la page d'erreur quand le téléchargement d'une page échoue", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     rendreLeGabarit("/non-chargee");
@@ -140,18 +170,9 @@ describe("MainLayout — garde-fou de rendu", () => {
     // L'annonce se vide dans un effet, après l'affichage de l'erreur.
     await waitFor(() => expect(screen.queryByText("Chargement…")).toBeNull());
   });
-
-  it("rend toujours « Page introuvable » pour une adresse inconnue", () => {
-    rendreLeGabarit("/inconnue");
-
-    expect(screen.getByText("Page introuvable")).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { level: 1, name: "404" }),
-    ).toBeInTheDocument();
-  });
 });
 
-describe("MainLayout — défilement et focus", () => {
+describe("MainLayout : défilement et focus", () => {
   it("remonte en haut et donne le focus au contenu", async () => {
     rendreLeGabarit("/");
     expect(defiler).not.toHaveBeenCalled();

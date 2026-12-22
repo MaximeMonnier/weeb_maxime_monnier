@@ -1,4 +1,4 @@
-# Rapport technique — Weeb
+# Rapport technique : Weeb
 
 Weeb est un site vitrine avec un blog et un espace membre. Ce rapport décrit le code tel qu'il
 est sur la branche `preprod` à la clôture du dernier lot de [`journal.md`](journal.md) : comment le prendre en
@@ -221,7 +221,7 @@ backend/
 | `settings/development.py` | mode debug, emails vers Mailpit |
 | `settings/test.py` | clé factice, emails gardés en mémoire, quotas éteints |
 | `settings/production.py` | debug coupé, HTTPS imposé, aucune valeur par défaut pour les secrets |
-| `urls.py` | répartit les adresses : `/api/auth/` vers `accounts`, `/api/` vers `articles`, `comments` et `contact`, `/admin/` |
+| `urls.py` | répartit les adresses : `/api/auth/` vers `accounts`, `/api/` vers `articles`, `comments` et `contact`, `/admin/`, et `/sitemap-articles.xml` (le plan du site des articles) |
 | `views.py` | `/health/`, la sonde qui vérifie que la base répond, utilisée par Docker |
 | `rapport_erreurs.py` | le rapport envoyé par email lors d'une erreur 500, sans donnée personnelle |
 
@@ -238,14 +238,14 @@ Chaque application regroupe un domaine et suit le même découpage :
 | `admin.py` | l'écran d'administration |
 | `tests.py` (un paquet `tests/` au-delà de 400 lignes) | les tests automatisés |
 
-**`accounts`** — `CustomUser` remplace l'utilisateur de Django : on se connecte par email, sans
+**`accounts`** : `CustomUser` remplace l'utilisateur de Django : on se connecte par email, sans
 nom d'utilisateur. `public_name` rend « Prénom Nom » (ou « Auteur anonyme »), seul nom montré aux visiteurs.
 `validators.py` impose la complexité du mot de passe. `emails.py` rédige et envoie le lien de
 réinitialisation et l'avis de tentative d'inscription, une fois au plus par fenêtre. Les vues
 couvrent l'inscription, la connexion, le renouvellement des jetons, la réinitialisation et le
 changement du mot de passe, la suppression du compte.
 
-**`articles`** — `Article` porte un titre, un texte, une image facultative, un auteur, un statut
+**`articles`** : `Article` porte un titre, un texte, une image facultative, un auteur, un statut
 (brouillon ou publié) et trois dates. `ArticleViewSet` fournit les cinq opérations (lister, lire,
 créer, modifier, supprimer) et une sixième, lister ses propres articles.
 La liste rend un extrait du texte, calculé par la base, au lieu du texte entier.
@@ -253,9 +253,9 @@ La liste rend un extrait du texte, calculé par la base, au lieu du texte entier
 supprime. `signals.py` efface du disque l'image d'un article remplacée ou supprimée. La commande
 `peupler_articles` publie ou réécrit 30 articles de démonstration en sections Markdown ; `--production` l'ouvre à la base de production. Le modèle `Article` a évolué par migration sur une base remplie : le statut et la date de publication ont été ajoutés, les articles existants marqués publiés à leur date de création. `Category` (nom, slug) classe les articles par une relation plusieurs-à-plusieurs, gérée dans l'admin ; la liste charge les catégories de toute une page en une requête (`prefetch_related`), au lieu d'une par article.
 
-**`comments`** — `Comment` rattache un texte de 2 à 2 000 caractères à un article et à son auteur, avec un drapeau `is_hidden`. `ArticleCommentsView` rend à tout visiteur les commentaires visibles d'un article et en crée un pour le membre connecté ; le brouillon d'un autre y répond 404, par la même règle que le détail d'article. `CommentModerationView` masque ou démasque un commentaire ; `permissions.py` contient `PeutModerer` : seuls l'auteur de l'article commenté et l'équipe le peuvent ; tout autre membre reçoit 403, ou 404 sous un brouillon. L'admin masque ou supprime un commentaire, sans le réécrire ni en créer.
+**`comments`** : `Comment` rattache un texte de 2 à 2 000 caractères à un article et à son auteur, avec un drapeau `is_hidden`. `ArticleCommentsView` rend à tout visiteur les commentaires visibles d'un article et en crée un pour le membre connecté ; le brouillon d'un autre y répond 404, par la même règle que le détail d'article. `CommentModerationView` masque ou démasque un commentaire ; `permissions.py` contient `PeutModerer` : seuls l'auteur de l'article commenté et l'équipe le peuvent ; tout autre membre reçoit 403, ou 404 sous un brouillon. L'admin masque ou supprime un commentaire, sans le réécrire ni en créer.
 
-**`contact`** — `Contact` enregistre prénom, nom, email, sujet et message. `ContactCreateView`
+**`contact`** : `Contact` enregistre prénom, nom, email, sujet et message. `ContactCreateView`
 reçoit le formulaire sans connexion. La commande `purger_contacts` supprime les messages de plus
 de 90 jours. L'admin les lit et les supprime, sans les modifier ni en créer.
 
@@ -273,8 +273,9 @@ de 90 jours. L'admin les lit et les supprime, sans les modifier ni en créer.
 | pillow | 13.0.0 | lit et réencode les images d'article : vérifie leur contenu, retire leurs métadonnées |
 | python-dotenv | 1.2.3 | lit le fichier `.env` en développement |
 | gunicorn | 26.2.0 | serveur d'application de production, à la place du `runserver` de développement |
+| markdown-it-py | 4.4.0 | tire le texte brut d'un article pour l'extrait des listes (CommonMark, comme le détail, coût linéaire) |
 
-Les autres lignes du fichier (`asgiref`, `sqlparse`, `PyJWT`, `typing_extensions`) sont des
+Les autres lignes du fichier (`asgiref`, `sqlparse`, `PyJWT`, `typing_extensions`, `mdurl`) sont des
 dépendances de celles-ci, figées pour que chaque installation soit identique.
 
 ### Frontend (`frontend/package.json`)
@@ -289,6 +290,8 @@ dépendances de celles-ci, figées pour que chaque installation soit identique.
 | react-markdown | 10.1 | affiche le texte des articles écrit en Markdown, sans jamais interpréter de HTML brut |
 | react-error-boundary | 6.1 | affiche une page d'erreur dans le gabarit, au lieu d'un écran blanc, quand une page plante à l'affichage |
 | @tailwindcss/typography | 0.5 | met en forme un texte long (titres, listes, citations), branché sur les couleurs du thème |
+| react-hook-form, zod, @hookform/resolvers | 7.94, 4.6, 7.0 | formulaires : les champs sont suivis par une bibliothèque reconnue, les règles de saisie sont écrites en schémas Zod |
+| @tanstack/react-query | 5.108 | charge et garde en cache les données de l'API ; une écriture invalide les listes au lieu de les recharger à la main |
 | typescript | 5.9 | typage : une erreur de forme de données se voit à la compilation |
 | vite, @vitejs/plugin-react | 7.3, 5.1 | serveur de développement rapide et construction du site |
 | vitest, jsdom, @testing-library/react | 5.0, 30.0, 16.3 | tests des composants dans un faux navigateur |
@@ -304,7 +307,7 @@ Le bloc `overrides` de `package.json` impose une version corrigée à des dépen
 | PostgreSQL | 17 (image `postgres:17-alpine`) | base relationnelle robuste, la même en développement et en production |
 | Mailpit | 1.31 | reçoit les emails du développement et les affiche sans les envoyer |
 | nginx | 1.30 | sert le site construit, les images et les fichiers statiques en production |
-| GitHub Actions | — | lance les tests et contrôle les images sur `preprod`, `main` et leurs PR ; sur `main`, publie les images sur GHCR puis déploie sur le serveur en SSH (`docs/deploiement.md`) |
+| GitHub Actions | - | lance les tests et contrôle les images sur `preprod`, `main` et leurs PR ; sur `main`, publie les images sur GHCR puis déploie sur le serveur en SSH (`docs/deploiement.md`) |
 
 ## 5. Authentification et sécurisation
 
@@ -352,6 +355,7 @@ l'article visé. Un test (`backend/config/tests/test_acces.py`) rejoue chaque pr
 | `GET` | `/api/categories/` | public | Toutes les catégories, `[{name, slug}]`, sans pagination |
 | `POST` | `/api/contact/` | public | `message` : de 10 à 5 000 caractères |
 | `GET` | `/api/` | connecté | Index du routeur DRF : navigable en développement, JSON seul en production |
+| `GET` | `/sitemap-articles.xml` | public | Plan du site des articles publiés (XML), adresses sur `FRONTEND_URL` |
 
 L'auteur d'un article est toujours le compte connecté, fixé par le serveur : le client ne peut
 pas publier au nom d'un autre.

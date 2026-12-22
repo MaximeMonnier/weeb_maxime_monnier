@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 import { ROUTES } from "./routes";
 import { routesDeLApp } from "./test/routes";
 import { ARTICLE } from "./test/articles";
+import { rendre } from "./test/rendu";
 import {
   appelReseau,
   couperLeReseau,
@@ -22,7 +23,7 @@ vi.mock("embla-carousel-react", () => ({
 const SUFFIXE = " · Weeb";
 
 function rendreA(chemin: string) {
-  render(
+  rendre(
     <MemoryRouter initialEntries={[chemin]}>
       <Suspense>
         <Routes>
@@ -63,11 +64,17 @@ describe("titre de l'onglet", () => {
     expect(new Set(titres).size).toBe(titres.length);
   });
 
-  it("titre une page inconnue « Page introuvable »", async () => {
+  it("titre une page inconnue « Page introuvable » et l'affiche sous son 404", async () => {
     rendreA("/une-page-qui-n-existe-pas");
     await waitFor(() =>
       expect(document.title).toBe(`Page introuvable${SUFFIXE}`),
     );
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "404" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Page introuvable" }),
+    ).toBeTruthy();
   });
 
   it("titre le détail d'un article par le titre de l'article", async () => {

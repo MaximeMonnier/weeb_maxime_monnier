@@ -73,6 +73,8 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    # Le plan du site des articles : articles/sitemaps.py.
+    'django.contrib.sitemaps',
     # Exigée par GinIndex, qui porte l'index de recherche des articles.
     'django.contrib.postgres',
 

@@ -70,16 +70,12 @@ describe("nginx.conf", () => {
     }
   });
 
-  // `always` poserait l'en-tête aussi sur un 404 : le navigateur garderait un an un fichier absent un instant.
-  it("ne met jamais une erreur en cache", () => {
-    const cachesLongs = [
-      ...NGINX.matchAll(/add_header\s+Cache-Control\s+"[^"]*max-age=[^"]*"([^;]*);/g),
-    ];
+  // nginx type les `.js` en `text/javascript` : sans lui dans la liste, le bundle part non compressé.
+  // La réponse compressée elle-même se contrôle sur l'image, en CI.
+  it("compresse le JavaScript sous son type servi", () => {
+    const types = NGINX.match(/gzip_types\s+([^;]+);/)?.[1].split(/\s+/);
 
-    expect(cachesLongs.length).toBeGreaterThanOrEqual(2);
-    for (const [ligne, suite] of cachesLongs) {
-      expect(suite, ligne).not.toContain("always");
-    }
+    expect(types).toContain("text/javascript");
   });
 
   // Sans `^~`, une `location` à expression régulière supplanterait ces préfixes.

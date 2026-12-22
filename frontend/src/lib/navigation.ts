@@ -8,6 +8,7 @@ export const CHEMINS = {
   suppressionDuCompte: "/delete-account",
   conditions: "/terms",
   confidentialite: "/privacy",
+  // Lu aussi par backend/articles/sitemaps.py, qui en recopie la forme.
   article: (id: number) => `/articles/${id}`,
 } as const;
 

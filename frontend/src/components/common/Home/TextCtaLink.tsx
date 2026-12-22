@@ -7,7 +7,7 @@ type TextCtaLinkProps = {
 };
 
 export default function TextCtaLink({ href, children }: TextCtaLinkProps) {
-  // Un `<a>` vers un chemin interne rechargerait tout le bundle : d'où le routeur dans `ui/`.
+  // Un `<a>` vers un chemin interne rechargerait tout le bundle.
   return (
     <Link
       to={href}

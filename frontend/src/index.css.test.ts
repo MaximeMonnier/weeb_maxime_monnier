@@ -171,7 +171,7 @@ describe("thème de index.css", () => {
     expect(absentes).toEqual([]);
   });
 
-  it("prose-theme : chaque couleur de la typographie lit une variable du @theme", () => {
+  it("prose-theme : chaque couleur de la typographie et des ombres lit une variable du @theme", () => {
     const attendues = [
       "body", "headings", "lead", "links", "bold", "counters", "bullets", "hr",
       "quotes", "quote-borders", "captions", "kbd", "kbd-shadows", "code",
@@ -180,17 +180,31 @@ describe("thème de index.css", () => {
     const bloc = blocDe("@utility prose-theme");
     const declarations = [...bloc.matchAll(/(--tw-prose-[\w-]+):\s*([^;]+);/g)];
     const theme = new Set(couleursDe(blocDe("@theme")));
+    const ombres = [
+      ...blocDe("@theme").matchAll(/(--shadow-[\w-]+):\s*([^;]+);/g),
+    ];
 
     expect(declarations.map(([, nom]) => nom).sort()).toEqual(
       [...attendues].sort(),
     );
-    for (const [, nom, valeur] of declarations) {
+    expect(ombres.length).toBeGreaterThan(0);
+    // Une ombre porte en plus ses mesures (`0 0 0 3px`) : seules elles sont tolérées.
+    const MESURES = /-?\d+(\.\d+)?(px)?/g;
+    // Coupée par un retour à la ligne, la dernière mesure passerait pour la couleur chez Tailwind.
+    for (const [, nom, valeur] of ombres) {
+      expect(valeur, nom).not.toContain("\n");
+    }
+    for (const [, nom, valeur] of [...declarations, ...ombres]) {
       // Une couleur écrite en dur ne suivrait pas le mode sombre.
       expect(valeur, nom).toMatch(/var\(--color-[\w-]+\)/);
-      const reste = valeur
+      const sansCouleurs = valeur
         .replace(/var\(--color-[\w-]+\)/g, "")
-        .replace(/color-mix\(in oklab,\s*\d+%,\s*transparent\)/g, "")
-        .trim();
+        .replace(/color-mix\(in oklab,\s*\d+%,\s*transparent\)/g, "");
+      const reste = (
+        nom.startsWith("--shadow-")
+          ? sansCouleurs.replace(MESURES, "")
+          : sansCouleurs
+      ).trim();
       expect(reste, nom).toBe("");
       for (const [, variable] of valeur.matchAll(/var\((--color-[\w-]+)\)/g)) {
         expect(theme, `${nom} lit ${variable}`).toContain(variable.slice(2));

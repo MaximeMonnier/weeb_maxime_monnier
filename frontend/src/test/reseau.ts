@@ -1,6 +1,8 @@
 import { expect, vi } from "vitest";
 
-import { oublierLesListes } from "../lib/memoireDesListes";
+import { queryClient } from "../lib/queryClient";
+
+export const BASE = import.meta.env.VITE_API_URL;
 
 // Coupé à `fetch` et non à `apiFetch` : le test traverse la vraie chaîne.
 export const appelReseau = vi.fn();
@@ -10,7 +12,7 @@ const FETCH_ORIGINAL = globalThis.fetch;
 export function couperLeReseau() {
   appelReseau.mockReset();
   // La première entrée d'un `MemoryRouter` a toujours la même clé : un cas rendrait la liste du précédent.
-  oublierLesListes();
+  queryClient.clear();
   globalThis.fetch = appelReseau as unknown as typeof fetch;
 }
 
@@ -20,6 +22,12 @@ export function retablirLeReseau() {
 
 // Les catégories ont leur propre double : les réponses des autres appels restent dans l'ordre de `appelReseau`.
 export const appelCategories = vi.fn();
+
+// Ce qu'affiche `apiErrors` pour une panne : en dur, pour ne pas recopier le code testé.
+export const SERVEUR_INJOIGNABLE =
+  "Le serveur est injoignable. Vérifiez votre connexion, puis réessayez.";
+export const SERVICE_INDISPONIBLE =
+  "Le service est momentanément indisponible. Réessayez dans un instant.";
 
 export const PAGE_VIDE = { count: 0, next: null, previous: null, results: [] };
 

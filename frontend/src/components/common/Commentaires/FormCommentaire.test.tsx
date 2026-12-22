@@ -1,32 +1,24 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import FormCommentaire from "./FormCommentaire";
-import { cheminDOrigine } from "../../../lib/navigation";
 import { saveTokens } from "../../../lib/tokens";
+import { commentaire } from "../../../test/commentaires";
+import { JETONS_VALIDES } from "../../../test/jetons";
 import {
   appelReseau,
   couperLeReseau,
   reponse,
   reponseDifferee,
   requeteEnvoyee,
-  retablirLeReseau,
 } from "../../../test/reseau";
+import { PageDeConnexion } from "../../../test/connexion";
+import { rangerLeCasEtLeStockage } from "../../../test/rendu";
 
-// Montre où la connexion renverrait le visiteur.
-function PageConnexion() {
-  return <p>Retour vers {cheminDOrigine(useLocation().state)}</p>;
-}
-
-const PUBLIE = {
-  id: 9,
-  content: "Bel article.",
-  author: "Jean Dupont",
-  created_at: "2026-09-01T10:00:00Z",
-};
+const PUBLIE = commentaire({ id: 9, content: "Bel article." });
 
 function afficherFormulaire() {
   const onCree = vi.fn();
@@ -37,7 +29,7 @@ function afficherFormulaire() {
           path="/articles/7"
           element={<FormCommentaire articleId={7} onCree={onCree} />}
         />
-        <Route path="/login" element={<PageConnexion />} />
+        <Route path="/login" element={<PageDeConnexion />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -54,13 +46,9 @@ async function ecrireEtPublier(texte: string) {
 
 beforeEach(couperLeReseau);
 
-afterEach(() => {
-  cleanup();
-  localStorage.clear();
-  retablirLeReseau();
-});
+afterEach(rangerLeCasEtLeStockage);
 
-describe("FormCommentaire — visiteur", () => {
+describe("FormCommentaire : visiteur", () => {
   it("invite à se connecter, sans champ ni bouton", () => {
     afficherFormulaire();
 
@@ -83,8 +71,8 @@ describe("FormCommentaire — visiteur", () => {
   });
 });
 
-describe("FormCommentaire — membre", () => {
-  beforeEach(() => saveTokens({ access: "a", refresh: "r" }));
+describe("FormCommentaire : membre", () => {
+  beforeEach(() => saveTokens(JETONS_VALIDES));
 
   it("envoie le seul texte à l'article, rend le commentaire publié à la liste et vide le champ", async () => {
     appelReseau.mockResolvedValue(reponse(201, PUBLIE));
@@ -150,7 +138,7 @@ describe("FormCommentaire — membre", () => {
     expect(onCree).not.toHaveBeenCalled();
   });
 
-  it("dit en français que le contenu n'est plus là et garde le texte", async () => {
+  it("dit en français que l'article a été retiré ou supprimé et garde le texte", async () => {
     appelReseau.mockResolvedValue(
       reponse(404, { detail: "No Article matches the given query." }),
     );
@@ -159,7 +147,7 @@ describe("FormCommentaire — membre", () => {
     await ecrireEtPublier("Bel article.");
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Ce contenu n'est plus disponible.",
+      "Cet article n'est plus disponible : il a été retiré ou supprimé entre-temps.",
     );
     expect(champ()).toHaveValue("Bel article.");
     expect(onCree).not.toHaveBeenCalled();

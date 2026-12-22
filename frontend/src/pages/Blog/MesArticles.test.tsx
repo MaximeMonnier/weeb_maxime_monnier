@@ -1,18 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import { MemoryRouter, RouterProvider, createMemoryRouter } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import MesArticles from "./MesArticles";
 import { saveTokens } from "../../lib/tokens";
+import { JETONS_VALIDES } from "../../test/jetons";
 import type { ArticleListItem } from "../../types/article";
 import { ARTICLE_DE_LISTE } from "../../test/articles";
+import { rangerLeCasEtLeStockage, rendre } from "../../test/rendu";
 import {
   appelReseau,
   couperLeReseau,
   reponse,
   reponsePage,
-  retablirLeReseau,
 } from "../../test/reseau";
 
 const ARTICLE_PUBLIE = { ...ARTICLE_DE_LISTE, title: "Mon article publié" };
@@ -25,7 +26,7 @@ const BROUILLON: ArticleListItem = {
 };
 
 function rendreLaPage() {
-  render(
+  rendre(
     <MemoryRouter initialEntries={["/mes-articles"]}>
       <MesArticles />
     </MemoryRouter>,
@@ -37,11 +38,7 @@ beforeEach(() => {
   appelReseau.mockResolvedValue(reponsePage([ARTICLE_PUBLIE, BROUILLON]));
 });
 
-afterEach(() => {
-  cleanup();
-  retablirLeReseau();
-  localStorage.clear();
-});
+afterEach(rangerLeCasEtLeStockage);
 
 describe("MesArticles", () => {
   it("au visiteur : message réservé aux membres, aucun appel réseau", async () => {
@@ -60,7 +57,7 @@ describe("MesArticles", () => {
   });
 
   it("au membre : appelle /articles/mine/ et affiche ses articles", async () => {
-    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    saveTokens(JETONS_VALIDES);
     rendreLaPage();
 
     expect(await screen.findByText(BROUILLON.title)).toBeInTheDocument();
@@ -76,7 +73,7 @@ describe("MesArticles", () => {
   });
 
   it("rend ses articles sans les relire au retour arrière", async () => {
-    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    saveTokens(JETONS_VALIDES);
     const router = createMemoryRouter(
       [
         { path: "/mes-articles", element: <MesArticles /> },
@@ -84,7 +81,7 @@ describe("MesArticles", () => {
       ],
       { initialEntries: ["/mes-articles"] },
     );
-    render(<RouterProvider router={router} />);
+    rendre(<RouterProvider router={router} />);
     await screen.findByText(BROUILLON.title);
     await act(() => router.navigate("/ailleurs"));
     expect(screen.queryByText(BROUILLON.title)).not.toBeInTheDocument();
@@ -97,7 +94,7 @@ describe("MesArticles", () => {
 
   it("une session expirée ramène au message réservé aux membres", async () => {
     appelReseau.mockResolvedValue(reponse(401, { detail: "Jeton expiré" }));
-    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    saveTokens(JETONS_VALIDES);
     rendreLaPage();
 
     expect(
@@ -108,7 +105,7 @@ describe("MesArticles", () => {
 
   it("sans article : annonce la liste vide et renvoie au blog", async () => {
     appelReseau.mockResolvedValueOnce(reponsePage([]));
-    saveTokens({ access: "jeton-acces", refresh: "jeton-renouvellement" });
+    saveTokens(JETONS_VALIDES);
     rendreLaPage();
 
     expect(

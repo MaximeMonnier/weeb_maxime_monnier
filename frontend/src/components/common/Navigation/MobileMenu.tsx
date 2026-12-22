@@ -4,6 +4,7 @@ import ActionsDuCompte from "./ActionsDuCompte";
 import LienDeMenu from "./LienDeMenu";
 
 type MobileMenuProps = {
+  id: string;
   isOpen: boolean;
   isAuthenticated: boolean;
   navItems: NavItem[];
@@ -12,6 +13,7 @@ type MobileMenuProps = {
 };
 
 export default function MobileMenu({
+  id,
   isOpen,
   isAuthenticated,
   navItems,
@@ -22,6 +24,7 @@ export default function MobileMenu({
     // Replié, il n'est caché que visuellement : sans `inert`, ses liens restent au clavier.
     // Ouvert, il défile : sur un téléphone couché, son dernier bouton passerait sous l'écran.
     <div
+      id={id}
       inert={!isOpen}
       className={cx(
         "px-6 md:hidden transition-all duration-300 ease-in-out",

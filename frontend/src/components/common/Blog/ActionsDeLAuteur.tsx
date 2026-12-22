@@ -1,38 +1,37 @@
-import { useRef, useState } from "react";
-import { useCategories } from "../../../hooks/useCategories";
-import { useNavigationSiMonte } from "../../../hooks/useNavigationSiMonte";
+import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
+import { useCategories } from "./useCategories";
 import { apiFetch } from "../../../lib/api";
-import { statutDe, toFormErrors } from "../../../lib/apiErrors";
-import { oublierLesListes } from "../../../lib/memoireDesListes";
+import { toFormErrors } from "../../../lib/apiErrors";
+import { cleArticle, invaliderLesListes } from "../../../lib/queryClient";
 import { LIEN_BLOG } from "../../../lib/navigation";
 import type { Article } from "../../../types/article";
 import Button from "../../ui/Button/Button";
-import Modal from "../../ui/Modal/Modal";
 import ModalDeConfirmation from "../../ui/Modal/ModalDeConfirmation";
-import FormArticle, { type PoigneeFormArticle } from "./FormArticle";
-import { ARTICLE_SUPPRIME } from "./messages";
+import FormArticle, { type LiaisonFormArticle } from "./FormArticle";
+import ModaleFormArticle from "./ModaleFormArticle";
 
 type ActionsDeLAuteurProps = {
   article: Article;
   onUpdated: (article: Article) => void;
 };
 
-type FormulaireDeModificationProps = {
+type FormulaireDeModificationProps = LiaisonFormArticle & {
   article: Article;
   onUpdated: (article: Article) => void;
-  ref: React.Ref<PoigneeFormArticle>;
 };
 
 // Monté à l'ouverture seulement : l'auteur qui ne modifie pas ne relit pas les catégories.
 function FormulaireDeModification({
   article,
   onUpdated,
-  ref,
+  ...liaison
 }: FormulaireDeModificationProps) {
   const categories = useCategories();
   return (
     <FormArticle
-      ref={ref}
+      {...liaison}
       article={article}
       categories={categories ?? []}
       onUpdated={onUpdated}
@@ -46,34 +45,34 @@ export default function ActionsDeLAuteur({
 }: ActionsDeLAuteurProps) {
   // Un objet neuf par ouverture : la réponse d'une fenêtre fermée de force ne referme pas la suivante.
   const [edition, setEdition] = useState<object | null>(null);
-  const formulaire = useRef<PoigneeFormArticle>(null);
-  const navigate = useNavigationSiMonte();
+  const navigate = useNavigate();
+  const client = useQueryClient();
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
+  // Le cache suit la suppression même si l'auteur a quitté la page entre-temps.
+  const suppression = useMutation({
+    mutationFn: (articleId: number) =>
+      apiFetch<null>(`/articles/${articleId}/`, { method: "DELETE" }),
+    onSuccess: (_reponse, articleId) => {
+      invaliderLesListes();
+      client.removeQueries({ queryKey: cleArticle(articleId) });
+    },
+  });
+  const deleteError = suppression.error
+    ? toFormErrors(suppression.error, [], { notFound: "article" }).formError
+    : null;
 
   // Vidé à l'ouverture : Chrome laisse un second Échap fermer pendant l'envoi, et le refus arrive après.
   function ouvrirLaConfirmation() {
-    setDeleteError(null);
+    if (!suppression.isPending) suppression.reset();
     setIsConfirmingDelete(true);
   }
 
-  async function supprimer(articleId: number) {
-    setIsDeleting(true);
-    setDeleteError(null);
-    try {
-      await apiFetch<null>(`/articles/${articleId}/`, { method: "DELETE" });
-      oublierLesListes();
-      // replace : le retour arrière rouvrirait un article effacé.
-      navigate(LIEN_BLOG.to, { replace: true });
-    } catch (err) {
-      setDeleteError(
-        statutDe(err) === 404
-          ? ARTICLE_SUPPRIME
-          : toFormErrors(err, []).formError,
-      );
-      setIsDeleting(false);
-    }
+  function supprimer(articleId: number) {
+    // `onSuccess` de `mutate` n'est plus appelé une fois le composant démonté : qui a quitté la page y reste.
+    // replace : le retour arrière rouvrirait un article effacé.
+    suppression.mutate(articleId, {
+      onSuccess: () => navigate(LIEN_BLOG.to, { replace: true }),
+    });
   }
 
   return (
@@ -86,35 +85,33 @@ export default function ActionsDeLAuteur({
           Supprimer
         </Button>
       </div>
-      <Modal
+      <ModaleFormArticle
         open={edition !== null}
         title="Modifier l'article"
         onClose={() => setEdition(null)}
-        // Fermée en plein envoi, la fenêtre perdrait le refus.
-        onCancel={(e) => {
-          if (formulaire.current?.envoiEnCours()) e.preventDefault();
-        }}
       >
-        {/* Remonté à chaque ouverture : un brouillon abandonné ne revient pas. */}
-        {edition && (
-          <FormulaireDeModification
-            // Un enregistrement venu d'une fenêtre fermée de force remonte la rouverte sur l'article à jour.
-            key={article.updated_at}
-            ref={formulaire}
-            article={article}
-            onUpdated={(modifie) => {
-              setEdition((courante) => (courante === edition ? null : courante));
-              onUpdated(modifie);
-            }}
-          />
-        )}
-      </Modal>
+        {(formulaire) =>
+          // Remonté à chaque ouverture : une saisie abandonnée ne revient pas.
+          edition && (
+            <FormulaireDeModification
+              // Un enregistrement venu d'une fenêtre fermée de force remonte la rouverte sur l'article à jour.
+              key={article.updated_at}
+              {...formulaire}
+              article={article}
+              onUpdated={(modifie) => {
+                setEdition((courante) => (courante === edition ? null : courante));
+                onUpdated(modifie);
+              }}
+            />
+          )
+        }
+      </ModaleFormArticle>
       <ModalDeConfirmation
         open={isConfirmingDelete}
         title="Supprimer l'article"
         action="Supprimer"
         erreur={deleteError}
-        enCours={isDeleting}
+        enCours={suppression.isPending}
         onConfirmer={() => supprimer(article.id)}
         onClose={() => setIsConfirmingDelete(false)}
       >

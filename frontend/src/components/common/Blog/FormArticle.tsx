@@ -1,31 +1,35 @@
-import { useImperativeHandle, useState } from "react";
-import { Checkbox, Input, Textarea } from "../../ui/Input";
+import { useImperativeHandle, useRef } from "react";
+import { Checkbox, Input, SaisieVerrouillee, Textarea } from "../../ui/Input";
 import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
-import SaisieVerrouillee from "../../ui/Button/SaisieVerrouillee";
 import { apiFetch } from "../../../lib/api";
-import { oublierLesListes } from "../../../lib/memoireDesListes";
-import { useForm } from "../../../hooks/useForm";
-import { useCouverture } from "../../../hooks/useCouverture";
-import ErrorAlert from "../../ui/Alert/ErrorAlert";
+import { sessionPerdue } from "../../../lib/apiErrors";
+import { invaliderLesListes } from "../../../lib/queryClient";
+import { TITRE_LONGUEUR_MAX } from "../../../lib/validationRules";
+import { useFormulaire } from "../../../hooks/useFormulaire";
+import Alert from "../../ui/Alert/Alert";
 import type { Article, Categorie } from "../../../types/article";
 import ChampCategories from "./ChampCategories";
 import ChampCouverture from "./ChampCouverture";
+import { useAncre } from "./useAncre";
+import { useCouverture } from "./useCouverture";
 import {
   CHAMPS,
   corpsDeLEnvoi,
-  reglesDeSaisie,
+  schemaArticle,
   slugsAEnvoyer,
-  traduireRefusEdition,
   type Saisie,
 } from "./envoiArticle";
 
 const AIDE_MARKDOWN =
   "Mise en forme Markdown : ## Titre de section · - élément de liste · **gras** · [texte du lien](https://…). Une ligne vide sépare deux paragraphes.";
 
-const VALEURS_INITIALES: Saisie = {
-  title: "",
-  content: "",
-};
+const valeursDe = (article?: Article): Saisie => ({
+  title: article?.title ?? "",
+  content: article?.content ?? "",
+  cover: null,
+  status: article?.status ?? "published",
+  category_slugs: article?.categories.map(({ slug }) => slug) ?? [],
+});
 
 const BOUTON_BROUILLON = "Enregistrer le brouillon";
 
@@ -34,12 +38,12 @@ const LIBELLES = {
   creation: {
     bouton: "Publier l'article",
     unauthorized:
-      "Vous devez être connecté pour publier, et votre session a peut-être expiré. Copiez votre texte avant de vous reconnecter : il ne sera pas conservé.",
+      `Vous devez être connecté pour publier, et votre session a peut-être expiré. ${sessionPerdue("texte")}`,
   },
   edition: {
     bouton: "Enregistrer les modifications",
     unauthorized:
-      "Vous devez être connecté pour modifier cet article, et votre session a peut-être expiré. Copiez votre texte avant de vous reconnecter : il ne sera pas conservé.",
+      `Vous devez être connecté pour modifier cet article, et votre session a peut-être expiré. ${sessionPerdue("texte")}`,
   },
 };
 
@@ -56,7 +60,12 @@ type FormArticleProps = {
   onCreated?: (article: Article) => void;
   onUpdated?: (article: Article) => void;
   ref?: React.Ref<PoigneeFormArticle>;
+  // Une fenêtre fermée de force laisse son envoi courir : la rouverte reste verrouillée jusqu'à sa fin.
+  surEnvoi?: (enCours: boolean) => void;
+  verrouille?: boolean;
 };
+
+export type LiaisonFormArticle = Pick<FormArticleProps, "ref" | "surEnvoi" | "verrouille">;
 
 const FormArticle = ({
   article,
@@ -64,134 +73,122 @@ const FormArticle = ({
   onCreated,
   onUpdated,
   ref,
+  surEnvoi,
+  verrouille = false,
 }: FormArticleProps) => {
   const libelles = article ? LIBELLES.edition : LIBELLES.creation;
   const {
-    formData,
-    setFormData,
+    register,
     errors,
     formError,
     isSubmitting,
-    handleChange,
-    submit,
-    markChanged,
+    valeurs,
+    setValue,
     clearErrors,
-  } = useForm<Saisie, "cover" | "status" | "category_slugs">(
-    article
-      ? { title: article.title, content: article.content }
-      : VALEURS_INITIALES,
-  );
+    reset,
+    envoyer,
+  } = useFormulaire<Saisie>({
+    schema: schemaArticle,
+    valeursInitiales: valeursDe(article),
+    champs: CHAMPS,
+  });
   useImperativeHandle(ref, () => ({
-    effacerLesErreurs: clearErrors,
+    effacerLesErreurs: () => clearErrors(),
     envoiEnCours: () => isSubmitting,
   }));
-  const { image, apercu, champ, choisir, retirer, vider } = useCouverture(
+  const { apercu, champ, choisir, retirer, vider } = useCouverture(
     article?.cover,
-    () => markChanged("cover"),
+    valeurs.cover,
+    (choix) => setValue("cover", choix, { shouldDirty: true }),
   );
-  const [brouillon, setBrouillon] = useState(article?.status === "draft");
-  const [slugsChoisis, setSlugsChoisis] = useState(
-    () => article?.categories.map(({ slug }) => slug) ?? [],
-  );
+  const caseBrouillon = useRef<HTMLInputElement>(null);
+  const refCouverture = useAncre(champ, register("cover"));
+  const refBrouillon = useAncre(caseBrouillon, register("status"));
+  const brouillon = valeurs.status === "draft";
 
-  function choisirBrouillon(e: React.ChangeEvent<HTMLInputElement>) {
-    setBrouillon(e.target.checked);
-    markChanged("status");
-  }
-
-  function choisirCategorie(slug: string, cochee: boolean) {
-    setSlugsChoisis((avant) =>
-      cochee ? [...avant, slug] : avant.filter((choisi) => choisi !== slug),
+  const send = async (values: Saisie) => {
+    // L'auteur est posé par l'API (perform_create), jamais envoyé d'ici.
+    const body = corpsDeLEnvoi(
+      values,
+      slugsAEnvoyer(values.category_slugs, categories),
     );
-    markChanged("category_slugs");
-  }
-
-  const handleSubmit = (e: React.FormEvent) =>
-    submit(e, {
-      rules: (values) => reglesDeSaisie(values, image),
-      fields: CHAMPS,
-      unauthorized: libelles.unauthorized,
-      translate: article ? traduireRefusEdition : undefined,
-      send: async (values) => {
-        // L'auteur est posé par l'API (perform_create), jamais envoyé d'ici.
-        const body = corpsDeLEnvoi(
-          values,
-          image,
-          brouillon ? "draft" : "published",
-          slugsAEnvoyer(slugsChoisis, categories),
-        );
-        if (article) {
-          const enregistre = await apiFetch<Article>(`/articles/${article.id}/`, {
-            method: "PATCH",
-            body,
-          });
-          oublierLesListes();
-          onUpdated?.(enregistre);
-          return;
-        }
-        const cree = await apiFetch<Article>("/articles/", { method: "POST", body });
-        oublierLesListes();
-        setFormData(VALEURS_INITIALES);
-        vider();
-        setBrouillon(false);
-        setSlugsChoisis([]);
-        onCreated?.(cree);
-      },
-    });
+    if (article) {
+      const enregistre = await apiFetch<Article>(`/articles/${article.id}/`, {
+        method: "PATCH",
+        body,
+      });
+      invaliderLesListes();
+      onUpdated?.(enregistre);
+      return;
+    }
+    const cree = await apiFetch<Article>("/articles/", { method: "POST", body });
+    invaliderLesListes();
+    vider();
+    reset(valeursDe());
+    onCreated?.(cree);
+  };
 
   return (
-    <form onSubmit={handleSubmit}>
-      <SaisieVerrouillee enCours={isSubmitting}>
+    <form
+      onSubmit={envoyer(send, {
+        unauthorized: libelles.unauthorized,
+        notFound: article ? "article" : undefined,
+        surEnvoi,
+      })}
+      noValidate
+    >
+      <SaisieVerrouillee enCours={isSubmitting || verrouille}>
         <Input
           label="Titre de l'article"
-          name="title"
           type="text"
           placeholder="Titre de votre article"
-          value={formData.title}
-          onChange={handleChange}
-          error={errors.title}
+          maxLength={TITRE_LONGUEUR_MAX}
+          {...register("title")}
+          error={errors.title?.message}
           required
           fullWidth
         />
         <Textarea
           label="Contenu de l'article"
-          name="content"
           placeholder="Écrivez votre article ici..."
-          value={formData.content}
-          onChange={handleChange}
-          error={errors.content}
+          {...register("content")}
+          error={errors.content?.message}
           helperText={AIDE_MARKDOWN}
           required
           fullWidth
         />
 
         <ChampCouverture
-          ref={champ}
+          ref={refCouverture}
           apercu={apercu}
-          error={errors.cover}
+          error={errors.cover?.message}
           onChange={choisir}
           onRetirer={retirer}
         />
 
         <ChampCategories
           categories={categories}
-          choisies={slugsChoisis}
-          error={errors.category_slugs}
-          onChoisir={choisirCategorie}
+          enregistrement={register("category_slugs")}
+          error={errors.category_slugs?.message}
         />
 
         <Checkbox
+          ref={refBrouillon}
           label="Enregistrer comme brouillon"
           name="status"
           checked={brouillon}
-          onChange={choisirBrouillon}
-          error={errors.status}
+          onChange={(e) =>
+            setValue("status", e.target.checked ? "draft" : "published", {
+              shouldDirty: true,
+            })
+          }
+          error={errors.status?.message}
           helperText="Un brouillon n'est visible que par vous."
         />
 
         {/* Au-dessus du bouton : en haut du formulaire, le refus serait hors de vue dans la fenêtre. */}
         <div>
-          <ErrorAlert message={formError} />
+          <Alert ton="erreur" message={formError} />
           <BoutonEnvoi enCours={isSubmitting}>
             {!article && brouillon ? BOUTON_BROUILLON : libelles.bouton}
           </BoutonEnvoi>

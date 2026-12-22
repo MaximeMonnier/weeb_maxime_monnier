@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import ChangePassword from "./ChangePassword";
 import { logout } from "../lib/session";
+import { JETONS_RENOUVELES, JETONS_VALIDES } from "../test/jetons";
 import {
   appelReseau,
   couperLeReseau,
@@ -13,8 +14,8 @@ import {
   reponse,
   reponseDifferee,
   requeteEnvoyee,
-  retablirLeReseau,
 } from "../test/reseau";
+import { rangerLeCasEtLeStockage } from "../test/rendu";
 
 function afficherPage() {
   render(
@@ -36,13 +37,9 @@ async function remplirEtEnvoyer(actuel: string, nouveau: string, confirmation = 
 
 beforeEach(couperLeReseau);
 
-afterEach(() => {
-  cleanup();
-  retablirLeReseau();
-  localStorage.clear();
-});
+afterEach(rangerLeCasEtLeStockage);
 
-describe("ChangePassword — visiteur", () => {
+describe("ChangePassword : visiteur", () => {
   it("renvoie à la connexion sans afficher le formulaire", () => {
     afficherPage();
 
@@ -54,16 +51,14 @@ describe("ChangePassword — visiteur", () => {
   });
 });
 
-describe("ChangePassword — membre connecté", () => {
+describe("ChangePassword : membre connecté", () => {
   beforeEach(() => {
-    localStorage.setItem("access", "acces-avant");
-    localStorage.setItem("refresh", "refresh-avant");
+    localStorage.setItem("access", JETONS_VALIDES.access);
+    localStorage.setItem("refresh", JETONS_VALIDES.refresh);
   });
 
   it("garde la session en posant les jetons neufs que l'API rend", async () => {
-    appelReseau.mockResolvedValue(
-      reponse(200, { access: "acces-neuf", refresh: "refresh-neuf" }),
-    );
+    appelReseau.mockResolvedValue(reponse(200, JETONS_RENOUVELES));
     afficherPage();
 
     await remplirEtEnvoyer("AncienSecret123", "NouveauSecret456");
@@ -71,13 +66,13 @@ describe("ChangePassword — membre connecté", () => {
     const { url, corps } = requeteEnvoyee();
     const { entetes } = dernierAppel();
     expect(url).toMatch(/\/auth\/password-change\/$/);
-    expect(entetes.Authorization).toBe("Bearer acces-avant");
+    expect(entetes.Authorization).toBe(`Bearer ${JETONS_VALIDES.access}`);
     expect(corps).toEqual({
       current_password: "AncienSecret123",
       new_password: "NouveauSecret456",
     });
-    expect(localStorage.getItem("access")).toBe("acces-neuf");
-    expect(localStorage.getItem("refresh")).toBe("refresh-neuf");
+    expect(localStorage.getItem("access")).toBe(JETONS_RENOUVELES.access);
+    expect(localStorage.getItem("refresh")).toBe(JETONS_RENOUVELES.refresh);
     expect(screen.getByRole("status")).toHaveTextContent("mot de passe est modifié");
   });
 
@@ -94,7 +89,7 @@ describe("ChangePassword — membre connecté", () => {
 
   it("ne reconnecte pas qui s'est déconnecté pendant l'envoi", async () => {
     const { promesse, livrer } = reponseDifferee();
-    const neuve = reponse(200, { access: "acces-neuf", refresh: "refresh-neuf" });
+    const neuve = reponse(200, JETONS_RENOUVELES);
     appelReseau.mockImplementation((url: string) =>
       url.endsWith("/auth/password-change/")
         ? promesse
@@ -147,7 +142,7 @@ describe("ChangePassword — membre connecté", () => {
     expect(screen.getByLabelText("Mot de passe actuel")).toHaveAccessibleDescription(
       "Le mot de passe actuel est incorrect.",
     );
-    expect(localStorage.getItem("refresh")).toBe("refresh-avant");
+    expect(localStorage.getItem("refresh")).toBe(JETONS_VALIDES.refresh);
   });
 
   it("range sous son champ le refus du nouveau mot de passe", async () => {
@@ -164,7 +159,18 @@ describe("ChangePassword — membre connecté", () => {
       ),
     );
     expect(screen.getByRole("alert")).toBeEmptyDOMElement();
-    expect(localStorage.getItem("refresh")).toBe("refresh-avant");
+    expect(localStorage.getItem("refresh")).toBe(JETONS_VALIDES.refresh);
+  });
+
+  it("refuse un mot de passe sans majuscule ni chiffre sans appeler l'API", async () => {
+    afficherPage();
+
+    await remplirEtEnvoyer("AncienSecret123", "motdepasse");
+
+    expect(appelReseau).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Nouveau mot de passe")).toHaveAccessibleDescription(
+      "Le mot de passe doit contenir au moins une majuscule, une minuscule et un chiffre.",
+    );
   });
 
   it("refuse un nouveau mot de passe vide sans appeler l'API", async () => {

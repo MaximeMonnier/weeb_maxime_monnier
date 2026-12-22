@@ -1,5 +1,5 @@
 import SectionTitle from "../../ui/Title/SectionTitle";
-import TextCtaLink from "../../ui/Title/TextCtaLink";
+import TextCtaLink from "./TextCtaLink";
 
 type FeatureBlockProps = {
   eyebrow: string;

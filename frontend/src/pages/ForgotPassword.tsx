@@ -1,79 +1,54 @@
+import { z } from "zod";
 import { apiFetch } from "../lib/api";
-import { erreursDe, regleEmail } from "../lib/validationRules";
-import { useForm } from "../hooks/useForm";
-import type { FormErrors } from "../hooks/useForm";
-import { ChampEmail } from "../components/ui/Input";
+import { schemaEmail } from "../lib/validationRules";
+import { useFormulaire } from "../hooks/useFormulaire";
+import { ChampEmail, SaisieVerrouillee } from "../components/ui/Input";
 import BoutonEnvoi from "../components/ui/Button/BoutonEnvoi";
-import SaisieVerrouillee from "../components/ui/Button/SaisieVerrouillee";
-import Cadre from "../components/ui/Cadre/Cadre";
-import HeroTitle from "../components/ui/Title/HeroTitle";
-import TitreDOnglet from "../components/ui/Title/TitreDOnglet";
-import ErrorAlert from "../components/ui/Alert/ErrorAlert";
-import SuccessAlert from "../components/ui/Alert/SuccessAlert";
+import PageFormulaire from "../components/ui/Cadre/PageFormulaire";
+import Alert from "../components/ui/Alert/Alert";
 
-type FormData = { email: string };
+const schema = z.object({ email: schemaEmail });
+
+type FormData = z.infer<typeof schema>;
 
 const VALEURS_INITIALES: FormData = { email: "" };
 
-const reglesDeSaisie = (formData: FormData): FormErrors<FormData> =>
-  erreursDe({ email: regleEmail(formData.email) });
+const CHAMPS = ["email"] as const;
 
 const ForgotPassword = () => {
-  const {
-    formData,
-    errors,
-    formError,
-    confirmation,
-    setConfirmation,
-    isSubmitting,
-    handleChange,
-    submit,
-  } = useForm<FormData>(VALEURS_INITIALES);
+  const { register, errors, formError, confirmation, isSubmitting, envoyer } =
+    useFormulaire({ schema, valeursInitiales: VALEURS_INITIALES, champs: CHAMPS });
 
-  const handleSubmit = (e: React.FormEvent) =>
-    submit(e, {
-      rules: reglesDeSaisie,
-      fields: ["email"],
-      send: async (values) => {
-        const data = await apiFetch<{ detail: string }>("/auth/password-reset/", {
-          method: "POST",
-          body: JSON.stringify({ email: values.email }),
-        });
-        setConfirmation(data.detail);
-      },
+  const send = (values: FormData) =>
+    apiFetch<{ detail: string }>("/auth/password-reset/", {
+      method: "POST",
+      body: JSON.stringify({ email: values.email }),
     });
 
   return (
-    <div className="container-custom">
-      <TitreDOnglet>Mot de passe oublié</TitreDOnglet>
-      <div className="flex flex-col items-center justify-center">
-        <HeroTitle
-          line1={<>Mot de passe oublié</>}
-          line2="Entrez votre email pour réinitialiser"
-        />
+    <PageFormulaire
+      onglet="Mot de passe oublié"
+      line1="Mot de passe oublié"
+      line2="Entrez votre email pour réinitialiser"
+    >
+      <Alert ton="succes" message={confirmation} focus />
+      {confirmation ? null : (
+        <form onSubmit={envoyer(send, { succes: (r) => r.detail })} noValidate>
+          <Alert ton="erreur" message={formError} />
 
-        <Cadre>
-          <SuccessAlert message={confirmation} focus />
-          {confirmation ? null : (
-            <form onSubmit={handleSubmit} noValidate>
-              <ErrorAlert message={formError} />
+          <SaisieVerrouillee enCours={isSubmitting}>
+            <ChampEmail
+              {...register("email")}
+              error={errors.email?.message}
+            />
 
-              <SaisieVerrouillee enCours={isSubmitting}>
-                <ChampEmail
-                  value={formData.email}
-                  onChange={handleChange}
-                  error={errors.email}
-                />
-
-                <BoutonEnvoi enCours={isSubmitting} fullWidth>
-                  Réinitialiser mon mot de passe
-                </BoutonEnvoi>
-              </SaisieVerrouillee>
-            </form>
-          )}
-        </Cadre>
-      </div>
-    </div>
+            <BoutonEnvoi enCours={isSubmitting} fullWidth>
+              Réinitialiser mon mot de passe
+            </BoutonEnvoi>
+          </SaisieVerrouillee>
+        </form>
+      )}
+    </PageFormulaire>
   );
 };
 

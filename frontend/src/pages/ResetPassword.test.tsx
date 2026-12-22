@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
@@ -11,8 +11,8 @@ import {
   couperLeReseau,
   reponse,
   requeteEnvoyee,
-  retablirLeReseau,
 } from "../test/reseau";
+import { rangerLeCas } from "../test/rendu";
 
 // Chemin du lien que l'API envoie par email : le renommer casse les liens déjà partis.
 const ROUTE = ROUTES.find((route) => route.path === "/reset-password");
@@ -45,10 +45,7 @@ async function remplirEtEnvoyer(nouveau: string, confirmation = nouveau) {
 
 beforeEach(couperLeReseau);
 
-afterEach(() => {
-  cleanup();
-  retablirLeReseau();
-});
+afterEach(rangerLeCas);
 
 describe("ResetPassword", () => {
   it("refuse un mot de passe sans majuscule ni chiffre sans appeler l'API", async () => {
@@ -58,7 +55,7 @@ describe("ResetPassword", () => {
 
     expect(appelReseau).not.toHaveBeenCalled();
     expect(screen.getByLabelText("Nouveau mot de passe")).toHaveAccessibleDescription(
-      "Le mot de passe doit contenir au moins une majuscule, une minuscule et un chiffre",
+      "Le mot de passe doit contenir au moins une majuscule, une minuscule et un chiffre.",
     );
   });
 

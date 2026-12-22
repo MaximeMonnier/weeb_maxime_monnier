@@ -1,22 +1,15 @@
-import type { ChangeEvent } from "react";
 import { Input } from "../../ui/Input";
+import type { ChampProps } from "../../ui/Input/Input";
 
-type ChampMotDePasseActuelProps = {
+type ChampMotDePasseActuelProps = ChampProps & {
   name: "password" | "current_password";
   label?: string;
-  value: string;
-  error?: string;
-  helperText?: string;
-  onChange: (e: ChangeEvent<HTMLInputElement>) => void;
 };
 
 export default function ChampMotDePasseActuel({
   name,
   label = "Mot de passe",
-  value,
-  error,
-  helperText,
-  onChange,
+  ...props
 }: ChampMotDePasseActuelProps) {
   return (
     <Input
@@ -25,12 +18,9 @@ export default function ChampMotDePasseActuel({
       type="password"
       autoComplete="current-password"
       placeholder="••••••••"
-      value={value}
-      onChange={onChange}
-      helperText={helperText}
-      error={error}
       required
       fullWidth
+      {...props}
     />
   );
 }

@@ -13,13 +13,18 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.throttling import ScopedRateThrottle
 
 from accounts import urls as accounts_urls
-from accounts.validators import MAX_PASSWORD_LENGTH, PasswordComplexityValidator
+from accounts.models import CustomUser
+from accounts.validators import (
+    MAX_PASSWORD_LENGTH,
+    PasswordComplexityValidator,
+    PasswordMaxLengthValidator,
+)
 from articles.models import LONGUEUR_CONTENU_MAX, LONGUEUR_CONTENU_MIN, Article
 from articles.couverture import FORMATS_COUVERTURE, TAILLE_COUVERTURE_MAX
 from comments.models import LONGUEUR_COMMENTAIRE_MAX, LONGUEUR_COMMENTAIRE_MIN
 from config.settings import base
 from contact.management.commands.purger_contacts import RETENTION
-from contact.models import LONGUEUR_MESSAGE_MAX, LONGUEUR_MESSAGE_MIN
+from contact.models import LONGUEUR_MESSAGE_MAX, LONGUEUR_MESSAGE_MIN, Contact
 
 DEUX_JOURS = 2 * 24 * 3600
 
@@ -77,6 +82,27 @@ class ReglesJumellesTests(SimpleTestCase):
         self.assertEqual(
             self.entier(self.VALIDATION, "PASSWORD_MAX_LENGTH"), MAX_PASSWORD_LENGTH,
         )
+
+    def test_les_longueurs_du_titre_et_des_noms(self):
+        titre = self.entier(self.VALIDATION, "TITRE_LONGUEUR_MAX")
+        nom = self.entier(self.VALIDATION, "NOM_LONGUEUR_MAX")
+
+        self.assertEqual(titre, Article._meta.get_field("title").max_length)
+        for modele, champs in (
+            (Contact, ("first_name", "last_name", "subject")),
+            (CustomUser, ("first_name", "last_name")),
+        ):
+            for champ in champs:
+                with self.subTest(modele=modele.__name__, champ=champ):
+                    self.assertEqual(nom, modele._meta.get_field(champ).max_length)
+
+    def test_les_messages_du_mot_de_passe(self):
+        """Le front rend le refus du serveur mot pour mot : le même texte, point final compris."""
+        simple = self.constante(self.VALIDATION, "MOT_DE_PASSE_SIMPLE").strip('"')
+        trop_long = self.constante(self.VALIDATION, "MOT_DE_PASSE_TROP_LONG").strip('"')
+
+        self.assertEqual(simple, PasswordComplexityValidator.MESSAGE)
+        self.assertEqual(trop_long, PasswordMaxLengthValidator.MESSAGE)
 
     def test_les_classes_de_complexite_du_mot_de_passe(self):
         classes = re.findall(r"\[[^\]]+\]", self.constante(self.VALIDATION, "COMPLEXITE"))

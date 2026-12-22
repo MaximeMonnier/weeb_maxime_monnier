@@ -9,6 +9,7 @@ type ListeDArticlesProps = {
   pageSuivante: number | null;
   chargement: boolean;
   onVoirPlus: () => void;
+  onReessayer: () => void;
 };
 
 export default function ListeDArticles({
@@ -18,6 +19,7 @@ export default function ListeDArticles({
   pageSuivante,
   chargement,
   onVoirPlus,
+  onReessayer,
 }: ListeDArticlesProps) {
   return (
     <HabillageListePaginee
@@ -28,6 +30,7 @@ export default function ListeDArticles({
       pageSuivante={pageSuivante}
       chargement={chargement}
       onVoirPlus={onVoirPlus}
+      onReessayer={onReessayer}
     >
       <div
         aria-busy={chargement}

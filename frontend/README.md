@@ -1,4 +1,4 @@
-# Weeb — frontend
+# Weeb : frontend
 
 Site vitrine et blog en React/TypeScript. Installation complète, API, Docker et CI :
 [`../README.md`](../README.md). Limites connues : [`../docs/rapport-technique.md`](../docs/rapport-technique.md#limites-actuelles).
@@ -10,7 +10,7 @@ Site vitrine et blog en React/TypeScript. Installation complète, API, Docker et
 ## Technologies
 
 React 19.2 · TypeScript 5.9 · Vite 7.3 · React Router DOM 7.18 · react-error-boundary 6.1 · Tailwind CSS 4.1 (config dans
-`index.css`, aucun `tailwind.config.js`) · Lucide React · Embla Carousel 8.6 · react-markdown 10 + @tailwindcss/typography 0.5 (texte des articles) · Vitest 5 +
+`index.css`, aucun `tailwind.config.js`) · Lucide React · Embla Carousel 8.6 · react-markdown 10 + @tailwindcss/typography 0.5 (texte des articles) · React Hook Form 7.94 + Zod 4.6 (formulaires) · TanStack Query 5.108 (chargement des données) · Vitest 5 +
 Testing Library (`jsdom`) · Playwright 1.63.
 
 ## Installation
@@ -54,29 +54,29 @@ npm run dev
 src/
 ├── components/
 │   ├── common/      # métier, par domaine : Blog, Commentaires, Compte, Contact, Home, Legal, Login, Navigation, Subscribe, Vitrine, Footer, ThemeToggle
-│   └── ui/          # générique, sans métier : Alert, Attente, Button, Cadre, Input, Liste, Logo, Modal, PageDeMessage, Title
+│   └── ui/          # générique, sans métier : Alert, Attente, Button, Cadre, Input, Liste, Logo, Modal, PageDeMessage, Signature, Title
 ├── pages/           # une page par route, plus PageEnErreur (repli de rendu)
 ├── layouts/         # MainLayout
-├── hooks/           # useCarrousel, useCategories, useCouverture, useFocusApresAttente, useFocusSurMessage, useForm, useIsAuthenticated, useListePaginee, useMasquage, useNavigationSiMonte, useTheme
+├── hooks/           # useCarrousel, useFocusApresAttente, useFocusSurMessage, useFormulaire, useIsAuthenticated, useListePaginee, useMasquage, useNavigationSiMonte, useTheme
 ├── lib/
 │   ├── annonceAttente.ts   # contexte : une page annonce son attente dans la zone du gabarit
 │   ├── api.ts              # apiFetch, seul point d'appel réseau
 │   ├── apiErrors.ts        # toFormErrors : refus de l'API -> messages du formulaire
 │   ├── cx.ts               # assemblage de classes conditionnelles
 │   ├── focus.ts            # rend le focus du clavier, s'il est retombé sur la page
-│   ├── memoireDesListes.ts # listes lues, rendues au retour arrière
 │   ├── navigation.ts       # CHEMINS et LIEN_* : tout chemin interne
+│   ├── queryClient.ts      # client TanStack Query unique, vidé au changement de session
 │   ├── recherche.ts        # ?q= et ?category= : terme normalisé, adresse filtrée
 │   ├── session.ts          # logout : révoque le refresh, puis efface les jetons
 │   ├── tokens.ts           # seul accès aux jetons JWT
-│   └── validationRules.ts  # règles partagées entre formulaires
+│   └── validationRules.ts  # constantes et schémas Zod partagés entre formulaires
 ├── types/           # types partagés
-├── test/            # aides partagées des tests : articles (article d'exemple), css, focus (perte du focus), modale (dialog), reseau (fetch), routes, scriptEnLigne
+├── test/            # aides partagées des tests : articleDetails, articles, blog, blogComposants (sonde d'adresse), commentaires, connexion (fausse page de connexion), css, embla, focus, formArticle, formulaire (formulaire de test de useFormulaire), jetons (JWT factice), listes, modale (dialog), rendu (client de requêtes), reseau (fetch), routes, scriptEnLigne
 ├── routes.tsx       # ROUTES : chemin et page, la ligne * en dernier
 ├── App.tsx          # routeur, sous MainLayout
 └── index.css        # thème et classes maison
 e2e/                 # parcours Playwright
-public/              # servi tel quel : favicon, robots.txt, sitemap.xml, og-image.jpg (origine https://weeb.kickster.fr écrite en dur, gardée par referencement.test.ts)
+public/              # servi tel quel : favicon, robots.txt, sitemap.xml (pages fixes ; les articles sont au plan servi par Django, `/sitemap-articles.xml`), og-image.jpg (origine https://weeb.kickster.fr écrite en dur, gardée par referencement.test.ts)
 ```
 
 Un test Vitest (`*.test.ts(x)`) vit à côté de sa source.
@@ -85,13 +85,10 @@ Un test Vitest (`*.test.ts(x)`) vit à côté de sa source.
 
 - **Réseau** : tout passe par `apiFetch<T>()`. Une liste revient paginée
   (`{count, next, previous, results}`), jamais en tableau, sauf `/categories/`, liste courte lue entière.
+- **Données** : une lecture passe par `useQuery` ou `useInfiniteQuery` (TanStack Query), une écriture par `useMutation`, sauf celle d'un formulaire, envoyée par `useFormulaire` ; écrire ou supprimer un article invalide les listes (`invaliderLesListes()` de `lib/queryClient.ts`).
 - **Jetons** : seul `lib/tokens.ts` touche aux jetons du `localStorage`, sinon
   `useIsAuthenticated` n'est pas prévenu ; le thème y est écrit par `useTheme`.
-- **Formulaires** : `useForm` porte champs, erreurs, confirmation et envoi ; les champs sont dans
-  `SaisieVerrouillee` (un `fieldset` désactivé pendant l'envoi), et le bouton est `BoutonEnvoi`. Les règles sont une
-  fonction pure hors du composant, passée à `submit(e, { rules, fields, send })`. Un refus de l'API passe par
-  `toFormErrors` ; un libellé propre au formulaire par les options `unauthorized` (le `401`) ou
-  `translate`. Modèle : `FormContact.tsx`.
+- **Formulaires** : `useFormulaire` enveloppe React Hook Form (focus sur le premier refus, message d'ensemble effacé à la frappe) ; les champs sont dans `SaisieVerrouillee` (un `fieldset` désactivé pendant l'envoi), et le bouton est `BoutonEnvoi`. Les règles sont un schéma Zod hors du composant, tiré de `lib/validationRules.ts`. Un refus de l'API passe par `toFormErrors` ; un libellé propre au formulaire par les options `unauthorized`, `notFound` ou `translate`. Modèle : `FormContact.tsx`.
 - **Liens de navigation** : tout chemin interne vient de `CHEMINS` ou d'un `LIEN_*` de
   `lib/navigation.ts`, jamais écrit en dur (ESLint refuse un `to` ou un `navigate` littéral) ; un
   lien dans le texte passe par `TextLink`.
@@ -128,11 +125,11 @@ Le texte d'un article porte `prose prose-theme` : `@utility prose-theme` branche
 --color-line --color-line-strong                            /* bordures */
 --color-accent --color-accent-hover --color-success --color-error
 --color-overlay                                             /* voile derrière les fenêtres */
+--color-shadow                                              /* couleur des ombres */
 --text-body --text-body-sm
 --radius-button --radius-input
---shadow-glow-primary --shadow-focus-primary --shadow-focus-error
+--shadow-md --shadow-xl --shadow-glow-primary --shadow-focus-primary --shadow-focus-error
 ```
 
 **Tailwind balaie aussi ce README** : toute classe ou variable citée ici sort dans le CSS, même
-sans lecteur. Retirer une variable, c'est retirer sa ligne ici. L'ombre `dark-md` ne s'écrit que
-sous la forme `dark:shadow-dark-md`, son seul usage.
+sans lecteur. Retirer une variable, c'est retirer sa ligne ici.

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
@@ -10,8 +10,8 @@ import {
   couperLeReseau,
   reponse,
   requeteEnvoyee,
-  retablirLeReseau,
 } from "../../../test/reseau";
+import { alerte, rangerLeCas } from "../../../test/rendu";
 
 function afficherFormulaire() {
   render(
@@ -36,7 +36,6 @@ const CHAMPS = {
 };
 
 const statut = () => screen.getByRole("status");
-const alerte = () => screen.getByRole("alert");
 
 const SAISIE = {
   first_name: "Jean",
@@ -57,10 +56,7 @@ async function remplirEtEnvoyer(modifications: Partial<typeof SAISIE> = {}) {
 
 beforeEach(couperLeReseau);
 
-afterEach(() => {
-  cleanup();
-  retablirLeReseau();
-});
+afterEach(rangerLeCas);
 
 describe("FormContact", () => {
   it("informe de l'usage des données entre le message et le bouton d'envoi", () => {
@@ -95,7 +91,7 @@ describe("FormContact", () => {
   });
 });
 
-describe("FormContact — refus avant tout appel", () => {
+describe("FormContact : refus avant tout appel", () => {
   it("refuse un email sans extension de domaine", async () => {
     afficherFormulaire();
 
@@ -117,7 +113,7 @@ describe("FormContact — refus avant tout appel", () => {
   });
 });
 
-describe("FormContact — envoi en cours", () => {
+describe("FormContact : envoi en cours", () => {
   it("bloque la saisie pendant l'envoi", async () => {
     appelReseau.mockReturnValue(new Promise(() => {}));
     afficherFormulaire();
@@ -130,7 +126,7 @@ describe("FormContact — envoi en cours", () => {
   });
 });
 
-describe("FormContact — réponse de l'API", () => {
+describe("FormContact : réponse de l'API", () => {
   it("envoie les cinq champs, et eux seuls", async () => {
     appelReseau.mockResolvedValue(reponse(201));
     afficherFormulaire();

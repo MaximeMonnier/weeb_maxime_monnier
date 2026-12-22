@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   MemoryRouter,
@@ -11,15 +11,16 @@ import {
 import "@testing-library/jest-dom/vitest";
 
 import FormLogin from "./FormLogin";
-import { listeRetenue, retenirLaListe } from "../../../lib/memoireDesListes";
+import { cleArticle, cleDeListe, queryClient } from "../../../lib/queryClient";
+import { JETONS_VALIDES } from "../../../test/jetons";
 import {
   appelReseau,
   couperLeReseau,
   reponse,
   reponseDifferee,
   requeteEnvoyee,
-  retablirLeReseau,
 } from "../../../test/reseau";
+import { alerte, rangerLeCasEtLeStockage } from "../../../test/rendu";
 
 function afficherFormulaire(etat?: unknown) {
   render(
@@ -50,7 +51,6 @@ function afficherAvecHistorique(historique: string[]) {
 const champEmail = () => screen.getByLabelText("Adresse email");
 const champMotDePasse = () => screen.getByLabelText("Mot de passe");
 const bouton = () => screen.getByRole("button");
-const alerte = () => screen.getByRole("alert");
 
 async function remplirEtEnvoyer(email: string, motDePasse: string) {
   if (email) await userEvent.type(champEmail(), email);
@@ -60,13 +60,9 @@ async function remplirEtEnvoyer(email: string, motDePasse: string) {
 
 beforeEach(couperLeReseau);
 
-afterEach(() => {
-  cleanup();
-  retablirLeReseau();
-  localStorage.clear();
-});
+afterEach(rangerLeCasEtLeStockage);
 
-describe("FormLogin — refus avant tout appel", () => {
+describe("FormLogin : refus avant tout appel", () => {
   it("nomme les deux champs vides", async () => {
     afficherFormulaire();
 
@@ -87,7 +83,7 @@ describe("FormLogin — refus avant tout appel", () => {
   });
 });
 
-describe("FormLogin — réponse de l'API", () => {
+describe("FormLogin : réponse de l'API", () => {
   it("substitue son libellé au 401 de simplejwt", async () => {
     appelReseau.mockResolvedValue(
       reponse(401, {
@@ -105,9 +101,7 @@ describe("FormLogin — réponse de l'API", () => {
   });
 
   it("garde les deux jetons et mène à l'accueil après un succès", async () => {
-    appelReseau.mockResolvedValue(
-      reponse(200, { access: "jeton-acces", refresh: "jeton-renouvellement" }),
-    );
+    appelReseau.mockResolvedValue(reponse(200, JETONS_VALIDES));
     afficherFormulaire();
 
     await remplirEtEnvoyer("jean.dupont@example.com", "motdepasse123");
@@ -121,27 +115,25 @@ describe("FormLogin — réponse de l'API", () => {
         password: "motdepasse123",
       },
     });
-    expect(localStorage.getItem("access")).toBe("jeton-acces");
-    expect(localStorage.getItem("refresh")).toBe("jeton-renouvellement");
+    expect(localStorage.getItem("access")).toBe(JETONS_VALIDES.access);
+    expect(localStorage.getItem("refresh")).toBe(JETONS_VALIDES.refresh);
   });
 
-  it("oublie les listes lues par le membre d'avant", async () => {
-    appelReseau.mockResolvedValue(
-      reponse(200, { access: "jeton-acces", refresh: "jeton-renouvellement" }),
-    );
-    retenirLaListe("a", "/articles/mine/", {});
+  it("oublie les listes et les articles lus par le membre d'avant", async () => {
+    appelReseau.mockResolvedValue(reponse(200, JETONS_VALIDES));
+    queryClient.setQueryData(cleDeListe("/articles/mine/", "a"), { pages: [], pageParams: [] });
+    queryClient.setQueryData(cleArticle(3), { id: 3, title: "Brouillon d'avant" });
     afficherFormulaire();
 
     await remplirEtEnvoyer("jean.dupont@example.com", "motdepasse123");
 
     expect(await screen.findByText("Page d'accueil")).toBeInTheDocument();
-    expect(listeRetenue("a", "/articles/mine/")).toBeUndefined();
+    expect(queryClient.getQueryData(cleDeListe("/articles/mine/", "a"))).toBeUndefined();
+    expect(queryClient.getQueryData(cleArticle(3))).toBeUndefined();
   });
 
   it("ramène à la page d'origine après la connexion", async () => {
-    appelReseau.mockResolvedValue(
-      reponse(200, { access: "jeton-acces", refresh: "jeton-renouvellement" }),
-    );
+    appelReseau.mockResolvedValue(reponse(200, JETONS_VALIDES));
     afficherFormulaire({ depuis: "/blog" });
 
     await remplirEtEnvoyer("jean.dupont@example.com", "motdepasse123");
@@ -156,9 +148,7 @@ describe("FormLogin — réponse de l'API", () => {
     "/\t/exemple.com",
     "/\n\\exemple.com",
   ])("ignore une origine qui sortirait du site : %j", async (depuis) => {
-    appelReseau.mockResolvedValue(
-      reponse(200, { access: "jeton-acces", refresh: "jeton-renouvellement" }),
-    );
+    appelReseau.mockResolvedValue(reponse(200, JETONS_VALIDES));
     afficherFormulaire({ depuis });
 
     await remplirEtEnvoyer("jean.dupont@example.com", "motdepasse123");
@@ -168,9 +158,7 @@ describe("FormLogin — réponse de l'API", () => {
 
   // La longueur minimale ne vaut qu'à la création : un compte du shell peut être plus court.
   it("envoie un mot de passe de moins de huit caractères", async () => {
-    appelReseau.mockResolvedValue(
-      reponse(200, { access: "jeton-acces", refresh: "jeton-renouvellement" }),
-    );
+    appelReseau.mockResolvedValue(reponse(200, JETONS_VALIDES));
     afficherFormulaire();
 
     await remplirEtEnvoyer("jean.dupont@example.com", "court12");
@@ -183,7 +171,7 @@ describe("FormLogin — réponse de l'API", () => {
   });
 });
 
-describe("FormLogin — envoi en cours", () => {
+describe("FormLogin : envoi en cours", () => {
   it("annonce l'attente et ferme le bouton jusqu'à la réponse", async () => {
     // Réponse retenue : le libellé d'attente ne s'affiche que pendant l'attente.
     const { promesse, livrer } = reponseDifferee();
@@ -195,7 +183,7 @@ describe("FormLogin — envoi en cours", () => {
     expect(bouton()).toHaveTextContent("Veuillez patienter…");
     expect(bouton()).toBeDisabled();
 
-    livrer(reponse(200, { access: "jeton-acces", refresh: "renouvellement" }));
+    livrer(reponse(200, JETONS_VALIDES));
     expect(await screen.findByText("Page d'accueil")).toBeInTheDocument();
   });
 
@@ -210,7 +198,7 @@ describe("FormLogin — envoi en cours", () => {
   });
 });
 
-describe("FormLogin — navigation après la réponse", () => {
+describe("FormLogin : navigation après la réponse", () => {
   it("ne ramène pas qui a quitté la page", async () => {
     const { promesse, livrer } = reponseDifferee();
     appelReseau.mockReturnValue(promesse);
@@ -218,7 +206,7 @@ describe("FormLogin — navigation après la réponse", () => {
 
     await remplirEtEnvoyer("jean.dupont@example.com", "motdepasse123");
     await act(() => router.navigate("/blog"));
-    const livree = reponse(200, { access: "jeton-acces", refresh: "renouvellement" });
+    const livree = reponse(200, JETONS_VALIDES);
     livrer(livree);
     await waitFor(() => expect(livree.json).toHaveBeenCalled());
     await act(async () => {});
@@ -228,9 +216,7 @@ describe("FormLogin — navigation après la réponse", () => {
   });
 
   it("remplace la connexion dans l'historique", async () => {
-    appelReseau.mockResolvedValue(
-      reponse(200, { access: "jeton-acces", refresh: "renouvellement" }),
-    );
+    appelReseau.mockResolvedValue(reponse(200, JETONS_VALIDES));
     const router = afficherAvecHistorique(["/blog", "/login"]);
 
     await remplirEtEnvoyer("jean.dupont@example.com", "motdepasse123");

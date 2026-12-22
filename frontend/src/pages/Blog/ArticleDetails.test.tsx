@@ -1,12 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  act,
-  cleanup,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
@@ -15,79 +8,46 @@ import ArticleDetails from "./ArticleDetails";
 import MainLayout from "../../layouts/MainLayout";
 import { ARTICLE } from "../../test/articles";
 import {
-  appelCommentaires,
+  ARTICLE_SUIVANT,
+  preparerLeDetail,
+  rendreLeDetail,
+  reponseArticle,
+} from "../../test/articleDetails";
+import {
   appelReseau,
-  couperLeReseau,
   reponse,
   reponseDifferee,
-  reponsePage,
-  repondreSelonLAdresse,
-  retablirLeReseau,
+  SERVEUR_INJOIGNABLE,
+  SERVICE_INDISPONIBLE,
 } from "../../test/reseau";
-import { simulerLesDialogues } from "../../test/modale";
-
-const ARTICLE_SUIVANT = {
-  ...ARTICLE,
-  id: 2,
-  title: "Deuxième article",
-  content: "Un autre texte.",
-};
-
-function reponseArticle(article: typeof ARTICLE) {
-  return reponse(200, article);
-}
+import { rangerLeCas, rendre } from "../../test/rendu";
+import { cleArticle, queryClient } from "../../lib/queryClient";
 
 const CHARGEMENT = "Chargement…";
 const INTROUVABLE = "Article introuvable";
-const SERVEUR_INJOIGNABLE =
-  "Le serveur est injoignable. Vérifiez votre connexion, puis réessayez.";
-const SERVICE_INDISPONIBLE =
-  "Le service est momentanément indisponible. Réessayez dans un instant.";
 
 const RETOUR_AUX_ARTICLES = { name: "Retour aux articles" };
 
 // La première : la liste des commentaires, plus bas, a la sienne.
-const alerte = () => screen.getAllByRole("alert")[0];
+const premiereAlerte = () => screen.getAllByRole("alert")[0];
 
-function rendreLeDetail(chemin = "/articles/1") {
-  render(
-    <MemoryRouter initialEntries={[chemin]}>
-      <Link to={`/articles/${ARTICLE_SUIVANT.id}`}>Article suivant</Link>
-      <Routes>
-        <Route path="/articles/:id" element={<ArticleDetails />} />
-        <Route path="/blog" element={<p>Liste des articles</p>} />
-      </Routes>
-    </MemoryRouter>,
-  );
-}
+beforeEach(preparerLeDetail);
+afterEach(rangerLeCas);
 
-beforeEach(() => {
-  simulerLesDialogues();
-  couperLeReseau();
-  repondreSelonLAdresse();
-  appelReseau.mockResolvedValue(reponseArticle(ARTICLE));
-});
-
-afterEach(() => {
-  cleanup();
-  retablirLeReseau();
-});
-
-describe("ArticleDetails — article reçu", () => {
-  it("affiche le titre, l'auteur et le texte", async () => {
+describe("ArticleDetails : article reçu", () => {
+  it("affiche le titre, l'auteur, la date en français et le texte", async () => {
     rendreLeDetail();
 
     expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
     expect(screen.getByText(ARTICLE.content)).toBeInTheDocument();
-    expect(
-      screen.getByText(ARTICLE.author, { exact: false }),
-    ).toBeInTheDocument();
+    // En dur : recalculée par le même toLocaleDateString, l'attente recopierait le code testé.
+    expect(screen.getByText("Par Jean Dupont le 01/09/2026")).toBeInTheDocument();
     expect(screen.queryByText("Brouillon")).not.toBeInTheDocument();
     expect(
       await screen.findByText("Aucun commentaire pour l'instant."),
     ).toBeInTheDocument();
     expect(screen.queryByText(CHARGEMENT)).not.toBeInTheDocument();
-    expect(alerte()).toBeEmptyDOMElement();
+    expect(premiereAlerte()).toBeEmptyDOMElement();
     // L'adresse entière : sans barre finale, la production répond 301.
     expect(appelReseau).toHaveBeenCalledWith(
       `${import.meta.env.VITE_API_URL}/articles/1/`,
@@ -128,15 +88,6 @@ describe("ArticleDetails — article reçu", () => {
     rendreLeDetail();
 
     expect(await screen.findByText("Brouillon")).toBeInTheDocument();
-  });
-
-  it("écrit la date en français", async () => {
-    rendreLeDetail();
-
-    // En dur : recalculée par le même toLocaleDateString, l'attente recopierait le code testé.
-    expect(
-      await screen.findByText("01/09/2026", { exact: false }),
-    ).toBeInTheDocument();
   });
 
   it("affiche l'image au-dessus du titre", async () => {
@@ -208,7 +159,7 @@ describe("ArticleDetails — article reçu", () => {
     try {
       const { promesse, livrer } = reponseDifferee();
       appelReseau.mockReturnValueOnce(promesse);
-      render(
+      rendre(
         <MemoryRouter initialEntries={["/"]}>
           <Routes>
             <Route element={<MainLayout />}>
@@ -240,7 +191,7 @@ describe("ArticleDetails — article reçu", () => {
   });
 });
 
-describe("ArticleDetails — article absent", () => {
+describe("ArticleDetails : article absent", () => {
   it("propose le retour au blog plutôt qu'un chargement sans fin", async () => {
     appelReseau.mockResolvedValueOnce(
       reponse(404, { detail: "Pas trouvé." }),
@@ -248,8 +199,12 @@ describe("ArticleDetails — article absent", () => {
     rendreLeDetail("/articles/999999");
 
     expect(await screen.findByText(INTROUVABLE)).toBeInTheDocument();
+    // Un brouillon répond aussi 404 : « supprimé » seul serait faux.
+    expect(screen.getByText(/il a été retiré ou supprimé\./)).toBeInTheDocument();
     expect(screen.queryByText(CHARGEMENT)).not.toBeInTheDocument();
-    expect(alerte()).toBeEmptyDOMElement();
+    expect(premiereAlerte()).toBeEmptyDOMElement();
+    // Relire ne changerait rien : l'article n'existe plus.
+    expect(screen.queryByRole("button", { name: "Réessayer" })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("link", RETOUR_AUX_ARTICLES));
 
@@ -264,31 +219,68 @@ describe("ArticleDetails — article absent", () => {
   });
 });
 
-describe("ArticleDetails — refus de l'API", () => {
+describe("ArticleDetails : refus de l'API", () => {
   it("signale un serveur injoignable plutôt qu'un chargement figé", async () => {
     appelReseau.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     rendreLeDetail();
 
     await waitFor(() =>
-      expect(alerte()).toHaveTextContent(SERVEUR_INJOIGNABLE),
+      expect(premiereAlerte()).toHaveTextContent(SERVEUR_INJOIGNABLE),
     );
     expect(screen.queryByText(CHARGEMENT)).not.toBeInTheDocument();
     expect(screen.queryByText(INTROUVABLE)).not.toBeInTheDocument();
   });
 
-  it("distingue la panne du serveur de l'article supprimé", async () => {
-    appelReseau.mockResolvedValueOnce(reponse(500));
+  it("annonce Article indisponible et propose de réessayer sur une panne du serveur", async () => {
+    const { promesse, livrer } = reponseDifferee();
+    appelReseau.mockResolvedValueOnce(reponse(500)).mockReturnValueOnce(promesse);
     rendreLeDetail();
 
-    await waitFor(() =>
-      expect(alerte()).toHaveTextContent(SERVICE_INDISPONIBLE),
-    );
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Article indisponible" }),
+    ).toBeInTheDocument();
+    expect(premiereAlerte()).toHaveTextContent(SERVICE_INDISPONIBLE);
     expect(screen.getByRole("link", RETOUR_AUX_ARTICLES)).toBeInTheDocument();
     expect(screen.queryByText(INTROUVABLE)).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Réessayer" }));
+
+    expect(screen.getByText(CHARGEMENT)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Réessayer" })).not.toBeInTheDocument();
+    livrer(reponseArticle(ARTICLE));
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: ARTICLE.title }),
+    ).toBeInTheDocument();
+    expect(appelReseau).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText("Article indisponible")).not.toBeInTheDocument();
+    expect(premiereAlerte()).toBeEmptyDOMElement();
+  });
+
+  it("annonce la panne jusque dans l'onglet quand la relecture d'un article déjà lu échoue", async () => {
+    const { promesse, livrer } = reponseDifferee();
+    queryClient.setQueryData(cleArticle("1"), ARTICLE);
+    appelReseau.mockResolvedValueOnce(reponse(500)).mockReturnValueOnce(promesse);
+    rendreLeDetail("/articles/01");
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Article indisponible" }),
+    ).toBeInTheDocument();
+    expect(document.title).toBe("Article indisponible · Weeb");
+    expect(screen.queryByText(ARTICLE.title)).not.toBeInTheDocument();
+
+    // L'article lu avant la panne reste en cache : l'attente doit quand même remplacer l'écran de panne.
+    await userEvent.click(screen.getByRole("button", { name: "Réessayer" }));
+    expect(screen.getByText(CHARGEMENT)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Réessayer" })).not.toBeInTheDocument();
+    livrer(reponseArticle(ARTICLE));
+    expect(
+      await screen.findByRole("heading", { level: 1, name: ARTICLE.title }),
+    ).toBeInTheDocument();
   });
 });
 
-describe("ArticleDetails — changement d'article en cours de route", () => {
+describe("ArticleDetails : changement d'article en cours de route", () => {
   it("retire l'article affiché le temps de charger le suivant", async () => {
     const { promesse, livrer: livrerLeSecond } = reponseDifferee();
     appelReseau
@@ -342,7 +334,7 @@ describe("ArticleDetails — changement d'article en cours de route", () => {
 
     expect(screen.getByText(ARTICLE_SUIVANT.content)).toBeInTheDocument();
     expect(screen.queryByText(INTROUVABLE)).not.toBeInTheDocument();
-    expect(alerte()).toBeEmptyDOMElement();
+    expect(premiereAlerte()).toBeEmptyDOMElement();
   });
 
   it("garde l'article suivant quand un enregistrement arrive tard", async () => {
@@ -370,81 +362,5 @@ describe("ArticleDetails — changement d'article en cours de route", () => {
 
     expect(screen.getByText(ARTICLE_SUIVANT.title)).toBeInTheDocument();
     expect(screen.queryByText(CHARGEMENT)).not.toBeInTheDocument();
-  });
-});
-
-describe("ArticleDetails — modification par l'auteur", () => {
-  const ARTICLE_DE_L_AUTEUR = { ...ARTICLE, is_author: true };
-  const BOUTON_MODIFIER = { name: "Modifier" };
-
-  it("ne propose ni modification ni suppression à qui n'a pas écrit l'article", async () => {
-    rendreLeDetail();
-
-    expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", BOUTON_MODIFIER),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Supprimer" }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("ne propose de masquer un commentaire qu'à l'auteur de l'article", async () => {
-    const commentaire = {
-      id: 5,
-      content: "Un avis.",
-      author: "Marie Curie",
-      created_at: "2026-09-02T10:00:00Z",
-    };
-    appelCommentaires.mockResolvedValue(
-      reponsePage([commentaire]),
-    );
-    const masquer = { name: /Masquer le commentaire/ };
-
-    rendreLeDetail();
-    await screen.findByText(commentaire.content);
-    expect(screen.queryByRole("button", masquer)).not.toBeInTheDocument();
-
-    cleanup();
-    appelReseau.mockResolvedValue(reponseArticle(ARTICLE_DE_L_AUTEUR));
-    rendreLeDetail();
-
-    expect(await screen.findByRole("button", masquer)).toBeInTheDocument();
-  });
-
-  it("affiche l'article enregistré sans le recharger", async () => {
-    const enregistre = {
-      ...ARTICLE_DE_L_AUTEUR,
-      title: "Titre corrigé",
-      content: "Le texte corrigé de l'article.",
-    };
-    appelReseau
-      .mockResolvedValueOnce(reponseArticle(ARTICLE_DE_L_AUTEUR))
-      .mockResolvedValueOnce(reponse(200, enregistre));
-    rendreLeDetail();
-
-    await userEvent.click(await screen.findByRole("button", BOUTON_MODIFIER));
-    const fenetre = within(screen.getByRole("dialog"));
-    const titre = fenetre.getByLabelText("Titre de l'article");
-    expect(titre).toHaveValue(ARTICLE.title);
-
-    await userEvent.clear(titre);
-    await userEvent.type(titre, enregistre.title);
-    const contenu = fenetre.getByLabelText("Contenu de l'article");
-    await userEvent.clear(contenu);
-    await userEvent.type(contenu, enregistre.content);
-    await userEvent.click(
-      fenetre.getByRole("button", { name: "Enregistrer les modifications" }),
-    );
-
-    expect(
-      await screen.findByRole("heading", { level: 1, name: enregistre.title }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(enregistre.content)).toBeInTheDocument();
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(
-      screen.queryByLabelText("Titre de l'article"),
-    ).not.toBeInTheDocument();
-    expect(appelReseau).toHaveBeenCalledTimes(2);
   });
 });

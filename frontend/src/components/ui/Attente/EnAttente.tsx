@@ -6,8 +6,8 @@ export default function EnAttente() {
   const annoncer = useContext(AnnonceAttente);
 
   useEffect(() => {
-    annoncer(true);
-    return () => annoncer(false);
+    annoncer(1);
+    return () => annoncer(-1);
   }, [annoncer]);
 
   return <p aria-hidden="true">Chargement…</p>;

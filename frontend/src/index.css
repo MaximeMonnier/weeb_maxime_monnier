@@ -27,6 +27,7 @@
   --color-error: oklch(0.55 0.24 25);
 
   --color-overlay: oklch(0 0 0 / 0.5);
+  --color-shadow: oklch(0 0 0 / 0.1);
 
   --text-body: 1rem;
   --text-body-sm: 0.875rem;
@@ -34,12 +35,14 @@
   --radius-input: 0.5rem;
   --radius-button: 0.5rem;
 
-  --shadow-dark-md: 0 4px 6px -1px rgb(0 0 0 / 0.5);
+  /* Une seule couche : remplacent celles de Tailwind, au noir écrit en dur. */
+  --shadow-md: 0 4px 6px -1px var(--color-shadow);
+  --shadow-xl: 0 20px 25px -5px var(--color-shadow);
 
-  --shadow-focus-primary: 0 0 0 3px rgb(168 85 247 / 0.15);
-  --shadow-focus-error: 0 0 0 3px rgb(239 68 68 / 0.15);
+  --shadow-focus-primary: 0 0 0 3px color-mix(in oklab, var(--color-accent) 15%, transparent);
+  --shadow-focus-error: 0 0 0 3px color-mix(in oklab, var(--color-error) 15%, transparent);
 
-  --shadow-glow-primary: 0 0 20px rgb(168 85 247 / 0.3);
+  --shadow-glow-primary: 0 0 20px color-mix(in oklab, var(--color-accent) 30%, transparent);
 }
 
 @layer base {
@@ -69,6 +72,7 @@
     --color-error: oklch(0.67 0.22 25);
 
     --color-overlay: oklch(0 0 0 / 0.5);
+    --color-shadow: oklch(0 0 0 / 0.5);
   }
 
   body {

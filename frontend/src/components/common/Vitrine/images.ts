@@ -7,6 +7,9 @@ export const IMAGES_VITRINE = {
   equipe: {
     src: equipe,
     alt: "Équipe échangeant autour d'une table dans un espace de travail partagé",
+    // Dimensions du fichier : le navigateur réserve la place avant le chargement.
+    largeur: 1100,
+    hauteur: 661,
   },
   carres: {
     src: carres,

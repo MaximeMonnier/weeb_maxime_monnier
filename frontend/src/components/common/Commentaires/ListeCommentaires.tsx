@@ -2,12 +2,11 @@ import { useEffect, useId, useRef } from "react";
 import { useListePaginee } from "../../../hooks/useListePaginee";
 import { useMasquage } from "../../../hooks/useMasquage";
 import type { Commentaire } from "../../../types/commentaire";
-import ErrorAlert from "../../ui/Alert/ErrorAlert";
-import SuccessAlert from "../../ui/Alert/SuccessAlert";
+import Alert from "../../ui/Alert/Alert";
 import Button from "../../ui/Button/Button";
 import HabillageListePaginee from "../../ui/Liste/HabillageListePaginee";
 import ModalDeConfirmation from "../../ui/Modal/ModalDeConfirmation";
-import SignatureArticle from "../Blog/SignatureArticle";
+import Signature from "../../ui/Signature/Signature";
 import FormCommentaire from "./FormCommentaire";
 
 type ListeCommentairesProps = {
@@ -43,8 +42,8 @@ export default function ListeCommentaires({
       >
         Commentaires
       </h2>
-      <SuccessAlert message={issue?.succes ? issue.message : null} />
-      <ErrorAlert message={issue && !issue.succes ? issue.message : null} />
+      <Alert ton="succes" message={issue?.succes ? issue.message : null} />
+      <Alert ton="erreur" message={issue && !issue.succes ? issue.message : null} />
       <HabillageListePaginee
         nombre={elements?.length ?? null}
         messageSiVide="Aucun commentaire pour l'instant."
@@ -53,11 +52,12 @@ export default function ListeCommentaires({
         pageSuivante={pageSuivante}
         chargement={chargement}
         onVoirPlus={voirPlus}
+        onReessayer={recharger}
       >
         <ul aria-busy={chargement} className="space-y-6">
           {elements?.map((commentaire) => (
             <li key={commentaire.id} className="border-b border-line pb-4">
-              <SignatureArticle
+              <Signature
                 auteur={commentaire.author}
                 date={commentaire.created_at}
                 className="text-ink-faint text-sm mb-2"

@@ -15,6 +15,8 @@ const About = () => {
             <img
               src={IMAGES_VITRINE.equipe.src}
               alt={IMAGES_VITRINE.equipe.alt}
+              width={IMAGES_VITRINE.equipe.largeur}
+              height={IMAGES_VITRINE.equipe.hauteur}
             />
           </div>
           <div className="w-full md:w-1/2">

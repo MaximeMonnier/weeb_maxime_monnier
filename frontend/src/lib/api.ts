@@ -4,6 +4,8 @@ import {
   getAccessToken,
   getRefreshToken,
   saveTokens,
+  sessionOuverte,
+  signalerLaFinDeSession,
 } from "./tokens";
 import type { Jetons } from "./tokens";
 
@@ -56,12 +58,19 @@ async function sousVerrou<T>(tache: () => Promise<T>): Promise<T> {
   return "locks" in navigator ? navigator.locks.request(NOM_VERROU, tache) : tache();
 }
 
+// Sans réponse, le renouvellement garderait le verrou, et avec lui tous les appels qui l'attendent.
+const DELAI_RENOUVELLEMENT_MS = 10_000;
+
 // Pas de boucle : needsToken écarte /auth/, un 401 ici ne relance aucun renouvellement.
 async function renouvelerJetons(refresh: string): Promise<void> {
+  // Pas d'`AbortSignal.timeout` : l'horloge factice des tests ne le mène pas.
+  const controleur = new AbortController();
+  const minuterie = setTimeout(() => controleur.abort(), DELAI_RENOUVELLEMENT_MS);
   try {
     const jetons = await apiFetch<Jetons>("/auth/login/refresh/", {
       method: "POST",
       body: JSON.stringify({ refresh }),
+      signal: controleur.signal,
     });
     // Déconnecté ou renouvelé ailleurs pendant l'envoi : ces jetons rouvriraient la session.
     if (getRefreshToken() === refresh) saveTokens(jetons);
@@ -71,6 +80,8 @@ async function renouvelerJetons(refresh: string): Promise<void> {
     if (statutDe(err) !== 401) throw err;
     // Un autre onglet a pu le faire tourner entre-temps : ses jetons neufs restent.
     if (getRefreshToken() === refresh) clearTokens();
+  } finally {
+    clearTimeout(minuterie);
   }
 }
 
@@ -96,7 +107,11 @@ export async function apiFetch<T>(
   path: string,
   options: RequestInit = {},
 ): Promise<T> {
-  const token = needsToken(path) ? getAccessToken() : null;
+  // Une session que l'écran tient pour fermée n'envoie pas son jeton : le serveur le refuserait,
+  // puis le renouvellement, avant un nouvel essai sans lui.
+  const ouverte = sessionOuverte();
+  if (needsToken(path) && !ouverte && getRefreshToken() !== null) signalerLaFinDeSession();
+  const token = needsToken(path) && ouverte ? getAccessToken() : null;
   let res = await envoyer(path, options, token);
 
   // Un seul nouvel essai, sans jeton si le renouvellement est refusé : seule l'API sait

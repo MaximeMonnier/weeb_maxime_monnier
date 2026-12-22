@@ -1,7 +1,9 @@
 User-agent: *
+Disallow: /admin/
 Disallow: /change-password
 Disallow: /delete-account
 Disallow: /mes-articles
 Disallow: /reset-password
 
 Sitemap: https://weeb.kickster.fr/sitemap.xml
+Sitemap: https://weeb.kickster.fr/sitemap-articles.xml

@@ -24,7 +24,7 @@ function afficherLaFenetre(
 
 const croix = () => screen.getByText("✕");
 
-describe("Modal — croix", () => {
+describe("Modal : croix", () => {
   it("la croix ferme la fenêtre et ne prévient le parent qu'une fois", async () => {
     const onClose = vi.fn();
     const fenetre = afficherLaFenetre(onClose);

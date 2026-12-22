@@ -3,20 +3,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiFetch } from "./api";
 import { logout } from "./session";
 import { saveTokens } from "./tokens";
+import { JETONS_RENOUVELES, JETONS_VALIDES } from "../test/jetons";
 import {
   appelReseau,
+  BASE,
   couperLeReseau,
   reponse,
   reponseDifferee,
   retablirLeReseau,
 } from "../test/reseau";
 
-const JETONS = { access: "jeton-acces", refresh: "jeton-renouvellement" };
-
-const BASE = import.meta.env.VITE_API_URL;
 
 beforeEach(() => {
-  saveTokens(JETONS);
+  saveTokens(JETONS_VALIDES);
   couperLeReseau();
 });
 
@@ -35,7 +34,7 @@ describe("logout", () => {
     expect(url).toBe(`${BASE}/auth/logout/`);
     expect(options).toMatchObject({
       method: "POST",
-      body: JSON.stringify({ refresh: JETONS.refresh }),
+      body: JSON.stringify({ refresh: JETONS_VALIDES.refresh }),
     });
     expect(localStorage.getItem("access")).toBeNull();
     expect(localStorage.getItem("refresh")).toBeNull();
@@ -68,7 +67,7 @@ describe("logout pendant un renouvellement", () => {
       if (url === RENOUVELLEMENT) return promesse;
       if (url === `${BASE}/auth/logout/`) return reponse(200);
       const entetes = options.headers as Record<string, string>;
-      return entetes.Authorization === `Bearer ${JETONS.access}`
+      return entetes.Authorization === `Bearer ${JETONS_VALIDES.access}`
         ? reponse(401)
         : reponse(200, []);
     });
@@ -78,7 +77,7 @@ describe("logout pendant un renouvellement", () => {
       expect(appelReseau).toHaveBeenCalledWith(RENOUVELLEMENT, expect.anything()),
     );
     await logout();
-    livrer(reponse(200, { access: "acces-neuf", refresh: "refresh-neuf" }));
+    livrer(reponse(200, JETONS_RENOUVELES));
     await lecture;
 
     expect(localStorage.getItem("access")).toBeNull();

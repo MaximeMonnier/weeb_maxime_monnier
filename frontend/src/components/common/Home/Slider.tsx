@@ -10,10 +10,13 @@ const BOUTON_FLECHE = buttonClasses({
   rond: true,
 });
 
-const CADRE_SLIDE = "aspect-[1100/661] w-full rounded-lg object-cover";
+// Le cadre prend les proportions de la première image.
+const RAPPORT_DU_CADRE = {
+  aspectRatio: `${IMAGES_VITRINE.equipe.largeur} / ${IMAGES_VITRINE.equipe.hauteur}`,
+};
+const CADRE_SLIDE = "w-full rounded-lg object-cover";
 // `carres` est carrée : rognée par le cadre, elle perdrait ses bords.
-const CADRE_SLIDE_CARRE =
-  "aspect-[1100/661] w-full rounded-lg object-contain bg-surface-alt";
+const CADRE_SLIDE_CARRE = "w-full rounded-lg object-contain bg-surface-alt";
 
 const SLIDES = [
   { image: IMAGES_VITRINE.equipe, cadre: CADRE_SLIDE },
@@ -57,7 +60,13 @@ const Slider = () => {
               aria-hidden={rang !== courant}
               className="embla__slide"
             >
-              <img src={image.src} alt={image.alt} className={cadre} />
+              <img
+                src={image.src}
+                alt={image.alt}
+                className={cadre}
+                style={RAPPORT_DU_CADRE}
+                loading={rang <= courant + 1 ? undefined : "lazy"}
+              />
             </div>
           ))}
         </div>

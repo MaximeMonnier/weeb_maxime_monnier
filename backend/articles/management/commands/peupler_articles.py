@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from accounts.models import CustomUser
 from articles.models import Article, Category
+from articles.texte import texte_brut
 
 DEMO_AUTHOR_EMAIL = "auteur-demo@example.com"
 
@@ -193,15 +194,18 @@ def synchroniser(attendus, posees):
     existants = list(author.articles.filter(title__in=photo_of))
     titres_existants = {a.title for a in existants}
     maintenant = timezone.now()
-    # bulk_create ne passe pas par save() : la date de publication se pose ici.
+    # bulk_create ne passe pas par save() : la date de publication et le texte brut se posent ici.
     manquants = [
-        Article(title=title, content=content, author=author, published_at=maintenant)
+        Article(
+            title=title, content=content, texte=texte_brut(content), author=author, published_at=maintenant,
+        )
         for title, content, _, _ in attendus
         if title not in titres_existants
     ]
     reecrits = [a for a in existants if a.content != content_of[a.title]]
     for article in reecrits:
         article.content = content_of[article.title]
+        article.texte = texte_brut(article.content)
     # Un article existant avant les images en reçoit une.
     sans_image = [a for a in existants if not a.cover]
     for article in manquants + sans_image:
@@ -213,7 +217,7 @@ def synchroniser(attendus, posees):
     # bulk_update ne passe pas par pre_save : auto_now ne s'applique pas.
     for article in changes:
         article.updated_at = maintenant
-    Article.objects.bulk_update(changes, ["content", "cover", "updated_at"])
+    Article.objects.bulk_update(changes, ["content", "texte", "cover", "updated_at"])
     ranger(manquants, existants, category_of)
     return manquants, reecrits, sans_image
 

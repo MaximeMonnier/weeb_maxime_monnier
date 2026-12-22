@@ -2,8 +2,6 @@ import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   act,
-  cleanup,
-  render,
   screen,
   waitFor,
   within,
@@ -13,10 +11,11 @@ import { RouterProvider, createMemoryRouter } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import ActionsDeLAuteur from "./ActionsDeLAuteur";
-import { listeRetenue, retenirLaListe } from "../../../lib/memoireDesListes";
+import { cleArticle, cleDeListe, queryClient } from "../../../lib/queryClient";
 import { ARTICLE } from "../../../test/articles";
 import type { Article } from "../../../types/article";
 import { simulerLesDialogues } from "../../../test/modale";
+import { rangerLeCas, rendre } from "../../../test/rendu";
 import {
   appelCategories,
   appelReseau,
@@ -25,7 +24,6 @@ import {
   reponse,
   reponseDifferee,
   repondreSelonLAdresse,
-  retablirLeReseau,
 } from "../../../test/reseau";
 
 const ARTICLE_DE_L_AUTEUR = { ...ARTICLE, is_author: true };
@@ -53,7 +51,7 @@ function afficher(article: Article = ARTICLE_DE_L_AUTEUR) {
     ],
     { initialEntries: ["/ailleurs", "/articles/1"] },
   );
-  render(<RouterProvider router={router} />);
+  rendre(<RouterProvider router={router} />);
   return router;
 }
 
@@ -74,12 +72,9 @@ beforeEach(() => {
   repondreSelonLAdresse();
 });
 
-afterEach(() => {
-  cleanup();
-  retablirLeReseau();
-});
+afterEach(rangerLeCas);
 
-describe("ActionsDeLAuteur — modification", () => {
+describe("ActionsDeLAuteur : modification", () => {
   it("ne lit pas les catégories tant que l'auteur ne modifie pas", async () => {
     afficher();
 
@@ -127,7 +122,7 @@ describe("ActionsDeLAuteur — modification", () => {
     );
   });
 
-  it("garde ouverte la fenêtre rouverte quand l'envoi d'avant une fermeture forcée aboutit", async () => {
+  it("garde ouverte et verrouillée la fenêtre rouverte tant que l'envoi d'avant est en vol", async () => {
     const enregistre = {
       ...ARTICLE_DE_L_AUTEUR,
       title: "Titre corrigé",
@@ -145,6 +140,10 @@ describe("ActionsDeLAuteur — modification", () => {
     const fenetre = screen.getByRole("dialog") as HTMLDialogElement;
     act(() => fenetre.close());
     await userEvent.click(screen.getByRole("button", MODIFIER));
+    const titre = () =>
+      within(screen.getByRole("dialog")).getByLabelText("Titre de l'article");
+    // Tapé maintenant, le texte serait effacé quand l'envoi d'avant aboutit.
+    expect(titre()).toBeDisabled();
 
     livrer(reponse(200, enregistre));
 
@@ -152,13 +151,12 @@ describe("ActionsDeLAuteur — modification", () => {
       await screen.findByRole("heading", { level: 1, name: enregistre.title }),
     ).toBeInTheDocument();
     // Rouverte sur l'ancien texte, elle effacerait l'enregistrement au suivant.
-    expect(
-      within(screen.getByRole("dialog")).getByLabelText("Titre de l'article"),
-    ).toHaveValue(enregistre.title);
+    await waitFor(() => expect(titre()).toBeEnabled());
+    expect(titre()).toHaveValue(enregistre.title);
   });
 });
 
-describe("ActionsDeLAuteur — suppression", () => {
+describe("ActionsDeLAuteur : suppression", () => {
   it("ferme la confirmation sans rien envoyer à l'annulation", async () => {
     afficher();
     const fenetre = await ouvrirLaConfirmation();
@@ -208,7 +206,7 @@ describe("ActionsDeLAuteur — suppression", () => {
 
   it.each([
     [403, "Vous n'avez pas les droits nécessaires pour cette action."],
-    [404, "Cet article n'existe plus : il a été supprimé entre-temps."],
+    [404, "Cet article n'est plus disponible : il a été retiré ou supprimé entre-temps."],
   ])("traduit un refus %i dans la fenêtre", async (status, message) => {
     afficher();
     const fenetre = await ouvrirLaConfirmation();
@@ -230,9 +228,11 @@ describe("ActionsDeLAuteur — suppression", () => {
     expect(rouverte.getByRole("alert")).toBeEmptyDOMElement();
   });
 
-  it("ne ramène pas qui a quitté la page", async () => {
+  it("ne ramène pas qui a quitté la page, mais oublie quand même l'article et les listes", async () => {
     const { promesse, livrer } = reponseDifferee();
     appelReseau.mockReturnValue(promesse);
+    queryClient.setQueryData(cleDeListe("/articles/", "a"), { pages: [], pageParams: [] });
+    queryClient.setQueryData(cleArticle(ARTICLE.id), ARTICLE_DE_L_AUTEUR);
     const router = afficher();
 
     await confirmerLaSuppression();
@@ -242,16 +242,7 @@ describe("ActionsDeLAuteur — suppression", () => {
 
     expect(screen.getByText("Page ailleurs")).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/ailleurs");
-  });
-
-  it("oublie les listes lues : le retour arrière y montrerait l'article effacé", async () => {
-    appelReseau.mockResolvedValue(reponse(204));
-    retenirLaListe("a", "/articles/", {});
-    afficher();
-
-    await confirmerLaSuppression();
-
-    expect(await screen.findByText("Liste des articles")).toBeInTheDocument();
-    expect(listeRetenue("a", "/articles/")).toBeUndefined();
+    expect(queryClient.getQueryData(cleDeListe("/articles/", "a"))).toBeUndefined();
+    expect(queryClient.getQueryData(cleArticle(ARTICLE.id))).toBeUndefined();
   });
 });
