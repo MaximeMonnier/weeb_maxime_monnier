@@ -117,6 +117,7 @@ jobs:
               grep -qi '^cache-control:.*max-age=31536000' <<<"$entetes"
             elif [ "$3" = no-cache ]; then
               grep -qi '^cache-control:.*no-cache' <<<"$entetes"
+              ! grep -qi 'max-age=31536000' <<<"$entetes"
             else
               ! grep -qi 'max-age=31536000' <<<"$entetes"
             fi
@@ -128,7 +129,6 @@ jobs:
           controler /media/covers/absent.jpg 404 -
           controler / 200 no-cache
           controler /articles/42 200 no-cache
-          controler /articles/42 200 -
 
           # Le plus gros script : sous `gzip_min_length`, un petit partirait non compressé à bon droit.
           script=$(docker exec weeb-frontend-ci ls -S /usr/share/nginx/html/assets | grep '\.js$' | head -n 1)
