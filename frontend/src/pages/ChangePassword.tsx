@@ -87,7 +87,6 @@ const ChangePassword = () => {
             />
 
             <ChampsNouveauMotDePasse
-              name="new_password"
               label="Nouveau mot de passe"
               confirmationLabel="Confirmer le nouveau mot de passe"
               champ={{ ...register("new_password"), error: errors.new_password?.message }}

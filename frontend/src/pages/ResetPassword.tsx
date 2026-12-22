@@ -46,7 +46,7 @@ const ResetPassword = () => {
     useFormulaire({ schema, valeursInitiales: VALEURS_INITIALES, champs: CHAMPS });
 
   const send = (values: FormData) =>
-    apiFetch<{ detail: string }>("/auth/password-reset/confirm/", {
+    apiFetch<unknown>("/auth/password-reset/confirm/", {
       method: "POST",
       body: JSON.stringify({
         uid,
@@ -101,7 +101,6 @@ const ResetPassword = () => {
 
             <SaisieVerrouillee enCours={isSubmitting}>
               <ChampsNouveauMotDePasse
-                name="new_password"
                 label="Nouveau mot de passe"
                 confirmationLabel="Confirmer le nouveau mot de passe"
                 champ={{ ...register("new_password"), error: errors.new_password?.message }}

@@ -22,7 +22,7 @@ const ForgotPassword = () => {
   const send = (values: FormData) =>
     apiFetch<{ detail: string }>("/auth/password-reset/", {
       method: "POST",
-      body: JSON.stringify({ email: values.email }),
+      body: JSON.stringify(values),
     });
 
   return (

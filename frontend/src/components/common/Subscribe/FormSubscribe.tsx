@@ -42,7 +42,7 @@ const FormSubscribe = () => {
     useFormulaire({ schema, valeursInitiales: VALEURS_INITIALES, champs: CHAMPS });
 
   const send = (values: FormData) =>
-    apiFetch("/auth/register/", {
+    apiFetch<unknown>("/auth/register/", {
       method: "POST",
       body: JSON.stringify({
         first_name: values.first_name,
@@ -77,7 +77,6 @@ const FormSubscribe = () => {
         />
 
         <ChampsNouveauMotDePasse
-          name="password"
           label="Mot de passe"
           confirmationLabel="Confirmer le mot de passe"
           champ={{ ...register("password"), error: errors.password?.message }}

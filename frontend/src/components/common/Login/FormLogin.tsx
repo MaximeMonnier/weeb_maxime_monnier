@@ -44,10 +44,7 @@ const FormLogin = () => {
   const send = async (values: FormData) => {
     const data = await apiFetch<Jetons>("/auth/login/", {
       method: "POST",
-      body: JSON.stringify({
-        email: values.email,
-        password: values.password,
-      }),
+      body: JSON.stringify(values),
     });
     saveTokens(data);
     // replace : « Précédent » rouvrirait la connexion d'une session déjà ouverte.

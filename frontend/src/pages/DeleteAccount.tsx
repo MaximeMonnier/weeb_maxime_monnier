@@ -30,7 +30,7 @@ const DeleteAccount = () => {
   const send = (values: FormData) =>
     apiFetch<null>("/auth/account/", {
       method: "DELETE",
-      body: JSON.stringify({ password: values.password }),
+      body: JSON.stringify(values),
     });
 
   return (
