@@ -1,3 +1,4 @@
+import re
 from datetime import timedelta
 
 from django.conf import settings
@@ -163,10 +164,10 @@ class ArticleExtraitDeListeTests(TestCase):
         table = connection.ops.quote_name(Article._meta.db_table)
         colonnes = [f"{table}.{connection.ops.quote_name(nom)}" for nom in ("texte", "content")]
         sql = " ".join(requete["sql"] for requete in requetes)
-        source = f"COALESCE(NULLIF({colonnes[0]}, ''), {colonnes[1]})"
+        # Les seules lectures permises : les fonctions de l'extrait, qui coupent en base.
+        hors_extrait = re.sub(r"(?:LEFT|LENGTH)\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)", "", sql)
         # Présente au moins une fois : un nom mal écrit ferait passer le refus à vide.
-        self.assertIn(source, sql)
-        hors_extrait = sql.replace(source, "")
+        self.assertTrue(any(colonne in sql for colonne in colonnes))
         for colonne in colonnes:
             self.assertNotIn(colonne, hors_extrait)
 
