@@ -1,3 +1,5 @@
+import time
+
 from django.test import SimpleTestCase, TestCase
 
 from config.outils_de_test import compte
@@ -19,6 +21,16 @@ class TexteBrutTests(SimpleTestCase):
         contenu = '<p title="' + "<a" * 600 + '">x</p>'
 
         self.assertEqual(texte_brut(contenu), "")
+
+    def test_une_liste_garde_ses_mots_separes(self):
+        self.assertEqual(texte_brut("Intro :\n- un\n- deux"), "Intro : un deux")
+
+    def test_le_cout_reste_lineaire_sur_un_contenu_pathologique(self):
+        """save() convertit chaque contenu : un analyseur quadratique bloquerait un worker."""
+        debut = time.perf_counter()
+        texte_brut("[](" * 6666)
+
+        self.assertLess(time.perf_counter() - debut, 1)
 
 
 class TexteDeLArticleTests(TestCase):
