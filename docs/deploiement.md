@@ -120,6 +120,10 @@ server {
         client_max_body_size 6m;   # une couverture envoyée par l'admin, comme par l'API
         proxy_pass http://127.0.0.1:8001;
     }
+    # Le plan des articles, produit par Django, doit être à la racine pour lister /articles/.
+    location = /sitemap-articles.xml {
+        proxy_pass http://127.0.0.1:8001;
+    }
     # Le site, /static/ et /media/, servis par le conteneur du front.
     location / {
         # Avec un vrai domaine, même max-age que DJANGO_HSTS_SECONDS :
@@ -155,7 +159,7 @@ Côté nginx (`/home/apps/nginx`, hors dépôt), recharger par
 
 | Fichier | Rôle |
 |---|---|
-| `conf.d/weeb.conf` | `X-Forwarded-Proto` et `X-Forwarded-For` comme ci-dessus ; `/api/` et `/admin/`, chacun avec `client_max_body_size 6m;`, vers `weeb-backend:8000`, le reste vers `weeb-frontend:8080` ; seul HSTS du site (`max-age` = `DJANGO_HSTS_SECONDS`) |
+| `conf.d/weeb.conf` | `X-Forwarded-Proto` et `X-Forwarded-For` comme ci-dessus ; `/api/` et `/admin/`, chacun avec `client_max_body_size 6m;`, et `/sitemap-articles.xml`, vers `weeb-backend:8000`, le reste vers `weeb-frontend:8080` ; seul HSTS du site (`max-age` = `DJANGO_HSTS_SECONDS`) |
 | `snippets/ssl-app.conf` | `ssl.conf` sans ses `add_header` : front et Django posent les leurs |
 
 Tout autre conteneur de `web` joint l'API directement : il pourrait y forger `X-Forwarded-Proto`, et `X-Forwarded-For` pour changer d'adresse à chaque requête et échapper aux quotas. Un réseau réservé au nginx et à weeb, à la place de `web`, fermerait ce chemin.
