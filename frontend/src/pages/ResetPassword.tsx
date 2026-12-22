@@ -2,6 +2,7 @@ import { useSearchParams } from "react-router-dom";
 import { z } from "zod";
 import { apiFetch } from "../lib/api";
 import { statutDe } from "../lib/apiErrors";
+import { clearTokens, decoderBase64Url, titulaire } from "../lib/tokens";
 import {
   avecConfirmation,
   schemaNouveauMotDePasse,
@@ -26,6 +27,15 @@ type FormData = z.infer<typeof schema>;
 const CHAMPS = ["new_password"] as const;
 
 const VALEURS_INITIALES: FormData = { new_password: "", confirmPassword: "" };
+
+// Un `uid` illisible ne désigne personne.
+function membreDuLien(uid: string): string | null {
+  try {
+    return decoderBase64Url(uid);
+  } catch {
+    return null;
+  }
+}
 
 const ResetPassword = () => {
   const [searchParams] = useSearchParams();
@@ -69,6 +79,11 @@ const ResetPassword = () => {
           <form
             onSubmit={envoyer(send, {
               succes: "Votre mot de passe est modifié.",
+              // Le serveur a révoqué les refresh du membre du lien : sa session ici ne tient plus.
+              apresSucces: () => {
+                const membre = membreDuLien(uid);
+                if (membre !== null && titulaire() === membre) clearTokens();
+              },
               // Seul le 400 hors mot de passe signifie un lien mort : une panne garde son message.
               translate: (refus, err) =>
                 !refus.fieldErrors.new_password &&

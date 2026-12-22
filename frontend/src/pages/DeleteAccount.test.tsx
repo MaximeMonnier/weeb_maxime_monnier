@@ -1,16 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import DeleteAccount from "./DeleteAccount";
-import { JETONS_VALIDES } from "../test/jetons";
+import { saveTokens } from "../lib/tokens";
+import { JETONS_VALIDES, jetonFactice } from "../test/jetons";
 import {
   appelReseau,
   couperLeReseau,
   dernierAppel,
   reponse,
+  reponseDifferee,
   requeteEnvoyee,
 } from "../test/reseau";
 import { rangerLeCasEtLeStockage } from "../test/rendu";
@@ -88,6 +90,23 @@ describe("DeleteAccount : membre connecté", () => {
     await userEvent.click(screen.getByRole("link", { name: "Retour à l'accueil" }));
 
     expect(await screen.findByText("Page d'accueil")).toBeInTheDocument();
+  });
+
+  it("n'efface pas la session d'un autre membre", async () => {
+    const autre = jetonFactice({ membre: "2" });
+    const { promesse, livrer } = reponseDifferee();
+    appelReseau.mockReturnValue(promesse);
+    afficherPage();
+
+    await confirmerAvec("BonSecret123");
+    act(() => saveTokens({ access: autre, refresh: autre }));
+    livrer(reponse(204));
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent("Votre compte est supprimé"),
+    );
+
+    expect(localStorage.getItem("access")).toBe(autre);
+    expect(localStorage.getItem("refresh")).toBe(autre);
   });
 
   it("bloque la saisie pendant l'envoi", async () => {

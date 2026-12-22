@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { apiFetch } from "../lib/api";
-import { getRefreshToken, saveTokens } from "../lib/tokens";
+import { saveTokens, titulaire } from "../lib/tokens";
 import type { Jetons } from "../lib/tokens";
 import {
   MOT_DE_PASSE_ACTUEL_REQUIS,
@@ -44,6 +44,7 @@ const ChangePassword = () => {
     useFormulaire({ schema, valeursInitiales: VALEURS_INITIALES, champs: CHAMPS });
 
   const send = async (values: FormData) => {
+    const membre = titulaire();
     const reponse = await apiFetch<Jetons>("/auth/password-change/", {
       method: "POST",
       body: JSON.stringify({
@@ -52,8 +53,8 @@ const ChangePassword = () => {
       }),
     });
     // L'API a révoqué tous les refresh du compte : sans ces jetons, la session meurt.
-    // Déconnecté pendant l'envoi, on ne rouvre pas la session.
-    if (getRefreshToken()) saveTokens(reponse);
+    // Déconnecté ou remplacé par un autre membre pendant l'envoi : ils ne sont pas posés.
+    if (membre !== null && titulaire() === membre) saveTokens(reponse);
   };
 
   return (
