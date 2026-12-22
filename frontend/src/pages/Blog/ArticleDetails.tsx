@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Markdown, { type Components } from "react-markdown";
 import { Link, useParams } from "react-router-dom";
@@ -5,6 +6,7 @@ import { apiFetch } from "../../lib/api";
 import { statutDe, toFormErrors } from "../../lib/apiErrors";
 import { LIEN_BLOG } from "../../lib/navigation";
 import { cleArticle } from "../../lib/queryClient";
+import { titulaire } from "../../lib/tokens";
 import type { Article } from "../../types/article";
 import Alert from "../../components/ui/Alert/Alert";
 import EnAttente from "../../components/ui/Attente/EnAttente";
@@ -61,6 +63,15 @@ const ArticleDetails = () => {
     queryFn: () => apiFetch<Article>(`/articles/${id}/`),
     enabled: id !== null,
   });
+
+  // Une session fermée laisse l'article à l'écran : quitté, il ne doit pas revenir par « Précédent ».
+  const [ouvertParUnMembre] = useState(() => titulaire() !== null);
+  useEffect(() => {
+    if (!ouvertParUnMembre || id === null) return;
+    return () => {
+      if (titulaire() === null) client.removeQueries({ queryKey: cleArticle(id) });
+    };
+  }, [client, id, ouvertParUnMembre]);
 
   const introuvable = id === null || (isError && statutDe(error) === 404);
   // Le temps d'un « Réessayer », l'attente remplace l'écran de panne.

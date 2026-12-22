@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useIsAuthenticated } from "../../hooks/useIsAuthenticated";
+import { dernierMembre, subscribeToTokens } from "../../lib/tokens";
 import { useCategories } from "../../components/common/Blog/useCategories";
 import { useListePaginee } from "../../hooks/useListePaginee";
 import {
@@ -35,6 +36,8 @@ const Blog = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [articleEcrit, setArticleEcrit] = useState<Article | null>(null);
   const isAuthenticated = useIsAuthenticated();
+  // Clé du formulaire de création : le texte d'un membre ne passe pas au suivant.
+  const membre = useSyncExternalStore(subscribeToTokens, dernierMembre);
 
   const {
     elements: articles,
@@ -153,6 +156,7 @@ const Blog = () => {
       >
         {(formulaire) => (
           <FormArticle
+            key={membre}
             {...formulaire}
             categories={categories ?? []}
             onCreated={(article) => {
