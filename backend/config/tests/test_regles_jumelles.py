@@ -21,6 +21,7 @@ from accounts.validators import (
 )
 from articles.models import LONGUEUR_CONTENU_MAX, LONGUEUR_CONTENU_MIN, Article
 from articles.couverture import FORMATS_COUVERTURE, TAILLE_COUVERTURE_MAX
+from articles.views import LONGUEUR_RECHERCHE_MAX
 from comments.models import LONGUEUR_COMMENTAIRE_MAX, LONGUEUR_COMMENTAIRE_MIN
 from config.settings import base
 from contact.management.commands.purger_contacts import RETENTION
@@ -64,6 +65,11 @@ class ReglesJumellesTests(SimpleTestCase):
     def test_le_maximum_de_l_article_et_du_message(self):
         self.assertEqual(self.entier(self.VALIDATION, "CONTENU_LONGUEUR_MAX"), LONGUEUR_CONTENU_MAX)
         self.assertEqual(self.entier(self.VALIDATION, "MESSAGE_LONGUEUR_MAX"), LONGUEUR_MESSAGE_MAX)
+
+    def test_la_borne_de_la_recherche(self):
+        borne = self.entier("src/lib/recherche.ts", "RECHERCHE_LONGUEUR_MAX")
+
+        self.assertEqual(borne, LONGUEUR_RECHERCHE_MAX)
 
     def test_les_longueurs_du_commentaire(self):
         self.assertEqual(

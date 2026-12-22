@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef } from "react";
 import { useListePaginee } from "../../../hooks/useListePaginee";
-import { useMasquage } from "../../../hooks/useMasquage";
 import type { Commentaire } from "../../../types/commentaire";
 import Alert from "../../ui/Alert/Alert";
 import Button from "../../ui/Button/Button";
@@ -8,6 +7,7 @@ import HabillageListePaginee from "../../ui/Liste/HabillageListePaginee";
 import ModalDeConfirmation from "../../ui/Modal/ModalDeConfirmation";
 import Signature from "../../ui/Signature/Signature";
 import FormCommentaire from "./FormCommentaire";
+import { useMasquage } from "./useMasquage";
 
 type ListeCommentairesProps = {
   articleId: number;
