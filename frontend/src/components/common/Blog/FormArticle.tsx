@@ -33,7 +33,7 @@ const valeursDe = (article?: Article): Saisie => ({
 
 const BOUTON_BROUILLON = "Enregistrer le brouillon";
 
-// Ce 401 suit un renouvellement échoué ; se reconnecter ferme la modale et perd le texte.
+// Ce 401 suit un renouvellement échoué : le texte reste à l'écran, mais se reconnecter dans cet onglet quitte la page.
 const LIBELLES = {
   creation: {
     bouton: "Publier l'article",

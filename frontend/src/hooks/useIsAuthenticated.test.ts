@@ -4,7 +4,7 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { useIsAuthenticated } from "./useIsAuthenticated";
 import { cleArticle, cleDeListe, queryClient } from "../lib/queryClient";
 import { clearTokens, saveTokens } from "../lib/tokens";
-import { JETONS_VALIDES, jetonFactice } from "../test/jetons";
+import { JETONS_RENOUVELES, JETONS_VALIDES, jetonFactice } from "../test/jetons";
 
 // `result.current` ne donne que la dernière valeur : un état corrigé par un effet passerait.
 function suivreLesRendus() {
@@ -126,11 +126,54 @@ describe("useIsAuthenticated : écritures du module", () => {
     expect(queryClient.getQueryData(cleArticle(3))).toBeUndefined();
   });
 
+  it("ne vide aucune liste quand un autre onglet renouvelle", () => {
+    saveTokens(JETONS_VALIDES);
+    queryClient.setQueryData(cleArticle(3), { id: 3 });
+    const { result } = suivreLesRendus();
+
+    localStorage.setItem("access", JETONS_RENOUVELES.access);
+    localStorage.setItem("refresh", JETONS_RENOUVELES.refresh);
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: "access" }));
+      window.dispatchEvent(new StorageEvent("storage", { key: "refresh" }));
+    });
+
+    expect(result.current).toBe(true);
+    expect(queryClient.getQueryData(cleArticle(3))).toEqual({ id: 3 });
+  });
+
+  it("ignore une clé étrangère", () => {
+    queryClient.setQueryData(cleArticle(3), { id: 3 });
+    suivreLesRendus();
+
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: "theme" }));
+    });
+
+    expect(queryClient.getQueryData(cleArticle(3))).toEqual({ id: 3 });
+  });
+
+  it("tient la session pour fermée quand un autre onglet vide tout le stockage", () => {
+    saveTokens(JETONS_VALIDES);
+    queryClient.setQueryData(cleArticle(3), { id: 3 });
+    const { result } = suivreLesRendus();
+
+    localStorage.clear();
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: null }));
+    });
+
+    expect(result.current).toBe(false);
+    expect(queryClient.getQueryData(cleArticle(3))).toBeUndefined();
+  });
+
   it("n'oublie les listes qu'une fois par événement, quel que soit le nombre d'abonnés", () => {
+    saveTokens(JETONS_VALIDES);
     const oubli = vi.spyOn(queryClient, "resetQueries");
     suivreLesRendus();
     suivreLesRendus();
 
+    localStorage.setItem("refresh", jetonFactice({ membre: "2" }));
     act(() => {
       window.dispatchEvent(new StorageEvent("storage", { key: "refresh" }));
     });

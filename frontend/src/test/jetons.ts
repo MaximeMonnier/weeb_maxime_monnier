@@ -8,15 +8,16 @@ function base64url(objet: object): string {
 
 const enSecondes = (decalage: number) => Math.floor((Date.now() + decalage) / 1000);
 
-// Un JWT non signé : le front ne lit que `exp` et `iat` (voir `sessionOuverte`).
+// Un JWT non signé : le front ne lit que sa charge (`exp`, `iat`, `user_id`).
 // Durées en millisecondes depuis maintenant : `expireDans` négatif pour un jeton périmé, `emisDans`
 // négatif pour un serveur en retard sur le poste ; `jti` distingue deux jetons posés dans la même seconde.
 export function jetonFactice({
   expireDans = UNE_HEURE,
   emisDans = 0,
   jti = "",
-}: { expireDans?: number; emisDans?: number; jti?: string } = {}): string {
-  const charge = { exp: enSecondes(expireDans), iat: enSecondes(emisDans), jti };
+  membre = "1",
+}: { expireDans?: number; emisDans?: number; jti?: string; membre?: string } = {}): string {
+  const charge = { exp: enSecondes(expireDans), iat: enSecondes(emisDans), jti, user_id: membre };
   return `${base64url({ alg: "none", typ: "JWT" })}.${base64url(charge)}.`;
 }
 
