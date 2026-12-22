@@ -82,6 +82,20 @@ describe("useListePaginee", () => {
     expect(result.current.resteUnePage).toBe(true);
   });
 
+  it("relit la première page quand recharger() la devance", async () => {
+    const { promesse, livrer } = reponseDifferee();
+    appelReseau
+      .mockReturnValueOnce(promesse)
+      .mockResolvedValueOnce(reponsePage(elementsDe(9, 1)));
+    const { result } = rendreLeHook(() => useListePaginee<ElementDeListe>("/articles/"));
+
+    act(() => void result.current.recharger());
+    await act(async () => livrer(reponsePage(elementsDe(1))));
+
+    await waitFor(() => expect(ids(result.current.elements)).toEqual([9, 1]));
+    expect(appelReseau).toHaveBeenCalledTimes(2);
+  });
+
   it("ajoute page=<n> à une adresse qui porte déjà une requête, sans doubler le « ? »", async () => {
     appelReseau
       .mockResolvedValueOnce(reponsePage(elementsDe(1), `${BASE}/articles/?q=a&page=2`))

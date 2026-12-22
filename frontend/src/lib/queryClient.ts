@@ -1,5 +1,6 @@
 import { QueryClient, type Query } from "@tanstack/react-query";
 import type { Article } from "../types/article";
+import { statutDe } from "./apiErrors";
 
 // Un module et non un contexte : `tokens.ts` vide listes et articles hors de React.
 // Pas de reprise : un échec s'affiche tout de suite. `always` : sans réseau, l'appel échoue au
@@ -30,6 +31,13 @@ export function invaliderLesListes(): void {
   void queryClient.invalidateQueries({ queryKey: CLE_LISTES, refetchType: "none" });
 }
 
+// Un 404 sur un article : supprimé ailleurs, les listes le montrent encore.
+export function oublierSiIntrouvable(erreur: unknown): boolean {
+  if (statutDe(erreur) !== 404) return false;
+  invaliderLesListes();
+  return true;
+}
+
 // Ce qu'un membre a lu, brouillons compris.
 const estDeSession = ({ queryKey }: Query) =>
   queryKey[0] === CLE_LISTES[0] || queryKey[0] === CLE_ARTICLE;
@@ -41,13 +49,19 @@ export function fermerLaSession(): void {
   });
 }
 
-// Le même membre revient : l'écran se relit sans se vider. Pas son propre article, dont la fenêtre
-// « Modifier » repartirait à zéro s'il avait changé.
+// Son article affiché : une relecture en panne emporterait la fenêtre « Modifier ».
+const estLArticleDeLAuteur = ({ state }: Query) =>
+  state.status === "success" && !!(state.data as Partial<Article> | undefined)?.is_author;
+
+// Le même membre revient : l'écran se relit sans se vider.
 export function relireLaSession(): void {
   fermerLaSession();
+  // Une première lecture partie sans jeton serait rejointe, pas refaite.
+  void queryClient.cancelQueries({
+    predicate: (requete) => estDeSession(requete) && requete.state.data === undefined,
+  });
   void queryClient.invalidateQueries({
-    predicate: (requete) =>
-      estDeSession(requete) && !(requete.state.data as Partial<Article> | undefined)?.is_author,
+    predicate: (requete) => estDeSession(requete) && !estLArticleDeLAuteur(requete),
   });
 }
 

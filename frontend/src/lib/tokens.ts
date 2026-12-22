@@ -91,12 +91,13 @@ function suivreLeMembre(): void {
 }
 
 export function saveTokens(tokens: Jetons): void {
-  localStorage.setItem(CLE_ACCES, tokens.access);
-  localStorage.setItem(CLE_RENOUVELLEMENT, tokens.refresh);
   // `iat` vient d'être posé par le serveur : l'écart avec maintenant est celui des deux horloges.
+  // Écrit avant les jetons : un autre onglet relit la session dès leur événement.
   const iat = datesDe(tokens.refresh)?.iat;
   if (iat == null) localStorage.removeItem(CLE_DECALAGE);
   else localStorage.setItem(CLE_DECALAGE, String(Math.round(Date.now() / 1000 - iat)));
+  localStorage.setItem(CLE_ACCES, tokens.access);
+  localStorage.setItem(CLE_RENOUVELLEMENT, tokens.refresh);
   suivreLeMembre();
   prevenirAbonnes();
 }

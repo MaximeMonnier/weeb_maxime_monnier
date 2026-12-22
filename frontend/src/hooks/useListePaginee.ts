@@ -65,6 +65,8 @@ export function useListePaginee<T extends { id: number }>(url: string, entree?: 
     },
     recharger: () => {
       const cleAffichee = cleDeListe(affichee.current.url, affichee.current.entree);
+      // Sans données, `refetchQueries` rejoindrait la lecture déjà partie, d'avant l'écriture.
+      void client.cancelQueries({ queryKey: cleAffichee, exact: true });
       // Repart de la première page : les suivantes ne se relisent pas toutes.
       client.setQueryData<InfiniteData<Page<T>, number>>(
         cleAffichee,
