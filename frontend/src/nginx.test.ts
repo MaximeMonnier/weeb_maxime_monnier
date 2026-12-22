@@ -58,6 +58,30 @@ describe("nginx.conf", () => {
     }
   });
 
+  // Le lien de réinitialisation porte son jeton dans l'adresse.
+  it("ne journalise ni paramètres ni Referer", () => {
+    const motif = NGINX.match(
+      /map \$request_uri \$chemin_demande \{\s*"~(.+)" \$avant_parametres;/,
+    )?.[1];
+    const format = NGINX.match(/log_format sans_parametres '([^']*)';/)?.[1];
+    const journaux = [...NGINX.matchAll(/access_log\s+([^;]+);/g)].map(
+      ([, cible]) => cible,
+    );
+
+    expect(
+      "/reset-password?uid=a&token=b".match(new RegExp(motif!))?.[0],
+    ).toBe("/reset-password");
+    expect(format).toContain("$chemin_demande");
+    expect(format).not.toMatch(
+      /\$(request|request_uri|args|query_string|arg_\w+|http_referer)\b/,
+    );
+    // Un second journal reprendrait le format de nginx, adresse entière comprise ; un journal
+    // coupé ne laisserait aucune trace d'un fichier absent.
+    expect(journaux).toEqual(["/dev/stdout sans_parametres"]);
+    // Le journal d'erreurs, hors format, recopierait le Referer d'un fichier absent.
+    expect(NGINX).toContain("log_not_found off;");
+  });
+
   // L'aperçu d'une image choisie est une adresse `blob:`.
   it("permet l'aperçu d'une image choisie", () => {
     for (const entete of ENTETES_CSP) {

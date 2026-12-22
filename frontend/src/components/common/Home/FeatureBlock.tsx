@@ -7,7 +7,7 @@ type FeatureBlockProps = {
   titleLine2?: React.ReactNode;
   description: string;
   ctaLabel: string;
-  ctaHref: string;
+  to: string;
   imageSrc: string;
   imageAlt: string;
   reverse?: boolean;
@@ -19,7 +19,7 @@ export default function FeatureBlock({
   titleLine2,
   description,
   ctaLabel,
-  ctaHref,
+  to,
   imageSrc,
   imageAlt,
   reverse = false,
@@ -47,7 +47,7 @@ export default function FeatureBlock({
             </p>
 
             <div className="mt-6">
-              <TextCtaLink href={ctaHref}>{ctaLabel}</TextCtaLink>
+              <TextCtaLink to={to}>{ctaLabel}</TextCtaLink>
             </div>
           </div>
 

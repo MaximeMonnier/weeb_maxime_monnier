@@ -2,15 +2,15 @@ import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 
 type TextCtaLinkProps = {
-  href: string;
+  to: string;
   children: React.ReactNode;
 };
 
-export default function TextCtaLink({ href, children }: TextCtaLinkProps) {
+export default function TextCtaLink({ to, children }: TextCtaLinkProps) {
   // Un `<a>` vers un chemin interne rechargerait tout le bundle.
   return (
     <Link
-      to={href}
+      to={to}
       className="group inline-flex items-center gap-2 text-lg font-medium hover:text-accent"
     >
       <span>{children}</span>

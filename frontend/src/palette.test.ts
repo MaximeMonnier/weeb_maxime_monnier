@@ -70,8 +70,8 @@ function contraste(
 }
 
 const PAIRES_DE_TEXTE = [
-  ...["ink-faint", "accent", "success", "error"].flatMap((texte) =>
-    ["surface", "surface-alt"].map((fond) => [texte, fond]),
+  ...["ink", "ink-soft", "ink-faint", "accent", "success", "error"].flatMap(
+    (texte) => ["surface", "surface-alt"].map((fond) => [texte, fond]),
   ),
   ["accent", "surface-hover"],
   // Le texte indicatif des champs.
@@ -91,6 +91,20 @@ describe("palette de index.css", () => {
       })).filter(({ ratio }) => ratio < 4.5);
 
       expect(faibles).toEqual([]);
+    },
+  );
+
+  // WCAG 1.4.11 : le bord seul dit où est le champ.
+  it.each(["clair", "sombre"] as const)(
+    "borde les champs à 3:1 (%s)",
+    (theme) => {
+      expect(blocDe(".form-input")).toContain("solid var(--color-field-line)");
+      for (const fond of ["field", "surface", "surface-alt"]) {
+        expect(
+          contraste(theme, "field-line", fond),
+          fond,
+        ).toBeGreaterThanOrEqual(3);
+      }
     },
   );
 

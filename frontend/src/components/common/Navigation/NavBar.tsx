@@ -1,12 +1,13 @@
-import { useEffect, useId, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { Menu, X } from "lucide-react";
-import { buttonClasses } from "../../ui/Button/buttonClasses";
+import Button from "../../ui/Button/Button";
 import Logo from "../../ui/Logo/Logo";
 import ThemeToggle from "../ThemeToggle";
 import ActionsDuCompte from "./ActionsDuCompte";
 import DesktopNav from "./DesktopNav";
 import MobileMenu from "./MobileMenu";
+import { useMenuMobile } from "./useMenuMobile";
 import { useTheme } from "../../../hooks/useTheme";
 import { useIsAuthenticated } from "../../../hooks/useIsAuthenticated";
 import { logout } from "../../../lib/session";
@@ -27,29 +28,7 @@ function NavBar() {
   const navigate = useNavigate();
 
   const [isScrolled, setIsScrolled] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const idDuMenu = useId();
-  const boutonDuMenu = useRef<HTMLButtonElement>(null);
-
-  // Toute navigation le referme, retour arrière compris : aucun lien du menu n'y a été cliqué.
-  const { key } = useLocation();
-  const [cleAffichee, setCleAffichee] = useState(key);
-  if (cleAffichee !== key) {
-    setCleAffichee(key);
-    setIsMobileMenuOpen(false);
-  }
-
-  useEffect(() => {
-    if (!isMobileMenuOpen) return;
-    const surTouche = (evenement: KeyboardEvent) => {
-      if (evenement.key !== "Escape") return;
-      setIsMobileMenuOpen(false);
-      // Le focus était peut-être dans le menu, qui devient `inert` : il revient au bouton.
-      boutonDuMenu.current?.focus();
-    };
-    document.addEventListener("keydown", surTouche);
-    return () => document.removeEventListener("keydown", surTouche);
-  }, [isMobileMenuOpen]);
+  const { ouvert, basculer, bouton, id } = useMenuMobile();
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 10);
@@ -58,11 +37,7 @@ function NavBar() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const toggleMobileMenu = () => setIsMobileMenuOpen((v) => !v);
-  const closeMobileMenu = () => setIsMobileMenuOpen(false);
-
   const handleLogout = async () => {
-    closeMobileMenu();
     // Avant la réponse : après, elle ramènerait à l'accueil qui est déjà parti ailleurs.
     navigate(CHEMINS.accueil);
     await logout();
@@ -86,7 +61,6 @@ function NavBar() {
               to={CHEMINS.accueil}
               className="rounded inline-flex items-center"
               aria-label="weeb, retour à l'accueil"
-              onClick={closeMobileMenu}
             >
               <Logo size="md" />
             </Link>
@@ -106,36 +80,32 @@ function NavBar() {
           <div className="flex md:hidden items-center gap-2">
             <ThemeToggle isDark={isDark} onToggle={toggleTheme} />
 
-            <button
-              ref={boutonDuMenu}
-              onClick={toggleMobileMenu}
-              className={buttonClasses({
-                variant: "ghost",
-                size: "icon",
-                rond: true,
-              })}
-              aria-label={
-                isMobileMenuOpen ? "Fermer le menu" : "Ouvrir le menu"
-              }
-              aria-expanded={isMobileMenuOpen}
-              aria-controls={idDuMenu}
+            <Button
+              ref={bouton}
+              type="button"
+              variant="ghost"
+              size="icon"
+              rond
+              onClick={basculer}
+              aria-label={ouvert ? "Fermer le menu" : "Ouvrir le menu"}
+              aria-expanded={ouvert}
+              aria-controls={id}
             >
-              {isMobileMenuOpen ? (
+              {ouvert ? (
                 <X className="h-6 w-6" />
               ) : (
                 <Menu className="h-6 w-6" />
               )}
-            </button>
+            </Button>
           </div>
         </div>
       </div>
 
       <MobileMenu
-        id={idDuMenu}
-        isOpen={isMobileMenuOpen}
+        id={id}
+        isOpen={ouvert}
         isAuthenticated={isAuthenticated}
         navItems={NAV_ITEMS}
-        onClose={closeMobileMenu}
         onLogout={handleLogout}
       />
     </nav>

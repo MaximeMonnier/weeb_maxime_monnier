@@ -31,6 +31,15 @@ function liensDuPiedDePage() {
   };
 }
 
+function verifierLesRoutesDuPiedDePage() {
+  const { internes } = liensDuPiedDePage();
+  expect(internes.length).toBeGreaterThan(0);
+
+  for (const lien of internes) {
+    expect(routesDeLApp()).toContain(lien.getAttribute("href"));
+  }
+}
+
 function rendreLEnTeteEtLePiedDePage() {
   render(
     <MemoryRouter initialEntries={["/"]}>
@@ -71,12 +80,7 @@ describe("Footer : liens internes", () => {
   it("ne mène qu'à des routes déclarées par l'application", () => {
     rendreLePiedDePage();
 
-    const { internes } = liensDuPiedDePage();
-    expect(internes.length).toBeGreaterThan(0);
-
-    for (const lien of internes) {
-      expect(routesDeLApp()).toContain(lien.getAttribute("href"));
-    }
+    verifierLesRoutesDuPiedDePage();
   });
 
   it("navigue sans recharger l'application", async () => {
@@ -133,6 +137,13 @@ describe("Footer : membre connecté", () => {
 
     expect(screen.getByRole("link", { name: "Blog" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Contact" })).toBeInTheDocument();
+  });
+
+  it("ne mène qu'à des routes déclarées, une fois connecté", () => {
+    saveTokens(JETONS_VALIDES);
+    rendreLePiedDePage();
+
+    verifierLesRoutesDuPiedDePage();
   });
 });
 
