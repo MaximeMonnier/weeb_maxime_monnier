@@ -35,6 +35,9 @@ export default defineConfig(({ mode }) => {
       exclude: [...configDefaults.exclude, "e2e/**"],
       // userEvent.type dépasse les 5 s par défaut sur une machine chargée.
       testTimeout: 20_000,
+      setupFiles: "./src/test/preparation.ts",
+      // Un processus par cœur épuise la mémoire du poste : il se fige, et les tests en cours expirent.
+      maxWorkers: "50%",
     },
   };
 });
