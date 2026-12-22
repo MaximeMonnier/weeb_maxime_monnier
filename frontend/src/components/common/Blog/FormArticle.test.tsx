@@ -5,7 +5,6 @@ import "@testing-library/jest-dom/vitest";
 
 import FormArticle from "./FormArticle";
 import {
-  ACTUALITES,
   afficherFormulaire,
   BOUTON_BROUILLON,
   caseBrouillon,
@@ -19,9 +18,9 @@ import {
   preparerLeFormulaire,
   remplirEtEnvoyer,
   TITRE,
-  TUTORIELS,
   utilisateur,
 } from "../../../test/formArticle";
+import { ACTUALITES, TUTORIELS } from "../../../test/articles";
 import {
   appelReseau,
   champsMultipart,

@@ -6,7 +6,7 @@ import "@testing-library/jest-dom/vitest";
 
 import ArticleDetails from "./ArticleDetails";
 import MainLayout from "../../layouts/MainLayout";
-import { ARTICLE } from "../../test/articles";
+import { ACTUALITES, ARTICLE, TUTORIELS } from "../../test/articles";
 import {
   ARTICLE_SUIVANT,
   preparerLeDetail,
@@ -15,6 +15,7 @@ import {
 } from "../../test/articleDetails";
 import {
   appelReseau,
+  BASE,
   reponse,
   reponseDifferee,
   SERVEUR_INJOIGNABLE,
@@ -50,7 +51,7 @@ describe("ArticleDetails : article reçu", () => {
     expect(premiereAlerte()).toBeEmptyDOMElement();
     // L'adresse entière : sans barre finale, la production répond 301.
     expect(appelReseau).toHaveBeenCalledWith(
-      `${import.meta.env.VITE_API_URL}/articles/1/`,
+      `${BASE}/articles/1/`,
       expect.anything(),
     );
   });
@@ -59,10 +60,7 @@ describe("ArticleDetails : article reçu", () => {
     appelReseau.mockResolvedValueOnce(
       reponseArticle({
         ...ARTICLE,
-        categories: [
-          { name: "Actualités", slug: "actualites" },
-          { name: "Tutoriels", slug: "tutoriels" },
-        ],
+        categories: [ACTUALITES, TUTORIELS],
       }),
     );
     rendreLeDetail();

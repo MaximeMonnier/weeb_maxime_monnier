@@ -6,9 +6,8 @@ import "@testing-library/jest-dom/vitest";
 import FormArticle from "./FormArticle";
 import type { Article } from "../../../types/article";
 import { cleDeListe, queryClient } from "../../../lib/queryClient";
-import { ARTICLE } from "../../../test/articles";
+import { ACTUALITES, ARTICLE, TUTORIELS } from "../../../test/articles";
 import {
-  ACTUALITES,
   apercu,
   boutonRetirer,
   caseBrouillon,
@@ -21,7 +20,6 @@ import {
   PHOTO,
   preparerLeFormulaire,
   TITRE,
-  TUTORIELS,
   utilisateur,
 } from "../../../test/formArticle";
 import {

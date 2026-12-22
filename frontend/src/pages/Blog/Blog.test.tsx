@@ -22,6 +22,7 @@ import {
 } from "../../test/blog";
 import {
   appelReseau,
+  BASE,
   dernierAppel,
   reponse,
   reponseDifferee,
@@ -59,7 +60,7 @@ describe("Blog : pages suivantes", () => {
     ).toBeInTheDocument();
     // `next` est absolue : la suivre doublerait le préfixe de l'API.
     expect(appelReseau).toHaveBeenLastCalledWith(
-      `${import.meta.env.VITE_API_URL}/articles/?page=2`,
+      `${BASE}/articles/?page=2`,
       expect.anything(),
     );
     expect(

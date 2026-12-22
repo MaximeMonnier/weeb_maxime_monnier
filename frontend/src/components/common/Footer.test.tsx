@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
@@ -7,6 +7,7 @@ import "@testing-library/jest-dom/vitest";
 import { saveTokens } from "../../lib/tokens";
 import { JETONS_VALIDES } from "../../test/jetons";
 import { routesDeLApp } from "../../test/routes";
+import { rangerLeCasEtLeStockage } from "../../test/rendu";
 import NavBar from "./Navigation/NavBar";
 import Footer from "./Footer";
 
@@ -71,10 +72,7 @@ function navigationDuPiedDePage() {
   return screen.getByRole("navigation", { name: "Navigation du pied de page" });
 }
 
-afterEach(() => {
-  cleanup();
-  localStorage.clear();
-});
+afterEach(rangerLeCasEtLeStockage);
 
 describe("Footer : liens internes", () => {
   it("ne mène qu'à des routes déclarées par l'application", () => {

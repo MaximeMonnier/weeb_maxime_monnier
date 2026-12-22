@@ -14,7 +14,7 @@ import "@testing-library/jest-dom/vitest";
 import MainLayout from "./MainLayout";
 import EnAttente from "../components/ui/Attente/EnAttente";
 import { ETAT_FILTRE } from "../lib/navigation";
-import { rendre } from "../test/rendu";
+import { rangerLeCasEtLeStockage, rendre } from "../test/rendu";
 
 function PageQuiLeve(): never {
   throw new Error("rendu cassé");
@@ -92,8 +92,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
-  localStorage.clear();
+  rangerLeCasEtLeStockage();
   accueilCasse = false;
   vi.restoreAllMocks();
 });

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { waitFor } from "@testing-library/react";
 
 import { useCategories } from "./useCategories";
+import { DESIGN } from "../../../test/articles";
 import {
   appelReseau,
   couperLeReseau,
@@ -23,7 +24,7 @@ describe("useCategories", () => {
   });
 
   it("ne relit pas les catégories au second montage", async () => {
-    const lues = [{ name: "Design", slug: "design" }];
+    const lues = [DESIGN];
     appelReseau.mockResolvedValueOnce(reponse(200, lues));
     const premier = rendreLeHook(() => useCategories());
     expect(premier.result.current).toBeNull();

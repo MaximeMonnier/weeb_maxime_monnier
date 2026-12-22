@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
@@ -12,8 +12,8 @@ import {
   reponse,
   reponseDifferee,
   requeteEnvoyee,
-  retablirLeReseau,
 } from "../../../test/reseau";
+import { rangerLeCasEtLeStockage } from "../../../test/rendu";
 import NavBar from "./NavBar";
 
 function SondeDeChemin() {
@@ -61,10 +61,7 @@ function destinationsParLibelle(): Map<string, string[]> {
   return parLibelle;
 }
 
-afterEach(() => {
-  cleanup();
-  localStorage.clear();
-});
+afterEach(rangerLeCasEtLeStockage);
 
 describe("NavBar : visiteur", () => {
   it("sert la même destination des deux côtés pour un même libellé", () => {
@@ -207,7 +204,6 @@ describe("NavBar : membre connecté", () => {
 
   describe("déconnexion", () => {
     beforeEach(couperLeReseau);
-    afterEach(retablirLeReseau);
 
     it("déconnecte depuis le menu mobile", async () => {
       appelReseau.mockResolvedValue(reponse(200));

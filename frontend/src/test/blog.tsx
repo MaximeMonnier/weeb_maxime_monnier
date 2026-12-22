@@ -5,7 +5,7 @@ import "@testing-library/jest-dom/vitest";
 
 import Blog from "../pages/Blog/Blog";
 import type { Categorie } from "../types/article";
-import { ARTICLE_DE_LISTE as ARTICLE } from "./articles";
+import { ARTICLE_DE_LISTE as ARTICLE, CODE, DESIGN } from "./articles";
 import { SondeDAdresse } from "./blogComposants";
 import { remplirEtEnvoyer } from "./formArticle";
 import { PageDeConnexion } from "./connexion";
@@ -24,10 +24,7 @@ export const ARTICLE_PLUS_ANCIEN = { ...ARTICLE, id: 2, title: "Article plus anc
 
 export const PAGE_2 = "http://localhost:8000/api/articles/?page=2";
 
-export const CATEGORIES: Categorie[] = [
-  { name: "Design", slug: "design" },
-  { name: "Code", slug: "code" },
-];
+export const CATEGORIES: Categorie[] = [DESIGN, CODE];
 
 export function rendreLeBlog(entree = "/blog") {
   rendre(
