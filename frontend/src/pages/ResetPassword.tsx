@@ -95,6 +95,7 @@ const ResetPassword = () => {
                     }
                   : refus,
             })}
+            noValidate
           >
             <Alert ton="erreur" message={formError} />
 

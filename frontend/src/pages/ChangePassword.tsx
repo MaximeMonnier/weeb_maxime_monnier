@@ -77,6 +77,7 @@ const ChangePassword = () => {
             succes:
               "Votre mot de passe est modifié. Vos autres appareils devront se reconnecter.",
           })}
+          noValidate
         >
           <SaisieVerrouillee enCours={isSubmitting}>
             <ChampMotDePasseActuel

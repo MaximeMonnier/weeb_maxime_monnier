@@ -65,6 +65,7 @@ const DeleteAccount = () => {
               },
             })(e);
           }}
+          noValidate
         >
           <p className="mb-6">
             La suppression est définitive : votre compte, tous les articles que
