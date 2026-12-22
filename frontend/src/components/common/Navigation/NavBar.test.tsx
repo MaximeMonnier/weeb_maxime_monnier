@@ -135,6 +135,17 @@ describe("NavBar : menu mobile", () => {
     expect(lienDuMenu.closest("[inert]")).not.toBeNull();
   });
 
+  it("se referme aussi sur le lien de la page affichée", async () => {
+    rendreLaBarre("/blog");
+    await ouvrirLeMenu();
+
+    await userEvent.click(screen.getAllByRole("link", { name: "Blog" }).at(-1)!);
+
+    expect(
+      screen.getByRole("button", { name: "Ouvrir le menu" }),
+    ).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("annonce le menu qu'il ouvre", () => {
     rendreLaBarre();
     const ouvrir = screen.getByRole("button", { name: "Ouvrir le menu" });

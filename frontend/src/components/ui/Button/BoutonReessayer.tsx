@@ -1,5 +1,5 @@
 import type { Ref } from "react";
-import { buttonClasses } from "./buttonClasses";
+import Button from "./Button";
 
 type BoutonReessayerProps = {
   onClick: () => void;
@@ -8,13 +8,14 @@ type BoutonReessayerProps = {
 
 export default function BoutonReessayer({ onClick, ref }: BoutonReessayerProps) {
   return (
-    <button
+    <Button
       ref={ref}
       type="button"
-      className={buttonClasses({ variant: "outline", size: "cta" })}
+      variant="outline"
+      size="cta"
       onClick={onClick}
     >
       Réessayer
-    </button>
+    </Button>
   );
 }

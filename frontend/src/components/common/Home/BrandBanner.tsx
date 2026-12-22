@@ -6,9 +6,7 @@ const BrandBanner = () => {
       <div className="pb-6">
         <SectionTitle line1="Ils nous font confiance" size="lg" />
       </div>
-      <div className="w-full">
-        <LogoBanner />
-      </div>
+      <LogoBanner />
     </div>
   );
 };
