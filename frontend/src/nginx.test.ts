@@ -82,6 +82,11 @@ describe("nginx.conf", () => {
     expect(NGINX).toContain("log_not_found off;");
   });
 
+  // Même origine que le site : l'API, elle aussi, journalise le Referer reçu.
+  it("n'envoie que l'origine en Referer, jamais le lien de réinitialisation", () => {
+    expect(ENTETES).toMatch(/add_header Referrer-Policy\s+"strict-origin" always;/);
+  });
+
   // L'aperçu d'une image choisie est une adresse `blob:`.
   it("permet l'aperçu d'une image choisie", () => {
     for (const entete of ENTETES_CSP) {
