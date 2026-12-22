@@ -1,4 +1,5 @@
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, type Query } from "@tanstack/react-query";
+import type { Article } from "../types/article";
 
 // Un module et non un contexte : `tokens.ts` vide listes et articles hors de React.
 // Pas de reprise : un échec s'affiche tout de suite.
@@ -27,10 +28,30 @@ export function invaliderLesListes(): void {
   void queryClient.invalidateQueries({ queryKey: CLE_LISTES, refetchType: "none" });
 }
 
-// Une session qui change : les listes et les articles lus par le membre d'avant, brouillons compris,
-// ne doivent pas se rendre au suivant. Vidés et non retirés : un composant monté relit le sien.
-export function oublierLaSession(): void {
-  void queryClient.resetQueries({
-    predicate: ({ queryKey }) => queryKey[0] === CLE_LISTES[0] || queryKey[0] === CLE_ARTICLE,
+// Ce qu'un membre a lu, brouillons compris.
+const estDeSession = ({ queryKey }: Query) =>
+  queryKey[0] === CLE_LISTES[0] || queryKey[0] === CLE_ARTICLE;
+
+// Session fermée : l'écran reste, le reste part. Compté en lecteurs : les ajouts d'une liste, sans
+// `queryFn`, passent pour inactifs même affichés.
+export function fermerLaSession(): void {
+  queryClient.removeQueries({
+    predicate: (requete) => estDeSession(requete) && requete.getObserversCount() === 0,
   });
+}
+
+// Le même membre revient : l'écran se relit sans se vider. Pas son propre article, dont la fenêtre
+// « Modifier » repartirait à zéro s'il avait changé.
+export function relireLaSession(): void {
+  fermerLaSession();
+  void queryClient.invalidateQueries({
+    predicate: (requete) =>
+      estDeSession(requete) && !(requete.state.data as Partial<Article> | undefined)?.is_author,
+  });
+}
+
+// Un autre membre : rien du précédent ne doit se rendre à lui. Vidés et non retirés : un composant
+// monté relit le sien.
+export function oublierLaSession(): void {
+  void queryClient.resetQueries({ predicate: estDeSession });
 }

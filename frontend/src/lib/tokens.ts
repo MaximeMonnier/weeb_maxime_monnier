@@ -1,4 +1,4 @@
-import { oublierLaSession } from "./queryClient";
+import { fermerLaSession, oublierLaSession, relireLaSession } from "./queryClient";
 
 // Seul fichier à toucher aux jetons, sinon les abonnés ne sont pas prévenus.
 // Renommer une clé déconnecterait toutes les sessions ouvertes.
@@ -25,16 +25,20 @@ export function getRefreshToken(): string | null {
   return localStorage.getItem(CLE_RENOUVELLEMENT);
 }
 
-// Seuls `exp` et `iat` se lisent ici, sans vérifier la signature : c'est l'affaire du serveur.
-function datesDe(jeton: string): { exp: number; iat: number | null } | null {
+// Lue sans vérifier la signature : c'est l'affaire du serveur.
+function chargeDe(jeton: string): Record<string, unknown> | null {
   try {
     const milieu = jeton.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-    const { exp, iat } = JSON.parse(atob(milieu));
-    if (typeof exp !== "number") return null;
-    return { exp, iat: typeof iat === "number" ? iat : null };
+    return JSON.parse(atob(milieu));
   } catch {
     return null;
   }
+}
+
+function datesDe(jeton: string): { exp: number; iat: number | null } | null {
+  const charge = chargeDe(jeton);
+  if (typeof charge?.exp !== "number") return null;
+  return { exp: charge.exp, iat: typeof charge.iat === "number" ? charge.iat : null };
 }
 
 // Un refresh illisible ou périmé vaut déconnecté. Sans effet : rien ne s'efface ici.
@@ -47,6 +51,36 @@ export function sessionOuverte(): boolean {
   return (dates.exp + decalage) * 1000 > Date.now();
 }
 
+// Le membre de la session ouverte, tel que simplejwt l'écrit dans le refresh.
+export function titulaire(): string | null {
+  const refresh = getRefreshToken();
+  if (refresh === null || !sessionOuverte()) return null;
+  const membre = chargeDe(refresh)?.user_id;
+  return typeof membre === "string" ? membre : null;
+}
+
+// En mémoire seulement : le cache qu'ils décrivent ne survit pas non plus à la page.
+let titulaireVu = titulaire();
+let dernierMembreConnu = titulaireVu;
+
+export function dernierMembre(): string | null {
+  return dernierMembreConnu;
+}
+
+// Le cache suit le membre, pas le jeton. À appeler après toute écriture, avant de prévenir.
+function suivreLeMembre(): void {
+  const avant = titulaireVu;
+  titulaireVu = titulaire();
+  if (titulaireVu === null) {
+    fermerLaSession();
+  } else if (titulaireVu !== dernierMembreConnu) {
+    dernierMembreConnu = titulaireVu;
+    oublierLaSession();
+  } else if (avant === null) {
+    relireLaSession();
+  }
+}
+
 export function saveTokens(tokens: Jetons): void {
   localStorage.setItem(CLE_ACCES, tokens.access);
   localStorage.setItem(CLE_RENOUVELLEMENT, tokens.refresh);
@@ -54,11 +88,14 @@ export function saveTokens(tokens: Jetons): void {
   const iat = datesDe(tokens.refresh)?.iat;
   if (iat == null) localStorage.removeItem(CLE_DECALAGE);
   else localStorage.setItem(CLE_DECALAGE, String(Math.round(Date.now() / 1000 - iat)));
+  suivreLeMembre();
   prevenirAbonnes();
 }
 
 // Expirée sans écriture : rien n'a prévenu les abonnés, qui relisent alors `sessionOuverte`.
 export function signalerLaFinDeSession(): void {
+  // Une seule fois : chaque appel retirerait les listes gardées pour le retour arrière.
+  if (titulaireVu !== null) suivreLeMembre();
   prevenirAbonnes();
 }
 
@@ -66,7 +103,7 @@ export function clearTokens(): void {
   localStorage.removeItem(CLE_ACCES);
   localStorage.removeItem(CLE_RENOUVELLEMENT);
   localStorage.removeItem(CLE_DECALAGE);
-  oublierLaSession();
+  suivreLeMembre();
   prevenirAbonnes();
 }
 
@@ -78,8 +115,7 @@ function concerneLesJetons(evenement: StorageEvent): boolean {
 // Un seul écouteur pour tous les abonnés : chacun relancerait la lecture des listes affichées.
 function surAutreOnglet(evenement: StorageEvent) {
   if (!concerneLesJetons(evenement)) return;
-  // Un autre membre a pu s'y connecter.
-  oublierLaSession();
+  suivreLeMembre();
   prevenirAbonnes();
 }
 
