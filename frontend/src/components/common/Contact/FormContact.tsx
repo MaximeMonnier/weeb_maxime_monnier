@@ -6,7 +6,6 @@ import { apiFetch } from "../../../lib/api";
 import { CHEMINS } from "../../../lib/navigation";
 import {
   MESSAGE_LONGUEUR_MAX,
-  NOM_LONGUEUR_MAX,
   schemaEmail,
   schemaNom,
   schemaTexte,
@@ -74,7 +73,6 @@ const FormContact = () => {
           label="Sujet"
           type="text"
           placeholder="Objet de votre message"
-          maxLength={NOM_LONGUEUR_MAX}
           {...register("subject")}
           error={errors.subject?.message}
           required

@@ -4,7 +4,6 @@ import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
 import { apiFetch } from "../../../lib/api";
 import { sessionPerdue } from "../../../lib/apiErrors";
 import { invaliderLesListes } from "../../../lib/queryClient";
-import { TITRE_LONGUEUR_MAX } from "../../../lib/validationRules";
 import { useFormulaire } from "../../../hooks/useFormulaire";
 import Alert from "../../ui/Alert/Alert";
 import type { Article, Categorie } from "../../../types/article";
@@ -142,7 +141,6 @@ const FormArticle = ({
           label="Titre de l'article"
           type="text"
           placeholder="Titre de votre article"
-          maxLength={TITRE_LONGUEUR_MAX}
           {...register("title")}
           error={errors.title?.message}
           required

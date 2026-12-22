@@ -1,4 +1,3 @@
-import { NOM_LONGUEUR_MAX } from "../../../lib/validationRules";
 import Input, { type ChampProps } from "./Input";
 
 // `prenom` et `nom` reçoivent chacun le retour de `register` et `error`.
@@ -15,7 +14,6 @@ export default function ChampsPrenomNom({ prenom, nom }: ChampsPrenomNomProps) {
         type="text"
         autoComplete="given-name"
         placeholder="Jean"
-        maxLength={NOM_LONGUEUR_MAX}
         required
         fullWidth
         {...prenom}
@@ -25,7 +23,6 @@ export default function ChampsPrenomNom({ prenom, nom }: ChampsPrenomNomProps) {
         type="text"
         autoComplete="family-name"
         placeholder="Dupont"
-        maxLength={NOM_LONGUEUR_MAX}
         required
         fullWidth
         {...nom}

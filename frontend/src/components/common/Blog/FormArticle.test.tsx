@@ -88,6 +88,20 @@ describe("FormArticle : réponse de l'API", () => {
     expect(champContenu()).toHaveValue("");
   });
 
+  it("garde un titre de 200 emojis collé et l'envoie entier", async () => {
+    const titre = "🎉".repeat(200);
+    appelReseau.mockResolvedValue(reponse(201));
+    afficherFormulaire();
+
+    await userEvent.click(champTitre());
+    await userEvent.paste(titre);
+    await userEvent.type(champContenu(), CONTENU);
+    await userEvent.click(screen.getByRole("button", { name: "Publier l'article" }));
+
+    await waitFor(() => expect(appelReseau).toHaveBeenCalledTimes(1));
+    expect(requeteEnvoyee().corps).toMatchObject({ title: titre });
+  });
+
   it("range sous le titre le refus que l'API lui adresse", async () => {
     const refus = "Assurez-vous que ce champ comporte au plus 200 caractères.";
     appelReseau.mockResolvedValue(reponse(400, { title: [refus] }));
