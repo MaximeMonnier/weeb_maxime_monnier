@@ -21,7 +21,6 @@ vi.mock("embla-carousel-react", () => ({
 }));
 
 const SUFFIXE = " · Weeb";
-const ATTENTE = { timeout: 5_000 };
 
 function rendreA(chemin: string) {
   rendre(
@@ -60,7 +59,7 @@ describe("titre de l'onglet", () => {
     const titres: string[] = [];
     for (const chemin of routesDeLApp()) {
       rendreA(chemin);
-      await waitFor(() => expect(document.title).toMatch(/ · Weeb$/), ATTENTE);
+      await waitFor(() => expect(document.title).toMatch(/ · Weeb$/));
       titres.push(document.title);
       cleanup();
     }
@@ -69,10 +68,7 @@ describe("titre de l'onglet", () => {
 
   it("titre une page inconnue « Page introuvable » et l'affiche sous son 404", async () => {
     rendreA("/une-page-qui-n-existe-pas");
-    await waitFor(
-      () => expect(document.title).toBe(`Page introuvable${SUFFIXE}`),
-      ATTENTE,
-    );
+    await waitFor(() => expect(document.title).toBe(`Page introuvable${SUFFIXE}`));
     expect(
       await screen.findByRole("heading", { level: 1, name: "404" }),
     ).toBeTruthy();
@@ -85,9 +81,6 @@ describe("titre de l'onglet", () => {
     repondreSelonLAdresse();
     appelReseau.mockResolvedValue(reponse(200, ARTICLE));
     rendreA(`/articles/${ARTICLE.id}`);
-    await waitFor(
-      () => expect(document.title).toBe(`${ARTICLE.title}${SUFFIXE}`),
-      ATTENTE,
-    );
+    await waitFor(() => expect(document.title).toBe(`${ARTICLE.title}${SUFFIXE}`));
   });
 });
