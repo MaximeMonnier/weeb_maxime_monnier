@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Markdown, { type Components } from "react-markdown";
 import { Link, useParams } from "react-router-dom";
 import { apiFetch } from "../../lib/api";
 import { statutDe, toFormErrors } from "../../lib/apiErrors";
@@ -13,20 +12,13 @@ import EnAttente from "../../components/ui/Attente/EnAttente";
 import TitreDOnglet from "../../components/ui/Title/TitreDOnglet";
 import BoutonReessayer from "../../components/ui/Button/BoutonReessayer";
 import { buttonClasses } from "../../components/ui/Button/buttonClasses";
-import ActionsDeLAuteur from "../../components/common/Blog/ActionsDeLAuteur";
-import MentionBrouillon from "../../components/common/Blog/MentionBrouillon";
-import PucesCategories from "../../components/common/Blog/PucesCategories";
-import Signature from "../../components/ui/Signature/Signature";
-import ListeCommentaires from "../../components/common/Commentaires/ListeCommentaires";
+import ArticleLu from "../../components/common/Blog/ArticleLu";
 
-// Le titre de la page est le seul h1 ; un lien posé par un membre n'engage pas le site.
-const RENDU_DU_TEXTE: Components = {
-  h1: "h2",
-  a: ({ href, title, children }) => (
-    <a href={href} title={title} rel="nofollow ugc">
-      {children}
-    </a>
-  ),
+// Les titres d'onglet des écrans qui n'ont pas d'article à nommer.
+const TITRES = {
+  introuvable: "Article introuvable",
+  panne: "Article indisponible",
+  attente: "Article",
 };
 
 function RetourAuxArticles() {
@@ -53,6 +45,18 @@ function ArticleIntrouvable() {
   );
 }
 
+function ArticleEnPanne({ onReessayer }: { onReessayer: () => void }) {
+  return (
+    <>
+      <h1 className="text-2xl font-bold mb-4">Article indisponible</h1>
+      <div className="flex flex-wrap gap-4">
+        <BoutonReessayer onClick={onReessayer} />
+        <RetourAuxArticles />
+      </div>
+    </>
+  );
+}
+
 const ArticleDetails = () => {
   const { id: saisi } = useParams();
   // `/articles/mine` tombe ici aussi : tout ce qui n'est pas un nombre est introuvable, sans appel.
@@ -73,72 +77,36 @@ const ArticleDetails = () => {
     };
   }, [client, id, ouvertParUnMembre]);
 
-  const introuvable = id === null || (isError && statutDe(error) === 404);
-  // Le temps d'un « Réessayer », l'attente remplace l'écran de panne.
-  const panne = isError && !introuvable && !isFetching;
-
-  function contenu() {
-    if (introuvable) return <ArticleIntrouvable />;
-    if (panne) {
-      return (
-        <>
-          <h1 className="text-2xl font-bold mb-4">Article indisponible</h1>
-          <div className="flex flex-wrap gap-4">
-            <BoutonReessayer onClick={() => void refetch()} />
-            <RetourAuxArticles />
-          </div>
-        </>
-      );
+  // Le temps d'un « Réessayer », l'attente remplace la panne ; une panne ne garde rien de l'article lu avant elle.
+  function lire() {
+    if (id === null || (isError && statutDe(error) === 404)) {
+      return { etat: "introuvable" } as const;
     }
-    if (article === undefined || isError) return <EnAttente />;
-
-    return (
-      <>
-        {article.cover && (
-          <img
-            src={article.cover}
-            alt=""
-            className="aspect-video w-full object-cover rounded-lg mb-6"
-          />
-        )}
-        <h1 className="text-3xl font-bold mb-4">{article.title}</h1>
-        <Signature
-          auteur={article.author}
-          date={article.created_at}
-          className="text-ink-faint text-sm mb-4"
-        />
-        <PucesCategories categories={article.categories} className="mb-4" />
-        <MentionBrouillon status={article.status} className="mb-4" />
-        <div className="prose prose-theme">
-          <Markdown disallowedElements={["img"]} components={RENDU_DU_TEXTE}>
-            {article.content}
-          </Markdown>
-        </div>
-        {article.is_author && (
-          <ActionsDeLAuteur
-            article={article}
-            // Écrit sous la clé de l'article enregistré : un enregistrement tardif ne touche pas celui qui l'a remplacé.
-            onUpdated={(modifie) => client.setQueryData(cleArticle(modifie.id), modifie)}
-          />
-        )}
-        <ListeCommentaires articleId={article.id} peutMasquer={article.is_author} />
-      </>
-    );
+    if (isError && !isFetching) return { etat: "panne" } as const;
+    if (article === undefined || isError) return { etat: "attente" } as const;
+    return { etat: "lu", article } as const;
   }
-
-  // Dans l'ordre de `contenu()` : une panne ne garde pas le titre de l'article lu avant elle.
-  function titreDOnglet() {
-    if (introuvable) return "Article introuvable";
-    if (panne) return "Article indisponible";
-    if (article !== undefined && !isError) return article.title;
-    return "Article";
-  }
+  const lecture = lire();
 
   return (
     <div className="container-custom">
-      <TitreDOnglet>{titreDOnglet()}</TitreDOnglet>
-      <Alert ton="erreur" message={panne ? toFormErrors(error, []).formError : null} />
-      {contenu()}
+      <TitreDOnglet>
+        {lecture.etat === "lu" ? lecture.article.title : TITRES[lecture.etat]}
+      </TitreDOnglet>
+      <Alert
+        ton="erreur"
+        message={lecture.etat === "panne" ? toFormErrors(error, []).formError : null}
+      />
+      {lecture.etat === "introuvable" && <ArticleIntrouvable />}
+      {lecture.etat === "panne" && <ArticleEnPanne onReessayer={() => void refetch()} />}
+      {lecture.etat === "attente" && <EnAttente />}
+      {lecture.etat === "lu" && (
+        <ArticleLu
+          article={lecture.article}
+          // Écrit sous la clé de l'article enregistré : un enregistrement tardif ne touche pas celui qui l'a remplacé.
+          onUpdated={(modifie) => client.setQueryData(cleArticle(modifie.id), modifie)}
+        />
+      )}
     </div>
   );
 };
