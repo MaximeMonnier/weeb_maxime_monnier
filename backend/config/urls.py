@@ -1,7 +1,10 @@
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
+from django.contrib.sitemaps.views import sitemap
 from django.urls import path, include
+
+from articles.sitemaps import ArticlesSitemap
 
 from .views import health
 
@@ -13,6 +16,8 @@ urlpatterns = [
     path("api/", include("articles.urls")),
     path("api/", include("comments.urls")),
     path("api/", include("contact.urls")),
+    # Vue Django nue, hors DRF : le XML n'est pas du JSON, et le défaut IsAuthenticated ne s'y applique pas.
+    path("api/sitemap-articles.xml", sitemap, {"sitemaps": {"articles": ArticlesSitemap}}, name="sitemap-articles"),
 ]
 
 # static() ne rend rien hors DEBUG : en production, le nginx du front sert /media/.
