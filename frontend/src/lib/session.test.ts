@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiFetch } from "./api";
 import { logout } from "./session";
 import { saveTokens } from "./tokens";
-import { JETONS_RENOUVELES, JETONS_VALIDES } from "../test/jetons";
+import { JETONS_RENOUVELES, JETONS_VALIDES, jetonFactice } from "../test/jetons";
 import {
   appelReseau,
   BASE,
@@ -36,6 +36,31 @@ describe("logout", () => {
       method: "POST",
       body: JSON.stringify({ refresh: JETONS_VALIDES.refresh }),
     });
+    expect(localStorage.getItem("access")).toBeNull();
+    expect(localStorage.getItem("refresh")).toBeNull();
+  });
+
+  it("n'efface pas la session d'un autre membre", async () => {
+    const autre = jetonFactice({ membre: "2" });
+    const { promesse, livrer } = reponseDifferee();
+    appelReseau.mockReturnValue(promesse);
+
+    const deconnexion = logout();
+    saveTokens({ access: autre, refresh: autre });
+    livrer(reponse(200));
+    await deconnexion;
+
+    expect(localStorage.getItem("access")).toBe(autre);
+    expect(localStorage.getItem("refresh")).toBe(autre);
+  });
+
+  it("efface les jetons d'une session expirée", async () => {
+    const perime = jetonFactice({ expireDans: -1000 });
+    saveTokens({ access: perime, refresh: perime });
+    appelReseau.mockResolvedValue(reponse(200));
+
+    await logout();
+
     expect(localStorage.getItem("access")).toBeNull();
     expect(localStorage.getItem("refresh")).toBeNull();
   });

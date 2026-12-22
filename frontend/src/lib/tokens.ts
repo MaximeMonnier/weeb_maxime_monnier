@@ -63,6 +63,11 @@ export function titulaire(): string | null {
   return typeof membre === "string" ? membre : null;
 }
 
+// La session ouverte est-elle toujours celle de ce membre ? Jamais pour personne (null).
+export function estTitulaire(membre: string | null): boolean {
+  return membre !== null && titulaire() === membre;
+}
+
 // En mémoire seulement : le cache qu'ils décrivent ne survit pas non plus à la page.
 let titulaireVu = titulaire();
 let dernierMembreConnu = titulaireVu;
