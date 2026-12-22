@@ -11,16 +11,21 @@ import {
 import "@testing-library/jest-dom/vitest";
 
 import FormLogin from "./FormLogin";
+import ArticleDetails from "../../../pages/Blog/ArticleDetails";
 import { cleArticle, cleDeListe, queryClient } from "../../../lib/queryClient";
-import { JETONS_VALIDES } from "../../../test/jetons";
+import { ARTICLE } from "../../../test/articles";
+import { JETONS_VALIDES, jetonFactice } from "../../../test/jetons";
+import { simulerLesDialogues } from "../../../test/modale";
 import {
   appelReseau,
   couperLeReseau,
+  dernierAppel,
   reponse,
   reponseDifferee,
+  repondreSelonLAdresse,
   requeteEnvoyee,
 } from "../../../test/reseau";
-import { alerte, rangerLeCasEtLeStockage } from "../../../test/rendu";
+import { alerte, rangerLeCasEtLeStockage, rendre } from "../../../test/rendu";
 
 function afficherFormulaire(etat?: unknown) {
   render(
@@ -120,7 +125,8 @@ describe("FormLogin : réponse de l'API", () => {
   });
 
   it("oublie les listes et les articles lus par le membre d'avant", async () => {
-    appelReseau.mockResolvedValue(reponse(200, JETONS_VALIDES));
+    const autreMembre = jetonFactice({ membre: "2" });
+    appelReseau.mockResolvedValue(reponse(200, { access: autreMembre, refresh: autreMembre }));
     queryClient.setQueryData(cleDeListe("/articles/mine/", "a"), { pages: [], pageParams: [] });
     queryClient.setQueryData(cleArticle(3), { id: 3, title: "Brouillon d'avant" });
     afficherFormulaire();
@@ -130,6 +136,34 @@ describe("FormLogin : réponse de l'API", () => {
     expect(await screen.findByText("Page d'accueil")).toBeInTheDocument();
     expect(queryClient.getQueryData(cleDeListe("/articles/mine/", "a"))).toBeUndefined();
     expect(queryClient.getQueryData(cleArticle(3))).toBeUndefined();
+  });
+
+  it("relit l'article affiché avec le jeton neuf", async () => {
+    repondreSelonLAdresse();
+    simulerLesDialogues();
+    const { promesse, livrer } = reponseDifferee();
+    appelReseau.mockImplementation((url: string) =>
+      url.endsWith("/auth/login/") ? promesse : Promise.resolve(reponse(200, ARTICLE)),
+    );
+    const router = createMemoryRouter(
+      [
+        { path: "/login", element: <FormLogin /> },
+        { path: "/articles/:id", element: <ArticleDetails /> },
+      ],
+      { initialEntries: ["/login"] },
+    );
+    rendre(<RouterProvider router={router} />);
+
+    // L'article s'ouvre avant la réponse : il part sans jeton.
+    await remplirEtEnvoyer("jean.dupont@example.com", "motdepasse123");
+    await act(() => router.navigate("/articles/1"));
+    expect(await screen.findByText(ARTICLE.content)).toBeInTheDocument();
+    livrer(reponse(200, JETONS_VALIDES));
+
+    await waitFor(() =>
+      expect(dernierAppel().entetes.Authorization).toBe(`Bearer ${JETONS_VALIDES.access}`),
+    );
+    expect(dernierAppel().url).toMatch(/\/articles\/1\/$/);
   });
 
   it("ramène à la page d'origine après la connexion", async () => {
