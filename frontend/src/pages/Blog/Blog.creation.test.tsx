@@ -149,6 +149,40 @@ describe("Blog : autre membre dans le même navigateur", () => {
 
     expect(screen.getByLabelText("Contenu de l'article")).toHaveValue("");
   });
+
+  it("ne ferme ni n'annonce rien au membre suivant quand la création du précédent aboutit", async () => {
+    const { promesse, livrer } = reponseDifferee();
+    appelReseau
+      .mockResolvedValueOnce(reponsePage([ARTICLE]))
+      .mockReturnValueOnce(promesse);
+    saveTokens(JETONS_VALIDES);
+    await afficherLeBlog();
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+    await publierUnArticle();
+    const autre = jetonFactice({ membre: "2" });
+    act(() => saveTokens({ access: autre, refresh: autre }));
+
+    await act(async () => livrer(reponse(201, ARTICLE_PUBLIE)));
+
+    expect(document.querySelector("dialog")).toHaveAttribute("open");
+    expect(screen.queryByText("Article publié :", { exact: false })).not.toBeInTheDocument();
+  });
+
+  it("retire l'annonce de l'article du membre précédent", async () => {
+    appelReseau
+      .mockResolvedValueOnce(reponsePage([ARTICLE]))
+      .mockResolvedValueOnce(reponse(201, ARTICLE_PUBLIE));
+    saveTokens(JETONS_VALIDES);
+    await afficherLeBlog();
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+    await publierUnArticle();
+    await screen.findByText("Article publié :", { exact: false });
+    const autre = jetonFactice({ membre: "2" });
+
+    act(() => saveTokens({ access: autre, refresh: autre }));
+
+    expect(screen.queryByText("Article publié :", { exact: false })).not.toBeInTheDocument();
+  });
 });
 
 describe("Blog : message d'ensemble de la fenêtre rouverte", () => {

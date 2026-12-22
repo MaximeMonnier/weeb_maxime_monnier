@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import FormCommentaire from "./FormCommentaire";
+import { cleDeListe, queryClient } from "../../../lib/queryClient";
 import { saveTokens } from "../../../lib/tokens";
 import { commentaire } from "../../../test/commentaires";
 import { JETONS_VALIDES } from "../../../test/jetons";
@@ -138,7 +139,8 @@ describe("FormCommentaire : membre", () => {
     expect(onCree).not.toHaveBeenCalled();
   });
 
-  it("dit en français que l'article a été retiré ou supprimé et garde le texte", async () => {
+  it("dit que l'article a été retiré ou supprimé, garde le texte et oublie les listes", async () => {
+    queryClient.setQueryData(cleDeListe("/articles/", "a"), { pages: [], pageParams: [] });
     appelReseau.mockResolvedValue(
       reponse(404, { detail: "No Article matches the given query." }),
     );
@@ -149,6 +151,7 @@ describe("FormCommentaire : membre", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Cet article n'est plus disponible : il a été retiré ou supprimé entre-temps.",
     );
+    expect(queryClient.getQueryData(cleDeListe("/articles/", "a"))).toBeUndefined();
     expect(champ()).toHaveValue("Bel article.");
     expect(onCree).not.toHaveBeenCalled();
   });

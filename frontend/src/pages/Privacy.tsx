@@ -22,8 +22,9 @@ const SECTIONS: SectionLegale[] = [
         Nous ne demandons rien d'autre : ni date de naissance, ni téléphone, ni
         adresse postale. Le serveur relève toutefois votre adresse IP quand vous
         vous connectez, vous inscrivez, demandez un nouveau mot de passe ou nous
-        écrivez, pour limiter les essais répétés, et ses journaux techniques la
-        notent à chaque visite.
+        écrivez, pour limiter les essais répétés, et ses journaux techniques
+        notent à chaque visite cette adresse, la page demandée, l'heure et le
+        navigateur utilisé.
       </>
     ),
   },

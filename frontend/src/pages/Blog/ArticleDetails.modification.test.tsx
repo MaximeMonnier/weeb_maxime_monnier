@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 
@@ -54,6 +54,24 @@ describe("ArticleDetails : modification par l'auteur", () => {
     rendreLeDetail();
 
     expect(await screen.findByRole("button", masquer)).toBeInTheDocument();
+  });
+
+  it("garde le focus dans la page quand l'article, supprimé ailleurs, devient introuvable", async () => {
+    appelReseau
+      .mockResolvedValueOnce(reponseArticle(ARTICLE_DE_L_AUTEUR))
+      .mockResolvedValue(reponse(404));
+    rendreLeDetail();
+    await userEvent.click(await screen.findByRole("button", { name: "Supprimer" }));
+    const fenetre = within(screen.getByRole("dialog"));
+    await userEvent.click(fenetre.getByRole("button", { name: "Supprimer" }));
+    await waitFor(() =>
+      expect(fenetre.getByRole("alert")).toHaveTextContent("Cet article n'est plus disponible"),
+    );
+
+    await userEvent.click(fenetre.getByRole("button", { name: "Annuler" }));
+
+    expect(await screen.findByText("Article introuvable")).toBeInTheDocument();
+    expect(document.body).not.toHaveFocus();
   });
 
   it("affiche l'article enregistré sans le recharger", async () => {

@@ -27,7 +27,8 @@ const Blog = () => {
   const nomDeLaCategorie =
     categories?.find(({ slug }) => slug === category)?.name ?? category;
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [articleEcrit, setArticleEcrit] = useState<Article | null>(null);
+  // `membre` : celui qui l'a écrit, seul à qui l'annoncer.
+  const [ecrit, setEcrit] = useState<{ article: Article; membre: string | null } | null>(null);
   // Clé du formulaire de création : le texte d'un membre ne passe pas au suivant.
   const membre = useSyncExternalStore(subscribeToTokens, dernierMembre);
 
@@ -67,11 +68,11 @@ const Blog = () => {
       />
       <EnTeteDuBlog
         onEcrire={() => {
-          setArticleEcrit(null);
+          setEcrit(null);
           setIsModalOpen(true);
         }}
       />
-      <AnnonceDeLArticle article={articleEcrit} />
+      <AnnonceDeLArticle article={ecrit?.membre === membre ? ecrit.article : null} />
       <RechercheArticles valeur={q} onRechercher={rechercher} />
       {categories && categories.length > 0 && (
         <nav aria-label="Catégories" className="mt-4">
@@ -111,8 +112,10 @@ const Blog = () => {
             {...formulaire}
             categories={categories ?? []}
             onCreated={(article) => {
+              // Un autre membre s'est connecté pendant l'envoi : sa fenêtre reste ouverte.
+              if (dernierMembre() !== membre) return;
               setIsModalOpen(false);
-              setArticleEcrit(article);
+              setEcrit({ article, membre });
               // La liste publique ne rend pas les brouillons : la recharger ne le montrerait pas.
               if (article.status !== "draft") recharger();
             }}

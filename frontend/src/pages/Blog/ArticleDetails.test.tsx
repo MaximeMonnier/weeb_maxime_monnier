@@ -248,6 +248,8 @@ describe("ArticleDetails : refus de l'API", () => {
     await userEvent.click(screen.getByRole("button", { name: "Réessayer" }));
 
     expect(screen.getByText(CHARGEMENT)).toBeInTheDocument();
+    // Le bouton est parti : le focus reste dans la page.
+    expect(document.body).not.toHaveFocus();
     expect(screen.queryByRole("button", { name: "Réessayer" })).not.toBeInTheDocument();
     livrer(reponseArticle(ARTICLE));
 

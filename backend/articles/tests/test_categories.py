@@ -6,7 +6,7 @@ from django.urls import reverse
 from config.outils_de_test import compte, porteur, superutilisateur
 
 from ..models import Article, Category
-from .outils import patch_multipart
+from .outils import patch_multipart, photo
 
 
 class CategoryModeleTests(TestCase):
@@ -160,4 +160,16 @@ class CategoryApiTests(TestCase):
         )
 
         self.assertEqual(reponse.status_code, 200)
+        self.assertEqual(self.article.categories.count(), 2)
+
+    def test_un_patch_multipart_de_la_seule_image_ne_touche_pas_au_reste(self):
+        Article.objects.filter(pk=self.article.pk).update(status=Article.Statut.BROUILLON)
+
+        reponse = self.modifier_en_multipart({"cover": photo()})
+
+        self.assertEqual(reponse.status_code, 200)
+        self.article.refresh_from_db()
+        self.assertTrue(self.article.cover)
+        self.assertEqual(self.article.title, "Rangé")
+        self.assertEqual(self.article.status, Article.Statut.BROUILLON)
         self.assertEqual(self.article.categories.count(), 2)

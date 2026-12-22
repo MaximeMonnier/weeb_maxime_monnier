@@ -130,6 +130,14 @@ jobs:
           controler / 200 no-cache
           controler /articles/42 200 no-cache
 
+          # Ni les paramètres ni le Referer n'entrent au journal : ils portent le jeton de réinitialisation.
+          lien="$base/reset-password?uid=a&token=jeton-temoin"
+          curl -s -o /dev/null -e "$lien" "$lien"
+          curl -s -o /dev/null -e "$lien" "$base/assets/absent-00000000.js"
+          journal=$(docker logs weeb-frontend-ci 2>&1)
+          grep -q '"GET /reset-password"' <<<"$journal"
+          if grep 'jeton-temoin' <<<"$journal"; then exit 1; fi
+
           # Le plus gros script : sous `gzip_min_length`, un petit partirait non compressé à bon droit.
           script=$(docker exec weeb-frontend-ci ls -S /usr/share/nginx/html/assets | grep '\.js$' | head -n 1)
           curl -s -o /dev/null -D - -H 'Accept-Encoding: gzip' "$base/assets/$script" \

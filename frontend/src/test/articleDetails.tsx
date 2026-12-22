@@ -1,6 +1,7 @@
 import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
+import { CHEMINS } from "../lib/navigation";
 import ArticleDetails from "../pages/Blog/ArticleDetails";
 import { ARTICLE } from "./articles";
 import { simulerLesDialogues } from "./modale";
@@ -26,7 +27,7 @@ export function reponseArticle(article: typeof ARTICLE) {
 export function rendreLeDetail(chemin = "/articles/1") {
   rendre(
     <MemoryRouter initialEntries={[chemin]}>
-      <Link to={`/articles/${ARTICLE_SUIVANT.id}`}>Article suivant</Link>
+      <Link to={CHEMINS.article(ARTICLE_SUIVANT.id)}>Article suivant</Link>
       <Routes>
         <Route path="/articles/:id" element={<ArticleDetails />} />
         <Route path="/blog" element={<p>Liste des articles</p>} />

@@ -160,6 +160,29 @@ describe("ActionsDeLAuteur : modification", () => {
   });
 });
 
+describe("ActionsDeLAuteur : article supprimé ailleurs", () => {
+  it("oublie les listes à l'enregistrement et périme l'article à la fermeture", async () => {
+    queryClient.setQueryData(cleDeListe("/articles/", "a"), { pages: [], pageParams: [] });
+    queryClient.setQueryData(cleArticle(ARTICLE.id), ARTICLE_DE_L_AUTEUR);
+    appelReseau.mockResolvedValueOnce(reponse(404));
+    afficher();
+    await userEvent.click(await screen.findByRole("button", MODIFIER));
+    const fenetre = within(screen.getByRole("dialog"));
+
+    await userEvent.click(fenetre.getByRole("button", ENREGISTRER));
+
+    await waitFor(() =>
+      expect(queryClient.getQueryData(cleDeListe("/articles/", "a"))).toBeUndefined(),
+    );
+    expect(fenetre.getByText(/Cet article n'est plus disponible/)).toBeInTheDocument();
+    expect(perime()).toBe(false);
+
+    await userEvent.click(fenetre.getByRole("button", { name: "Fermer" }));
+
+    await waitFor(() => expect(perime()).toBe(true));
+  });
+});
+
 describe("ActionsDeLAuteur : suppression", () => {
   it("ferme la confirmation sans rien envoyer à l'annulation", async () => {
     afficher();
