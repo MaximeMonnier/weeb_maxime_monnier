@@ -15,6 +15,7 @@ class ArticlesSitemap(Sitemap):
     def lastmod(self, article):
         return article.updated_at
 
+    # Recopie CHEMINS.article de frontend/src/lib/navigation.ts : le changer là, le changer ici.
     def location(self, article):
         return f"/articles/{article.pk}"
 
