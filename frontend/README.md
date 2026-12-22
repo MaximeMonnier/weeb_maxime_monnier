@@ -57,7 +57,7 @@ src/
 │   └── ui/          # générique, sans métier : Alert, Attente, Button, Cadre, Input, Liste, Logo, Modal, PageDeMessage, Signature, Title
 ├── pages/           # une page par route, plus PageEnErreur (repli de rendu)
 ├── layouts/         # MainLayout
-├── hooks/           # useCarrousel, useFocusApresAttente, useFocusDuRefus, useFocusSurMessage, useFormulaire, useIsAuthenticated, useListePaginee, useMasquage, useNavigationSiMonte, useTheme
+├── hooks/           # useCarrousel, useFocusApresAttente, useFocusDuRefus, useFocusSurMessage, useFormulaire, useIsAuthenticated, useListePaginee, useNavigationSiMonte, useTheme
 ├── lib/
 │   ├── annonceAttente.ts   # contexte : une page annonce son attente dans la zone du gabarit
 │   ├── api.ts              # apiFetch, seul point d'appel réseau

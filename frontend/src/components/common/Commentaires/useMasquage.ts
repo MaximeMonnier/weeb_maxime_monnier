@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { apiFetch } from "../lib/api";
-import { statutDe, toFormErrors } from "../lib/apiErrors";
-import type { Commentaire } from "../types/commentaire";
+import { apiFetch } from "../../../lib/api";
+import { statutDe, toFormErrors } from "../../../lib/apiErrors";
+import type { Commentaire } from "../../../types/commentaire";
 
 const COMMENTAIRE_MASQUE = "Le commentaire est masqué.";
 
