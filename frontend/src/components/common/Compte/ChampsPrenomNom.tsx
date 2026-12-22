@@ -1,6 +1,7 @@
-import Input, { type ChampProps } from "./Input";
+import { Input } from "../../ui/Input";
+import type { ChampProps } from "../../ui/Input/Input";
 
-// `prenom` et `nom` reçoivent chacun le retour de `register` et `error`.
+// `prenom` et `nom` reçoivent chacun le retour de `champ(nom)`.
 type ChampsPrenomNomProps = {
   prenom: ChampProps;
   nom: ChampProps;

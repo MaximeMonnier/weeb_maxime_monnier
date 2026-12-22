@@ -33,6 +33,7 @@ const MOT_DE_PASSE_SIMPLE =
 const CONFIRMATION_REQUISE = "La confirmation du mot de passe est requise";
 const CONFIRMATION_DIFFERENTE = "Les mots de passe ne correspondent pas";
 export const AIDE_MOT_DE_PASSE = `Au moins ${PASSWORD_MIN_LENGTH} caractères avec majuscule, minuscule et chiffre`;
+export const AIDE_EMAIL = "Nous ne partagerons jamais votre email";
 
 // Compte comme le serveur : DRF retire les espaces des bords, Python compte des caractères
 // et non des unités UTF-16 (un emoji en vaut deux pour `length`).

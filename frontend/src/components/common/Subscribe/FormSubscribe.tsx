@@ -1,10 +1,11 @@
 import { z } from "zod";
-import { ChampEmail, ChampsPrenomNom, SaisieVerrouillee } from "../../ui/Input";
+import { ChampEmail, SaisieVerrouillee } from "../../ui/Input";
 import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
 import TextLink from "../Navigation/TextLink";
 import { apiFetch } from "../../../lib/api";
 import { CHEMINS, LIEN_CONNEXION } from "../../../lib/navigation";
 import {
+  AIDE_EMAIL,
   avecConfirmation,
   schemaEmail,
   schemaNom,
@@ -13,6 +14,7 @@ import {
 import { useFormulaire } from "../../../hooks/useFormulaire";
 import Alert from "../../ui/Alert/Alert";
 import ChampsNouveauMotDePasse from "../Compte/ChampsNouveauMotDePasse";
+import ChampsPrenomNom from "../Compte/ChampsPrenomNom";
 
 const schema = avecConfirmation(
   z.object({
@@ -67,10 +69,7 @@ const FormSubscribe = () => {
       <SaisieVerrouillee enCours={isSubmitting}>
         <ChampsPrenomNom prenom={champ("first_name")} nom={champ("last_name")} />
 
-        <ChampEmail
-          {...champ("email")}
-          helperText="Nous ne partagerons jamais votre email"
-        />
+        <ChampEmail {...champ("email")} helperText={AIDE_EMAIL} />
 
         <ChampsNouveauMotDePasse
           label="Mot de passe"

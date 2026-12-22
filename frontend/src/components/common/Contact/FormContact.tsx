@@ -1,10 +1,12 @@
 import { z } from "zod";
-import { ChampEmail, ChampsPrenomNom, Input, SaisieVerrouillee, Textarea } from "../../ui/Input";
+import { ChampEmail, Input, SaisieVerrouillee, Textarea } from "../../ui/Input";
 import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
+import ChampsPrenomNom from "../Compte/ChampsPrenomNom";
 import TextLink from "../Navigation/TextLink";
 import { apiFetch } from "../../../lib/api";
 import { CHEMINS } from "../../../lib/navigation";
 import {
+  AIDE_EMAIL,
   MESSAGE_LONGUEUR_MAX,
   schemaEmail,
   schemaNom,
@@ -60,10 +62,7 @@ const FormContact = () => {
       <SaisieVerrouillee enCours={isSubmitting}>
         <ChampsPrenomNom prenom={champ("first_name")} nom={champ("last_name")} />
 
-        <ChampEmail
-          {...champ("email")}
-          helperText="Nous ne partagerons jamais votre email"
-        />
+        <ChampEmail {...champ("email")} helperText={AIDE_EMAIL} />
 
         <Input
           label="Sujet"
