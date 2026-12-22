@@ -32,9 +32,9 @@ describe("useListePaginee : retour arrière", () => {
       .mockResolvedValueOnce(reponsePage(elementsDe(5)))
       .mockResolvedValueOnce(reponsePage(elementsDe(3)));
     const { result, rerender } = liste("/articles/", "a");
-    await waitFor(() => expect(result.current.pageSuivante).toBe(2));
+    await waitFor(() => expect(result.current.resteUnePage).toBe(true));
     act(() => result.current.voirPlus());
-    await waitFor(() => expect(result.current.pageSuivante).toBe(3));
+    await waitFor(() => expect(ids(result.current.elements)).toEqual([1, 2]));
     rerender({ url: "/articles/?q=x", entree: "b" });
     await waitFor(() => expect(ids(result.current.elements)).toEqual([5]));
 
@@ -110,18 +110,15 @@ describe("useListePaginee : retour arrière", () => {
     expect(appelReseau).toHaveBeenCalledTimes(2);
   });
 
-  it("relit la liste affichée à un oubli, et lui garde ses ajouts d'après", async () => {
+  it("relit la liste affichée à un oubli", async () => {
     appelReseau.mockImplementation(async () => reponsePage(elementsDe(1)));
     const { result } = liste("/articles/", "a");
     await waitFor(() => expect(ids(result.current.elements)).toEqual([1]));
 
-    // Aucun rendu entre l'oubli et l'ajout : la liste doit suivre son cache sans lui.
     act(() => oublierLaSession());
-    await waitFor(() => expect(appelReseau).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(result.current.chargement).toBe(false));
-    act(() => result.current.ajouter({ id: 9 }));
 
-    await waitFor(() => expect(ids(result.current.elements)).toEqual([1, 9]));
+    await waitFor(() => expect(appelReseau).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(ids(result.current.elements)).toEqual([1]));
   });
 
   it("repart de la page 1 au retour arrière sur une entrée que l'écriture d'un article a périmée", async () => {
@@ -130,7 +127,7 @@ describe("useListePaginee : retour arrière", () => {
       .mockResolvedValueOnce(reponsePage(elementsDe(2)))
       .mockResolvedValueOnce(reponsePage(elementsDe(3)));
     const premiere = liste("/articles/", "a");
-    await waitFor(() => expect(premiere.result.current.pageSuivante).toBe(2));
+    await waitFor(() => expect(premiere.result.current.resteUnePage).toBe(true));
     act(() => premiere.result.current.voirPlus());
     await waitFor(() => expect(ids(premiere.result.current.elements)).toEqual([1, 2]));
     premiere.unmount();
@@ -151,7 +148,7 @@ describe("useListePaginee : retour arrière", () => {
       .mockReturnValueOnce(promesse)
       .mockResolvedValueOnce(reponsePage(elementsDe(3)));
     const premiere = liste("/articles/", "a");
-    await waitFor(() => expect(premiere.result.current.pageSuivante).toBe(2));
+    await waitFor(() => expect(premiere.result.current.resteUnePage).toBe(true));
     act(() => premiere.result.current.voirPlus());
     premiere.unmount();
     invaliderLesListes();
@@ -170,7 +167,7 @@ describe("useListePaginee : retour arrière", () => {
       .mockResolvedValueOnce(reponse(500))
       .mockResolvedValueOnce(reponsePage(elementsDe(1), `${BASE}/articles/?page=2`));
     const premiere = liste("/articles/", "a");
-    await waitFor(() => expect(premiere.result.current.pageSuivante).toBe(2));
+    await waitFor(() => expect(premiere.result.current.resteUnePage).toBe(true));
     act(() => premiere.result.current.voirPlus());
     await waitFor(() => expect(premiere.result.current.erreur).not.toBeNull());
     premiere.unmount();
@@ -188,7 +185,7 @@ describe("useListePaginee : retour arrière", () => {
       .mockResolvedValueOnce(reponsePage(elementsDe(1), `${BASE}/articles/?page=2`))
       .mockReturnValueOnce(promesse);
     const premiere = liste("/articles/", "a");
-    await waitFor(() => expect(premiere.result.current.pageSuivante).toBe(2));
+    await waitFor(() => expect(premiere.result.current.resteUnePage).toBe(true));
     act(() => premiere.result.current.voirPlus());
     premiere.unmount();
     await act(async () => livrer(reponsePage(elementsDe(2))));

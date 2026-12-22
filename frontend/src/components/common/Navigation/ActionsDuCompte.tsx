@@ -11,7 +11,6 @@ import LienDeMenu from "./LienDeMenu";
 type ActionsDuCompteProps = {
   isAuthenticated: boolean;
   mobile?: boolean;
-  onClose?: () => void;
   onLogout: () => void;
 };
 
@@ -19,13 +18,12 @@ type ActionsDuCompteProps = {
 export default function ActionsDuCompte({
   isAuthenticated,
   mobile = false,
-  onClose,
   onLogout,
 }: ActionsDuCompteProps) {
   if (isAuthenticated) {
     return (
       <>
-        <LienDeMenu item={LIEN_MES_ARTICLES} mobile={mobile} onClick={onClose} />
+        <LienDeMenu item={LIEN_MES_ARTICLES} mobile={mobile} />
 
         <Button
           type="button"
@@ -43,11 +41,10 @@ export default function ActionsDuCompte({
 
   return (
     <>
-      <LienDeMenu item={LIEN_CONNEXION} mobile={mobile} onClick={onClose} />
+      <LienDeMenu item={LIEN_CONNEXION} mobile={mobile} />
 
       <Link
         to={LIEN_INSCRIPTION.to}
-        onClick={onClose}
         className={buttonClasses({
           size: "cta",
           fullWidth: mobile,

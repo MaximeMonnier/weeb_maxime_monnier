@@ -5,10 +5,9 @@ import "@testing-library/jest-dom/vitest";
 
 import FormArticle from "../components/common/Blog/FormArticle";
 import type { Categorie } from "../types/article";
+import { ACTUALITES, TUTORIELS } from "./articles";
 import { couperLeReseau } from "./reseau";
 
-export const ACTUALITES = { name: "Actualités", slug: "actualites" };
-export const TUTORIELS = { name: "Tutoriels", slug: "tutoriels" };
 export const CATEGORIES: Categorie[] = [ACTUALITES, TUTORIELS];
 
 // Sans jeton : sinon apiFetch renouvellerait sur le 401 et ferait un second appel.

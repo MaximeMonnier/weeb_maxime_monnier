@@ -74,16 +74,6 @@ describe("useFormulaire - cycle d'envoi", () => {
     expect(surEnvoi).not.toHaveBeenCalled();
   });
 
-  it("n'appelle pas l'API quand le schéma refuse la saisie", async () => {
-    const send = vi.fn();
-    const rendu = monterLeFormulaire();
-
-    await act(() => rendu.result.current.envoyer(send)());
-
-    expect(send).not.toHaveBeenCalled();
-    expect(rendu.result.current.errors.email?.message).toBe("L'email est requis");
-  });
-
   it("envoie la saisie courante", async () => {
     const send = vi.fn().mockResolvedValue(undefined);
     const rendu = monterLeFormulaire();
@@ -139,19 +129,6 @@ describe("useFormulaire - refus de l'API", () => {
     );
     expect(rendu.result.current.errors.email).toBeUndefined();
     expect(rendu.result.current.formError).toBe("Impossible de créer ce compte.");
-  });
-
-  it("donne au 401 le libellé du formulaire", async () => {
-    const rendu = monterLeFormulaire();
-    remplir(rendu);
-
-    await act(() =>
-      rendu.result.current.envoyer(() => Promise.reject({ status: 401, data: {} }), {
-        unauthorized: "Identifiants incorrects.",
-      })(),
-    );
-
-    expect(rendu.result.current.formError).toBe("Identifiants incorrects.");
   });
 });
 

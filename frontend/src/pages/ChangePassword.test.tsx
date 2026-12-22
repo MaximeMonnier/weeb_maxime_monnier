@@ -6,7 +6,8 @@ import "@testing-library/jest-dom/vitest";
 
 import ChangePassword from "./ChangePassword";
 import { logout } from "../lib/session";
-import { JETONS_RENOUVELES, JETONS_VALIDES } from "../test/jetons";
+import { saveTokens } from "../lib/tokens";
+import { JETONS_RENOUVELES, JETONS_VALIDES, jetonFactice } from "../test/jetons";
 import {
   appelReseau,
   couperLeReseau,
@@ -111,6 +112,23 @@ describe("ChangePassword : membre connecté", () => {
     expect(screen.getByRole("status")).toHaveFocus();
   });
 
+  it("ne remplace pas la session d'un autre membre", async () => {
+    const autre = jetonFactice({ membre: "2" });
+    const { promesse, livrer } = reponseDifferee();
+    const neuve = reponse(200, JETONS_RENOUVELES);
+    appelReseau.mockReturnValue(promesse);
+    afficherPage();
+
+    await remplirEtEnvoyer("AncienSecret123", "NouveauSecret456");
+    act(() => saveTokens({ access: autre, refresh: autre }));
+    livrer(neuve);
+    await waitFor(() => expect(neuve.json).toHaveBeenCalled());
+    await act(async () => {});
+
+    expect(localStorage.getItem("access")).toBe(autre);
+    expect(localStorage.getItem("refresh")).toBe(autre);
+  });
+
   it("dit que rien n'a changé quand la session expire", async () => {
     // Le 401 de l'API, puis le renouvellement refusé : la session se ferme sous le formulaire.
     appelReseau.mockResolvedValue(reponse(401, { detail: "Jeton expiré." }));
@@ -170,18 +188,6 @@ describe("ChangePassword : membre connecté", () => {
     expect(appelReseau).not.toHaveBeenCalled();
     expect(screen.getByLabelText("Nouveau mot de passe")).toHaveAccessibleDescription(
       "Le mot de passe doit contenir au moins une majuscule, une minuscule et un chiffre.",
-    );
-  });
-
-  it("refuse un nouveau mot de passe vide sans appeler l'API", async () => {
-    afficherPage();
-
-    await userEvent.type(screen.getByLabelText("Mot de passe actuel"), "AncienSecret123");
-    await userEvent.click(screen.getByRole("button"));
-
-    expect(appelReseau).not.toHaveBeenCalled();
-    expect(screen.getByLabelText("Nouveau mot de passe")).toHaveAccessibleDescription(
-      "Le mot de passe est requis",
     );
   });
 

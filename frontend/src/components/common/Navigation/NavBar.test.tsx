@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
@@ -12,8 +12,8 @@ import {
   reponse,
   reponseDifferee,
   requeteEnvoyee,
-  retablirLeReseau,
 } from "../../../test/reseau";
+import { rangerLeCasEtLeStockage } from "../../../test/rendu";
 import NavBar from "./NavBar";
 
 function SondeDeChemin() {
@@ -61,10 +61,7 @@ function destinationsParLibelle(): Map<string, string[]> {
   return parLibelle;
 }
 
-afterEach(() => {
-  cleanup();
-  localStorage.clear();
-});
+afterEach(rangerLeCasEtLeStockage);
 
 describe("NavBar : visiteur", () => {
   it("sert la même destination des deux côtés pour un même libellé", () => {
@@ -135,6 +132,17 @@ describe("NavBar : menu mobile", () => {
     expect(lienDuMenu.closest("[inert]")).not.toBeNull();
   });
 
+  it("se referme aussi sur le lien de la page affichée", async () => {
+    rendreLaBarre("/blog");
+    await ouvrirLeMenu();
+
+    await userEvent.click(screen.getAllByRole("link", { name: "Blog" }).at(-1)!);
+
+    expect(
+      screen.getByRole("button", { name: "Ouvrir le menu" }),
+    ).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("annonce le menu qu'il ouvre", () => {
     rendreLaBarre();
     const ouvrir = screen.getByRole("button", { name: "Ouvrir le menu" });
@@ -181,31 +189,21 @@ describe("NavBar : membre connecté", () => {
     expect(screen.queryAllByText("Nous rejoindre")).toHaveLength(0);
   });
 
-  it("propose Mes articles", () => {
-    saveTokens(JETONS_VALIDES);
-    rendreLaBarre();
-
-    // Bloc desktop et menu mobile : un lien de chaque côté, même destination.
-    expect(destinationsParLibelle().get("Mes articles")).toEqual([
-      "/mes-articles",
-      "/mes-articles",
-    ]);
-  });
-
   it("marque Mes articles actif dans les deux menus", () => {
     saveTokens(JETONS_VALIDES);
     rendreLaBarre("/mes-articles");
 
+    // Bloc desktop et menu mobile : un lien de chaque côté, même destination.
     const liens = screen.getAllByRole("link", { name: "Mes articles" });
     expect(liens).toHaveLength(2);
     for (const lien of liens) {
+      expect(lien).toHaveAttribute("href", "/mes-articles");
       expect(lien).toHaveClass("active");
     }
   });
 
   describe("déconnexion", () => {
     beforeEach(couperLeReseau);
-    afterEach(retablirLeReseau);
 
     it("déconnecte depuis le menu mobile", async () => {
       appelReseau.mockResolvedValue(reponse(200));

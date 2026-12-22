@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useCategories } from "./useCategories";
 import { apiFetch } from "../../../lib/api";
 import { toFormErrors } from "../../../lib/apiErrors";
-import { cleArticle, invaliderLesListes } from "../../../lib/queryClient";
+import { cleArticle, invaliderLesListes, oublierSiIntrouvable } from "../../../lib/queryClient";
 import { LIEN_BLOG } from "../../../lib/navigation";
 import type { Article } from "../../../types/article";
 import Button from "../../ui/Button/Button";
@@ -17,17 +17,13 @@ type ActionsDeLAuteurProps = {
   onUpdated: (article: Article) => void;
 };
 
-type FormulaireDeModificationProps = LiaisonFormArticle & {
-  article: Article;
-  onUpdated: (article: Article) => void;
-};
-
 // Monté à l'ouverture seulement : l'auteur qui ne modifie pas ne relit pas les catégories.
 function FormulaireDeModification({
   article,
   onUpdated,
+  onIntrouvable,
   ...liaison
-}: FormulaireDeModificationProps) {
+}: ActionsDeLAuteurProps & LiaisonFormArticle & { onIntrouvable: () => void }) {
   const categories = useCategories();
   return (
     <FormArticle
@@ -35,6 +31,7 @@ function FormulaireDeModification({
       article={article}
       categories={categories ?? []}
       onUpdated={onUpdated}
+      onIntrouvable={onIntrouvable}
     />
   );
 }
@@ -43,11 +40,19 @@ export default function ActionsDeLAuteur({
   article,
   onUpdated,
 }: ActionsDeLAuteurProps) {
-  // Un objet neuf par ouverture : la réponse d'une fenêtre fermée de force ne referme pas la suivante.
-  const [edition, setEdition] = useState<object | null>(null);
+  // Un objet neuf par ouverture : une réponse tardive ne referme pas la suivante. L'article y est
+  // figé : relu pendant la saisie, il remonterait le formulaire et effacerait le texte.
+  const [edition, setEdition] = useState<{ article: Article } | null>(null);
   const navigate = useNavigate();
   const client = useQueryClient();
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const [introuvable, setIntrouvable] = useState(false);
+  const aucuneFenetre = edition === null && !isConfirmingDelete;
+  // Relu fenêtres fermées seulement : « Article introuvable » remplace la page une fois le message lu.
+  useEffect(() => {
+    if (!introuvable || !aucuneFenetre) return;
+    void client.invalidateQueries({ queryKey: cleArticle(article.id) });
+  }, [introuvable, aucuneFenetre, client, article.id]);
   // Le cache suit la suppression même si l'auteur a quitté la page entre-temps.
   const suppression = useMutation({
     mutationFn: (articleId: number) =>
@@ -56,12 +61,15 @@ export default function ActionsDeLAuteur({
       invaliderLesListes();
       client.removeQueries({ queryKey: cleArticle(articleId) });
     },
+    onError: (erreur) => {
+      if (oublierSiIntrouvable(erreur)) setIntrouvable(true);
+    },
   });
   const deleteError = suppression.error
     ? toFormErrors(suppression.error, [], { notFound: "article" }).formError
     : null;
 
-  // Vidé à l'ouverture : Chrome laisse un second Échap fermer pendant l'envoi, et le refus arrive après.
+  // Un refus a pu arriver fenêtre fermée.
   function ouvrirLaConfirmation() {
     if (!suppression.isPending) suppression.reset();
     setIsConfirmingDelete(true);
@@ -78,7 +86,7 @@ export default function ActionsDeLAuteur({
   return (
     <>
       <div className="mt-8 flex gap-4">
-        <Button variant="outline" onClick={() => setEdition({})}>
+        <Button variant="outline" onClick={() => setEdition({ article })}>
           Modifier
         </Button>
         <Button variant="outline" onClick={ouvrirLaConfirmation}>
@@ -94,12 +102,15 @@ export default function ActionsDeLAuteur({
           // Remonté à chaque ouverture : une saisie abandonnée ne revient pas.
           edition && (
             <FormulaireDeModification
-              // Un enregistrement venu d'une fenêtre fermée de force remonte la rouverte sur l'article à jour.
-              key={article.updated_at}
+              // Remonte une fenêtre rouverte sur l'article que l'envoi d'avant vient d'enregistrer.
+              key={edition.article.updated_at}
               {...formulaire}
-              article={article}
+              article={edition.article}
+              onIntrouvable={() => setIntrouvable(true)}
               onUpdated={(modifie) => {
-                setEdition((courante) => (courante === edition ? null : courante));
+                setEdition((courante) =>
+                  courante === edition ? null : courante && { article: modifie },
+                );
                 onUpdated(modifie);
               }}
             />

@@ -17,6 +17,8 @@
 
   --color-line: oklch(0.91 0.01 250);
   --color-line-strong: oklch(0.85 0.01 250);
+  /* Bord des champs : 3:1 sur leurs fonds (WCAG 1.4.11), que `line-strong` n'atteint pas. */
+  --color-field-line: oklch(0.64 0.01 250);
 
   /* Quatre décimales : arrondie à trois, la valeur s'écarte de la maquette. */
   --color-accent: oklch(0.5575 0.2525 302.32);
@@ -61,6 +63,7 @@
 
     --color-line: oklch(0.3 0.02 250);
     --color-line-strong: oklch(0.38 0.02 250);
+    --color-field-line: oklch(0.6 0.02 250);
 
     --color-accent: oklch(0.72 0.25 305);
     /* Plus clair que la maquette, pour rester lisible sur le fond principal. */
@@ -107,7 +110,7 @@
     width: 100%;
     padding: 0.75rem 1rem;
     background-color: var(--color-field);
-    border: 2px solid var(--color-line-strong);
+    border: 2px solid var(--color-field-line);
     border-radius: var(--radius-input);
     font-size: var(--text-body);
     color: var(--color-ink);
@@ -312,7 +315,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* Arrêtée sur une ligne, la bande couperait des marques : sans `flex-shrink`, rien ne passe à la ligne. */
   .marquee-group {
     animation: none;
+    flex-shrink: 1;
+    flex-wrap: wrap;
+  }
+
+  /* La copie ne sert qu'à boucler : repliée, elle montrerait chaque marque deux fois. */
+  .marquee-group + .marquee-group {
+    display: none;
   }
 }

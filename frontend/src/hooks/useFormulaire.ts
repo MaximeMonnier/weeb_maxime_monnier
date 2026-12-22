@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState, type BaseSyntheticEvent } from "react";
+import { useEffect, useState, type BaseSyntheticEvent } from "react";
 import {
+  get,
   useForm,
   useWatch,
   type DefaultValues,
+  type FieldError,
   type FieldValues,
   type Path,
 } from "react-hook-form";
@@ -13,7 +15,7 @@ import {
   type ContenuSupprime,
   type FormApiErrors,
 } from "../lib/apiErrors";
-import { rendreLeFocus } from "../lib/focus";
+import { useFocusDuRefus } from "./useFocusDuRefus";
 
 type OptionsEnvoi<F extends string, R> = {
   unauthorized?: string;
@@ -36,26 +38,6 @@ type Options<T extends FieldValues, F extends Path<T>> = {
 
 const SERVEUR = "root.serveur";
 
-type Champ = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
-
-const estUnChamp = (n: unknown): n is Champ =>
-  n instanceof HTMLInputElement ||
-  n instanceof HTMLTextAreaElement ||
-  n instanceof HTMLSelectElement;
-
-// L'ordre des erreurs suit le schéma ou l'API, pas la page : le focus va au champ que l'on lit en premier.
-function premierDansLeDom(refs: unknown[]) {
-  const champs = refs.flatMap((ref) => {
-    if (estUnChamp(ref)) return [ref];
-    // Cases et radios : RHF ne garde dans `ref` que `{ type, name }`, les éléments sont dans le document.
-    const nom = (ref as { name?: unknown } | undefined)?.name;
-    return typeof nom === "string" ? Array.from(document.getElementsByName(nom)).filter(estUnChamp) : [];
-  });
-  return champs.sort((a, b) =>
-    a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
-  )[0];
-}
-
 export function useFormulaire<T extends FieldValues, F extends Path<T> = Path<T>>({
   schema,
   valeursInitiales,
@@ -77,15 +59,17 @@ export function useFormulaire<T extends FieldValues, F extends Path<T> = Path<T>
     defaultValues: valeursInitiales as DefaultValues<T>,
     mode: "onSubmit",
     reValidateMode: "onSubmit",
-    // Le focus attend le rendu de l'erreur, que RHF ne garantit pas : voir l'effet.
+    // Le focus attend le rendu de l'erreur, que RHF ne garantit pas : voir `useFocusDuRefus`.
     shouldFocusError: false,
   });
   // Les valeurs initiales sont complètes : useWatch les type en partiel.
   const valeurs = useWatch({ control }) as T;
   const [confirmation, setConfirmation] = useState<string | null>(null);
-  const focusAPoser = useRef(false);
-  const focusARendre = useRef<Element | null>(null);
-  const focusAvant = useRef<Element | null>(null);
+  const { viserLeRefus, rendre, oublier, noterLeDepart } = useFocusDuRefus({
+    errors,
+    isSubmitting,
+    setFocus,
+  });
 
   // `reValidateMode` laisse l'erreur en place à la frappe : c'est ici qu'elle se périme, champ par champ.
   useEffect(() => {
@@ -96,29 +80,15 @@ export function useFormulaire<T extends FieldValues, F extends Path<T> = Path<T>
         clearErrors(name as Path<T>);
         clearErrors(SERVEUR);
         setConfirmation(null);
-        focusAPoser.current = false;
+        oublier();
       },
     });
-  }, [subscribe, clearErrors]);
+  }, [subscribe, clearErrors, oublier]);
 
-  // Après chaque rendu, pas avant : l'erreur doit déjà être publiée, sinon rien n'en est annoncé.
-  // Le fieldset de `SaisieVerrouillee` désactive les champs tant que l'envoi dure : ils refusent le focus.
-  useEffect(() => {
-    if (isSubmitting) return;
-    if (focusAPoser.current) {
-      const refuses = Object.entries(errors).filter(([nom]) => nom !== "root");
-      if (refuses.length > 0) {
-        focusAPoser.current = false;
-        const refs = refuses.map(([, erreur]) => (erreur as { ref?: unknown } | undefined)?.ref);
-        const premier = premierDansLeDom(refs);
-        if (premier) setFocus(premier.name as Path<T>);
-        else focusARendre.current = focusAvant.current;
-      }
-    }
-    if (focusARendre.current) {
-      rendreLeFocus(focusARendre.current);
-      focusARendre.current = null;
-    }
+  // Ce qu'un champ étale : son enregistrement et le message de son refus.
+  const champ = <N extends Path<T>>(nom: N) => ({
+    ...register(nom),
+    error: (get(errors, nom) as FieldError | undefined)?.message,
   });
 
   function envoyer<R>(
@@ -134,7 +104,7 @@ export function useFormulaire<T extends FieldValues, F extends Path<T> = Path<T>
   ) {
     return async (e?: BaseSyntheticEvent) => {
       const avant = document.activeElement;
-      focusAvant.current = avant;
+      noterLeDepart(avant);
       // Avant la validation : un refus ne doit pas s'afficher à côté du succès précédent.
       setConfirmation(null);
       await handleSubmit(async (valeurs) => {
@@ -146,12 +116,12 @@ export function useFormulaire<T extends FieldValues, F extends Path<T> = Path<T>
           const refus = toFormErrors(err, champs, { unauthorized, notFound });
           const { fieldErrors, formError } = translate ? translate(refus, err) : refus;
           const refuses = Object.entries(fieldErrors).filter(([, message]) => message);
-          for (const [champ, message] of refuses) {
-            setError(champ as Path<T>, { type: "serveur", message: message as string });
+          for (const [nom, message] of refuses) {
+            setError(nom as Path<T>, { type: "serveur", message: message as string });
           }
           if (formError) setError(SERVEUR, { type: "serveur", message: formError });
-          if (refuses.length > 0) focusAPoser.current = true;
-          else focusARendre.current = avant;
+          if (refuses.length > 0) viserLeRefus();
+          else rendre(avant);
           return;
         } finally {
           surEnvoi?.(false);
@@ -161,15 +131,14 @@ export function useFormulaire<T extends FieldValues, F extends Path<T> = Path<T>
           reset(valeursInitiales);
           setConfirmation(texte);
         }
-        focusARendre.current = avant;
+        rendre(avant);
         apresSucces?.();
-      }, () => {
-        focusAPoser.current = true;
-      })(e);
+      }, viserLeRefus)(e);
     };
   }
 
   return {
+    champ,
     register,
     errors,
     formError: errors.root?.serveur?.message ?? null,

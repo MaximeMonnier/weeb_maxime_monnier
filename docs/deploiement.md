@@ -55,6 +55,12 @@ Obligatoire : sans lui, l'API répond `301` à toute requête en clair. À adapt
 ```nginx
 # /etc/nginx/sites-available/weeb
 
+# Ni paramètres ni Referer dans le journal : le lien de réinitialisation porte son jeton dans l'adresse.
+map $request_uri $chemin_demande {
+    "~^(?<avant_parametres>[^?]*)" $avant_parametres;
+}
+log_format sans_parametres '$remote_addr [$time_local] "$request_method $chemin_demande" $status $body_bytes_sent "$http_user_agent"';
+
 # Host inconnu : connexion fermée, sinon la redirection réfléchirait un Host forgé.
 server {
     listen 80  default_server;
@@ -82,6 +88,7 @@ server {
     listen [::]:80;
     server_name weeb.example.com;
     server_tokens off;
+    access_log /var/log/nginx/access.log sans_parametres;
 
     location /.well-known/acme-challenge/ {
         root /var/www/html;
@@ -98,6 +105,7 @@ server {
     http2 on;   # nginx < 1.25.1 : `listen 443 ssl http2;` à la place
     server_name weeb.example.com;
     server_tokens off;
+    access_log /var/log/nginx/access.log sans_parametres;
 
     ssl_certificate     /etc/letsencrypt/live/weeb.example.com/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/weeb.example.com/privkey.pem;

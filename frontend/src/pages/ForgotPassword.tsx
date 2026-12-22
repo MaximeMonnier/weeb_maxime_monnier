@@ -16,13 +16,13 @@ const VALEURS_INITIALES: FormData = { email: "" };
 const CHAMPS = ["email"] as const;
 
 const ForgotPassword = () => {
-  const { register, errors, formError, confirmation, isSubmitting, envoyer } =
+  const { champ, formError, confirmation, isSubmitting, envoyer } =
     useFormulaire({ schema, valeursInitiales: VALEURS_INITIALES, champs: CHAMPS });
 
   const send = (values: FormData) =>
     apiFetch<{ detail: string }>("/auth/password-reset/", {
       method: "POST",
-      body: JSON.stringify({ email: values.email }),
+      body: JSON.stringify(values),
     });
 
   return (
@@ -37,10 +37,7 @@ const ForgotPassword = () => {
           <Alert ton="erreur" message={formError} />
 
           <SaisieVerrouillee enCours={isSubmitting}>
-            <ChampEmail
-              {...register("email")}
-              error={errors.email?.message}
-            />
+            <ChampEmail {...champ("email")} />
 
             <BoutonEnvoi enCours={isSubmitting} fullWidth>
               Réinitialiser mon mot de passe

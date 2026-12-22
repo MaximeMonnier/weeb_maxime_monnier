@@ -1,12 +1,16 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
+import MainLayout from "../../layouts/MainLayout";
+import Blog from "./Blog";
 import { ARTICLE_DE_LISTE as ARTICLE } from "../../test/articles";
 import {
   adresse,
   afficherLeBlog,
+  CATEGORIES,
   LIEN_DE_CONNEXION,
   LISTE_VIDE,
   parametres,
@@ -20,7 +24,7 @@ import {
   reponse,
   reponsePage,
 } from "../../test/reseau";
-import { alerte, rangerLeCasEtLeStockage } from "../../test/rendu";
+import { alerte, rangerLeCasEtLeStockage, rendre } from "../../test/rendu";
 
 beforeEach(preparerLeBlog);
 
@@ -94,6 +98,18 @@ describe("Blog : recherche", () => {
     expect(screen.getByLabelText(CHAMP_DE_RECHERCHE)).toHaveValue("");
   });
 
+  it("coupe la recherche à 200 caractères, à l'écran comme à l'API", async () => {
+    appelReseau.mockResolvedValue(reponsePage([]));
+    rendreLeBlog(`/blog?q=${"a".repeat(250)}`);
+    const coupee = "a".repeat(200);
+
+    expect(
+      await screen.findByText(`Aucun article ne correspond à « ${coupee} ».`),
+    ).toBeInTheDocument();
+    expect(parametres(appelReseau.mock.calls[0][0]).get("q")).toBe(coupee);
+    expect(screen.getByLabelText(CHAMP_DE_RECHERCHE)).toHaveValue(coupee);
+  });
+
   it("une recherche sans résultat le dit", async () => {
     appelReseau
       .mockResolvedValueOnce(reponsePage([ARTICLE]))
@@ -120,6 +136,52 @@ describe("Blog : recherche", () => {
       expect(parametres(dernierAppel().url).has("q")).toBe(false),
     );
     expect(adresse()).toHaveTextContent(/^\/blog$/);
+  });
+});
+
+describe("Blog : position dans la page", () => {
+  it("reste en place au filtre, remonte au clic sur « Blog » et sur une carte", async () => {
+    // jsdom n'a pas `scrollTo`.
+    const defiler = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    onTestFinished(() => defiler.mockRestore());
+    appelReseau.mockResolvedValue(
+      reponsePage([{ ...ARTICLE, categories: [CATEGORIES[1]] }]),
+    );
+    rendre(
+      <MemoryRouter initialEntries={["/blog"]}>
+        <Routes>
+          <Route element={<MainLayout />}>
+            <Route path="/blog" element={<Blog />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const barre = await screen.findByRole("navigation", { name: "Catégories" });
+    await userEvent.click(within(barre).getByRole("link", { name: "Design" }));
+    await userEvent.type(
+      screen.getByLabelText("Rechercher un article"),
+      "mode{Enter}",
+    );
+
+    await waitFor(() =>
+      expect(parametres(dernierAppel().url).get("q")).toBe("mode"),
+    );
+    expect(defiler).not.toHaveBeenCalled();
+
+    const entete = screen.getByRole("navigation", {
+      name: "Navigation principale",
+    });
+    // Le premier des deux « Blog » : en-tête de bureau, puis menu mobile.
+    await userEvent.click(within(entete).getAllByRole("link", { name: "Blog" })[0]);
+
+    expect(defiler).toHaveBeenCalledExactlyOnceWith(0, 0);
+
+    // Une puce de carte lance un nouveau parcours, hors de la barre : elle remonte aussi.
+    const carte = await screen.findByRole("article");
+    await userEvent.click(within(carte).getByRole("link", { name: "Code" }));
+
+    expect(defiler).toHaveBeenCalledTimes(2);
   });
 });
 

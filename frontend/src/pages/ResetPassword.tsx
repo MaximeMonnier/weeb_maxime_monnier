@@ -2,6 +2,7 @@ import { useSearchParams } from "react-router-dom";
 import { z } from "zod";
 import { apiFetch } from "../lib/api";
 import { statutDe } from "../lib/apiErrors";
+import { clearTokens, decoderBase64Url, estTitulaire } from "../lib/tokens";
 import {
   avecConfirmation,
   schemaNouveauMotDePasse,
@@ -27,16 +28,25 @@ const CHAMPS = ["new_password"] as const;
 
 const VALEURS_INITIALES: FormData = { new_password: "", confirmPassword: "" };
 
+// Un `uid` illisible ne désigne personne.
+function membreDuLien(uid: string): string | null {
+  try {
+    return decoderBase64Url(uid);
+  } catch {
+    return null;
+  }
+}
+
 const ResetPassword = () => {
   const [searchParams] = useSearchParams();
   const uid = searchParams.get("uid");
   const token = searchParams.get("token");
 
-  const { register, errors, formError, confirmation, isSubmitting, envoyer } =
+  const { champ, formError, confirmation, isSubmitting, envoyer } =
     useFormulaire({ schema, valeursInitiales: VALEURS_INITIALES, champs: CHAMPS });
 
   const send = (values: FormData) =>
-    apiFetch<{ detail: string }>("/auth/password-reset/confirm/", {
+    apiFetch<unknown>("/auth/password-reset/confirm/", {
       method: "POST",
       body: JSON.stringify({
         uid,
@@ -69,6 +79,10 @@ const ResetPassword = () => {
           <form
             onSubmit={envoyer(send, {
               succes: "Votre mot de passe est modifié.",
+              // Le serveur a révoqué les refresh du membre du lien : sa session ici ne tient plus.
+              apresSucces: () => {
+                if (estTitulaire(membreDuLien(uid))) clearTokens();
+              },
               // Seul le 400 hors mot de passe signifie un lien mort : une panne garde son message.
               translate: (refus, err) =>
                 !refus.fieldErrors.new_password &&
@@ -80,19 +94,16 @@ const ResetPassword = () => {
                     }
                   : refus,
             })}
+            noValidate
           >
             <Alert ton="erreur" message={formError} />
 
             <SaisieVerrouillee enCours={isSubmitting}>
               <ChampsNouveauMotDePasse
-                name="new_password"
                 label="Nouveau mot de passe"
                 confirmationLabel="Confirmer le nouveau mot de passe"
-                champ={{ ...register("new_password"), error: errors.new_password?.message }}
-                confirmationChamp={{
-                  ...register("confirmPassword"),
-                  error: errors.confirmPassword?.message,
-                }}
+                champ={champ("new_password")}
+                confirmationChamp={champ("confirmPassword")}
               />
 
               <BoutonEnvoi enCours={isSubmitting} fullWidth>

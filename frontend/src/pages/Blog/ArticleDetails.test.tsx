@@ -6,7 +6,12 @@ import "@testing-library/jest-dom/vitest";
 
 import ArticleDetails from "./ArticleDetails";
 import MainLayout from "../../layouts/MainLayout";
-import { ARTICLE } from "../../test/articles";
+import {
+  ACTUALITES,
+  ARTICLE,
+  ARTICLE_DE_L_AUTEUR,
+  TUTORIELS,
+} from "../../test/articles";
 import {
   ARTICLE_SUIVANT,
   preparerLeDetail,
@@ -15,6 +20,7 @@ import {
 } from "../../test/articleDetails";
 import {
   appelReseau,
+  BASE,
   reponse,
   reponseDifferee,
   SERVEUR_INJOIGNABLE,
@@ -50,7 +56,7 @@ describe("ArticleDetails : article reçu", () => {
     expect(premiereAlerte()).toBeEmptyDOMElement();
     // L'adresse entière : sans barre finale, la production répond 301.
     expect(appelReseau).toHaveBeenCalledWith(
-      `${import.meta.env.VITE_API_URL}/articles/1/`,
+      `${BASE}/articles/1/`,
       expect.anything(),
     );
   });
@@ -59,10 +65,7 @@ describe("ArticleDetails : article reçu", () => {
     appelReseau.mockResolvedValueOnce(
       reponseArticle({
         ...ARTICLE,
-        categories: [
-          { name: "Actualités", slug: "actualites" },
-          { name: "Tutoriels", slug: "tutoriels" },
-        ],
+        categories: [ACTUALITES, TUTORIELS],
       }),
     );
     rendreLeDetail();
@@ -79,8 +82,7 @@ describe("ArticleDetails : article reçu", () => {
   it("affiche Brouillon sur un brouillon de l'auteur", async () => {
     appelReseau.mockResolvedValueOnce(
       reponseArticle({
-        ...ARTICLE,
-        is_author: true,
+        ...ARTICLE_DE_L_AUTEUR,
         status: "draft",
         published_at: null,
       }),
@@ -246,6 +248,8 @@ describe("ArticleDetails : refus de l'API", () => {
     await userEvent.click(screen.getByRole("button", { name: "Réessayer" }));
 
     expect(screen.getByText(CHARGEMENT)).toBeInTheDocument();
+    // Le bouton est parti : le focus reste dans la page.
+    expect(document.body).not.toHaveFocus();
     expect(screen.queryByRole("button", { name: "Réessayer" })).not.toBeInTheDocument();
     livrer(reponseArticle(ARTICLE));
 
@@ -340,7 +344,7 @@ describe("ArticleDetails : changement d'article en cours de route", () => {
   it("garde l'article suivant quand un enregistrement arrive tard", async () => {
     const { promesse, livrer: livrerLEnregistrement } = reponseDifferee();
     appelReseau
-      .mockResolvedValueOnce(reponseArticle({ ...ARTICLE, is_author: true }))
+      .mockResolvedValueOnce(reponseArticle(ARTICLE_DE_L_AUTEUR))
       .mockReturnValueOnce(promesse)
       .mockResolvedValueOnce(reponseArticle(ARTICLE_SUIVANT));
     rendreLeDetail();
@@ -356,7 +360,7 @@ describe("ArticleDetails : changement d'article en cours de route", () => {
 
     await act(async () => {
       livrerLEnregistrement(
-        reponse(200, { ...ARTICLE, is_author: true, title: "Titre corrigé" }),
+        reponse(200, { ...ARTICLE_DE_L_AUTEUR, title: "Titre corrigé" }),
       );
     });
 

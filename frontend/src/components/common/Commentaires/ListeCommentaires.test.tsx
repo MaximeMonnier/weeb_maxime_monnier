@@ -7,11 +7,13 @@ import "@testing-library/jest-dom/vitest";
 import ListeCommentaires from "./ListeCommentaires";
 import { saveTokens } from "../../../lib/tokens";
 import { commentaire } from "../../../test/commentaires";
+import { perdreLeFocus } from "../../../test/focus";
 import { JETONS_VALIDES } from "../../../test/jetons";
 import { simulerLesDialogues } from "../../../test/modale";
 import { rangerLeCasEtLeStockage, rendre } from "../../../test/rendu";
 import {
   appelReseau,
+  BASE,
   couperLeReseau,
   dernierAppel,
   PAGE_VIDE,
@@ -63,7 +65,7 @@ describe("ListeCommentaires", () => {
       await screen.findByText("Aucun commentaire pour l'instant."),
     ).toBeInTheDocument();
     expect(dernierAppel().url).toBe(
-      `${import.meta.env.VITE_API_URL}/articles/7/comments/?page=1`,
+      `${BASE}/articles/7/comments/?page=1`,
     );
   });
 
@@ -89,7 +91,7 @@ describe("ListeCommentaires", () => {
     expect(await screen.findByText(SECOND.content)).toBeInTheDocument();
     expect(screen.getByText(PREMIER.content)).toBeInTheDocument();
     expect(dernierAppel().url).toBe(
-      `${import.meta.env.VITE_API_URL}/articles/7/comments/?page=2`,
+      `${BASE}/articles/7/comments/?page=2`,
     );
     expect(screen.queryByRole("button", VOIR_PLUS)).not.toBeInTheDocument();
   });
@@ -122,27 +124,50 @@ describe("ListeCommentaires", () => {
   });
 
   it("Masquer demande confirmation, envoie is_hidden puis recharge et rend le focus au titre", async () => {
+    const { promesse, livrer } = reponseDifferee();
     appelReseau
       .mockResolvedValueOnce(reponsePage([PREMIER, SECOND]))
       .mockResolvedValueOnce(reponse(200, { id: 1, is_hidden: true }))
-      .mockResolvedValueOnce(reponsePage([SECOND]));
+      .mockReturnValueOnce(promesse);
     afficher(true);
 
     await userEvent.click(await screen.findByRole("button", MASQUER_PREMIER));
     expect(appelReseau).toHaveBeenCalledTimes(1);
     await userEvent.click(fenetre().getByRole("button", { name: "Masquer" }));
+    // La relecture répond après la fermeture, comme sur un vrai réseau.
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await act(async () => livrer(reponsePage([SECOND])));
 
     await waitFor(() => expect(screen.queryByText(PREMIER.content)).not.toBeInTheDocument());
     expect(screen.getByText(SECOND.content)).toBeInTheDocument();
-    expect(appelReseau.mock.calls[1][0]).toBe(`${import.meta.env.VITE_API_URL}/comments/1/`);
+    expect(appelReseau.mock.calls[1][0]).toBe(`${BASE}/comments/1/`);
     expect(appelReseau.mock.calls[1][1]).toMatchObject({
       method: "PATCH",
       body: JSON.stringify({ is_hidden: true }),
     });
     expect(dernierAppel().url).toBe(
-      `${import.meta.env.VITE_API_URL}/articles/7/comments/?page=1`,
+      `${BASE}/articles/7/comments/?page=1`,
     );
     expect(zoneDuMasquage()).toHaveAttribute("role", "status");
+    expect(screen.getByRole("heading", { name: "Commentaires" })).toHaveFocus();
+  });
+
+  // La relecture repart de la page 1 : la ligne s'en va à la fermeture même de la fenêtre.
+  it("rend le focus au titre après le masquage d'un commentaire d'une page suivante", async () => {
+    appelReseau
+      .mockResolvedValueOnce(reponsePage([PREMIER], "http://api/suivante"))
+      .mockResolvedValueOnce(reponsePage([SECOND]))
+      .mockResolvedValueOnce(reponse(200, { id: 2, is_hidden: true }))
+      .mockReturnValueOnce(reponseDifferee().promesse);
+    afficher(true);
+
+    await userEvent.click(await screen.findByRole("button", VOIR_PLUS));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Masquer le commentaire de Marie Curie" }),
+    );
+    await userEvent.click(fenetre().getByRole("button", { name: "Masquer" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
     expect(screen.getByRole("heading", { name: "Commentaires" })).toHaveFocus();
   });
 
@@ -246,16 +271,27 @@ describe("ListeCommentaires", () => {
       expect(fenetre().getByText(/Le commentaire de Marie Curie/)).toBeInTheDocument();
     });
 
-    it("laisse le focus à qui écrit un commentaire", async () => {
+    it("donne le focus au titre quand il est retombé sur la page", async () => {
+      const livrer = await ouvrirLeSecondPendantQueLePremierAttend();
+      await userEvent.click(fenetre().getByRole("button", { name: "Annuler" }));
+      perdreLeFocus();
+
+      await act(async () => livrer(reponse(200, { id: 1, is_hidden: true })));
+
+      expect(screen.getByRole("heading", { name: "Commentaires" })).toHaveFocus();
+    });
+
+    it("laisse le focus à qui s'est déplacé", async () => {
       saveTokens(JETONS_VALIDES);
       const livrer = await ouvrirLeSecondPendantQueLePremierAttend();
       await userEvent.click(fenetre().getByRole("button", { name: "Annuler" }));
       await userEvent.type(screen.getByLabelText("Votre commentaire"), "En cours");
+      await userEvent.tab();
 
       await act(async () => livrer(reponse(200, { id: 1, is_hidden: true })));
 
       await waitFor(() => expect(screen.queryByText(PREMIER.content)).not.toBeInTheDocument());
-      expect(screen.getByLabelText("Votre commentaire")).toHaveFocus();
+      expect(screen.getByRole("button", { name: "Publier le commentaire" })).toHaveFocus();
     });
   });
 });

@@ -1,10 +1,11 @@
 import { z } from "zod";
-import { ChampEmail, ChampsPrenomNom, SaisieVerrouillee } from "../../ui/Input";
+import { ChampEmail, SaisieVerrouillee } from "../../ui/Input";
 import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
 import TextLink from "../Navigation/TextLink";
 import { apiFetch } from "../../../lib/api";
 import { CHEMINS, LIEN_CONNEXION } from "../../../lib/navigation";
 import {
+  AIDE_EMAIL,
   avecConfirmation,
   schemaEmail,
   schemaNom,
@@ -13,6 +14,7 @@ import {
 import { useFormulaire } from "../../../hooks/useFormulaire";
 import Alert from "../../ui/Alert/Alert";
 import ChampsNouveauMotDePasse from "../Compte/ChampsNouveauMotDePasse";
+import ChampsPrenomNom from "../Compte/ChampsPrenomNom";
 
 const schema = avecConfirmation(
   z.object({
@@ -38,11 +40,11 @@ const VALEURS_INITIALES: FormData = {
 };
 
 const FormSubscribe = () => {
-  const { register, errors, formError, confirmation, isSubmitting, envoyer } =
+  const { champ, formError, confirmation, isSubmitting, envoyer } =
     useFormulaire({ schema, valeursInitiales: VALEURS_INITIALES, champs: CHAMPS });
 
   const send = (values: FormData) =>
-    apiFetch("/auth/register/", {
+    apiFetch<unknown>("/auth/register/", {
       method: "POST",
       body: JSON.stringify({
         first_name: values.first_name,
@@ -65,26 +67,15 @@ const FormSubscribe = () => {
       <Alert ton="succes" message={confirmation} />
 
       <SaisieVerrouillee enCours={isSubmitting}>
-        <ChampsPrenomNom
-          prenom={{ ...register("first_name"), error: errors.first_name?.message }}
-          nom={{ ...register("last_name"), error: errors.last_name?.message }}
-        />
+        <ChampsPrenomNom prenom={champ("first_name")} nom={champ("last_name")} />
 
-        <ChampEmail
-          {...register("email")}
-          error={errors.email?.message}
-          helperText="Nous ne partagerons jamais votre email"
-        />
+        <ChampEmail {...champ("email")} helperText={AIDE_EMAIL} />
 
         <ChampsNouveauMotDePasse
-          name="password"
           label="Mot de passe"
           confirmationLabel="Confirmer le mot de passe"
-          champ={{ ...register("password"), error: errors.password?.message }}
-          confirmationChamp={{
-            ...register("confirmPassword"),
-            error: errors.confirmPassword?.message,
-          }}
+          champ={champ("password")}
+          confirmationChamp={champ("confirmPassword")}
         />
 
         <div className="text-sm text-ink-soft">

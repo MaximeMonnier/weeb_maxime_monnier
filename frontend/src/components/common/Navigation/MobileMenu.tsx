@@ -8,7 +8,6 @@ type MobileMenuProps = {
   isOpen: boolean;
   isAuthenticated: boolean;
   navItems: NavItem[];
-  onClose: () => void;
   onLogout: () => void;
 };
 
@@ -17,7 +16,6 @@ export default function MobileMenu({
   isOpen,
   isAuthenticated,
   navItems,
-  onClose,
   onLogout,
 }: MobileMenuProps) {
   return (
@@ -37,13 +35,12 @@ export default function MobileMenu({
         <div className="container-custom py-4">
           <div className="flex flex-col gap-2">
             {navItems.map((item) => (
-              <LienDeMenu key={item.to} item={item} mobile onClick={onClose} />
+              <LienDeMenu key={item.to} item={item} mobile />
             ))}
 
             <ActionsDuCompte
               isAuthenticated={isAuthenticated}
               mobile
-              onClose={onClose}
               onLogout={onLogout}
             />
           </div>

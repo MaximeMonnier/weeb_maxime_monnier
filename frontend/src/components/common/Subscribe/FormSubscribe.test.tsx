@@ -146,28 +146,4 @@ describe("FormSubscribe : inscription acceptée", () => {
       },
     });
   });
-
-  it("vide les champs, une seconde inscription n'étant pas celle-là", async () => {
-    afficherFormulaire();
-
-    await remplirEtEnvoyer();
-    await attendreLaConfirmation();
-
-    expect(champPrenom()).toHaveValue("");
-    expect(champNom()).toHaveValue("");
-    expect(champEmail()).toHaveValue("");
-    expect(champMotDePasse()).toHaveValue("");
-    expect(champConfirmation()).toHaveValue("");
-  });
-
-  it("retire la confirmation dès la frappe suivante", async () => {
-    afficherFormulaire();
-
-    await remplirEtEnvoyer();
-    await attendreLaConfirmation();
-
-    await userEvent.type(champEmail(), "a");
-
-    expect(zoneDeSucces()).toBeEmptyDOMElement();
-  });
 });

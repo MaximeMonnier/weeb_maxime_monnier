@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
@@ -7,6 +7,7 @@ import "@testing-library/jest-dom/vitest";
 import { saveTokens } from "../../lib/tokens";
 import { JETONS_VALIDES } from "../../test/jetons";
 import { routesDeLApp } from "../../test/routes";
+import { rangerLeCasEtLeStockage } from "../../test/rendu";
 import NavBar from "./Navigation/NavBar";
 import Footer from "./Footer";
 
@@ -29,6 +30,15 @@ function liensDuPiedDePage() {
     internes: liens.filter((a) => a.getAttribute("href")?.startsWith("/")),
     externes: liens.filter((a) => !a.getAttribute("href")?.startsWith("/")),
   };
+}
+
+function verifierLesRoutesDuPiedDePage() {
+  const { internes } = liensDuPiedDePage();
+  expect(internes.length).toBeGreaterThan(0);
+
+  for (const lien of internes) {
+    expect(routesDeLApp()).toContain(lien.getAttribute("href"));
+  }
 }
 
 function rendreLEnTeteEtLePiedDePage() {
@@ -62,21 +72,13 @@ function navigationDuPiedDePage() {
   return screen.getByRole("navigation", { name: "Navigation du pied de page" });
 }
 
-afterEach(() => {
-  cleanup();
-  localStorage.clear();
-});
+afterEach(rangerLeCasEtLeStockage);
 
 describe("Footer : liens internes", () => {
   it("ne mène qu'à des routes déclarées par l'application", () => {
     rendreLePiedDePage();
 
-    const { internes } = liensDuPiedDePage();
-    expect(internes.length).toBeGreaterThan(0);
-
-    for (const lien of internes) {
-      expect(routesDeLApp()).toContain(lien.getAttribute("href"));
-    }
+    verifierLesRoutesDuPiedDePage();
   });
 
   it("navigue sans recharger l'application", async () => {
@@ -133,6 +135,13 @@ describe("Footer : membre connecté", () => {
 
     expect(screen.getByRole("link", { name: "Blog" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Contact" })).toBeInTheDocument();
+  });
+
+  it("ne mène qu'à des routes déclarées, une fois connecté", () => {
+    saveTokens(JETONS_VALIDES);
+    rendreLePiedDePage();
+
+    verifierLesRoutesDuPiedDePage();
   });
 });
 

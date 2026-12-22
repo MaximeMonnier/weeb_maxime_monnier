@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { apiFetch } from "../lib/api";
-import { clearTokens } from "../lib/tokens";
+import { clearTokens, estTitulaire, titulaire } from "../lib/tokens";
 import { CHEMINS } from "../lib/navigation";
 import { MOT_DE_PASSE_REQUIS, schemaRequis } from "../lib/validationRules";
 import { useFormulaire } from "../hooks/useFormulaire";
@@ -24,13 +24,13 @@ const VALEURS_INITIALES: FormData = { password: "" };
 const DeleteAccount = () => {
   const isAuthenticated = useIsAuthenticated();
 
-  const { register, errors, formError, confirmation, isSubmitting, envoyer } =
+  const { champ, formError, confirmation, isSubmitting, envoyer } =
     useFormulaire({ schema, valeursInitiales: VALEURS_INITIALES, champs: CHAMPS });
 
   const send = (values: FormData) =>
     apiFetch<null>("/auth/account/", {
       method: "DELETE",
-      body: JSON.stringify({ password: values.password }),
+      body: JSON.stringify(values),
     });
 
   return (
@@ -49,16 +49,23 @@ const DeleteAccount = () => {
         <ReserveAuxMembres action="pour supprimer votre compte" />
       ) : (
         <form
-          onSubmit={envoyer(send, {
-            // Le renouvellement refusé a fermé la session : le formulaire part, ce message reste.
-            // Un compte déjà supprimé répond aussi 401 : ne rien affirmer de lui.
-            unauthorized:
-              "Votre session a expiré : cette demande n'a pas été traitée. Reconnectez-vous pour vérifier votre compte.",
-            succes: "Votre compte est supprimé, avec vos articles et vos commentaires.",
-            // Après la confirmation : sans jeton la page bascule sur ReserveAuxMembres.
-            // Pas `logout()` : le compte supprimé n'a plus de refresh à révoquer.
-            apresSucces: clearTokens,
-          })}
+          onSubmit={(e) => {
+            const membre = titulaire();
+            return envoyer(send, {
+              // Le renouvellement refusé a fermé la session : le formulaire part, ce message reste.
+              // Un compte déjà supprimé répond aussi 401 : ne rien affirmer de lui.
+              unauthorized:
+                "Votre session a expiré : cette demande n'a pas été traitée. Reconnectez-vous pour vérifier votre compte.",
+              succes: "Votre compte est supprimé, avec vos articles et vos commentaires.",
+              // Après la confirmation : sans jeton la page bascule sur ReserveAuxMembres.
+              // Pas `logout()` : le compte supprimé n'a plus de refresh à révoquer.
+              // Un autre membre connecté pendant l'envoi garde sa session.
+              apresSucces: () => {
+                if (estTitulaire(membre)) clearTokens();
+              },
+            })(e);
+          }}
+          noValidate
         >
           <p className="mb-6">
             La suppression est définitive : votre compte, tous les articles que
@@ -68,8 +75,7 @@ const DeleteAccount = () => {
 
           <SaisieVerrouillee enCours={isSubmitting}>
             <ChampMotDePasseActuel
-              {...register("password")}
-              error={errors.password?.message}
+              {...champ("password")}
               helperText="Redonnez votre mot de passe pour confirmer"
             />
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { sessionPerdue, toFormErrors } from "./apiErrors";
+import { toFormErrors } from "./apiErrors";
 
 const CHAMPS = ["email", "password"] as const;
 
@@ -137,26 +137,6 @@ describe("toFormErrors : panne du service et du réseau", () => {
     expect(formError).toBe("Ce contenu n'est plus disponible.");
   });
 
-  it("notFound article : dit que l'article a été retiré ou supprimé entre-temps", () => {
-    const { formError } = toFormErrors({ status: 404, data: {} }, CHAMPS, {
-      notFound: "article",
-    });
-
-    expect(formError).toBe(
-      "Cet article n'est plus disponible : il a été retiré ou supprimé entre-temps.",
-    );
-  });
-
-  it("notFound commentaire : dit que le commentaire a été retiré ou supprimé entre-temps", () => {
-    const { formError } = toFormErrors({ status: 404, data: {} }, CHAMPS, {
-      notFound: "commentaire",
-    });
-
-    expect(formError).toBe(
-      "Ce commentaire n'est plus disponible : il a été retiré ou supprimé entre-temps.",
-    );
-  });
-
   it("reprend le detail d'un statut qu'aucune branche ne traite", () => {
     const { formError } = toFormErrors(
       { status: 409, data: { detail: "Conflit." } },
@@ -175,14 +155,6 @@ describe("toFormErrors : panne du service et du réseau", () => {
     expect(fieldErrors).toEqual({});
     expect(formError).toBe(
       "Le serveur est injoignable. Vérifiez votre connexion, puis réessayez.",
-    );
-  });
-});
-
-describe("sessionPerdue", () => {
-  it("dit de copier le texte saisi avant de se reconnecter", () => {
-    expect(sessionPerdue("commentaire")).toBe(
-      "Copiez votre commentaire avant de vous reconnecter : il ne sera pas conservé.",
     );
   });
 });

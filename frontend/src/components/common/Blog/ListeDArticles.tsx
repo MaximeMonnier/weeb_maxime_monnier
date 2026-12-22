@@ -6,7 +6,7 @@ type ListeDArticlesProps = {
   articles: ArticleListItem[] | null;
   messageSiVide: string;
   erreur: string | null;
-  pageSuivante: number | null;
+  resteUnePage: boolean;
   chargement: boolean;
   onVoirPlus: () => void;
   onReessayer: () => void;
@@ -16,7 +16,7 @@ export default function ListeDArticles({
   articles,
   messageSiVide,
   erreur,
-  pageSuivante,
+  resteUnePage,
   chargement,
   onVoirPlus,
   onReessayer,
@@ -27,7 +27,7 @@ export default function ListeDArticles({
       messageSiVide={messageSiVide}
       libelleVoirPlus="Voir plus d'articles"
       erreur={erreur}
-      pageSuivante={pageSuivante}
+      resteUnePage={resteUnePage}
       chargement={chargement}
       onVoirPlus={onVoirPlus}
       onReessayer={onReessayer}

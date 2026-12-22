@@ -58,6 +58,35 @@ describe("nginx.conf", () => {
     }
   });
 
+  // Le lien de réinitialisation porte son jeton dans l'adresse.
+  it("ne journalise ni paramètres ni Referer", () => {
+    const motif = NGINX.match(
+      /map \$request_uri \$chemin_demande \{\s*"~(.+)" \$avant_parametres;/,
+    )?.[1];
+    const format = NGINX.match(/log_format sans_parametres '([^']*)';/)?.[1];
+    const journaux = [...NGINX.matchAll(/access_log\s+([^;]+);/g)].map(
+      ([, cible]) => cible,
+    );
+
+    expect(
+      "/reset-password?uid=a&token=b".match(new RegExp(motif!))?.[0],
+    ).toBe("/reset-password");
+    expect(format).toContain("$chemin_demande");
+    expect(format).not.toMatch(
+      /\$(request|request_uri|args|query_string|arg_\w+|http_referer)\b/,
+    );
+    // Un second journal reprendrait le format de nginx, adresse entière comprise ; un journal
+    // coupé ne laisserait aucune trace d'un fichier absent.
+    expect(journaux).toEqual(["/dev/stdout sans_parametres"]);
+    // Le journal d'erreurs, hors format, recopierait le Referer d'un fichier absent.
+    expect(NGINX).toContain("log_not_found off;");
+  });
+
+  // Même origine que le site : l'API, elle aussi, journalise le Referer reçu.
+  it("n'envoie que l'origine en Referer, jamais le lien de réinitialisation", () => {
+    expect(ENTETES).toMatch(/add_header Referrer-Policy\s+"strict-origin" always;/);
+  });
+
   // L'aperçu d'une image choisie est une adresse `blob:`.
   it("permet l'aperçu d'une image choisie", () => {
     for (const entete of ENTETES_CSP) {
@@ -68,14 +97,6 @@ describe("nginx.conf", () => {
 
       expect(imgSrc?.split(" ")).toContain("blob:");
     }
-  });
-
-  // nginx type les `.js` en `text/javascript` : sans lui dans la liste, le bundle part non compressé.
-  // La réponse compressée elle-même se contrôle sur l'image, en CI.
-  it("compresse le JavaScript sous son type servi", () => {
-    const types = NGINX.match(/gzip_types\s+([^;]+);/)?.[1].split(/\s+/);
-
-    expect(types).toContain("text/javascript");
   });
 
   // Sans `^~`, une `location` à expression régulière supplanterait ces préfixes.

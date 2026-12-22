@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Home, Search } from "lucide-react";
+import { Home, Mail } from "lucide-react";
 import { buttonClasses } from "../components/ui/Button/buttonClasses";
 import Encadre from "../components/ui/Cadre/Encadre";
 import PageDeMessage from "../components/ui/PageDeMessage/PageDeMessage";
@@ -27,7 +27,7 @@ const NotFound = () => {
               to={LIEN_CONTACT.to}
               className={buttonClasses({ variant: "secondary", size: "cta" })}
             >
-              <Search className="h-5 w-5" />
+              <Mail className="h-5 w-5" />
               Nous contacter
             </Link>
           </>

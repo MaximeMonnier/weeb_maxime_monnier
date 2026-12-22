@@ -1,22 +1,22 @@
-import { useImperativeHandle, useRef } from "react";
-import { Checkbox, Input, SaisieVerrouillee, Textarea } from "../../ui/Input";
+import { useImperativeHandle, useRef, useState } from "react";
+import { Input, SaisieVerrouillee, Textarea } from "../../ui/Input";
 import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
 import { apiFetch } from "../../../lib/api";
 import { sessionPerdue } from "../../../lib/apiErrors";
-import { invaliderLesListes } from "../../../lib/queryClient";
-import { TITRE_LONGUEUR_MAX } from "../../../lib/validationRules";
+import { invaliderLesListes, oublierSiIntrouvable } from "../../../lib/queryClient";
 import { useFormulaire } from "../../../hooks/useFormulaire";
 import Alert from "../../ui/Alert/Alert";
 import type { Article, Categorie } from "../../../types/article";
+import CaseBrouillon from "./CaseBrouillon";
 import ChampCategories from "./ChampCategories";
 import ChampCouverture from "./ChampCouverture";
 import { useAncre } from "./useAncre";
 import { useCouverture } from "./useCouverture";
 import {
   CHAMPS,
+  champsModifies,
   corpsDeLEnvoi,
   schemaArticle,
-  slugsAEnvoyer,
   type Saisie,
 } from "./envoiArticle";
 
@@ -33,7 +33,7 @@ const valeursDe = (article?: Article): Saisie => ({
 
 const BOUTON_BROUILLON = "Enregistrer le brouillon";
 
-// Ce 401 suit un renouvellement échoué ; se reconnecter ferme la modale et perd le texte.
+// Ce 401 suit un renouvellement échoué : le texte reste à l'écran, mais se reconnecter dans cet onglet quitte la page.
 const LIBELLES = {
   creation: {
     bouton: "Publier l'article",
@@ -50,7 +50,6 @@ const LIBELLES = {
 // Ce que le parent peut demander au formulaire sans le remonter : la saisie reste.
 export type PoigneeFormArticle = {
   effacerLesErreurs: () => void;
-  envoiEnCours: () => boolean;
 };
 
 type FormArticleProps = {
@@ -59,8 +58,10 @@ type FormArticleProps = {
   categories: Categorie[];
   onCreated?: (article: Article) => void;
   onUpdated?: (article: Article) => void;
+  // L'article modifié n'existe plus : le message reste lisible, au parent de relire ensuite.
+  onIntrouvable?: () => void;
   ref?: React.Ref<PoigneeFormArticle>;
-  // Une fenêtre fermée de force laisse son envoi courir : la rouverte reste verrouillée jusqu'à sa fin.
+  // L'envoi survit à sa fenêtre : la rouverte reste verrouillée jusqu'à la fin.
   surEnvoi?: (enCours: boolean) => void;
   verrouille?: boolean;
 };
@@ -72,12 +73,16 @@ const FormArticle = ({
   categories,
   onCreated,
   onUpdated,
+  onIntrouvable,
   ref,
   surEnvoi,
   verrouille = false,
 }: FormArticleProps) => {
   const libelles = article ? LIBELLES.edition : LIBELLES.creation;
+  // Figées à l'ouverture : ce que l'auteur avait sous les yeux, comparé à ce qu'il envoie.
+  const [initiales] = useState(() => valeursDe(article));
   const {
+    champ,
     register,
     errors,
     formError,
@@ -89,33 +94,31 @@ const FormArticle = ({
     envoyer,
   } = useFormulaire<Saisie>({
     schema: schemaArticle,
-    valeursInitiales: valeursDe(article),
+    valeursInitiales: initiales,
     champs: CHAMPS,
   });
   useImperativeHandle(ref, () => ({
     effacerLesErreurs: () => clearErrors(),
-    envoiEnCours: () => isSubmitting,
   }));
-  const { apercu, champ, choisir, retirer, vider } = useCouverture(
+  const { apercu, champ: champImage, choisir, retirer, vider } = useCouverture(
     article?.cover,
     valeurs.cover,
     (choix) => setValue("cover", choix, { shouldDirty: true }),
   );
   const caseBrouillon = useRef<HTMLInputElement>(null);
-  const refCouverture = useAncre(champ, register("cover"));
+  const refCouverture = useAncre(champImage, register("cover"));
   const refBrouillon = useAncre(caseBrouillon, register("status"));
-  const brouillon = valeurs.status === "draft";
 
   const send = async (values: Saisie) => {
     // L'auteur est posé par l'API (perform_create), jamais envoyé d'ici.
-    const body = corpsDeLEnvoi(
-      values,
-      slugsAEnvoyer(values.category_slugs, categories),
-    );
+    const body = corpsDeLEnvoi(article ? champsModifies(values, initiales) : values);
     if (article) {
       const enregistre = await apiFetch<Article>(`/articles/${article.id}/`, {
         method: "PATCH",
         body,
+      }).catch((erreur) => {
+        if (oublierSiIntrouvable(erreur)) onIntrouvable?.();
+        throw erreur;
       });
       invaliderLesListes();
       onUpdated?.(enregistre);
@@ -142,17 +145,14 @@ const FormArticle = ({
           label="Titre de l'article"
           type="text"
           placeholder="Titre de votre article"
-          maxLength={TITRE_LONGUEUR_MAX}
-          {...register("title")}
-          error={errors.title?.message}
+          {...champ("title")}
           required
           fullWidth
         />
         <Textarea
           label="Contenu de l'article"
           placeholder="Écrivez votre article ici..."
-          {...register("content")}
-          error={errors.content?.message}
+          {...champ("content")}
           helperText={AIDE_MARKDOWN}
           required
           fullWidth
@@ -172,25 +172,18 @@ const FormArticle = ({
           error={errors.category_slugs?.message}
         />
 
-        <Checkbox
+        <CaseBrouillon
           ref={refBrouillon}
-          label="Enregistrer comme brouillon"
-          name="status"
-          checked={brouillon}
-          onChange={(e) =>
-            setValue("status", e.target.checked ? "draft" : "published", {
-              shouldDirty: true,
-            })
-          }
+          statut={valeurs.status}
           error={errors.status?.message}
-          helperText="Un brouillon n'est visible que par vous."
+          onChange={(statut) => setValue("status", statut, { shouldDirty: true })}
         />
 
         {/* Au-dessus du bouton : en haut du formulaire, le refus serait hors de vue dans la fenêtre. */}
         <div>
           <Alert ton="erreur" message={formError} />
           <BoutonEnvoi enCours={isSubmitting}>
-            {!article && brouillon ? BOUTON_BROUILLON : libelles.bouton}
+            {!article && valeurs.status === "draft" ? BOUTON_BROUILLON : libelles.bouton}
           </BoutonEnvoi>
         </div>
       </SaisieVerrouillee>

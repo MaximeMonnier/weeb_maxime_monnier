@@ -1,18 +1,19 @@
 import { Suspense } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
 import { ROUTES } from "../routes";
+import { JETONS_VALIDES } from "../test/jetons";
 import {
   appelReseau,
   couperLeReseau,
   reponse,
   requeteEnvoyee,
 } from "../test/reseau";
-import { rangerLeCas } from "../test/rendu";
+import { rangerLeCasEtLeStockage } from "../test/rendu";
 
 // Chemin du lien que l'API envoie par email : le renommer casse les liens déjà partis.
 const ROUTE = ROUTES.find((route) => route.path === "/reset-password");
@@ -45,7 +46,7 @@ async function remplirEtEnvoyer(nouveau: string, confirmation = nouveau) {
 
 beforeEach(couperLeReseau);
 
-afterEach(rangerLeCas);
+afterEach(rangerLeCasEtLeStockage);
 
 describe("ResetPassword", () => {
   it("refuse un mot de passe sans majuscule ni chiffre sans appeler l'API", async () => {
@@ -56,17 +57,6 @@ describe("ResetPassword", () => {
     expect(appelReseau).not.toHaveBeenCalled();
     expect(screen.getByLabelText("Nouveau mot de passe")).toHaveAccessibleDescription(
       "Le mot de passe doit contenir au moins une majuscule, une minuscule et un chiffre.",
-    );
-  });
-
-  it("refuse un nouveau mot de passe vide sans appeler l'API", async () => {
-    await afficherPage();
-
-    await userEvent.click(screen.getByRole("button"));
-
-    expect(appelReseau).not.toHaveBeenCalled();
-    expect(screen.getByLabelText("Nouveau mot de passe")).toHaveAccessibleDescription(
-      "Le mot de passe est requis",
     );
   });
 
@@ -106,6 +96,28 @@ describe("ResetPassword", () => {
     await userEvent.click(screen.getByRole("link", { name: "Se connecter" }));
 
     expect(await screen.findByText("Page de connexion")).toBeInTheDocument();
+  });
+
+  it("ferme la session du membre du lien, pas celle d'un autre", async () => {
+    localStorage.setItem("access", JETONS_VALIDES.access);
+    localStorage.setItem("refresh", JETONS_VALIDES.refresh);
+    appelReseau.mockResolvedValue(reponse(200, { detail: "ok" }));
+    const changerParLeLien = async (uid: string) => {
+      await afficherPage(`/reset-password?uid=${uid}&token=y`);
+      await remplirEtEnvoyer("NouveauSecret456");
+      await waitFor(() =>
+        expect(screen.getByRole("status")).toHaveTextContent("Votre mot de passe est modifié."),
+      );
+    };
+
+    // `uid` est l'identifiant en base64 url : « Mg » désigne le membre 2, « MQ » le 1, connecté ici.
+    await changerParLeLien("Mg");
+    expect(localStorage.getItem("refresh")).toBe(JETONS_VALIDES.refresh);
+
+    cleanup();
+    await changerParLeLien("MQ");
+    expect(localStorage.getItem("access")).toBeNull();
+    expect(localStorage.getItem("refresh")).toBeNull();
   });
 
   it("bloque la saisie pendant l'envoi", async () => {

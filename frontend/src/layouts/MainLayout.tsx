@@ -17,13 +17,13 @@ export default function MainLayout() {
   const derniere = useRef(location);
 
   useEffect(() => {
-    const { key, pathname, search } = derniere.current;
+    const { key, pathname } = derniere.current;
     derniere.current = location;
     if (key === location.key) return;
-    // `?q=` et `?category=` filtrent la page sans la quitter.
-    if (pathname === location.pathname && search !== location.search) return;
-    // Au retour arrière, le navigateur rend sa position à une page déjà à sa hauteur : une liste
-    // sort du cache des requêtes, un article relu, lui, la perd.
+    // Un filtre se signale (`ETAT_FILTRE`) : un autre lien vers la même page, « Blog », la remonte.
+    if (pathname === location.pathname && location.state?.filtre) return;
+    // Au retour arrière, le navigateur rend sa position à une page déjà à sa hauteur : listes et
+    // articles sortent du cache des requêtes.
     if (navigationType === "POP") return;
     window.scrollTo(0, 0);
     main.current?.focus({ preventScroll: true });

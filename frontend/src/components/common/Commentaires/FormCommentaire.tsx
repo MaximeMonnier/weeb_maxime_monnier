@@ -6,6 +6,7 @@ import Alert from "../../ui/Alert/Alert";
 import { apiFetch } from "../../../lib/api";
 import { sessionPerdue } from "../../../lib/apiErrors";
 import { CHEMINS, LIEN_CONNEXION, etatDOrigine } from "../../../lib/navigation";
+import { oublierSiIntrouvable } from "../../../lib/queryClient";
 import {
   COMMENTAIRE_LONGUEUR_MAX,
   COMMENTAIRE_LONGUEUR_MIN,
@@ -34,7 +35,7 @@ const VALEURS_INITIALES: FormData = { content: "" };
 
 export default function FormCommentaire({ articleId, onCree }: FormCommentaireProps) {
   const isAuthenticated = useIsAuthenticated();
-  const { register, errors, formError, confirmation, isSubmitting, valeurs, envoyer } =
+  const { champ, formError, confirmation, isSubmitting, valeurs, envoyer } =
     useFormulaire({ schema, valeursInitiales: VALEURS_INITIALES, champs: CHAMPS });
 
   // Une session qui meurt retire les jetons avant la fin de l'envoi : tant que le champ a du
@@ -56,7 +57,10 @@ export default function FormCommentaire({ articleId, onCree }: FormCommentairePr
     const commentaire = await apiFetch<Commentaire>(
       `/articles/${articleId}/comments/`,
       { method: "POST", body: JSON.stringify({ content: values.content }) },
-    );
+    ).catch((erreur) => {
+      oublierSiIntrouvable(erreur);
+      throw erreur;
+    });
     onCree(commentaire);
   };
 
@@ -75,8 +79,7 @@ export default function FormCommentaire({ articleId, onCree }: FormCommentairePr
       <SaisieVerrouillee enCours={isSubmitting} className="space-y-4">
         <Textarea
           label="Votre commentaire"
-          {...register("content")}
-          error={errors.content?.message}
+          {...champ("content")}
           required
           fullWidth
         />

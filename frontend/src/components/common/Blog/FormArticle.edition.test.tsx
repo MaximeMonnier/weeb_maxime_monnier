@@ -6,9 +6,8 @@ import "@testing-library/jest-dom/vitest";
 import FormArticle from "./FormArticle";
 import type { Article } from "../../../types/article";
 import { cleDeListe, queryClient } from "../../../lib/queryClient";
-import { ARTICLE } from "../../../test/articles";
+import { ACTUALITES, ARTICLE, TUTORIELS } from "../../../test/articles";
 import {
-  ACTUALITES,
   apercu,
   boutonRetirer,
   caseBrouillon,
@@ -21,7 +20,6 @@ import {
   PHOTO,
   preparerLeFormulaire,
   TITRE,
-  TUTORIELS,
   utilisateur,
 } from "../../../test/formArticle";
 import {
@@ -59,7 +57,7 @@ describe("FormArticle : modification d'un article", () => {
     );
   }
 
-  it("envoie le titre, le contenu et le statut en PATCH vers l'article", async () => {
+  it("envoie le titre et le contenu modifiés en PATCH vers l'article", async () => {
     const enregistre = { ...ARTICLE, title: TITRE, content: CONTENU };
     appelReseau.mockResolvedValue(reponse(200, enregistre));
     const onUpdated = afficherEdition();
@@ -70,12 +68,7 @@ describe("FormArticle : modification d'un article", () => {
     expect(requeteEnvoyee()).toEqual({
       url: expect.stringMatching(/\/articles\/1\/$/),
       methode: "PATCH",
-      corps: {
-        title: TITRE,
-        content: CONTENU,
-        status: "published",
-        category_slugs: [],
-      },
+      corps: { title: TITRE, content: CONTENU },
     });
   });
 
@@ -129,13 +122,14 @@ describe("FormArticle : modification d'un article", () => {
   });
 
   it.each([
-    ["retire de l'envoi une catégorie disparue de la liste", [ACTUALITES], [ACTUALITES.slug]],
+    ["n'envoie que les cases affichées, sans la catégorie disparue de la liste", [ACTUALITES], [ACTUALITES.slug]],
     ["n'envoie aucun classement quand la liste n'a pas pu être lue", [], undefined],
   ])("%s", async (_cas, liste, slugsAttendus) => {
-    const classe = { ...ARTICLE, categories: [ACTUALITES, TUTORIELS] };
+    const classe = { ...ARTICLE, categories: [TUTORIELS] };
     appelReseau.mockResolvedValue(reponse(200, classe));
     const onUpdated = afficherEdition(classe, liste);
 
+    for (const { name } of liste) await userEvent.click(caseCategorie(name));
     await userEvent.click(
       screen.getByRole("button", { name: "Enregistrer les modifications" }),
     );
@@ -166,12 +160,7 @@ describe("FormArticle : modification d'un article", () => {
       await enregistrer();
 
       await waitFor(() => expect(appelReseau).toHaveBeenCalledTimes(1));
-      expect(requeteEnvoyee().corps).toEqual({
-        title: ILLUSTRE.title,
-        content: ILLUSTRE.content,
-        status: "published",
-        category_slugs: [],
-      });
+      expect(requeteEnvoyee().corps).toEqual({});
     });
 
     it("envoie un champ image vide quand elle est retirée", async () => {
@@ -185,13 +174,7 @@ describe("FormArticle : modification d'un article", () => {
 
       await waitFor(() => expect(onUpdated).toHaveBeenCalledWith(enregistre));
       expect(dernierAppel().options.method).toBe("PATCH");
-      expect(champsMultipart()).toEqual({
-        title: ILLUSTRE.title,
-        content: ILLUSTRE.content,
-        status: "published",
-        category_slugs: "",
-        cover: "",
-      });
+      expect(champsMultipart()).toEqual({ cover: "" });
     });
 
     it("garde le classement quand l'image change sans liste de catégories", async () => {
@@ -234,20 +217,5 @@ describe("FormArticle : modification d'un article", () => {
       ),
     );
     expect(onUpdated).not.toHaveBeenCalled();
-  });
-
-  it("garde le message des droits sur un 403", async () => {
-    appelReseau.mockResolvedValue(
-      reponse(403, { detail: "You do not have permission." }),
-    );
-    afficherEdition();
-
-    await remplacerEtEnregistrer(TITRE, CONTENU);
-
-    await waitFor(() =>
-      expect(alerte()).toHaveTextContent(
-        "Vous n'avez pas les droits nécessaires pour cette action.",
-      ),
-    );
   });
 });

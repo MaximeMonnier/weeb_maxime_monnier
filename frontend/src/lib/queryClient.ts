@@ -1,10 +1,14 @@
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, type Query } from "@tanstack/react-query";
+import type { Article } from "../types/article";
+import { statutDe } from "./apiErrors";
 
 // Un module et non un contexte : `tokens.ts` vide listes et articles hors de React.
-// Pas de reprise : un échec s'affiche tout de suite.
+// Pas de reprise : un échec s'affiche tout de suite. `always` : sans réseau, l'appel échoue au
+// lieu d'attendre en pause, puis de partir seul au retour, suppression comprise.
 export const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { retry: false, refetchOnWindowFocus: false },
+    queries: { retry: false, refetchOnWindowFocus: false, networkMode: "always" },
+    mutations: { networkMode: "always" },
   },
 });
 
@@ -27,10 +31,42 @@ export function invaliderLesListes(): void {
   void queryClient.invalidateQueries({ queryKey: CLE_LISTES, refetchType: "none" });
 }
 
-// Une session qui change : les listes et les articles lus par le membre d'avant, brouillons compris,
-// ne doivent pas se rendre au suivant. Vidés et non retirés : un composant monté relit le sien.
-export function oublierLaSession(): void {
-  void queryClient.resetQueries({
-    predicate: ({ queryKey }) => queryKey[0] === CLE_LISTES[0] || queryKey[0] === CLE_ARTICLE,
+// Un 404 sur un article : supprimé ailleurs, les listes le montrent encore.
+export function oublierSiIntrouvable(erreur: unknown): boolean {
+  if (statutDe(erreur) !== 404) return false;
+  invaliderLesListes();
+  return true;
+}
+
+// Ce qu'un membre a lu, brouillons compris.
+const estDeSession = ({ queryKey }: Query) =>
+  queryKey[0] === CLE_LISTES[0] || queryKey[0] === CLE_ARTICLE;
+
+// Session fermée : l'écran reste, le reste part.
+export function fermerLaSession(): void {
+  queryClient.removeQueries({
+    predicate: (requete) => estDeSession(requete) && requete.getObserversCount() === 0,
   });
+}
+
+// Son article affiché : une relecture en panne emporterait la fenêtre « Modifier ».
+const estLArticleDeLAuteur = ({ state }: Query) =>
+  state.status === "success" && !!(state.data as Partial<Article> | undefined)?.is_author;
+
+// Le même membre revient : l'écran se relit sans se vider.
+export function relireLaSession(): void {
+  fermerLaSession();
+  // Une première lecture partie sans jeton serait rejointe, pas refaite.
+  void queryClient.cancelQueries({
+    predicate: (requete) => estDeSession(requete) && requete.state.data === undefined,
+  });
+  void queryClient.invalidateQueries({
+    predicate: (requete) => estDeSession(requete) && !estLArticleDeLAuteur(requete),
+  });
+}
+
+// Un autre membre : rien du précédent ne doit se rendre à lui. Vidés et non retirés : un composant
+// monté relit le sien.
+export function oublierLaSession(): void {
+  void queryClient.resetQueries({ predicate: estDeSession });
 }

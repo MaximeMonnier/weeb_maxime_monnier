@@ -11,6 +11,18 @@ describe("normaliserRecherche", () => {
   ])("%j devient %j", (saisie, attendu) => {
     expect(normaliserRecherche(saisie)).toBe(attendu);
   });
+
+  it("rend le même texte au second passage", () => {
+    // La coupe tombe juste après une espace, qui doit partir dès le premier passage.
+    const coupe = normaliserRecherche(`${"a".repeat(199)} b`);
+
+    expect(coupe).toBe("a".repeat(199));
+    expect(normaliserRecherche(coupe)).toBe(coupe);
+  });
+
+  it("coupe en comptant un emoji pour un caractère", () => {
+    expect(normaliserRecherche("😀".repeat(201))).toBe("😀".repeat(200));
+  });
 });
 
 describe("adresseAvecFiltres", () => {

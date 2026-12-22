@@ -21,6 +21,7 @@ from accounts.validators import (
 )
 from articles.models import LONGUEUR_CONTENU_MAX, LONGUEUR_CONTENU_MIN, Article
 from articles.couverture import FORMATS_COUVERTURE, TAILLE_COUVERTURE_MAX
+from articles.views import LONGUEUR_RECHERCHE_MAX
 from comments.models import LONGUEUR_COMMENTAIRE_MAX, LONGUEUR_COMMENTAIRE_MIN
 from config.settings import base
 from contact.management.commands.purger_contacts import RETENTION
@@ -64,6 +65,11 @@ class ReglesJumellesTests(SimpleTestCase):
     def test_le_maximum_de_l_article_et_du_message(self):
         self.assertEqual(self.entier(self.VALIDATION, "CONTENU_LONGUEUR_MAX"), LONGUEUR_CONTENU_MAX)
         self.assertEqual(self.entier(self.VALIDATION, "MESSAGE_LONGUEUR_MAX"), LONGUEUR_MESSAGE_MAX)
+
+    def test_la_borne_de_la_recherche(self):
+        borne = self.entier("src/lib/recherche.ts", "RECHERCHE_LONGUEUR_MAX")
+
+        self.assertEqual(borne, LONGUEUR_RECHERCHE_MAX)
 
     def test_les_longueurs_du_commentaire(self):
         self.assertEqual(
@@ -136,6 +142,30 @@ class ReglesJumellesTests(SimpleTestCase):
         self.assertIn("python manage.py purger_quotas", compose)
         self.assertLessEqual(max(periodes) + sommeil, DEUX_JOURS)
         self.assertRegex(self.source("src/pages/Privacy.tsx"), r"deux\s+jours\s+au\s+plus")
+
+    def test_la_page_de_confidentialite_compte_les_cles_du_stockage(self):
+        ecritures = {}
+        for chemin in (self.front / "src").rglob("*.ts*"):
+            fichier = chemin.relative_to(self.front).as_posix()
+            if ".test." in chemin.name or fichier.startswith("src/test/"):
+                continue
+            noms = re.findall(r"localStorage\.setItem\(\s*([^,]+),", self.source(fichier))
+            if noms:
+                ecritures[fichier] = {
+                    (nom if nom.startswith('"') else self.constante(fichier, nom)).strip('"')
+                    for nom in noms
+                }
+
+        self.assertEqual(
+            ecritures,
+            {
+                "src/lib/tokens.ts": {"access", "refresh", "horloge_decalage"},
+                "src/hooks/useTheme.ts": {"theme"},
+            },
+        )
+        page = self.source("src/pages/Privacy.tsx")
+        self.assertRegex(page, r"\btrois\s+choses\b")
+        self.assertRegex(page, r"écart\s+d'horloge")
 
     def test_la_taille_de_la_couverture(self):
         taille = self.entier(self.COUVERTURE, "TAILLE_IMAGE_MAX")

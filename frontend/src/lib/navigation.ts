@@ -43,11 +43,20 @@ export const LIEN_MES_ARTICLES: NavItem = {
   label: "Mes articles",
 };
 
+// Posé par la recherche et la barre des catégories : `MainLayout` laisse alors la page où elle est.
+export const ETAT_FILTRE = { filtre: true };
+
 // L'analyseur d'adresses lit `/\x` comme `//x` et retire tabulations et sauts de ligne :
 // seule l'origine qu'il calcule dit si le chemin reste sur le site.
 function estUnCheminInterne(chemin: string): boolean {
   const { origin } = window.location;
-  return chemin.startsWith("/") && new URL(chemin, origin).origin === origin;
+  if (!chemin.startsWith("/")) return false;
+  // Sans hôte (`//`), l'analyseur lève au lieu de rendre une origine.
+  try {
+    return new URL(chemin, origin).origin === origin;
+  } catch {
+    return false;
+  }
 }
 
 // Écrit par la page qui renvoie à la connexion, relu par `cheminDOrigine` : une seule clé pour les deux.

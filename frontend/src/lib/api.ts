@@ -1,4 +1,4 @@
-import { statutDe } from "./apiErrors";
+import { statutDe, type ApiError } from "./apiErrors";
 import {
   clearTokens,
   getAccessToken,
@@ -27,11 +27,6 @@ const ROUTES_AUTH_PROTEGEES = new Set(["/auth/password-change/", "/auth/account/
 function needsToken(path: string): boolean {
   return !path.startsWith("/auth/") || ROUTES_AUTH_PROTEGEES.has(path);
 }
-
-export type ApiError = {
-  status: number;
-  data: unknown;
-};
 
 function envoyer(path: string, options: RequestInit, token: string | null) {
   return fetch(`${API_URL}${path}`, {

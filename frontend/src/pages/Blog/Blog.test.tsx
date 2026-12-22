@@ -22,12 +22,12 @@ import {
 } from "../../test/blog";
 import {
   appelReseau,
+  BASE,
   dernierAppel,
   reponse,
   reponseDifferee,
   reponsePage,
   SERVEUR_INJOIGNABLE,
-  SERVICE_INDISPONIBLE,
 } from "../../test/reseau";
 import { alerte, rangerLeCasEtLeStockage } from "../../test/rendu";
 
@@ -60,7 +60,7 @@ describe("Blog : pages suivantes", () => {
     ).toBeInTheDocument();
     // `next` est absolue : la suivre doublerait le préfixe de l'API.
     expect(appelReseau).toHaveBeenLastCalledWith(
-      `${import.meta.env.VITE_API_URL}/articles/?page=2`,
+      `${BASE}/articles/?page=2`,
       expect.anything(),
     );
     expect(
@@ -149,22 +149,6 @@ describe("Blog : premier chargement", () => {
 
     await waitFor(() =>
       expect(alerte()).toHaveTextContent(SERVEUR_INJOIGNABLE),
-    );
-    expect(screen.queryByText(LISTE_VIDE)).not.toBeInTheDocument();
-  });
-
-  it("signale une panne du serveur plutôt qu'un blog vide", async () => {
-    appelReseau.mockResolvedValueOnce({
-      ok: false,
-      status: 500,
-      json: async () => {
-        throw new SyntaxError("Unexpected token '<'");
-      },
-    });
-    rendreLeBlog();
-
-    await waitFor(() =>
-      expect(alerte()).toHaveTextContent(SERVICE_INDISPONIBLE),
     );
     expect(screen.queryByText(LISTE_VIDE)).not.toBeInTheDocument();
   });

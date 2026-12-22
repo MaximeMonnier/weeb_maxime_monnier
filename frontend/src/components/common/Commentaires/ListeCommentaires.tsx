@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef } from "react";
 import { useListePaginee } from "../../../hooks/useListePaginee";
-import { useMasquage } from "../../../hooks/useMasquage";
+import { rendreLeFocus } from "../../../lib/focus";
 import type { Commentaire } from "../../../types/commentaire";
 import Alert from "../../ui/Alert/Alert";
 import Button from "../../ui/Button/Button";
@@ -8,6 +8,8 @@ import HabillageListePaginee from "../../ui/Liste/HabillageListePaginee";
 import ModalDeConfirmation from "../../ui/Modal/ModalDeConfirmation";
 import Signature from "../../ui/Signature/Signature";
 import FormCommentaire from "./FormCommentaire";
+import { useAjouts } from "./useAjouts";
+import { useMasquage } from "./useMasquage";
 
 type ListeCommentairesProps = {
   articleId: number;
@@ -19,18 +21,30 @@ export default function ListeCommentaires({
   articleId,
   peutMasquer = false,
 }: ListeCommentairesProps) {
-  const { elements, pageSuivante, chargement, erreur, voirPlus, recharger, ajouter } =
-    useListePaginee<Commentaire>(`/articles/${articleId}/comments/`);
+  const {
+    elements: lus,
+    resteUnePage,
+    chargement,
+    erreur,
+    voirPlus,
+    recharger: relire,
+  } = useListePaginee<Commentaire>(`/articles/${articleId}/comments/`);
+  const { elements, ajouter, recharger } = useAjouts(lus, relire);
   const { aMasquer, enCours, erreur: erreurDansLaFenetre, issue, demander, annuler, confirmer } =
     useMasquage(recharger);
   const titre = useRef<HTMLHeadingElement>(null);
   const prefixe = useId();
 
   // Le bouton cliqué part avec son commentaire : sans cela le focus tomberait sur la page.
-  // Une réponse tardive ne l'enlève pas à qui écrit déjà un commentaire.
+  // Une réponse tardive ne l'enlève pas à qui l'a placé ailleurs.
   useEffect(() => {
-    if (issue && !document.activeElement?.matches("textarea")) titre.current?.focus();
-  }, [issue]);
+    if (!issue) return;
+    const actif = document.activeElement;
+    // Une ligne partie à la fermeture (page 2 et au-delà) laisse le focus dans la fenêtre fermée.
+    if (actif?.id === `${prefixe}-masquer-${issue.id}` || actif?.closest("dialog:not([open])")) {
+      titre.current?.focus();
+    } else rendreLeFocus(titre.current);
+  }, [issue, prefixe]);
 
   return (
     <section aria-labelledby="titre-commentaires" className="mt-12">
@@ -49,7 +63,7 @@ export default function ListeCommentaires({
         messageSiVide="Aucun commentaire pour l'instant."
         libelleVoirPlus="Voir plus de commentaires"
         erreur={erreur}
-        pageSuivante={pageSuivante}
+        resteUnePage={resteUnePage}
         chargement={chargement}
         onVoirPlus={voirPlus}
         onReessayer={recharger}
@@ -68,6 +82,7 @@ export default function ListeCommentaires({
               </p>
               {peutMasquer && (
                 <Button
+                  id={`${prefixe}-masquer-${commentaire.id}`}
                   variant="outline"
                   size="sm"
                   className="mt-2"

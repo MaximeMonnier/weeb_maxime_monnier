@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 
 import { saveTokens } from "../../lib/tokens";
-import { JETONS_VALIDES } from "../../test/jetons";
+import { JETONS_VALIDES, jetonFactice } from "../../test/jetons";
 import { ARTICLE_DE_LISTE as ARTICLE } from "../../test/articles";
 import {
   afficherLeBlog,
@@ -134,6 +134,54 @@ describe("Blog : fenêtre de création rouverte", () => {
     expect(screen.getByLabelText("Contenu de l'article")).toHaveValue(
       "Un contenu assez long pour être publié.",
     );
+  });
+});
+
+describe("Blog : autre membre dans le même navigateur", () => {
+  it("vide le brouillon en cours quand un autre membre se connecte", async () => {
+    saveTokens(JETONS_VALIDES);
+    await afficherLeBlog();
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+    await userEvent.type(screen.getByLabelText("Contenu de l'article"), "Texte en cours");
+    const autre = jetonFactice({ membre: "2" });
+
+    act(() => saveTokens({ access: autre, refresh: autre }));
+
+    expect(screen.getByLabelText("Contenu de l'article")).toHaveValue("");
+  });
+
+  it("ne ferme ni n'annonce rien au membre suivant quand la création du précédent aboutit", async () => {
+    const { promesse, livrer } = reponseDifferee();
+    appelReseau
+      .mockResolvedValueOnce(reponsePage([ARTICLE]))
+      .mockReturnValueOnce(promesse);
+    saveTokens(JETONS_VALIDES);
+    await afficherLeBlog();
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+    await publierUnArticle();
+    const autre = jetonFactice({ membre: "2" });
+    act(() => saveTokens({ access: autre, refresh: autre }));
+
+    await act(async () => livrer(reponse(201, ARTICLE_PUBLIE)));
+
+    expect(document.querySelector("dialog")).toHaveAttribute("open");
+    expect(screen.queryByText("Article publié :", { exact: false })).not.toBeInTheDocument();
+  });
+
+  it("retire l'annonce de l'article du membre précédent", async () => {
+    appelReseau
+      .mockResolvedValueOnce(reponsePage([ARTICLE]))
+      .mockResolvedValueOnce(reponse(201, ARTICLE_PUBLIE));
+    saveTokens(JETONS_VALIDES);
+    await afficherLeBlog();
+    await userEvent.click(screen.getByRole("button", BOUTON_DE_CREATION));
+    await publierUnArticle();
+    await screen.findByText("Article publié :", { exact: false });
+    const autre = jetonFactice({ membre: "2" });
+
+    act(() => saveTokens({ access: autre, refresh: autre }));
+
+    expect(screen.queryByText("Article publié :", { exact: false })).not.toBeInTheDocument();
   });
 });
 

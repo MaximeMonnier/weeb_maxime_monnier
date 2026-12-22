@@ -57,7 +57,7 @@ src/
 │   └── ui/          # générique, sans métier : Alert, Attente, Button, Cadre, Input, Liste, Logo, Modal, PageDeMessage, Signature, Title
 ├── pages/           # une page par route, plus PageEnErreur (repli de rendu)
 ├── layouts/         # MainLayout
-├── hooks/           # useCarrousel, useFocusApresAttente, useFocusSurMessage, useFormulaire, useIsAuthenticated, useListePaginee, useMasquage, useNavigationSiMonte, useTheme
+├── hooks/           # useCarrousel, useFocusApresAttente, useFocusDuRefus, useFocusSurMessage, useFormulaire, useIsAuthenticated, useListePaginee, useNavigationSiMonte, useTheme
 ├── lib/
 │   ├── annonceAttente.ts   # contexte : une page annonce son attente dans la zone du gabarit
 │   ├── api.ts              # apiFetch, seul point d'appel réseau
@@ -65,7 +65,7 @@ src/
 │   ├── cx.ts               # assemblage de classes conditionnelles
 │   ├── focus.ts            # rend le focus du clavier, s'il est retombé sur la page
 │   ├── navigation.ts       # CHEMINS et LIEN_* : tout chemin interne
-│   ├── queryClient.ts      # client TanStack Query unique, vidé au changement de session
+│   ├── queryClient.ts      # client TanStack Query unique, vidé quand un autre membre se connecte
 │   ├── recherche.ts        # ?q= et ?category= : terme normalisé, adresse filtrée
 │   ├── session.ts          # logout : révoque le refresh, puis efface les jetons
 │   ├── tokens.ts           # seul accès aux jetons JWT
@@ -85,12 +85,12 @@ Un test Vitest (`*.test.ts(x)`) vit à côté de sa source.
 
 - **Réseau** : tout passe par `apiFetch<T>()`. Une liste revient paginée
   (`{count, next, previous, results}`), jamais en tableau, sauf `/categories/`, liste courte lue entière.
-- **Données** : une lecture passe par `useQuery` ou `useInfiniteQuery` (TanStack Query), une écriture par `useMutation`, sauf celle d'un formulaire, envoyée par `useFormulaire` ; écrire ou supprimer un article invalide les listes (`invaliderLesListes()` de `lib/queryClient.ts`).
+- **Données** : une lecture passe par `useQuery` ou `useInfiniteQuery` (TanStack Query), une écriture par `useMutation`, sauf celle d'un formulaire, envoyée par `useFormulaire`, et la déconnexion (`logout`) ; écrire ou supprimer un article invalide les listes (`invaliderLesListes()` de `lib/queryClient.ts`).
 - **Jetons** : seul `lib/tokens.ts` touche aux jetons du `localStorage`, sinon
   `useIsAuthenticated` n'est pas prévenu ; le thème y est écrit par `useTheme`.
-- **Formulaires** : `useFormulaire` enveloppe React Hook Form (focus sur le premier refus, message d'ensemble effacé à la frappe) ; les champs sont dans `SaisieVerrouillee` (un `fieldset` désactivé pendant l'envoi), et le bouton est `BoutonEnvoi`. Les règles sont un schéma Zod hors du composant, tiré de `lib/validationRules.ts`. Un refus de l'API passe par `toFormErrors` ; un libellé propre au formulaire par les options `unauthorized`, `notFound` ou `translate`. Modèle : `FormContact.tsx`.
+- **Formulaires** : `useFormulaire` enveloppe React Hook Form (focus sur le premier refus, message d'ensemble effacé à la frappe) et `champ(nom)` branche un champ (`register` et message du refus) ; les champs sont dans `SaisieVerrouillee` (un `fieldset` désactivé pendant l'envoi), et le bouton est `BoutonEnvoi`. Les règles sont un schéma Zod hors du composant, tiré de `lib/validationRules.ts`. Un refus de l'API passe par `toFormErrors` ; un libellé propre au formulaire par les options `unauthorized`, `notFound` ou `translate`. Modèle : `FormContact.tsx`.
 - **Liens de navigation** : tout chemin interne vient de `CHEMINS` ou d'un `LIEN_*` de
-  `lib/navigation.ts`, jamais écrit en dur (ESLint refuse un `to` ou un `navigate` littéral) ; un
+  `lib/navigation.ts`, jamais écrit en dur (ESLint refuse un `to`, même dans un objet, ou un `navigate` littéral) ; un
   lien dans le texte passe par `TextLink`.
 - **Boutons** : aucune classe CSS, tout vient de `buttonClasses()`, y compris pour un lien-bouton.
 - **Tests** : aucune globale. Chaque fichier importe `describe`/`it`/`expect` de `vitest`, et un
@@ -120,7 +120,7 @@ Le texte d'un article porte `prose prose-theme` : `@utility prose-theme` branche
 
 ```css
 --color-surface --color-surface-alt --color-surface-hover   /* fonds */
---color-field --color-field-focus                           /* champs */
+--color-field --color-field-focus --color-field-line        /* champs */
 --color-ink --color-ink-soft --color-ink-faint --color-on-accent   /* on-accent : texte posé sur l'accent */
 --color-line --color-line-strong                            /* bordures */
 --color-accent --color-accent-hover --color-success --color-error
