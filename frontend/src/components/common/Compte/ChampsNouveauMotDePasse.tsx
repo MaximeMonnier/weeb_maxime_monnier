@@ -2,7 +2,7 @@ import { Input } from "../../ui/Input";
 import type { ChampProps } from "../../ui/Input/Input";
 import { AIDE_MOT_DE_PASSE } from "../../../lib/validationRules";
 
-// `champ` et `confirmationChamp` reçoivent chacun le retour de `register` et `error`.
+// `champ` et `confirmationChamp` reçoivent chacun le retour de `champ(nom)`.
 type ChampsNouveauMotDePasseProps = {
   label: string;
   confirmationLabel: string;

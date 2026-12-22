@@ -29,8 +29,12 @@ export default defineConfig([
       'no-restricted-syntax': [
         'error',
         {
-          selector:
-            "JSXAttribute[name.name='to'] Literal[value=/^\\u002F/], CallExpression[callee.name='navigate'] > Literal[value=/^\\u002F/], Property[key.name='to'] > Literal[value=/^\\u002F/]",
+          selector: ["JSXAttribute[name.name='to'] ", "CallExpression[callee.name='navigate'] > ", "Property[key.name='to'] > "]
+            .flatMap((ou) => [
+              `${ou}Literal[value=/^\\u002F/]`,
+              `${ou}TemplateLiteral > TemplateElement:first-child[value.raw=/^\\u002F/]`,
+            ])
+            .join(', '),
           message: 'Chemin interne écrit en dur : le lire dans CHEMINS ou un LIEN_* de lib/navigation.ts.',
         },
       ],

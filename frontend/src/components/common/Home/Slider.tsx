@@ -1,14 +1,8 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import Button from "../../ui/Button/Button";
 import BoutonPause from "../../ui/Button/BoutonPause";
-import { buttonClasses } from "../../ui/Button/buttonClasses";
 import { useCarrousel } from "../../../hooks/useCarrousel";
 import { IMAGES_VITRINE } from "../Vitrine/images";
-
-const BOUTON_FLECHE = buttonClasses({
-  variant: "outline",
-  size: "icon",
-  rond: true,
-});
 
 // Le cadre prend les proportions de la première image.
 const RAPPORT_DU_CADRE = {
@@ -73,28 +67,32 @@ const Slider = () => {
       </div>
 
       <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="icon"
+          rond
           onClick={goToPrev}
           onFocus={arreter}
           // `aria-disabled` et non `disabled` : au bout, la flèche garde le focus clavier.
           aria-disabled={!canPrev}
           aria-label="Slide précédente"
-          className={BOUTON_FLECHE}
         >
           <ChevronLeft size={20} strokeWidth={2.2} />
-        </button>
+        </Button>
 
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="icon"
+          rond
           onClick={goToNext}
           onFocus={arreter}
           aria-disabled={!canNext}
           aria-label="Slide suivante"
-          className={BOUTON_FLECHE}
         >
           <ChevronRight size={20} strokeWidth={2.2} />
-        </button>
+        </Button>
       </div>
     </section>
   );

@@ -116,8 +116,8 @@ export function useFormulaire<T extends FieldValues, F extends Path<T> = Path<T>
           const refus = toFormErrors(err, champs, { unauthorized, notFound });
           const { fieldErrors, formError } = translate ? translate(refus, err) : refus;
           const refuses = Object.entries(fieldErrors).filter(([, message]) => message);
-          for (const [champ, message] of refuses) {
-            setError(champ as Path<T>, { type: "serveur", message: message as string });
+          for (const [nom, message] of refuses) {
+            setError(nom as Path<T>, { type: "serveur", message: message as string });
           }
           if (formError) setError(SERVEUR, { type: "serveur", message: formError });
           if (refuses.length > 0) viserLeRefus();
