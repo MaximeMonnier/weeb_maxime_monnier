@@ -24,7 +24,7 @@ describe("référencement", () => {
 
     expect(lignes).toEqual([
       `Sitemap: ${ORIGINE}/sitemap.xml`,
-      `Sitemap: ${ORIGINE}/api/sitemap-articles.xml`,
+      `Sitemap: ${ORIGINE}/sitemap-articles.xml`,
     ]);
   });
 
