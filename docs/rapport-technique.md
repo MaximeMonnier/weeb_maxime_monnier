@@ -298,7 +298,7 @@ dépendances de celles-ci, figées pour que chaque installation soit identique.
 | @playwright/test | 1.63 | parcours de bout en bout dans un vrai Chromium |
 | eslint, typescript-eslint | 10.14, 8.72 | contrôle de style et d'erreurs courantes |
 
-Le bloc `overrides` de `package.json` impose une version corrigée à des dépendances indirectes : `postcss-selector-parser` (6.1.5 au moins) y remplace la version qu'épingle @tailwindcss/typography, touchée par une faille modérée que l'audit de la CI refuserait.
+Le bloc `overrides` de `package.json` impose une version corrigée à des dépendances indirectes : `postcss-selector-parser` (6.1.5 au moins) y remplace la version qu'épingle @tailwindcss/typography, touchée par une faille modérée que l'audit de la CI refuserait. `minimatch` (11.0.1 au moins), dont se sert ESLint, y est imposé pour la même raison.
 
 ### Infrastructure
 
@@ -403,8 +403,8 @@ requêtes, les adresses IP et l'email du compte.
 | texte d'un commentaire | envoi d'un commentaire | afficher la discussion sous l'article ; prénom et nom du compte le signent | tant que le commentaire, l'article et le compte existent ; masqué, il reste en base sans être montré |
 | prénom, nom, email, sujet, message | formulaire de contact | répondre au message | 90 jours, puis suppression automatique (`purger_contacts`, lancé chaque jour en production) |
 | adresse IP | connexion, inscription, réinitialisation du mot de passe, message de contact | limiter les essais répétés | deux jours au plus (`purger_quotas`, lancé chaque jour en production) ; les journaux techniques du serveur la notent aussi à chaque visite |
-| jetons de connexion | connexion | garder la session ouverte | dans le navigateur, effacés à la déconnexion ; le serveur garde la liste des jetons de rafraîchissement émis et révoqués, rattachés au compte, purgée chaque jour une fois expirés |
-| préférence de thème | première visite, puis à chaque changement, pour tout visiteur | afficher le thème clair ou sombre | stockée dans le navigateur seulement |
+| jetons de connexion et écart d'horloge avec le serveur | connexion | garder la session ouverte | dans le navigateur, effacés à la déconnexion ; le serveur garde la liste des jetons de rafraîchissement émis et révoqués, rattachés au compte, purgée chaque jour une fois expirés |
+| préférence de thème | à chaque changement de thème, pour tout visiteur | afficher le thème clair ou sombre | stockée dans le navigateur seulement |
 
 L'email n'est jamais affiché aux visiteurs : les articles et les commentaires sont signés « Prénom Nom ». Le site ne
 pose aucun cookie publicitaire et ne mesure pas l'audience. Les données ne sont cédées à aucun
