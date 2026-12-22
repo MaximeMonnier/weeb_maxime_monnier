@@ -1,4 +1,4 @@
-import { useImperativeHandle, useRef } from "react";
+import { useImperativeHandle, useRef, useState } from "react";
 import { Checkbox, Input, SaisieVerrouillee, Textarea } from "../../ui/Input";
 import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
 import { apiFetch } from "../../../lib/api";
@@ -13,9 +13,9 @@ import { useAncre } from "./useAncre";
 import { useCouverture } from "./useCouverture";
 import {
   CHAMPS,
+  champsModifies,
   corpsDeLEnvoi,
   schemaArticle,
-  slugsAEnvoyer,
   type Saisie,
 } from "./envoiArticle";
 
@@ -76,6 +76,8 @@ const FormArticle = ({
   verrouille = false,
 }: FormArticleProps) => {
   const libelles = article ? LIBELLES.edition : LIBELLES.creation;
+  // Figées à l'ouverture : ce que l'auteur avait sous les yeux, comparé à ce qu'il envoie.
+  const [initiales] = useState(() => valeursDe(article));
   const {
     champ,
     register,
@@ -89,7 +91,7 @@ const FormArticle = ({
     envoyer,
   } = useFormulaire<Saisie>({
     schema: schemaArticle,
-    valeursInitiales: valeursDe(article),
+    valeursInitiales: initiales,
     champs: CHAMPS,
   });
   useImperativeHandle(ref, () => ({
@@ -109,8 +111,8 @@ const FormArticle = ({
   const send = async (values: Saisie) => {
     // L'auteur est posé par l'API (perform_create), jamais envoyé d'ici.
     const body = corpsDeLEnvoi(
-      values,
-      slugsAEnvoyer(values.category_slugs, categories),
+      article ? champsModifies(values, initiales) : values,
+      categories,
     );
     if (article) {
       const enregistre = await apiFetch<Article>(`/articles/${article.id}/`, {

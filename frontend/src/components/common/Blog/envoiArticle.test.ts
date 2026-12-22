@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { TITRE_LONGUEUR_MAX } from "../../../lib/validationRules";
-import { schemaArticle } from "./envoiArticle";
+import { champsModifies, schemaArticle } from "./envoiArticle";
 
 const VALIDE = {
   title: "Un titre",
@@ -25,5 +25,22 @@ describe("schéma d'article", () => {
     expect(refusDuTitre("x".repeat(TITRE_LONGUEUR_MAX + 1))).toBe(
       "Le titre doit contenir au plus 200 caractères",
     );
+  });
+});
+
+describe("envoi d'une modification", () => {
+  it("ne garde que les champs modifiés", () => {
+    const initiales = { ...VALIDE, category_slugs: ["code", "design"] };
+
+    // Les mêmes catégories dans un autre ordre ne sont pas une modification.
+    expect(
+      champsModifies({ ...initiales, category_slugs: ["design", "code"] }, initiales),
+    ).toEqual({});
+    expect(
+      champsModifies(
+        { ...initiales, title: "Titre corrigé", cover: "retiree", category_slugs: [] },
+        initiales,
+      ),
+    ).toEqual({ title: "Titre corrigé", cover: "retiree", category_slugs: [] });
   });
 });
