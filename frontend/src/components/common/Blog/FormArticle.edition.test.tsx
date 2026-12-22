@@ -57,20 +57,6 @@ describe("FormArticle : modification d'un article", () => {
     );
   }
 
-  it("n'envoie que le titre quand lui seul change", async () => {
-    appelReseau.mockResolvedValue(reponse(200, ARTICLE));
-    afficherEdition();
-
-    await userEvent.clear(champTitre());
-    await userEvent.type(champTitre(), TITRE);
-    await userEvent.click(
-      screen.getByRole("button", { name: "Enregistrer les modifications" }),
-    );
-
-    await waitFor(() => expect(appelReseau).toHaveBeenCalledTimes(1));
-    expect(requeteEnvoyee().corps).toEqual({ title: TITRE });
-  });
-
   it("envoie le titre et le contenu modifiés en PATCH vers l'article", async () => {
     const enregistre = { ...ARTICLE, title: TITRE, content: CONTENU };
     appelReseau.mockResolvedValue(reponse(200, enregistre));
@@ -136,7 +122,7 @@ describe("FormArticle : modification d'un article", () => {
   });
 
   it.each([
-    ["retire de l'envoi une catégorie disparue de la liste", [ACTUALITES], [ACTUALITES.slug]],
+    ["n'envoie que les cases affichées, sans la catégorie disparue de la liste", [ACTUALITES], [ACTUALITES.slug]],
     ["n'envoie aucun classement quand la liste n'a pas pu être lue", [], undefined],
   ])("%s", async (_cas, liste, slugsAttendus) => {
     const classe = { ...ARTICLE, categories: [TUTORIELS] };

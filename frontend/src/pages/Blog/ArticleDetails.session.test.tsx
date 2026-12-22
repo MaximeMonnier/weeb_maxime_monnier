@@ -16,7 +16,7 @@ import {
   JETONS_VALIDES,
   jetonFactice,
 } from "../../test/jetons";
-import { appelReseau, reponse } from "../../test/reseau";
+import { appelReseau, reponse, reponseDifferee } from "../../test/reseau";
 import { rangerLeCasEtLeStockage } from "../../test/rendu";
 
 const SAISIE = " et la suite en cours";
@@ -105,6 +105,26 @@ describe("ArticleDetails : texte en cours quand la session change", () => {
 
     expect(contenu()).toHaveValue(TEXTE_SAISI);
     expect(appelReseau).toHaveBeenCalledTimes(1);
+  });
+
+  it("garde la modification en cours quand la relecture d'arrivée rend un article changé", async () => {
+    const { promesse, livrer } = reponseDifferee();
+    queryClient.setQueryData(cleArticle(ARTICLE.id), ARTICLE_DE_L_AUTEUR);
+    appelReseau.mockReturnValue(promesse);
+    rendreLeDetail();
+    await userEvent.click(await screen.findByRole("button", { name: "Modifier" }));
+    await userEvent.type(contenu(), SAISIE);
+
+    livrer(
+      reponseArticle({
+        ...ARTICLE_DE_L_AUTEUR,
+        title: "Titre changé ailleurs",
+        updated_at: "2026-09-03T10:00:00Z",
+      }),
+    );
+
+    expect(await screen.findByText("Titre changé ailleurs")).toBeInTheDocument();
+    expect(contenu()).toHaveValue(TEXTE_SAISI);
   });
 
   it("efface le texte quand un autre membre se connecte", async () => {

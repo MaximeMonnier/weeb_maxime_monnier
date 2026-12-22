@@ -6,6 +6,7 @@ import Alert from "../../ui/Alert/Alert";
 import { apiFetch } from "../../../lib/api";
 import { sessionPerdue } from "../../../lib/apiErrors";
 import { CHEMINS, LIEN_CONNEXION, etatDOrigine } from "../../../lib/navigation";
+import { oublierSiIntrouvable } from "../../../lib/queryClient";
 import {
   COMMENTAIRE_LONGUEUR_MAX,
   COMMENTAIRE_LONGUEUR_MIN,
@@ -56,7 +57,10 @@ export default function FormCommentaire({ articleId, onCree }: FormCommentairePr
     const commentaire = await apiFetch<Commentaire>(
       `/articles/${articleId}/comments/`,
       { method: "POST", body: JSON.stringify({ content: values.content }) },
-    );
+    ).catch((erreur) => {
+      oublierSiIntrouvable(erreur);
+      throw erreur;
+    });
     onCree(commentaire);
   };
 

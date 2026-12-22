@@ -3,7 +3,7 @@ import { Input, SaisieVerrouillee, Textarea } from "../../ui/Input";
 import BoutonEnvoi from "../../ui/Button/BoutonEnvoi";
 import { apiFetch } from "../../../lib/api";
 import { sessionPerdue } from "../../../lib/apiErrors";
-import { invaliderLesListes } from "../../../lib/queryClient";
+import { invaliderLesListes, oublierSiIntrouvable } from "../../../lib/queryClient";
 import { useFormulaire } from "../../../hooks/useFormulaire";
 import Alert from "../../ui/Alert/Alert";
 import type { Article, Categorie } from "../../../types/article";
@@ -58,6 +58,8 @@ type FormArticleProps = {
   categories: Categorie[];
   onCreated?: (article: Article) => void;
   onUpdated?: (article: Article) => void;
+  // L'article modifié n'existe plus : le message reste lisible, au parent de relire ensuite.
+  onIntrouvable?: () => void;
   ref?: React.Ref<PoigneeFormArticle>;
   // L'envoi survit à sa fenêtre : la rouverte reste verrouillée jusqu'à la fin.
   surEnvoi?: (enCours: boolean) => void;
@@ -71,6 +73,7 @@ const FormArticle = ({
   categories,
   onCreated,
   onUpdated,
+  onIntrouvable,
   ref,
   surEnvoi,
   verrouille = false,
@@ -108,14 +111,14 @@ const FormArticle = ({
 
   const send = async (values: Saisie) => {
     // L'auteur est posé par l'API (perform_create), jamais envoyé d'ici.
-    const body = corpsDeLEnvoi(
-      article ? champsModifies(values, initiales) : values,
-      categories,
-    );
+    const body = corpsDeLEnvoi(article ? champsModifies(values, initiales) : values);
     if (article) {
       const enregistre = await apiFetch<Article>(`/articles/${article.id}/`, {
         method: "PATCH",
         body,
+      }).catch((erreur) => {
+        if (oublierSiIntrouvable(erreur)) onIntrouvable?.();
+        throw erreur;
       });
       invaliderLesListes();
       onUpdated?.(enregistre);

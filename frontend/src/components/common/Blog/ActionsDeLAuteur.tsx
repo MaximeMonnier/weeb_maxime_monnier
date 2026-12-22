@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useCategories } from "./useCategories";
 import { apiFetch } from "../../../lib/api";
-import { statutDe, toFormErrors } from "../../../lib/apiErrors";
-import { cleArticle, invaliderLesListes } from "../../../lib/queryClient";
+import { toFormErrors } from "../../../lib/apiErrors";
+import { cleArticle, invaliderLesListes, oublierSiIntrouvable } from "../../../lib/queryClient";
 import { LIEN_BLOG } from "../../../lib/navigation";
 import type { Article } from "../../../types/article";
 import Button from "../../ui/Button/Button";
@@ -21,8 +21,9 @@ type ActionsDeLAuteurProps = {
 function FormulaireDeModification({
   article,
   onUpdated,
+  onIntrouvable,
   ...liaison
-}: ActionsDeLAuteurProps & LiaisonFormArticle) {
+}: ActionsDeLAuteurProps & LiaisonFormArticle & { onIntrouvable: () => void }) {
   const categories = useCategories();
   return (
     <FormArticle
@@ -30,6 +31,7 @@ function FormulaireDeModification({
       article={article}
       categories={categories ?? []}
       onUpdated={onUpdated}
+      onIntrouvable={onIntrouvable}
     />
   );
 }
@@ -38,13 +40,19 @@ export default function ActionsDeLAuteur({
   article,
   onUpdated,
 }: ActionsDeLAuteurProps) {
-  // Un objet neuf par ouverture : une réponse tardive ne referme pas la suivante.
-  const [edition, setEdition] = useState<object | null>(null);
+  // Un objet neuf par ouverture : une réponse tardive ne referme pas la suivante. L'article y est
+  // figé : relu pendant la saisie, il remonterait le formulaire et effacerait le texte.
+  const [edition, setEdition] = useState<{ article: Article } | null>(null);
   const navigate = useNavigate();
   const client = useQueryClient();
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
-  const relire = (articleId: number) =>
-    void client.invalidateQueries({ queryKey: cleArticle(articleId) });
+  const [introuvable, setIntrouvable] = useState(false);
+  const aucuneFenetre = edition === null && !isConfirmingDelete;
+  // Relu fenêtres fermées seulement : « Article introuvable » remplace la page une fois le message lu.
+  useEffect(() => {
+    if (!introuvable || !aucuneFenetre) return;
+    void client.invalidateQueries({ queryKey: cleArticle(article.id) });
+  }, [introuvable, aucuneFenetre, client, article.id]);
   // Le cache suit la suppression même si l'auteur a quitté la page entre-temps.
   const suppression = useMutation({
     mutationFn: (articleId: number) =>
@@ -53,12 +61,8 @@ export default function ActionsDeLAuteur({
       invaliderLesListes();
       client.removeQueries({ queryKey: cleArticle(articleId) });
     },
-    // Déjà supprimé ailleurs : les listes le montrent encore.
-    onError: (erreur, articleId) => {
-      if (statutDe(erreur) !== 404) return;
-      invaliderLesListes();
-      // Fenêtre déjà fermée de force : aucune fermeture ne viendra relire l'article.
-      if (!isConfirmingDelete) relire(articleId);
+    onError: (erreur) => {
+      if (oublierSiIntrouvable(erreur)) setIntrouvable(true);
     },
   });
   const deleteError = suppression.error
@@ -69,12 +73,6 @@ export default function ActionsDeLAuteur({
   function ouvrirLaConfirmation() {
     if (!suppression.isPending) suppression.reset();
     setIsConfirmingDelete(true);
-  }
-
-  // Relu à la fermeture seulement : « Article introuvable » remplace la page une fois le message lu.
-  function fermerLaConfirmation() {
-    setIsConfirmingDelete(false);
-    if (statutDe(suppression.error) === 404) relire(article.id);
   }
 
   function supprimer(articleId: number) {
@@ -88,7 +86,7 @@ export default function ActionsDeLAuteur({
   return (
     <>
       <div className="mt-8 flex gap-4">
-        <Button variant="outline" onClick={() => setEdition({})}>
+        <Button variant="outline" onClick={() => setEdition({ article })}>
           Modifier
         </Button>
         <Button variant="outline" onClick={ouvrirLaConfirmation}>
@@ -104,12 +102,15 @@ export default function ActionsDeLAuteur({
           // Remonté à chaque ouverture : une saisie abandonnée ne revient pas.
           edition && (
             <FormulaireDeModification
-              // Remonte une fenêtre rouverte sur l'article à jour.
-              key={article.updated_at}
+              // Remonte une fenêtre rouverte sur l'article que l'envoi d'avant vient d'enregistrer.
+              key={edition.article.updated_at}
               {...formulaire}
-              article={article}
+              article={edition.article}
+              onIntrouvable={() => setIntrouvable(true)}
               onUpdated={(modifie) => {
-                setEdition((courante) => (courante === edition ? null : courante));
+                setEdition((courante) =>
+                  courante === edition ? null : courante && { article: modifie },
+                );
                 onUpdated(modifie);
               }}
             />
@@ -123,7 +124,7 @@ export default function ActionsDeLAuteur({
         erreur={deleteError}
         enCours={suppression.isPending}
         onConfirmer={() => supprimer(article.id)}
-        onClose={fermerLaConfirmation}
+        onClose={() => setIsConfirmingDelete(false)}
       >
         La suppression est définitive : l'article ne pourra pas être récupéré.
       </ModalDeConfirmation>

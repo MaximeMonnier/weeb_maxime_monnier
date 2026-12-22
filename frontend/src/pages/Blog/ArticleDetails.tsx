@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { apiFetch } from "../../lib/api";
 import { statutDe, toFormErrors } from "../../lib/apiErrors";
+import { rendreLeFocus } from "../../lib/focus";
 import { LIEN_BLOG } from "../../lib/navigation";
 import { cleArticle } from "../../lib/queryClient";
 import { titulaire } from "../../lib/tokens";
@@ -88,8 +89,17 @@ const ArticleDetails = () => {
   }
   const lecture = lire();
 
+  // Un écran remplacé (« Réessayer », article supprimé) emporte le bouton qui avait le focus.
+  const conteneur = useRef<HTMLDivElement>(null);
+  const etatAffiche = useRef(lecture.etat);
+  useEffect(() => {
+    const avant = etatAffiche.current;
+    etatAffiche.current = lecture.etat;
+    if (avant !== lecture.etat && avant !== "attente") rendreLeFocus(conteneur.current);
+  }, [lecture.etat]);
+
   return (
-    <div className="container-custom">
+    <div ref={conteneur} tabIndex={-1} className="container-custom outline-none">
       <TitreDOnglet>
         {lecture.etat === "lu" ? lecture.article.title : TITRES[lecture.etat]}
       </TitreDOnglet>
