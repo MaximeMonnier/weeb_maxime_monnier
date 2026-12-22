@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useCategories } from "./useCategories";
 import { apiFetch } from "../../../lib/api";
-import { toFormErrors } from "../../../lib/apiErrors";
+import { statutDe, toFormErrors } from "../../../lib/apiErrors";
 import { cleArticle, invaliderLesListes } from "../../../lib/queryClient";
 import { LIEN_BLOG } from "../../../lib/navigation";
 import type { Article } from "../../../types/article";
@@ -17,17 +17,12 @@ type ActionsDeLAuteurProps = {
   onUpdated: (article: Article) => void;
 };
 
-type FormulaireDeModificationProps = LiaisonFormArticle & {
-  article: Article;
-  onUpdated: (article: Article) => void;
-};
-
 // Monté à l'ouverture seulement : l'auteur qui ne modifie pas ne relit pas les catégories.
 function FormulaireDeModification({
   article,
   onUpdated,
   ...liaison
-}: FormulaireDeModificationProps) {
+}: ActionsDeLAuteurProps & LiaisonFormArticle) {
   const categories = useCategories();
   return (
     <FormArticle
@@ -43,11 +38,13 @@ export default function ActionsDeLAuteur({
   article,
   onUpdated,
 }: ActionsDeLAuteurProps) {
-  // Un objet neuf par ouverture : la réponse d'une fenêtre fermée de force ne referme pas la suivante.
+  // Un objet neuf par ouverture : une réponse tardive ne referme pas la suivante.
   const [edition, setEdition] = useState<object | null>(null);
   const navigate = useNavigate();
   const client = useQueryClient();
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const relire = (articleId: number) =>
+    void client.invalidateQueries({ queryKey: cleArticle(articleId) });
   // Le cache suit la suppression même si l'auteur a quitté la page entre-temps.
   const suppression = useMutation({
     mutationFn: (articleId: number) =>
@@ -56,15 +53,28 @@ export default function ActionsDeLAuteur({
       invaliderLesListes();
       client.removeQueries({ queryKey: cleArticle(articleId) });
     },
+    // Déjà supprimé ailleurs : les listes le montrent encore.
+    onError: (erreur, articleId) => {
+      if (statutDe(erreur) !== 404) return;
+      invaliderLesListes();
+      // Fenêtre déjà fermée de force : aucune fermeture ne viendra relire l'article.
+      if (!isConfirmingDelete) relire(articleId);
+    },
   });
   const deleteError = suppression.error
     ? toFormErrors(suppression.error, [], { notFound: "article" }).formError
     : null;
 
-  // Vidé à l'ouverture : Chrome laisse un second Échap fermer pendant l'envoi, et le refus arrive après.
+  // Un refus a pu arriver fenêtre fermée.
   function ouvrirLaConfirmation() {
     if (!suppression.isPending) suppression.reset();
     setIsConfirmingDelete(true);
+  }
+
+  // Relu à la fermeture seulement : « Article introuvable » remplace la page une fois le message lu.
+  function fermerLaConfirmation() {
+    setIsConfirmingDelete(false);
+    if (statutDe(suppression.error) === 404) relire(article.id);
   }
 
   function supprimer(articleId: number) {
@@ -94,7 +104,7 @@ export default function ActionsDeLAuteur({
           // Remonté à chaque ouverture : une saisie abandonnée ne revient pas.
           edition && (
             <FormulaireDeModification
-              // Un enregistrement venu d'une fenêtre fermée de force remonte la rouverte sur l'article à jour.
+              // Remonte une fenêtre rouverte sur l'article à jour.
               key={article.updated_at}
               {...formulaire}
               article={article}
@@ -113,7 +123,7 @@ export default function ActionsDeLAuteur({
         erreur={deleteError}
         enCours={suppression.isPending}
         onConfirmer={() => supprimer(article.id)}
-        onClose={() => setIsConfirmingDelete(false)}
+        onClose={fermerLaConfirmation}
       >
         La suppression est définitive : l'article ne pourra pas être récupéré.
       </ModalDeConfirmation>

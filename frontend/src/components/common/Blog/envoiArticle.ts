@@ -40,27 +40,37 @@ export function slugsAEnvoyer(choisis: string[], categories: Categorie[]) {
   return choisis.filter((choisi) => categories.some(({ slug }) => slug === choisi));
 }
 
+// Les choix bruts, avant tout filtre : une catégorie disparue de la liste n'est pas une modification.
+export function champsModifies(
+  valeurs: Saisie,
+  initiales: Saisie,
+): Partial<Saisie> {
+  const comparable = (valeur: Saisie[keyof Saisie]) =>
+    Array.isArray(valeur) ? [...valeur].sort().join() : valeur;
+  return Object.fromEntries(
+    CHAMPS.filter(
+      (champ) => comparable(valeurs[champ]) !== comparable(initiales[champ]),
+    ).map((champ) => [champ, valeurs[champ]]),
+  );
+}
+
 // Multipart seulement quand l'image change : le JSON ne la touche pas.
 export function corpsDeLEnvoi(
-  values: Saisie,
-  slugs: string[] | undefined,
+  { cover: image, category_slugs: choisis, ...saisis }: Partial<Saisie>,
+  categories: Categorie[],
 ): BodyInit {
-  const { cover: image, status } = values;
-  if (image === null) {
-    return JSON.stringify({
-      title: values.title,
-      content: values.content,
-      status,
-      category_slugs: slugs,
-    });
-  }
+  const champs = {
+    ...saisis,
+    category_slugs: choisis && slugsAEnvoyer(choisis, categories),
+  };
+  if (!image) return JSON.stringify(champs);
   const corps = new FormData();
-  corps.append("title", values.title);
-  corps.append("content", values.content);
-  corps.append("status", status);
-  // Une seule entrée vide quand rien n'est coché : l'API vide alors les catégories.
-  if (slugs?.length === 0) corps.append("category_slugs", "");
-  for (const slug of slugs ?? []) corps.append("category_slugs", slug);
+  for (const [nom, valeur] of Object.entries(champs)) {
+    if (valeur === undefined) continue;
+    // Une seule entrée vide quand rien n'est coché : l'API vide alors les catégories.
+    const entrees = Array.isArray(valeur) ? valeur : [valeur];
+    for (const entree of entrees.length ? entrees : [""]) corps.append(nom, entree);
+  }
   // Vide : l'API reçoit None et retire l'image.
   corps.append("cover", image === "retiree" ? "" : image.fichier);
   return corps;

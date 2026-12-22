@@ -66,6 +66,8 @@ async function confirmerLaSuppression() {
   await userEvent.click(fenetre.getByRole("button", SUPPRIMER));
 }
 
+const perime = () => queryClient.getQueryState(cleArticle(ARTICLE.id))?.isInvalidated;
+
 beforeEach(() => {
   simulerLesDialogues();
   couperLeReseau();
@@ -144,6 +146,10 @@ describe("ActionsDeLAuteur : modification", () => {
       within(screen.getByRole("dialog")).getByLabelText("Titre de l'article");
     // Tapé maintenant, le texte serait effacé quand l'envoi d'avant aboutit.
     expect(titre()).toBeDisabled();
+    await userEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Fermer" }),
+    );
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
 
     livrer(reponse(200, enregistre));
 
@@ -226,6 +232,42 @@ describe("ActionsDeLAuteur : suppression", () => {
     await userEvent.click(fenetre.getByRole("button", { name: "Annuler" }));
     const rouverte = await ouvrirLaConfirmation();
     expect(rouverte.getByRole("alert")).toBeEmptyDOMElement();
+  });
+
+  it("oublie les listes sur un 404 et périme l'article à la fermeture", async () => {
+    queryClient.setQueryData(cleDeListe("/articles/", "a"), { pages: [], pageParams: [] });
+    queryClient.setQueryData(cleArticle(ARTICLE.id), ARTICLE_DE_L_AUTEUR);
+    const router = afficher();
+    const fenetre = await ouvrirLaConfirmation();
+    appelReseau.mockResolvedValueOnce(reponse(404));
+
+    await userEvent.click(fenetre.getByRole("button", SUPPRIMER));
+
+    await waitFor(() =>
+      expect(queryClient.getQueryData(cleDeListe("/articles/", "a"))).toBeUndefined(),
+    );
+    // Nouveau rendu : le message tient, et l'article n'est pas encore relu.
+    await act(() => router.navigate("/articles/1"));
+    expect(fenetre.getByRole("alert")).toHaveTextContent("Cet article n'est plus disponible");
+    expect(perime()).toBe(false);
+
+    await userEvent.click(fenetre.getByRole("button", { name: "Annuler" }));
+
+    expect(perime()).toBe(true);
+  });
+
+  it("périme l'article sans attendre quand le 404 arrive fenêtre fermée", async () => {
+    queryClient.setQueryData(cleArticle(ARTICLE.id), ARTICLE_DE_L_AUTEUR);
+    const { promesse, livrer } = reponseDifferee();
+    appelReseau.mockReturnValueOnce(promesse);
+    afficher();
+
+    await confirmerLaSuppression();
+    // Le second Échap de Chrome, qui passe outre le refus de `cancel`.
+    act(() => (screen.getByRole("dialog") as HTMLDialogElement).close());
+    livrer(reponse(404));
+
+    await waitFor(() => expect(perime()).toBe(true));
   });
 
   it("ne ramène pas qui a quitté la page, mais oublie quand même l'article et les listes", async () => {
