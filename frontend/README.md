@@ -85,7 +85,7 @@ Un test Vitest (`*.test.ts(x)`) vit à côté de sa source.
 
 - **Réseau** : tout passe par `apiFetch<T>()`. Une liste revient paginée
   (`{count, next, previous, results}`), jamais en tableau, sauf `/categories/`, liste courte lue entière.
-- **Données** : une lecture passe par `useQuery` ou `useInfiniteQuery` (TanStack Query), une écriture par `useMutation` ; écrire ou supprimer un article invalide les listes (`invaliderLesListes()` de `lib/queryClient.ts`).
+- **Données** : une lecture passe par `useQuery` ou `useInfiniteQuery` (TanStack Query), une écriture par `useMutation`, sauf celle d'un formulaire, envoyée par `useFormulaire` ; écrire ou supprimer un article invalide les listes (`invaliderLesListes()` de `lib/queryClient.ts`).
 - **Jetons** : seul `lib/tokens.ts` touche aux jetons du `localStorage`, sinon
   `useIsAuthenticated` n'est pas prévenu ; le thème y est écrit par `useTheme`.
 - **Formulaires** : `useFormulaire` enveloppe React Hook Form (focus sur le premier refus, message d'ensemble effacé à la frappe) ; les champs sont dans `SaisieVerrouillee` (un `fieldset` désactivé pendant l'envoi), et le bouton est `BoutonEnvoi`. Les règles sont un schéma Zod hors du composant, tiré de `lib/validationRules.ts`. Un refus de l'API passe par `toFormErrors` ; un libellé propre au formulaire par les options `unauthorized`, `notFound` ou `translate`. Modèle : `FormContact.tsx`.
