@@ -5,7 +5,7 @@ import "@testing-library/jest-dom/vitest";
 
 import { cleArticle, queryClient } from "../../lib/queryClient";
 import { saveTokens, type Jetons } from "../../lib/tokens";
-import { ARTICLE } from "../../test/articles";
+import { ARTICLE, ARTICLE_DE_L_AUTEUR } from "../../test/articles";
 import {
   preparerLeDetail,
   rendreLeDetail,
@@ -19,7 +19,6 @@ import {
 import { appelReseau, reponse } from "../../test/reseau";
 import { rangerLeCasEtLeStockage } from "../../test/rendu";
 
-const ARTICLE_DE_L_AUTEUR = { ...ARTICLE, is_author: true };
 const SAISIE = " et la suite en cours";
 const TEXTE_SAISI = ARTICLE.content + SAISIE;
 

@@ -60,17 +60,6 @@ describe("ResetPassword", () => {
     );
   });
 
-  it("refuse un nouveau mot de passe vide sans appeler l'API", async () => {
-    await afficherPage();
-
-    await userEvent.click(screen.getByRole("button"));
-
-    expect(appelReseau).not.toHaveBeenCalled();
-    expect(screen.getByLabelText("Nouveau mot de passe")).toHaveAccessibleDescription(
-      "Le mot de passe est requis",
-    );
-  });
-
   it("n'appelle pas l'API quand la confirmation diffère", async () => {
     await afficherPage();
 

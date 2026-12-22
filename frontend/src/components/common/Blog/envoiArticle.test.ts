@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { TITRE_LONGUEUR_MAX } from "../../../lib/validationRules";
+import { CODE } from "../../../test/articles";
 import {
   champsModifies,
   schemaArticle,
@@ -36,7 +37,7 @@ describe("envoi d'une modification", () => {
   // Cocher une case l'écarte déjà : seul ce cas tient le filtre.
   it("écarte une catégorie que la liste n'a plus", () => {
     expect(
-      slugsAEnvoyer(["code", "design"], [{ name: "Code", slug: "code" }]),
+      slugsAEnvoyer(["code", "design"], [CODE]),
     ).toEqual(["code"]);
   });
 

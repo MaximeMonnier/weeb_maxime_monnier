@@ -13,6 +13,7 @@ import { simulerLesDialogues } from "../../../test/modale";
 import { rangerLeCasEtLeStockage, rendre } from "../../../test/rendu";
 import {
   appelReseau,
+  BASE,
   couperLeReseau,
   dernierAppel,
   PAGE_VIDE,
@@ -64,7 +65,7 @@ describe("ListeCommentaires", () => {
       await screen.findByText("Aucun commentaire pour l'instant."),
     ).toBeInTheDocument();
     expect(dernierAppel().url).toBe(
-      `${import.meta.env.VITE_API_URL}/articles/7/comments/?page=1`,
+      `${BASE}/articles/7/comments/?page=1`,
     );
   });
 
@@ -90,7 +91,7 @@ describe("ListeCommentaires", () => {
     expect(await screen.findByText(SECOND.content)).toBeInTheDocument();
     expect(screen.getByText(PREMIER.content)).toBeInTheDocument();
     expect(dernierAppel().url).toBe(
-      `${import.meta.env.VITE_API_URL}/articles/7/comments/?page=2`,
+      `${BASE}/articles/7/comments/?page=2`,
     );
     expect(screen.queryByRole("button", VOIR_PLUS)).not.toBeInTheDocument();
   });
@@ -139,13 +140,13 @@ describe("ListeCommentaires", () => {
 
     await waitFor(() => expect(screen.queryByText(PREMIER.content)).not.toBeInTheDocument());
     expect(screen.getByText(SECOND.content)).toBeInTheDocument();
-    expect(appelReseau.mock.calls[1][0]).toBe(`${import.meta.env.VITE_API_URL}/comments/1/`);
+    expect(appelReseau.mock.calls[1][0]).toBe(`${BASE}/comments/1/`);
     expect(appelReseau.mock.calls[1][1]).toMatchObject({
       method: "PATCH",
       body: JSON.stringify({ is_hidden: true }),
     });
     expect(dernierAppel().url).toBe(
-      `${import.meta.env.VITE_API_URL}/articles/7/comments/?page=1`,
+      `${BASE}/articles/7/comments/?page=1`,
     );
     expect(zoneDuMasquage()).toHaveAttribute("role", "status");
     expect(screen.getByRole("heading", { name: "Commentaires" })).toHaveFocus();

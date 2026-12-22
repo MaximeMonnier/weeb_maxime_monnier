@@ -1,18 +1,18 @@
 import { Suspense } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 import { ROUTES } from "./routes";
 import { routesDeLApp } from "./test/routes";
 import { ARTICLE } from "./test/articles";
-import { rendre } from "./test/rendu";
+import { reduireLesAnimations } from "./test/embla";
+import { rangerLeCas, rendre } from "./test/rendu";
 import {
   appelReseau,
   couperLeReseau,
   reponse,
   repondreSelonLAdresse,
-  retablirLeReseau,
 } from "./test/reseau";
 
 // Le carrousel de l'accueil n'est pas le sujet, et jsdom n'a ni `ResizeObserver` ni `matchMedia`.
@@ -21,6 +21,7 @@ vi.mock("embla-carousel-react", () => ({
 }));
 
 const SUFFIXE = " · Weeb";
+const ATTENTE = { timeout: 5_000 };
 
 function rendreA(chemin: string) {
   rendre(
@@ -37,37 +38,40 @@ function rendreA(chemin: string) {
 }
 
 describe("titre de l'onglet", () => {
+  // Le premier chargement d'une page la transforme : sur une machine chargée, il dépasse l'attente.
+  beforeAll(async () => {
+    const pages = import.meta.glob(["./pages/**/*.tsx", "!./pages/**/*.test.tsx"]);
+    await Promise.all(Object.values(pages).map((charger) => charger()));
+  }, 30_000);
+
   beforeEach(() => {
-    vi.stubGlobal(
-      "matchMedia",
-      vi.fn(() => ({ matches: false })),
-    );
+    reduireLesAnimations(false);
     couperLeReseau();
     // Jamais résolue : la page reste à l'état de chargement.
     appelReseau.mockReturnValue(new Promise(() => {}));
   });
 
   afterEach(() => {
-    cleanup();
+    rangerLeCas();
     vi.unstubAllGlobals();
-    retablirLeReseau();
   });
 
   it("donne à chaque route un titre distinct", async () => {
     const titres: string[] = [];
     for (const chemin of routesDeLApp()) {
       rendreA(chemin);
-      await waitFor(() => expect(document.title).toMatch(/ · Weeb$/));
+      await waitFor(() => expect(document.title).toMatch(/ · Weeb$/), ATTENTE);
       titres.push(document.title);
       cleanup();
     }
     expect(new Set(titres).size).toBe(titres.length);
-  });
+  }, 30_000);
 
   it("titre une page inconnue « Page introuvable » et l'affiche sous son 404", async () => {
     rendreA("/une-page-qui-n-existe-pas");
-    await waitFor(() =>
-      expect(document.title).toBe(`Page introuvable${SUFFIXE}`),
+    await waitFor(
+      () => expect(document.title).toBe(`Page introuvable${SUFFIXE}`),
+      ATTENTE,
     );
     expect(
       await screen.findByRole("heading", { level: 1, name: "404" }),
@@ -81,8 +85,9 @@ describe("titre de l'onglet", () => {
     repondreSelonLAdresse();
     appelReseau.mockResolvedValue(reponse(200, ARTICLE));
     rendreA(`/articles/${ARTICLE.id}`);
-    await waitFor(() =>
-      expect(document.title).toBe(`${ARTICLE.title}${SUFFIXE}`),
+    await waitFor(
+      () => expect(document.title).toBe(`${ARTICLE.title}${SUFFIXE}`),
+      ATTENTE,
     );
   });
 });

@@ -18,6 +18,13 @@ export const ARTICLE: Article = {
   updated_at: "2026-09-01T10:00:00Z",
 };
 
+export const ARTICLE_DE_L_AUTEUR: Article = { ...ARTICLE, is_author: true };
+
+export const DESIGN = { name: "Design", slug: "design" };
+export const CODE = { name: "Code", slug: "code" };
+export const ACTUALITES = { name: "Actualités", slug: "actualites" };
+export const TUTORIELS = { name: "Tutoriels", slug: "tutoriels" };
+
 // La liste rend un extrait à la place du texte : un article de détail n'y passerait pas.
 export const ARTICLE_DE_LISTE: ArticleListItem = {
   ...CHAMPS_COMMUNS,

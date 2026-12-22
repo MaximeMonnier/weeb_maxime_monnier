@@ -12,12 +12,13 @@ import "@testing-library/jest-dom/vitest";
 
 import ArticleCard from "./ArticleCard";
 import { ROUTES } from "../../../routes";
-import { ARTICLE_DE_LISTE as ARTICLE } from "../../../test/articles";
+import {
+  ACTUALITES,
+  ARTICLE_DE_LISTE as ARTICLE,
+  TUTORIELS,
+} from "../../../test/articles";
 
-const CATEGORIES = [
-  { name: "Actualités", slug: "actualites" },
-  { name: "Tutoriels", slug: "tutoriels" },
-];
+const CATEGORIES = [ACTUALITES, TUTORIELS];
 
 // Chemin lu dans ROUTES : renommer la route du détail fait tomber le test.
 const ROUTE_DU_DETAIL = ROUTES.find(({ path }) => path === "/articles/:id");

@@ -44,7 +44,7 @@ export function reponseDifferee() {
   return { promesse, livrer };
 }
 
-// Les commentaires d'un article aussi.
+// Les commentaires d'un article ont aussi leur propre double.
 export const appelCommentaires = vi.fn();
 
 // Vides par défaut : un cas qui veut des catégories ou des commentaires les pose après.

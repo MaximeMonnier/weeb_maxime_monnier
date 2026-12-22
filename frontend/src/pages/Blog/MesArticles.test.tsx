@@ -11,6 +11,7 @@ import { ARTICLE_DE_LISTE } from "../../test/articles";
 import { rangerLeCasEtLeStockage, rendre } from "../../test/rendu";
 import {
   appelReseau,
+  BASE,
   couperLeReseau,
   reponse,
   reponsePage,
@@ -64,7 +65,7 @@ describe("MesArticles", () => {
     expect(screen.getByText(ARTICLE_PUBLIE.title)).toBeInTheDocument();
     expect(appelReseau).toHaveBeenCalledOnce();
     expect(appelReseau).toHaveBeenCalledWith(
-      `${import.meta.env.VITE_API_URL}/articles/mine/?page=1`,
+      `${BASE}/articles/mine/?page=1`,
       expect.anything(),
     );
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(

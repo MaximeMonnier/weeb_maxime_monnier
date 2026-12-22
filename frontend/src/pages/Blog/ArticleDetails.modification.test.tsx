@@ -3,7 +3,7 @@ import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 
-import { ARTICLE } from "../../test/articles";
+import { ARTICLE, ARTICLE_DE_L_AUTEUR } from "../../test/articles";
 import {
   preparerLeDetail,
   reponseArticle,
@@ -22,7 +22,6 @@ beforeEach(preparerLeDetail);
 afterEach(rangerLeCas);
 
 describe("ArticleDetails : modification par l'auteur", () => {
-  const ARTICLE_DE_L_AUTEUR = { ...ARTICLE, is_author: true };
   const BOUTON_MODIFIER = { name: "Modifier" };
 
   it("ne propose ni modification ni suppression à qui n'a pas écrit l'article", async () => {

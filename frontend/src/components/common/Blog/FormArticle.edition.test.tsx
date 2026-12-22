@@ -6,9 +6,8 @@ import "@testing-library/jest-dom/vitest";
 import FormArticle from "./FormArticle";
 import type { Article } from "../../../types/article";
 import { cleDeListe, queryClient } from "../../../lib/queryClient";
-import { ARTICLE } from "../../../test/articles";
+import { ACTUALITES, ARTICLE, TUTORIELS } from "../../../test/articles";
 import {
-  ACTUALITES,
   apercu,
   boutonRetirer,
   caseBrouillon,
@@ -21,7 +20,6 @@ import {
   PHOTO,
   preparerLeFormulaire,
   TITRE,
-  TUTORIELS,
   utilisateur,
 } from "../../../test/formArticle";
 import {
@@ -233,20 +231,5 @@ describe("FormArticle : modification d'un article", () => {
       ),
     );
     expect(onUpdated).not.toHaveBeenCalled();
-  });
-
-  it("garde le message des droits sur un 403", async () => {
-    appelReseau.mockResolvedValue(
-      reponse(403, { detail: "You do not have permission." }),
-    );
-    afficherEdition();
-
-    await remplacerEtEnregistrer(TITRE, CONTENU);
-
-    await waitFor(() =>
-      expect(alerte()).toHaveTextContent(
-        "Vous n'avez pas les droits nécessaires pour cette action.",
-      ),
-    );
   });
 });

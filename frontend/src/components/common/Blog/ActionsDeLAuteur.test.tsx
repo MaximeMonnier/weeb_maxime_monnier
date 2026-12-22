@@ -12,13 +12,14 @@ import "@testing-library/jest-dom/vitest";
 
 import ActionsDeLAuteur from "./ActionsDeLAuteur";
 import { cleArticle, cleDeListe, queryClient } from "../../../lib/queryClient";
-import { ARTICLE } from "../../../test/articles";
+import { ARTICLE, ARTICLE_DE_L_AUTEUR, CODE, DESIGN } from "../../../test/articles";
 import type { Article } from "../../../types/article";
 import { simulerLesDialogues } from "../../../test/modale";
 import { rangerLeCas, rendre } from "../../../test/rendu";
 import {
   appelCategories,
   appelReseau,
+  BASE,
   couperLeReseau,
   dernierAppel,
   reponse,
@@ -26,7 +27,6 @@ import {
   repondreSelonLAdresse,
 } from "../../../test/reseau";
 
-const ARTICLE_DE_L_AUTEUR = { ...ARTICLE, is_author: true };
 const SUPPRIMER = { name: "Supprimer" };
 const MODIFIER = { name: "Modifier" };
 const ENREGISTRER = { name: "Enregistrer les modifications" };
@@ -86,8 +86,6 @@ describe("ActionsDeLAuteur : modification", () => {
   });
 
   it("coche dans la fenêtre de modification les catégories de l'article", async () => {
-    const DESIGN = { name: "Design", slug: "design" };
-    const CODE = { name: "Code", slug: "code" };
     appelCategories.mockResolvedValue(reponse(200, [DESIGN, CODE]));
     afficher({ ...ARTICLE_DE_L_AUTEUR, categories: [CODE] });
 
@@ -182,7 +180,7 @@ describe("ActionsDeLAuteur : suppression", () => {
 
     expect(await screen.findByText("Liste des articles")).toBeInTheDocument();
     const { url, options } = dernierAppel();
-    expect(url).toBe(`${import.meta.env.VITE_API_URL}/articles/1/`);
+    expect(url).toBe(`${BASE}/articles/1/`);
     expect(options.method).toBe("DELETE");
 
     // « Précédent » ne rouvre pas l'article effacé.

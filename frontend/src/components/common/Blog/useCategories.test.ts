@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { waitFor } from "@testing-library/react";
 
 import { useCategories } from "./useCategories";
+import { DESIGN } from "../../../test/articles";
 import {
   appelReseau,
   couperLeReseau,
@@ -14,15 +15,6 @@ beforeEach(couperLeReseau);
 afterEach(rangerLeCas);
 
 describe("useCategories", () => {
-  it("rend la liste lue", async () => {
-    const lues = [{ name: "Design", slug: "design" }];
-    appelReseau.mockResolvedValueOnce(reponse(200, lues));
-    const { result } = rendreLeHook(() => useCategories());
-    expect(result.current).toBeNull();
-
-    await waitFor(() => expect(result.current).toEqual(lues));
-  });
-
   it("rend une liste vide quand la lecture échoue", async () => {
     appelReseau.mockResolvedValueOnce(reponse(500));
     const { result } = rendreLeHook(() => useCategories());
@@ -32,9 +24,10 @@ describe("useCategories", () => {
   });
 
   it("ne relit pas les catégories au second montage", async () => {
-    const lues = [{ name: "Design", slug: "design" }];
+    const lues = [DESIGN];
     appelReseau.mockResolvedValueOnce(reponse(200, lues));
     const premier = rendreLeHook(() => useCategories());
+    expect(premier.result.current).toBeNull();
     await waitFor(() => expect(premier.result.current).toEqual(lues));
     premier.unmount();
 
