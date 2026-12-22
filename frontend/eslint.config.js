@@ -22,14 +22,15 @@ export default defineConfig([
   },
   {
     // Un chemin écrit en dur échappe à navigation.test.ts, qui ne compare que CHEMINS et LIEN_* aux routes.
+    // navigation.ts, où ils sont déclarés, est excepté.
     files: ['src/**/*.{ts,tsx}'],
-    ignores: ['src/**/*.test.{ts,tsx}', 'src/routes.tsx'],
+    ignores: ['src/**/*.test.{ts,tsx}', 'src/routes.tsx', 'src/lib/navigation.ts'],
     rules: {
       'no-restricted-syntax': [
         'error',
         {
           selector:
-            "JSXAttribute[name.name='to'] Literal[value=/^\\u002F/], CallExpression[callee.name='navigate'] > Literal[value=/^\\u002F/]",
+            "JSXAttribute[name.name='to'] Literal[value=/^\\u002F/], CallExpression[callee.name='navigate'] > Literal[value=/^\\u002F/], Property[key.name='to'] > Literal[value=/^\\u002F/]",
           message: 'Chemin interne écrit en dur : le lire dans CHEMINS ou un LIEN_* de lib/navigation.ts.',
         },
       ],
