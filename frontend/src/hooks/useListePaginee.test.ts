@@ -33,7 +33,7 @@ describe("useListePaginee", () => {
 
     rerender({ url: "/articles/?q=x" });
     expect(result.current.elements).toBeNull();
-    expect(result.current.pageSuivante).toBeNull();
+    expect(result.current.resteUnePage).toBe(false);
     await waitFor(() => expect(ids(result.current.elements)).toEqual([2]));
 
     await act(async () => {
@@ -50,13 +50,13 @@ describe("useListePaginee", () => {
       ({ url }) => useListePaginee<ElementDeListe>(url),
       { initialProps: { url: "/articles/" } },
     );
-    await waitFor(() => expect(result.current.pageSuivante).toBe(2));
+    await waitFor(() => expect(result.current.resteUnePage).toBe(true));
 
     rerender({ url: "/articles/?q=x" });
     await waitFor(() => expect(result.current.erreur).not.toBeNull());
 
     expect(result.current.elements).toBeNull();
-    expect(result.current.pageSuivante).toBeNull();
+    expect(result.current.resteUnePage).toBe(false);
   });
 
   it("repart de la page 1 sur recharger()", async () => {
@@ -65,7 +65,7 @@ describe("useListePaginee", () => {
       .mockResolvedValueOnce(reponsePage(elementsDe(2), `${BASE}/articles/?page=3`))
       .mockResolvedValueOnce(reponsePage(elementsDe(9, 1), `${BASE}/articles/?page=2`));
     const { result } = rendreLeHook(() => useListePaginee<ElementDeListe>("/articles/"));
-    await waitFor(() => expect(result.current.pageSuivante).toBe(2));
+    await waitFor(() => expect(result.current.resteUnePage).toBe(true));
 
     act(() => result.current.voirPlus());
     await waitFor(() => expect(ids(result.current.elements)).toEqual([1, 2]));
@@ -79,7 +79,7 @@ describe("useListePaginee", () => {
     expect(adressesAppelees().at(-1)).toBe(`${BASE}/articles/?page=1`);
     // Les pages d'après ne sont pas relues d'office.
     expect(appelReseau).toHaveBeenCalledTimes(3);
-    expect(result.current.pageSuivante).toBe(2);
+    expect(result.current.resteUnePage).toBe(true);
   });
 
   it("ajoute page=<n> à une adresse qui porte déjà une requête, sans doubler le « ? »", async () => {
@@ -89,7 +89,7 @@ describe("useListePaginee", () => {
     const { result } = rendreLeHook(() =>
       useListePaginee<ElementDeListe>("/articles/?q=a&category=b"),
     );
-    await waitFor(() => expect(result.current.pageSuivante).toBe(2));
+    await waitFor(() => expect(result.current.resteUnePage).toBe(true));
 
     act(() => result.current.voirPlus());
     await waitFor(() => expect(ids(result.current.elements)).toEqual([1, 2]));
@@ -109,7 +109,7 @@ describe("useListePaginee : page suivante", () => {
     appelReseau.mockResolvedValueOnce(reponsePage(elementsDe(1), PAGE_2));
     suivantes();
     const rendu = rendreLeHook(() => useListePaginee<ElementDeListe>("/articles/"));
-    await waitFor(() => expect(rendu.result.current.pageSuivante).toBe(2));
+    await waitFor(() => expect(rendu.result.current.resteUnePage).toBe(true));
     return rendu.result;
   }
 
@@ -155,7 +155,7 @@ describe("useListePaginee : page suivante", () => {
     ]);
   });
 
-  it("garde la liste et le numéro après une panne, puis retire le numéro et le message quand la page a disparu", async () => {
+  it("garde la liste et sa suite après une panne, puis retire la suite et le message quand la page a disparu", async () => {
     const result = await afficherLaPremierePage(() =>
       appelReseau
         .mockResolvedValueOnce(reponse(500))
@@ -165,10 +165,10 @@ describe("useListePaginee : page suivante", () => {
     act(() => result.current.voirPlus());
     await waitFor(() => expect(result.current.erreur).not.toBeNull());
     expect(ids(result.current.elements)).toEqual([1]);
-    expect(result.current.pageSuivante).toBe(2);
+    expect(result.current.resteUnePage).toBe(true);
 
     act(() => result.current.voirPlus());
-    await waitFor(() => expect(result.current.pageSuivante).toBeNull());
+    await waitFor(() => expect(result.current.resteUnePage).toBe(false));
     expect(result.current.erreur).toBeNull();
     expect(ids(result.current.elements)).toEqual([1]);
   });
@@ -190,7 +190,7 @@ describe("useListePaginee : page suivante", () => {
     expect(arrivee).toBe(false);
     await waitFor(() => expect(result.current.erreur).not.toBeNull());
     expect(ids(result.current.elements)).toEqual([1]);
-    expect(result.current.pageSuivante).toBe(2);
+    expect(result.current.resteUnePage).toBe(true);
   });
 
   it("efface le message d'un échec en arrivant", async () => {

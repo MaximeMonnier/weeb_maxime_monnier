@@ -11,7 +11,7 @@ type HabillageListePagineeProps = {
   messageSiVide: string;
   libelleVoirPlus: string;
   erreur: string | null;
-  pageSuivante: number | null;
+  resteUnePage: boolean;
   chargement: boolean;
   onVoirPlus: () => void;
   // Relit la première page : sans elle, la liste n'a rien à montrer et « Voir plus » n'existe pas.
@@ -25,7 +25,7 @@ export default function HabillageListePaginee({
   messageSiVide,
   libelleVoirPlus,
   erreur,
-  pageSuivante,
+  resteUnePage,
   chargement,
   onVoirPlus,
   onReessayer,
@@ -36,7 +36,7 @@ export default function HabillageListePaginee({
   // Une reprise réussie retire « Réessayer » : le focus passe au début de la liste.
   const reessayer = useFocusApresAttente(chargement, statut);
   // Un élément ajouté peut s'afficher sans que la liste ait été lue.
-  const toutEstLu = !!nombre && pageSuivante === null && !chargement && !erreur;
+  const toutEstLu = !!nombre && !resteUnePage && !chargement && !erreur;
 
   return (
     <>
@@ -52,14 +52,14 @@ export default function HabillageListePaginee({
       {children}
       <div className="mt-6">
         <Alert ton="erreur" message={erreur} />
-        {/* Sur `pageSuivante` et non sur `nombre` : un ajout s'affiche sans que la première page soit lue. */}
-        {erreur && pageSuivante === null && (
+        {/* Sur `resteUnePage` et non sur `nombre` : un ajout s'affiche sans que la première page soit lue. */}
+        {erreur && !resteUnePage && (
           <div className="mt-4">
             <BoutonReessayer ref={reessayer} onClick={onReessayer} />
           </div>
         )}
       </div>
-      {pageSuivante !== null && (
+      {resteUnePage && (
         <BoutonVoirPlus
           chargement={chargement}
           onClick={onVoirPlus}

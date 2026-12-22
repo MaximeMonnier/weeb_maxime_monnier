@@ -11,10 +11,9 @@ const adressePage = (url: string, numero: number) =>
 function aPlat<T extends { id: number }>({ pages }: InfiniteData<Page<T>, number>) {
   const vus = new Set<number>();
   // Un élément publié entre deux pages ramène le dernier de la précédente.
-  const elements = pages
+  return pages
     .flatMap(({ results }) => results)
     .filter(({ id }) => !vus.has(id) && vus.add(id));
-  return { elements, pages: pages.length };
 }
 
 // `url` : la première page, sans `page=`. `entree` : la clé de l'entrée d'historique, pour que le
@@ -55,8 +54,8 @@ export function useListePaginee<T extends { id: number }>(url: string, entree?: 
   });
 
   return {
-    elements: lue.data?.elements ?? null,
-    pageSuivante: lue.hasNextPage ? (lue.data?.pages ?? 0) + 1 : null,
+    elements: lue.data ?? null,
+    resteUnePage: lue.hasNextPage,
     chargement: lue.isFetching,
     erreur: lue.error ? toFormErrors(lue.error, []).formError : null,
     voirPlus: () => {

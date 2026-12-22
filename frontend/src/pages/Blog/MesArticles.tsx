@@ -12,7 +12,7 @@ import ListeDArticles from "../../components/common/Blog/ListeDArticles";
 // Séparée de la garde : un hook ne s'appelle pas sous condition, et un visiteur ne doit rien demander à l'API.
 function ListeDeMesArticles() {
   const { key } = useLocation();
-  const { elements, pageSuivante, chargement, erreur, voirPlus, recharger } =
+  const { elements, resteUnePage, chargement, erreur, voirPlus, recharger } =
     useListePaginee<ArticleListItem>("/articles/mine/", key);
 
   return (
@@ -21,7 +21,7 @@ function ListeDeMesArticles() {
         articles={elements}
         messageSiVide="Vous n'avez encore écrit aucun article."
         erreur={erreur}
-        pageSuivante={pageSuivante}
+        resteUnePage={resteUnePage}
         chargement={chargement}
         onVoirPlus={voirPlus}
         onReessayer={recharger}

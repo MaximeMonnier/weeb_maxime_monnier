@@ -23,7 +23,7 @@ export default function ListeCommentaires({
 }: ListeCommentairesProps) {
   const {
     elements: lus,
-    pageSuivante,
+    resteUnePage,
     chargement,
     erreur,
     voirPlus,
@@ -60,7 +60,7 @@ export default function ListeCommentaires({
         messageSiVide="Aucun commentaire pour l'instant."
         libelleVoirPlus="Voir plus de commentaires"
         erreur={erreur}
-        pageSuivante={pageSuivante}
+        resteUnePage={resteUnePage}
         chargement={chargement}
         onVoirPlus={voirPlus}
         onReessayer={recharger}
