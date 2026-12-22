@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { apiFetch } from "../lib/api";
-import { clearTokens, titulaire } from "../lib/tokens";
+import { clearTokens, estTitulaire, titulaire } from "../lib/tokens";
 import { CHEMINS } from "../lib/navigation";
 import { MOT_DE_PASSE_REQUIS, schemaRequis } from "../lib/validationRules";
 import { useFormulaire } from "../hooks/useFormulaire";
@@ -61,7 +61,7 @@ const DeleteAccount = () => {
               // Pas `logout()` : le compte supprimé n'a plus de refresh à révoquer.
               // Un autre membre connecté pendant l'envoi garde sa session.
               apresSucces: () => {
-                if (membre !== null && titulaire() === membre) clearTokens();
+                if (estTitulaire(membre)) clearTokens();
               },
             })(e);
           }}

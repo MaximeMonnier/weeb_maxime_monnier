@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { apiFetch } from "../lib/api";
-import { saveTokens, titulaire } from "../lib/tokens";
+import { estTitulaire, saveTokens, titulaire } from "../lib/tokens";
 import type { Jetons } from "../lib/tokens";
 import {
   MOT_DE_PASSE_ACTUEL_REQUIS,
@@ -54,7 +54,7 @@ const ChangePassword = () => {
     });
     // L'API a révoqué tous les refresh du compte : sans ces jetons, la session meurt.
     // Déconnecté ou remplacé par un autre membre pendant l'envoi : ils ne sont pas posés.
-    if (membre !== null && titulaire() === membre) saveTokens(reponse);
+    if (estTitulaire(membre)) saveTokens(reponse);
   };
 
   return (

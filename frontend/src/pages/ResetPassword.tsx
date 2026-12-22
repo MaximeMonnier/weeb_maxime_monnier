@@ -2,7 +2,7 @@ import { useSearchParams } from "react-router-dom";
 import { z } from "zod";
 import { apiFetch } from "../lib/api";
 import { statutDe } from "../lib/apiErrors";
-import { clearTokens, decoderBase64Url, titulaire } from "../lib/tokens";
+import { clearTokens, decoderBase64Url, estTitulaire } from "../lib/tokens";
 import {
   avecConfirmation,
   schemaNouveauMotDePasse,
@@ -81,8 +81,7 @@ const ResetPassword = () => {
               succes: "Votre mot de passe est modifié.",
               // Le serveur a révoqué les refresh du membre du lien : sa session ici ne tient plus.
               apresSucces: () => {
-                const membre = membreDuLien(uid);
-                if (membre !== null && titulaire() === membre) clearTokens();
+                if (estTitulaire(membreDuLien(uid))) clearTokens();
               },
               // Seul le 400 hors mot de passe signifie un lien mort : une panne garde son message.
               translate: (refus, err) =>
