@@ -403,7 +403,7 @@ requêtes, les adresses IP et l'email du compte.
 | texte d'un commentaire | envoi d'un commentaire | afficher la discussion sous l'article ; prénom et nom du compte le signent | tant que le commentaire, l'article et le compte existent ; masqué, il reste en base sans être montré |
 | prénom, nom, email, sujet, message | formulaire de contact | répondre au message | 90 jours, puis suppression automatique (`purger_contacts`, lancé chaque jour en production) |
 | adresse IP | connexion, inscription, réinitialisation du mot de passe, message de contact | limiter les essais répétés | deux jours au plus (`purger_quotas`, lancé chaque jour en production) ; les journaux techniques du serveur la notent aussi à chaque visite |
-| jetons de connexion et écart d'horloge avec le serveur | connexion | garder la session ouverte | dans le navigateur, effacés à la déconnexion ; le serveur garde la liste des jetons de rafraîchissement émis et révoqués, rattachés au compte, purgée chaque jour une fois expirés |
+| jetons de connexion et écart d'horloge avec le serveur | connexion | garder la session ouverte | dans le navigateur, effacés à la déconnexion (une session qui expire sans déconnexion peut les y laisser jusqu'à la connexion suivante) ; le serveur garde la liste des jetons de rafraîchissement émis et révoqués, rattachés au compte, purgée chaque jour une fois expirés |
 | préférence de thème | à chaque changement de thème, pour tout visiteur | afficher le thème clair ou sombre | stockée dans le navigateur seulement |
 
 L'email n'est jamais affiché aux visiteurs : les articles et les commentaires sont signés « Prénom Nom ». Le site ne
