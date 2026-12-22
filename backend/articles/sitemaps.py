@@ -10,7 +10,7 @@ class ArticlesSitemap(Sitemap):
     """Les articles publiés, aux adresses du site public (le front), pas à celles de l'API."""
 
     def items(self):
-        return Article.objects.publies()
+        return Article.objects.publies().only("pk", "updated_at")
 
     def lastmod(self, article):
         return article.updated_at

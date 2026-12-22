@@ -1,4 +1,6 @@
+from django.db import connection
 from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from config.outils_de_test import compte
@@ -36,3 +38,15 @@ class PlanDuSiteTests(TestCase):
 
         self.assertIn(f"<loc>https://weeb.example.org/articles/{article.pk}</loc>", plan)
         self.assertNotIn("pirate.example.net", plan)
+
+    def test_le_plan_ne_lit_ni_le_contenu_ni_le_texte(self):
+        """Un article par ligne du plan : lire content ou texte ferait voyager chaque texte entier."""
+        Article.objects.create(title="Publié", content="Un contenu publié.", author=self.auteur)
+
+        with CaptureQueriesContext(connection) as requetes:
+            self.plan()
+
+        sql = " ".join(requete["sql"] for requete in requetes)
+        self.assertIn('"articles_article"', sql)
+        for colonne in ("content", "texte"):
+            self.assertNotIn(f'"{colonne}"', sql)
