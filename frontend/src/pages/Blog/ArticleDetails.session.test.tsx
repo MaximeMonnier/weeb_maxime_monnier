@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 
 import { cleArticle, queryClient } from "../../lib/queryClient";
-import { saveTokens, type Jetons } from "../../lib/tokens";
+import { clearTokens, saveTokens, type Jetons } from "../../lib/tokens";
 import { ARTICLE, ARTICLE_DE_L_AUTEUR } from "../../test/articles";
 import {
   preparerLeDetail,
@@ -137,5 +137,35 @@ describe("ArticleDetails : texte en cours quand la session change", () => {
     expect(await screen.findByText(ARTICLE.title)).toBeInTheDocument();
     expect(screen.queryByDisplayValue(TEXTE_SAISI)).not.toBeInTheDocument();
     expect(appelReseau).toHaveBeenCalledTimes(2);
+  });
+
+  it("oublie l'article quitté quand un membre s'est connecté après son ouverture", async () => {
+    clearTokens();
+    rendreLeDetail();
+    await screen.findByText(ARTICLE.title);
+
+    await dansUnAutreOnglet(JETONS_VALIDES);
+    await dansUnAutreOnglet(null);
+    expect(queryClient.getQueryData(cleArticle(ARTICLE.id))).toBeDefined();
+    cleanup();
+
+    expect(queryClient.getQueryData(cleArticle(ARTICLE.id))).toBeUndefined();
+  });
+
+  it("n'écrit pas pour un autre membre l'enregistrement répondu après sa connexion", async () => {
+    await modifierSansEnregistrer();
+    const { promesse, livrer } = reponseDifferee();
+    appelReseau.mockReturnValueOnce(promesse).mockResolvedValue(reponseArticle(ARTICLE));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Enregistrer les modifications" }),
+    );
+    const autre = jetonFactice({ membre: "2" });
+    await dansUnAutreOnglet({ access: autre, refresh: autre });
+    await screen.findByText(ARTICLE.title);
+
+    livrer(reponseArticle({ ...ARTICLE_DE_L_AUTEUR, content: TEXTE_SAISI }));
+    await unTour();
+
+    expect(queryClient.getQueryData(cleArticle(ARTICLE.id))).toEqual(ARTICLE);
   });
 });
