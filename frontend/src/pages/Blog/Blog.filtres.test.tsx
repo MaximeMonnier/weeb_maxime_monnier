@@ -94,6 +94,18 @@ describe("Blog : recherche", () => {
     expect(screen.getByLabelText(CHAMP_DE_RECHERCHE)).toHaveValue("");
   });
 
+  it("coupe la recherche à 200 caractères, à l'écran comme à l'API", async () => {
+    appelReseau.mockResolvedValue(reponsePage([]));
+    rendreLeBlog(`/blog?q=${"a".repeat(250)}`);
+    const coupee = "a".repeat(200);
+
+    expect(
+      await screen.findByText(`Aucun article ne correspond à « ${coupee} ».`),
+    ).toBeInTheDocument();
+    expect(parametres(appelReseau.mock.calls[0][0]).get("q")).toBe(coupee);
+    expect(screen.getByLabelText(CHAMP_DE_RECHERCHE)).toHaveValue(coupee);
+  });
+
   it("une recherche sans résultat le dit", async () => {
     appelReseau
       .mockResolvedValueOnce(reponsePage([ARTICLE]))
