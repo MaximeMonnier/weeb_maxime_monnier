@@ -56,8 +56,7 @@ class ArticleViewSet(viewsets.ModelViewSet):
             queryset = self.filtrer_par_recherche(queryset)
             # Sans l'annotate, content et texte seraient rechargés ligne par ligne ; sans le defer, ils voyageraient entiers.
             # La coupure se mesure ici : au front, il faudrait recopier LONGUEUR_EXTRAIT.
-            # Le contenu prend le relais d'un texte vide : article écrit sans passer par save(), ou sans
-            # mot (une image seule) : son Markdown brut sert alors d'extrait, accepté.
+            # Texte vide (écrit sans save(), ou sans mot) : le Markdown brut du contenu sert d'extrait.
             source = Coalesce(NullIf("texte", Value("")), "content")
             return queryset.defer("content", "texte").annotate(
                 excerpt=Left(source, LONGUEUR_EXTRAIT),
