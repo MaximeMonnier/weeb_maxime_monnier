@@ -6,6 +6,7 @@ import { useCategories } from "../../components/common/Blog/useCategories";
 import { useListePaginee } from "../../hooks/useListePaginee";
 import {
   CHEMINS,
+  ETAT_FILTRE,
   LIEN_CONNEXION,
   LIEN_MES_ARTICLES,
   etatDOrigine,
@@ -55,12 +56,15 @@ const Blog = () => {
     const terme = normaliserRecherche(saisie);
     // Relancer la même recherche empilerait une entrée identique dans l'historique.
     if (terme === q) return;
-    setParams((avant) => {
-      const suivants = new URLSearchParams(avant);
-      if (terme) suivants.set("q", terme);
-      else suivants.delete("q");
-      return suivants;
-    });
+    setParams(
+      (avant) => {
+        const suivants = new URLSearchParams(avant);
+        if (terme) suivants.set("q", terme);
+        else suivants.delete("q");
+        return suivants;
+      },
+      { state: ETAT_FILTRE },
+    );
   };
 
   return (

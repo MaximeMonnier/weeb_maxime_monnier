@@ -1,8 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 
+import MainLayout from "../../layouts/MainLayout";
+import Blog from "./Blog";
 import { ARTICLE_DE_LISTE as ARTICLE } from "../../test/articles";
 import {
   adresse,
@@ -20,7 +23,7 @@ import {
   reponse,
   reponsePage,
 } from "../../test/reseau";
-import { alerte, rangerLeCasEtLeStockage } from "../../test/rendu";
+import { alerte, rangerLeCasEtLeStockage, rendre } from "../../test/rendu";
 
 beforeEach(preparerLeBlog);
 
@@ -132,6 +135,42 @@ describe("Blog : recherche", () => {
       expect(parametres(dernierAppel().url).has("q")).toBe(false),
     );
     expect(adresse()).toHaveTextContent(/^\/blog$/);
+  });
+});
+
+describe("Blog : position dans la page", () => {
+  it("reste en place au filtre, et remonte au clic sur « Blog »", async () => {
+    // jsdom n'a pas `scrollTo`.
+    const defiler = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    rendre(
+      <MemoryRouter initialEntries={["/blog"]}>
+        <Routes>
+          <Route element={<MainLayout />}>
+            <Route path="/blog" element={<Blog />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await userEvent.click(await screen.findByRole("link", { name: "Design" }));
+    await userEvent.type(
+      screen.getByLabelText("Rechercher un article"),
+      "mode{Enter}",
+    );
+
+    await waitFor(() =>
+      expect(parametres(dernierAppel().url).get("q")).toBe("mode"),
+    );
+    expect(defiler).not.toHaveBeenCalled();
+
+    const entete = screen.getByRole("navigation", {
+      name: "Navigation principale",
+    });
+    // Le premier des deux « Blog » : en-tête de bureau, puis menu mobile.
+    await userEvent.click(within(entete).getAllByRole("link", { name: "Blog" })[0]);
+
+    expect(defiler).toHaveBeenCalledExactlyOnceWith(0, 0);
+    defiler.mockRestore();
   });
 });
 

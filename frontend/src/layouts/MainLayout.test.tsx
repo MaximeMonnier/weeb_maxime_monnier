@@ -13,6 +13,7 @@ import "@testing-library/jest-dom/vitest";
 
 import MainLayout from "./MainLayout";
 import EnAttente from "../components/ui/Attente/EnAttente";
+import { ETAT_FILTRE } from "../lib/navigation";
 import { rendre } from "../test/rendu";
 
 function PageQuiLeve(): never {
@@ -28,7 +29,10 @@ function Accueil() {
       <p>Accueil d'essai</p>
       <Link to="/ailleurs">Aller ailleurs</Link>
       <Link to="/">Même adresse</Link>
-      <Link to="/?q=essai">Chercher</Link>
+      <Link to="/?q=essai" state={ETAT_FILTRE}>
+        Chercher
+      </Link>
+      <Link to="/">Toute la liste</Link>
       <Link to="/en-chargement">Aller au chargement</Link>
     </>
   );
@@ -192,13 +196,22 @@ describe("MainLayout : défilement et focus", () => {
     expect(screen.getByRole("main")).toHaveFocus();
   });
 
-  it("ne bouge pas quand seule la recherche de l'adresse change", async () => {
+  it("ne bouge pas quand un filtre change la recherche de l'adresse", async () => {
     rendreLeGabarit("/");
 
     await userEvent.click(screen.getByRole("link", { name: "Chercher" }));
 
     expect(defiler).not.toHaveBeenCalled();
     expect(screen.getByRole("main")).not.toHaveFocus();
+  });
+
+  it("remonte quand un lien quitte une page filtrée", async () => {
+    rendreLeGabarit("/?q=essai");
+
+    await userEvent.click(screen.getByRole("link", { name: "Toute la liste" }));
+
+    expect(defiler).toHaveBeenCalledExactlyOnceWith(0, 0);
+    expect(screen.getByRole("main")).toHaveFocus();
   });
 
   it("ne bouge pas au retour arrière", async () => {

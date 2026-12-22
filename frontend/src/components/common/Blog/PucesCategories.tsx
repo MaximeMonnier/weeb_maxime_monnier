@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { cx } from "../../../lib/cx";
-import { LIEN_BLOG } from "../../../lib/navigation";
+import { ETAT_FILTRE, LIEN_BLOG } from "../../../lib/navigation";
 import { adresseAvecFiltres } from "../../../lib/recherche";
 import type { Categorie } from "../../../types/article";
 
@@ -41,6 +41,7 @@ export default function PucesCategories({
           <li key={slug}>
             <Link
               to={to}
+              state={barre ? ETAT_FILTRE : undefined}
               aria-current={estActive ? "true" : undefined}
               className={cx(
                 "relative z-10 inline-block rounded-full bg-surface-hover px-3 py-1 text-xs",
