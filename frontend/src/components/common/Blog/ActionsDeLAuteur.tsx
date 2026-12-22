@@ -43,6 +43,8 @@ export default function ActionsDeLAuteur({
   const navigate = useNavigate();
   const client = useQueryClient();
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const relire = (articleId: number) =>
+    void client.invalidateQueries({ queryKey: cleArticle(articleId) });
   // Le cache suit la suppression même si l'auteur a quitté la page entre-temps.
   const suppression = useMutation({
     mutationFn: (articleId: number) =>
@@ -52,8 +54,11 @@ export default function ActionsDeLAuteur({
       client.removeQueries({ queryKey: cleArticle(articleId) });
     },
     // Déjà supprimé ailleurs : les listes le montrent encore.
-    onError: (erreur) => {
-      if (statutDe(erreur) === 404) invaliderLesListes();
+    onError: (erreur, articleId) => {
+      if (statutDe(erreur) !== 404) return;
+      invaliderLesListes();
+      // Fenêtre déjà fermée de force : aucune fermeture ne viendra relire l'article.
+      if (!isConfirmingDelete) relire(articleId);
     },
   });
   const deleteError = suppression.error
@@ -69,9 +74,7 @@ export default function ActionsDeLAuteur({
   // Relu à la fermeture seulement : « Article introuvable » remplace la page une fois le message lu.
   function fermerLaConfirmation() {
     setIsConfirmingDelete(false);
-    if (statutDe(suppression.error) === 404) {
-      void client.invalidateQueries({ queryKey: cleArticle(article.id) });
-    }
+    if (statutDe(suppression.error) === 404) relire(article.id);
   }
 
   function supprimer(articleId: number) {

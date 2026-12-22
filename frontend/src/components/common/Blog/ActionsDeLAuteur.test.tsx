@@ -66,6 +66,8 @@ async function confirmerLaSuppression() {
   await userEvent.click(fenetre.getByRole("button", SUPPRIMER));
 }
 
+const perime = () => queryClient.getQueryState(cleArticle(ARTICLE.id))?.isInvalidated;
+
 beforeEach(() => {
   simulerLesDialogues();
   couperLeReseau();
@@ -235,7 +237,6 @@ describe("ActionsDeLAuteur : suppression", () => {
   it("oublie les listes sur un 404 et périme l'article à la fermeture", async () => {
     queryClient.setQueryData(cleDeListe("/articles/", "a"), { pages: [], pageParams: [] });
     queryClient.setQueryData(cleArticle(ARTICLE.id), ARTICLE_DE_L_AUTEUR);
-    const perime = () => queryClient.getQueryState(cleArticle(ARTICLE.id))?.isInvalidated;
     const router = afficher();
     const fenetre = await ouvrirLaConfirmation();
     appelReseau.mockResolvedValueOnce(reponse(404));
@@ -253,6 +254,20 @@ describe("ActionsDeLAuteur : suppression", () => {
     await userEvent.click(fenetre.getByRole("button", { name: "Annuler" }));
 
     expect(perime()).toBe(true);
+  });
+
+  it("périme l'article sans attendre quand le 404 arrive fenêtre fermée", async () => {
+    queryClient.setQueryData(cleArticle(ARTICLE.id), ARTICLE_DE_L_AUTEUR);
+    const { promesse, livrer } = reponseDifferee();
+    appelReseau.mockReturnValueOnce(promesse);
+    afficher();
+
+    await confirmerLaSuppression();
+    // Le second Échap de Chrome, qui passe outre le refus de `cancel`.
+    act(() => (screen.getByRole("dialog") as HTMLDialogElement).close());
+    livrer(reponse(404));
+
+    await waitFor(() => expect(perime()).toBe(true));
   });
 
   it("ne ramène pas qui a quitté la page, mais oublie quand même l'article et les listes", async () => {
