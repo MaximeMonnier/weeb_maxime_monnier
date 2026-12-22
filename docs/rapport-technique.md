@@ -291,6 +291,7 @@ dépendances de celles-ci, figées pour que chaque installation soit identique.
 | react-error-boundary | 6.1 | affiche une page d'erreur dans le gabarit, au lieu d'un écran blanc, quand une page plante à l'affichage |
 | @tailwindcss/typography | 0.5 | met en forme un texte long (titres, listes, citations), branché sur les couleurs du thème |
 | react-hook-form, zod, @hookform/resolvers | 7.94, 4.6, 7.0 | formulaires : les champs sont suivis par une bibliothèque reconnue, les règles de saisie sont écrites en schémas Zod |
+| @tanstack/react-query | 5.108 | charge et garde en cache les données de l'API ; une écriture invalide les listes au lieu de les recharger à la main |
 | typescript | 5.9 | typage : une erreur de forme de données se voit à la compilation |
 | vite, @vitejs/plugin-react | 7.3, 5.1 | serveur de développement rapide et construction du site |
 | vitest, jsdom, @testing-library/react | 5.0, 30.0, 16.3 | tests des composants dans un faux navigateur |
@@ -354,6 +355,7 @@ l'article visé. Un test (`backend/config/tests/test_acces.py`) rejoue chaque pr
 | `GET` | `/api/categories/` | public | Toutes les catégories, `[{name, slug}]`, sans pagination |
 | `POST` | `/api/contact/` | public | `message` : de 10 à 5 000 caractères |
 | `GET` | `/api/` | connecté | Index du routeur DRF : navigable en développement, JSON seul en production |
+| `GET` | `/sitemap-articles.xml` | public | Plan du site des articles publiés (XML), adresses sur `FRONTEND_URL` |
 
 L'auteur d'un article est toujours le compte connecté, fixé par le serveur : le client ne peut
 pas publier au nom d'un autre.
