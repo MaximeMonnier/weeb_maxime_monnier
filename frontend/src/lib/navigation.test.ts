@@ -36,6 +36,13 @@ describe("destinations nommées", () => {
   );
 });
 
+describe("chemin d'origine", () => {
+  // `//` n'a pas d'hôte : `new URL` lève au lieu de rendre une autre origine.
+  it("ignore une origine illisible", () => {
+    expect(navigation.cheminDOrigine(navigation.etatDOrigine("//"))).toBeNull();
+  });
+});
+
 describe("adresse d'un article", () => {
   // Le plan du site de l'API (backend/articles/sitemaps.py) publie cette forme.
   it("reste /articles/<id>", () => {
