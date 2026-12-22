@@ -49,9 +49,13 @@ const SECTIONS: SectionLegale[] = [
     contenu: (
       <>
         Le site ne dépose aucun cookie publicitaire et ne mesure pas l'audience.
-        Votre navigateur conserve seulement deux choses dans son stockage local :
-        les jetons qui maintiennent votre session ouverte, effacés à la
-        déconnexion, et votre préférence de thème clair ou sombre.
+        Votre navigateur conserve seulement trois choses dans son stockage local :
+        les jetons qui maintiennent votre session ouverte, l'écart d'horloge entre
+        votre appareil et le serveur, qui sert à savoir si ces jetons sont encore
+        valables, et votre préférence de thème clair ou sombre si vous l'avez
+        changée. Les jetons et l'écart sont effacés à la déconnexion ; une session
+        qui expire sans déconnexion peut les laisser en place jusqu'à la
+        connexion suivante.
       </>
     ),
   },
@@ -80,9 +84,12 @@ const SECTIONS: SectionLegale[] = [
         le compte. Les messages de contact le sont 90 jours, puis supprimés.
         L'adresse IP relevée pour limiter les essais répétés est effacée au bout
         de deux jours au plus ; les journaux techniques ne servent qu'à
-        surveiller le site et à comprendre une panne. S'agissant d'un site de
-        démonstration, la base peut être réinitialisée à tout moment : ne
-        comptez pas sur lui pour conserver quoi que ce soit.
+        surveiller le site et à comprendre une panne, sans durée de conservation
+        fixe. L'hébergeur fait aussi des copies du serveur, pour le rétablir
+        après un incident : une donnée effacée du site peut y rester quelque
+        temps. S'agissant d'un site de démonstration, la base peut être
+        réinitialisée à tout moment : ne comptez pas sur lui pour conserver quoi
+        que ce soit.
       </>
     ),
   },
@@ -117,7 +124,7 @@ const Privacy = () => {
           fonctionner le site.
         </>
       }
-      miseAJour="7 décembre 2026"
+      miseAJour="22 décembre 2026"
       sections={SECTIONS}
     />
   );
