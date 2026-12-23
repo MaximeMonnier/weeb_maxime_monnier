@@ -298,12 +298,12 @@ class ArticleLongueurTests(TestCase):
 
         for cas, longueur in (("trop court", LONGUEUR_CONTENU_MIN - 1), ("trop long", LONGUEUR_CONTENU_MAX + 1)):
             with self.subTest(cas):
-                response = ajouter_par_l_admin(self.client, admin, content="C" * longueur)
+                response = ajouter_par_l_admin(self.client, admin, title=cas, content="C" * longueur)
 
                 self.assertEqual(response.status_code, 200)
                 # Le contenu seul : un autre champ refusé cacherait une borne disparue.
                 self.assertEqual(set(response.context["adminform"].form.errors), {"content"})
-                self.assertEqual(list(Article.objects.all()), [self.article])
+                self.assertFalse(Article.objects.filter(title=cas).exists())
 
     def texte_au_maximum_avec_sauts_de_ligne(self):
         """Exactement au maximum, saut de ligne compté pour un caractère."""
