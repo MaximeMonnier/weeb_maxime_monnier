@@ -6,4 +6,4 @@ class ArticlesConfig(AppConfig):
     name = 'articles'
 
     def ready(self):
-        from . import signals  # noqa: F401 — l'import branche les receivers
+        from . import signals  # noqa: F401 : l'import branche les receivers

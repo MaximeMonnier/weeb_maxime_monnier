@@ -6,6 +6,7 @@ from django.db.models.lookups import GreaterThan
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny, IsAuthenticated, IsAuthenticatedOrReadOnly
 
 from accounts.serializers import membre_sous_verrou
@@ -19,6 +20,17 @@ LONGUEUR_RECHERCHE_MAX = 200
 
 # Les actions qui rendent des extraits et acceptent ?q= : un seul endroit pour le serializer et la requête.
 ACTIONS_DE_LISTE = ("list", "mine")
+
+
+def verrouiller_les_categories(serializer):
+    """Verrouille les catégories choisies ; 400 si l'une a été supprimée depuis la validation."""
+    choisies = {categorie.pk for categorie in serializer.validated_data.get("categories", ())}
+    if not choisies:
+        return
+    # Par id croissant : deux articles aux mêmes catégories ne s'attendent pas l'un l'autre.
+    presentes = Category.objects.select_for_update(no_key=True).filter(pk__in=choisies).order_by("pk")
+    if len(presentes) != len(choisies):
+        raise ValidationError({"category_slugs": ["Une catégorie choisie n'existe plus."]})
 
 
 class ArticleViewSet(viewsets.ModelViewSet):
@@ -99,15 +111,30 @@ class ArticleViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         # Compte relu sous verrou : supprimé depuis l'authentification, il ferait lever la clé étrangère en 500.
         with transaction.atomic():
+            membre = membre_sous_verrou(self.request.user)
+            verrouiller_les_categories(serializer)
             # L'auteur = l'utilisateur connecté. JAMAIS fourni par le client.
-            serializer.save(author=membre_sous_verrou(self.request.user))
+            serializer.save(author=membre)
 
     def perform_update(self, serializer):
-        # Relus sous verrou : Django réinsère une ligne disparue depuis get_object(), l'article reviendrait.
+        # L'instance de get_object() a pu vieillir : l'enregistrer réinsérerait un article disparu
+        # et défairait une modification faite depuis. On écrit celle relue sous verrou.
         with transaction.atomic():
             membre_sous_verrou(self.request.user)
-            get_object_or_404(Article.objects.select_for_update(), pk=serializer.instance.pk)
+            serializer.instance = get_object_or_404(
+                Article.objects.select_for_update(), pk=serializer.instance.pk
+            )
+            self.check_object_permissions(self.request, serializer.instance)
+            verrouiller_les_categories(serializer)
             serializer.save()
+
+    def perform_destroy(self, instance):
+        # Compte et article relus sous verrou, le droit rejoué : l'un ou l'autre a pu changer depuis get_object().
+        with transaction.atomic():
+            membre_sous_verrou(self.request.user)
+            article = get_object_or_404(Article.objects.select_for_update(), pk=instance.pk)
+            self.check_object_permissions(self.request, article)
+            article.delete()
 
 
 class CategoryListView(generics.ListAPIView):

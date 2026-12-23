@@ -217,13 +217,15 @@ backend/
 
 | Fichier | Rôle |
 |---|---|
-| `settings/base.py` | réglages communs : applications, API, JWT, quotas, CORS. Lit l'environnement par de petites fonctions (`env_required`, `env_bool`, …) |
+| `settings/base.py` | réglages communs : applications, API, JWT, quotas, CORS |
 | `settings/development.py` | mode debug, emails vers Mailpit |
 | `settings/test.py` | clé factice, emails gardés en mémoire, quotas éteints |
 | `settings/production.py` | debug coupé, HTTPS imposé, aucune valeur par défaut pour les secrets |
 | `urls.py` | répartit les adresses : `/api/auth/` vers `accounts`, `/api/` vers `articles`, `comments` et `contact`, `/admin/`, et `/sitemap-articles.xml` (le plan du site des articles) |
 | `views.py` | `/health/`, la sonde qui vérifie que la base répond, utilisée par Docker |
 | `rapport_erreurs.py` | le rapport envoyé par email lors d'une erreur 500, sans donnée personnelle |
+| `environnement.py` | lit l'environnement par de petites fonctions (`env_required`, `env_bool`, …) et refuse de démarrer sur une valeur illisible |
+| `admin_sous_verrou.py` | l'enregistrement de l'admin : la ligne est relue sous verrou, seuls les champs changés s'écrivent |
 
 ### Les applications
 
@@ -241,9 +243,10 @@ Chaque application regroupe un domaine et suit le même découpage :
 **`accounts`** : `CustomUser` remplace l'utilisateur de Django : on se connecte par email, sans
 nom d'utilisateur. `public_name` rend « Prénom Nom » (ou « Auteur anonyme »), seul nom montré aux visiteurs.
 `validators.py` impose la complexité du mot de passe. `emails.py` rédige et envoie le lien de
-réinitialisation et l'avis de tentative d'inscription, une fois au plus par fenêtre. Les vues
-couvrent l'inscription, la connexion, le renouvellement des jetons, la réinitialisation et le
-changement du mot de passe, la suppression du compte.
+réinitialisation et l'avis de tentative d'inscription, une fois au plus par fenêtre (un
+changement de mot de passe rouvre l'envoi du lien). Les vues couvrent l'inscription, la connexion,
+le renouvellement des jetons, la réinitialisation et le changement du mot de passe, la suppression
+du compte.
 
 **`articles`** : `Article` porte un titre, un texte, une image facultative, un auteur, un statut
 (brouillon ou publié) et trois dates. `ArticleViewSet` fournit les cinq opérations (lister, lire,

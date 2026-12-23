@@ -34,7 +34,7 @@ class ArticleCommentsView(generics.ListCreateAPIView):
     def article(self):
         # La règle des brouillons est celle des articles : celui d'un autre répond 404, commentaires compris.
         return get_object_or_404(
-            Article.objects.visibles_par(self.request.user), pk=self.kwargs["article_pk"]
+            Article.objects.visibles_par(self.request.user).only("pk"), pk=self.kwargs["article_pk"]
         )
 
     def get_queryset(self):
@@ -45,7 +45,7 @@ class ArticleCommentsView(generics.ListCreateAPIView):
         with transaction.atomic():
             membre = membre_sous_verrou(self.request.user)
             article = get_object_or_404(
-                Article.objects.visibles_par(membre).select_for_update(), pk=self.article.pk
+                Article.objects.visibles_par(membre).only("pk").select_for_update(), pk=self.article.pk
             )
             # Auteur et article viennent du serveur, JAMAIS du corps envoyé.
             serializer.save(author=membre, article=article)
@@ -60,13 +60,23 @@ class CommentModerationView(generics.UpdateAPIView):
 
     def get_queryset(self):
         # Masqués compris : on peut démasquer. Sous le brouillon d'un autre, 404 comme la liste.
-        commentaires = Comment.objects.select_related("article")
+        commentaires = Comment.objects.select_related("article").defer(
+            "article__content", "article__texte"
+        )
         if self.request.user.is_staff:
             return commentaires
         return commentaires.filter(article__in=Article.objects.visibles_par(self.request.user))
 
     def perform_update(self, serializer):
-        # Relu sous verrou : Django réinsère une ligne disparue depuis get_object(), le commentaire reviendrait.
+        # L'instance de get_object() a pu vieillir : l'enregistrer réinsérerait un commentaire disparu
+        # et annulerait un masquage fait depuis. Compte et commentaire relus sous verrou, le droit rejoué.
         with transaction.atomic():
-            get_object_or_404(Comment.objects.select_for_update(), pk=serializer.instance.pk)
-            serializer.save()
+            self.request.user = membre_sous_verrou(self.request.user)
+            serializer.instance = get_object_or_404(
+                self.get_queryset().select_for_update(of=("self",)), pk=serializer.instance.pk
+            )
+            self.check_object_permissions(self.request, serializer.instance)
+            # Déjà dans l'état demandé : save() avancerait la date du masquage, que l'admin affiche.
+            actuel = serializer.instance.is_hidden
+            if serializer.validated_data.get("is_hidden", actuel) != actuel:
+                serializer.save()

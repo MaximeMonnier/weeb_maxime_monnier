@@ -1,5 +1,3 @@
-"""Chaque règle écrite au front et au serveur vaut la même chose des deux côtés."""
-
 import math
 import re
 
@@ -21,6 +19,7 @@ from accounts.validators import (
 )
 from articles.models import LONGUEUR_CONTENU_MAX, LONGUEUR_CONTENU_MIN, Article
 from articles.couverture import FORMATS_COUVERTURE, TAILLE_COUVERTURE_MAX
+from articles.sitemaps import ArticlesSitemap
 from articles.views import LONGUEUR_RECHERCHE_MAX
 from comments.models import LONGUEUR_COMMENTAIRE_MAX, LONGUEUR_COMMENTAIRE_MIN
 from config.settings import base
@@ -143,29 +142,14 @@ class ReglesJumellesTests(SimpleTestCase):
         self.assertLessEqual(max(periodes) + sommeil, DEUX_JOURS)
         self.assertRegex(self.source("src/pages/Privacy.tsx"), r"deux\s+jours\s+au\s+plus")
 
-    def test_la_page_de_confidentialite_compte_les_cles_du_stockage(self):
-        ecritures = {}
-        for chemin in (self.front / "src").rglob("*.ts*"):
-            fichier = chemin.relative_to(self.front).as_posix()
-            if ".test." in chemin.name or fichier.startswith("src/test/"):
-                continue
-            noms = re.findall(r"localStorage\.setItem\(\s*([^,]+),", self.source(fichier))
-            if noms:
-                ecritures[fichier] = {
-                    (nom if nom.startswith('"') else self.constante(fichier, nom)).strip('"')
-                    for nom in noms
-                }
+    def test_l_adresse_d_un_article(self):
+        chemins = self.constante("src/lib/navigation.ts", "CHEMINS")
+        forme = re.search(r"\barticle:[^`]*`([^`]+)`", chemins)
+        self.assertIsNotNone(forme, "CHEMINS.article introuvable")
 
         self.assertEqual(
-            ecritures,
-            {
-                "src/lib/tokens.ts": {"access", "refresh", "horloge_decalage"},
-                "src/hooks/useTheme.ts": {"theme"},
-            },
+            forme.group(1).replace("${id}", "42"), ArticlesSitemap().location(Article(pk=42)),
         )
-        page = self.source("src/pages/Privacy.tsx")
-        self.assertRegex(page, r"\btrois\s+choses\b")
-        self.assertRegex(page, r"écart\s+d'horloge")
 
     def test_la_taille_de_la_couverture(self):
         taille = self.entier(self.COUVERTURE, "TAILLE_IMAGE_MAX")

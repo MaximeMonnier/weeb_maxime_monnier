@@ -1,4 +1,4 @@
-"""Emails du compte : un envoi par fenêtre et par titulaire, jamais une erreur rendue au client."""
+"""Emails du compte : un envoi par fenêtre et par titulaire (un mot de passe changé rouvre le lien), jamais une erreur au client."""
 import logging
 
 from django.conf import settings
@@ -16,12 +16,17 @@ REGISTRATION_NOTICE_WINDOW = 60 * 60
 # Plus courte : un membre qui n'a pas reçu son lien le redemande.
 PASSWORD_RESET_LINK_WINDOW = 15 * 60
 MAIL_RETRY_WINDOW = 60
+LIEN_REINITIALISATION = "lien-reinitialisation"
+
+
+def cle_de_borne(kind, user):
+    # Clé sur l'id : le cache de production garde les clés expirées jusqu'à la purge du jour, l'email y survivrait au compte.
+    return f"{kind}:{user.pk}"
 
 
 def send_account_mail(user, kind, window, subject, message, failure):
     """Écrit au titulaire, un `kind` au plus par fenêtre ; un échec se journalise sous `failure`, sans lever."""
-    # Clé sur l'id : le cache de production garde les clés expirées jusqu'à la purge du jour, l'email y survivrait au compte.
-    cle = f"{kind}:{user.pk}"
+    cle = cle_de_borne(kind, user)
     if not cache.add(cle, True, window):
         return
     try:
@@ -56,12 +61,17 @@ def send_password_reset_link(user):
 
     send_account_mail(
         user,
-        "lien-reinitialisation",
+        LIEN_REINITIALISATION,
         PASSWORD_RESET_LINK_WINDOW,
-        "Réinitialisation de votre mot de passe — Weeb",
+        "Weeb : réinitialisation de votre mot de passe",
         message,
         "Échec de l'envoi du lien de réinitialisation",
     )
+
+
+def oublier_le_lien_envoye(user):
+    """Lève la borne du lien de réinitialisation : le titulaire peut en redemander un."""
+    cache.delete(cle_de_borne(LIEN_REINITIALISATION, user))
 
 
 def send_registration_attempt_notice(user):
@@ -90,7 +100,7 @@ def send_registration_attempt_notice(user):
         user,
         "avis-inscription",
         REGISTRATION_NOTICE_WINDOW,
-        "Tentative d'inscription — Weeb",
+        "Weeb : tentative d'inscription",
         message,
         "Échec de l'envoi de l'avis de tentative d'inscription",
     )

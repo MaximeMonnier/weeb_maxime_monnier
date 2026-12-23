@@ -1,5 +1,3 @@
-"""Le rapport d'une 500 part aux ADMINS sans mot de passe, jeton, email du compte, IP ni Referer."""
-
 from unittest.mock import patch
 from urllib.parse import urlencode
 
@@ -26,6 +24,8 @@ class RapportDErreurTests(TestCase):
             "REMOTE_ADDR": "198.51.100.9",
             "HTTP_X_REAL_IP": "203.0.113.8",
             "HTTP_X_FORWARDED_FOR": "203.0.113.7",
+            "HTTP_FORWARDED": "for=203.0.113.6",
+            "HTTP_CF_CONNECTING_IP": "203.0.113.5",
             "HTTP_REFERER": "https://weeb.example/reset-password?uid=MQ&token=jeton-encore-valable",
         }
         # Sinon le client relance l'exception au test, avant tout envoi.

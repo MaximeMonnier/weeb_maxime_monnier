@@ -4,7 +4,7 @@ from unittest.mock import Mock, patch
 from django.contrib.auth.hashers import PBKDF2PasswordHasher
 from django.contrib.auth.management.commands import changepassword
 from django.core.cache import cache
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.db import transaction
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
@@ -15,6 +15,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from config.outils_de_test import (
     MOT_DE_PASSE,
+    changer_le_mot_de_passe_par_l_admin,
     compte,
     lien_de_reinitialisation,
     rafraichir,
@@ -26,12 +27,12 @@ from ..models import CustomUser
 from ..serializers import (
     AccountDeleteSerializer,
     LoginSerializer,
+    MotDePasseField,
     PasswordChangeSerializer,
     PasswordResetConfirmSerializer,
     RegisterSerializer,
 )
 from ..validators import PasswordComplexityValidator, PasswordMaxLengthValidator
-from ..views import set_password_and_revoke
 
 
 class PasswordValidationTests(TestCase):
@@ -69,6 +70,8 @@ class PasswordValidationTests(TestCase):
         self.assertEqual(response.status_code, 400)
         # Sous la clé du champ, et non à la racine : c'est là que le formulaire l'affiche.
         self.assertIn("password", response.json())
+        # LANGUAGE_CODE tient les libellés de Django, validateurs de mot de passe compris.
+        self.assertIn("Ce mot de passe est trop courant.", response.json()["password"])
         self.assertEqual(CustomUser.objects.filter(email="nouveau@example.com").count(), 0)
 
     def test_confirmation_refuse_un_mot_de_passe_faible(self):
@@ -78,12 +81,6 @@ class PasswordValidationTests(TestCase):
         self.assertIn("new_password", response.json())
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password("AncienMotDePasse123"))
-
-    def test_les_messages_de_refus_sortent_en_francais(self):
-        """LANGUAGE_CODE tient les libellés de Django, validateurs de mot de passe compris."""
-        response = self.register(self.WEAK_PASSWORD)
-
-        self.assertIn("Ce mot de passe est trop courant.", response.json()["password"])
 
     def test_inscription_refuse_un_mot_de_passe_tire_de_l_email(self):
         """Testé à l'inscription : la confirmation ne connaît pas encore le compte, la similarité y serait muette."""
@@ -108,7 +105,7 @@ class PasswordValidationTests(TestCase):
 class PasswordWhitespaceTests(SimpleTestCase):
     """Un champ qui retire les espaces des bords enregistrerait un autre mot de passe que celui tapé."""
 
-    def test_les_six_champs_gardent_les_espaces(self):
+    def test_les_six_champs_emploient_le_champ_commun(self):
         champs = (
             (RegisterSerializer, "password"),
             (PasswordResetConfirmSerializer, "new_password"),
@@ -119,7 +116,10 @@ class PasswordWhitespaceTests(SimpleTestCase):
         )
         for serializer, champ in champs:
             with self.subTest(serializer=serializer.__name__, champ=champ):
-                self.assertFalse(serializer().fields[champ].trim_whitespace)
+                field = serializer().fields[champ]
+                self.assertIsInstance(field, MotDePasseField)
+                self.assertEqual(field.max_length, 128)
+                self.assertFalse(field.trim_whitespace)
 
 
 class PasswordLengthTests(TestCase):
@@ -260,7 +260,7 @@ class PasswordChangeTests(TestCase):
         lu_avant_le_verrou = CustomUser.objects.get(pk=self.membre.pk)
         CustomUser.objects.filter(pk=self.membre.pk).update(is_active=False)
 
-        set_password_and_revoke(lu_avant_le_verrou, self.NOUVEAU)
+        lu_avant_le_verrou.changer_le_mot_de_passe(self.NOUVEAU)
 
         relu = CustomUser.objects.get(pk=self.membre.pk)
         self.assertFalse(relu.is_active)
@@ -325,11 +325,7 @@ class MotDePasseHorsDuSiteTests(TestCase):
     def test_l_admin_coupe_les_sessions(self):
         self.client.force_login(superutilisateur())
 
-        response = self.client.post(
-            # Nom figé par UserAdmin, quel que soit le modèle d'utilisateur.
-            reverse("admin:auth_user_password_change", args=[self.membre.pk]),
-            {"usable_password": "true", "password1": self.NOUVEAU, "password2": self.NOUVEAU},
-        )
+        response = changer_le_mot_de_passe_par_l_admin(self.client, self.membre.pk, self.NOUVEAU)
 
         self.assertEqual(response.status_code, 302)
         self.assertEqual(rafraichir(self.client, self.refresh).status_code, 401)
@@ -338,10 +334,7 @@ class MotDePasseHorsDuSiteTests(TestCase):
         self.client.force_login(superutilisateur())
         avec_espace = self.NOUVEAU + " "
 
-        self.client.post(
-            reverse("admin:auth_user_password_change", args=[self.membre.pk]),
-            {"usable_password": "true", "password1": avec_espace, "password2": avec_espace},
-        )
+        changer_le_mot_de_passe_par_l_admin(self.client, self.membre.pk, avec_espace)
 
         self.assertEqual(se_connecter(self.client, self.membre.email, avec_espace).status_code, 200)
 
@@ -349,10 +342,7 @@ class MotDePasseHorsDuSiteTests(TestCase):
         self.client.force_login(superutilisateur())
         trop_long = "Aa1" + "x" * 126
 
-        response = self.client.post(
-            reverse("admin:auth_user_password_change", args=[self.membre.pk]),
-            {"usable_password": "true", "password1": trop_long, "password2": trop_long},
-        )
+        response = changer_le_mot_de_passe_par_l_admin(self.client, self.membre.pk, trop_long)
 
         self.assertEqual(response.status_code, 200)
         # L'aide du formulaire répète le message : seule l'erreur du champ prouve le refus.
@@ -380,6 +370,29 @@ class MotDePasseHorsDuSiteTests(TestCase):
             call_command("changepassword", self.membre.email, stdout=StringIO())
 
         self.assertEqual(rafraichir(self.client, self.refresh).status_code, 401)
+
+    def test_changepassword_redemande_un_mot_de_passe_refuse(self):
+        saisies = ["court", "court", self.NOUVEAU, "Different789", self.NOUVEAU, self.NOUVEAU]
+        with patch.object(changepassword.Command, "_get_pass", side_effect=saisies):
+            # L'adresse se lit sans tenir compte des majuscules, comme à la connexion.
+            call_command(
+                "changepassword", self.membre.email.upper(), stdout=StringIO(), stderr=StringIO(),
+            )
+
+        self.membre.refresh_from_db()
+        self.assertTrue(self.membre.check_password(self.NOUVEAU))
+
+    def test_changepassword_s_arrete_sans_rien_changer(self):
+        cas = {"trois refus": self.membre.email, "compte inconnu": "inconnu@example.com", "sans adresse": None}
+        for nom, email in cas.items():
+            with self.subTest(cas=nom), self.assertRaises(CommandError), \
+                    patch.object(changepassword.Command, "_get_pass", return_value="court"):
+                call_command(
+                    "changepassword", *filter(None, [email]), stdout=StringIO(), stderr=StringIO(),
+                )
+
+        self.membre.refresh_from_db()
+        self.assertTrue(self.membre.check_password(MOT_DE_PASSE))
 
     def test_une_mise_a_niveau_du_hachage_garde_les_sessions(self):
         with patch.object(PBKDF2PasswordHasher, "must_update", return_value=True):

@@ -1,4 +1,9 @@
+from io import StringIO
+from unittest.mock import patch
+
+from django.contrib.auth.management.commands import changepassword
 from django.contrib.auth.tokens import default_token_generator
+from django.core.management import call_command
 from django.test import Client
 from django.urls import reverse
 from django.utils.encoding import force_bytes
@@ -6,15 +11,78 @@ from django.utils.http import urlsafe_base64_encode
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
-import accounts.views
+from accounts.admin import ChangementDeSonMotDePasse
 from accounts.models import CustomUser
-from config.outils_de_test import MOT_DE_PASSE, CourseTestCase, compte, rafraichir, supprimer_le_compte
+from config.outils_de_test import (
+    MOT_DE_PASSE, CourseTestCase, compte, rafraichir, superutilisateur, supprimer_le_compte,
+)
+
+
+class DesactivationConcurrenteTests(CourseTestCase):
+    """Un compte désactivé pendant que son mot de passe change hors du site le reste."""
+
+    NOUVEAU = "NouveauSecret456"
+
+    def desactiver_pendant(self, changer, user):
+        reponse, _ = self.course(
+            changer, lambda: CustomUser.objects.filter(pk=user.pk).update(is_active=False),
+            CustomUser, "set_password",
+        )
+        user.refresh_from_db()
+        self.assertFalse(user.is_active)
+        self.assertTrue(user.check_password(self.NOUVEAU))
+        return reponse
+
+    def test_changepassword_garde_la_desactivation(self):
+        membre = compte()
+
+        with patch.object(changepassword.Command, "_get_pass", return_value=self.NOUVEAU):
+            self.desactiver_pendant(
+                lambda: call_command("changepassword", membre.email, stdout=StringIO()), membre,
+            )
+
+    def test_changer_le_sien_dans_l_admin_garde_la_desactivation(self):
+        administrateur = superutilisateur()
+        client = Client()
+        client.force_login(administrateur)
+
+        reponse = self.desactiver_pendant(
+            lambda: client.post(reverse("admin:password_change"), {
+                "old_password": MOT_DE_PASSE,
+                "new_password1": self.NOUVEAU, "new_password2": self.NOUVEAU,
+            }),
+            administrateur,
+        )
+
+        self.assertRedirects(
+            reponse, reverse("admin:password_change_done"), fetch_redirect_response=False,
+        )
+
+    def test_un_ancien_mot_de_passe_perime_a_l_instant_est_refuse_dans_l_admin(self):
+        # Tombe si l'ancien mot de passe n'est jugé qu'avant le verrou : il écraserait le nouveau.
+        administrateur = superutilisateur()
+        client = Client()
+        client.force_login(administrateur)
+
+        def reinitialiser():
+            CustomUser.objects.get(pk=administrateur.pk).changer_le_mot_de_passe("PoseEntreTemps789")
+
+        reponse, _ = self.course(
+            lambda: client.post(reverse("admin:password_change"), {
+                "old_password": MOT_DE_PASSE,
+                "new_password1": self.NOUVEAU, "new_password2": self.NOUVEAU,
+            }),
+            reinitialiser, ChangementDeSonMotDePasse, "save",
+        )
+
+        self.assertEqual(reponse.status_code, 403)
+        administrateur.refresh_from_db()
+        self.assertTrue(administrateur.check_password("PoseEntreTemps789"))
 
 
 class RotationConcurrenteTests(CourseTestCase):
     """Une rotation concurrente d'une révocation n'émet pas de refresh qui lui survive."""
 
-    PASSWORD = MOT_DE_PASSE
     NOUVEAU = "NouveauSecret456"
 
     def setUp(self):
@@ -25,7 +93,7 @@ class RotationConcurrenteTests(CourseTestCase):
     def changer(self):
         return Client().post(
             reverse("password-change"),
-            {"current_password": self.PASSWORD, "new_password": self.NOUVEAU},
+            {"current_password": MOT_DE_PASSE, "new_password": self.NOUVEAU},
             content_type="application/json",
             HTTP_AUTHORIZATION=f"Bearer {self.access}",
         )
@@ -81,7 +149,7 @@ class RotationConcurrenteTests(CourseTestCase):
     def test_deux_confirmations_du_meme_lien_n_en_valident_qu_une(self):
         # Tombe si le jeton est vérifié hors du verrou : les deux confirmations le trouveraient valable.
         premiere, seconde = self.course(
-            self.reinitialiser, self.reinitialiser, accounts.views, "set_password_and_revoke",
+            self.reinitialiser, self.reinitialiser, CustomUser, "changer_le_mot_de_passe",
         )
 
         self.assertEqual(sorted([premiere.status_code, seconde.status_code]), [200, 400])
@@ -89,7 +157,7 @@ class RotationConcurrenteTests(CourseTestCase):
     def test_deux_changements_concurrents_n_en_valident_qu_un(self):
         # Tombe si l'ancien mot de passe est vérifié hors du verrou : les deux le trouveraient bon.
         premier, second = self.course(
-            self.changer, self.changer, accounts.views, "set_password_and_revoke",
+            self.changer, self.changer, CustomUser, "changer_le_mot_de_passe",
         )
 
         self.assertEqual(premier.status_code, 200)
@@ -101,7 +169,7 @@ class RotationConcurrenteTests(CourseTestCase):
     def test_une_suppression_pendant_le_changement_est_refusee(self):
         # Tombe sans le verrou : l'ancien mot de passe supprimerait le compte en plein changement.
         changement, suppression = self.course(
-            self.changer, self.supprimer, accounts.views, "set_password_and_revoke",
+            self.changer, self.supprimer, CustomUser, "changer_le_mot_de_passe",
         )
 
         self.assertEqual(changement.status_code, 200)
@@ -122,7 +190,7 @@ class RotationConcurrenteTests(CourseTestCase):
             return Client().post(
                 reverse("login"),
                 # En majuscules : le verrou doit trouver la même ligne que get_by_natural_key.
-                {"email": self.membre.email.upper(), "password": self.PASSWORD},
+                {"email": self.membre.email.upper(), "password": MOT_DE_PASSE},
                 content_type="application/json",
             )
 

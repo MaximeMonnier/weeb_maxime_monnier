@@ -1,7 +1,9 @@
 """Réglages de développement : machine du développeur, front Vite en local."""
 
+from config.environnement import env_bool, env_int, env_list, env_required, env_str
+
 from .base import *  # noqa: F403
-from .base import env_bool, env_int, env_list, env_required, env_str, postgres_database
+from .base import postgres_database
 
 # Aucun repli, même ici : une clé connue de tous finirait en production par oubli.
 SECRET_KEY = env_required('DJANGO_SECRET_KEY')
@@ -27,7 +29,6 @@ EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = env_str('EMAIL_HOST', 'localhost')
 EMAIL_PORT = env_int('EMAIL_PORT', 1025)
 
-# smtplib n'a aucun délai par défaut : un relais muet bloquerait le worker d'une vue publique.
 EMAIL_TIMEOUT = env_int('EMAIL_TIMEOUT', 10)
 
 # En dur : Mailpit n'attend ni compte ni TLS, en imposer depuis le .env ferait échouer l'envoi sans bruit.

@@ -10,6 +10,8 @@ from config.outils_de_test import (
 )
 
 from ..models import Comment
+from ..views import CommentModerationView
+from .outils import commenter
 
 
 class CommentaireConcurrentTests(CourseTestCase):
@@ -40,10 +42,6 @@ class CommentaireConcurrentTests(CourseTestCase):
         self.assertEqual(commentaire.status_code, statut)
         self.assertFalse(Article.objects.exists())
         self.assertFalse(Comment.objects.exists())
-
-    def commenter_apres_la_liste_chargee(self, supprimer):
-        """Le commentaire arrive après que Django a listé ceux à effacer, avant le verrou de l'article."""
-        self.commenter_pendant(supprimer, Collector, "delete", statut=201)
 
     def test_un_commentaire_s_enregistre(self):
         self.assertEqual(self.commenter().status_code, 201)
@@ -83,11 +81,68 @@ class CommentaireConcurrentTests(CourseTestCase):
         # Tombe si le verrou quitte le signal pour la vue des articles : la cascade du compte n'y passe pas.
         self.commenter_pendant(lambda: supprimer_le_compte(self.membre))
 
-    def test_un_commentaire_apres_la_liste_chargee_suit_la_suppression_de_l_article(self):
-        """Tombe si le verrou ne ré-efface pas les commentaires : Django n'a effacé que ceux de sa liste."""
-        self.commenter_apres_la_liste_chargee(lambda: Client().delete(
-            reverse("article-detail", args=[self.article.pk]), headers=porteur(self.membre),
-        ))
-
     def test_un_commentaire_apres_la_liste_chargee_suit_la_suppression_du_compte_de_l_auteur(self):
-        self.commenter_apres_la_liste_chargee(lambda: supprimer_le_compte(self.membre))
+        # Tombe si le signal ne ré-efface pas les commentaires : Django n'a effacé que ceux de sa liste.
+        self.commenter_pendant(
+            lambda: supprimer_le_compte(self.membre), Collector, "delete", statut=201,
+        )
+
+
+class ModerationConcurrenteTests(CourseTestCase):
+    """Une modération écrit le commentaire et juge le membre tels qu'ils sont au moment d'écrire."""
+
+    def setUp(self):
+        self.auteur = compte()
+        article = Article.objects.create(title="Article", content="Un contenu.", author=self.auteur)
+        self.commentaire = commenter(article, self.auteur)
+
+    def moderer_pendant(self, changement, corps, membre=None, pause=(CommentModerationView, "perform_update")):
+        """Suspend un PATCH, de l'auteur par défaut, le temps de `changement` ; par défaut, avant la relecture."""
+        def moderer():
+            return Client().patch(
+                reverse("comment-detail", args=[self.commentaire.pk]), corps,
+                content_type="application/json", headers=porteur(membre or self.auteur),
+            )
+
+        reponse, _ = self.course(moderer, changement, *pause)
+        self.commentaire.refresh_from_db()
+        return reponse.status_code
+
+    def test_un_patch_vide_garde_un_masquage_simultane(self):
+        statut = self.moderer_pendant(
+            lambda: Comment.objects.filter(pk=self.commentaire.pk).update(is_hidden=True), {},
+        )
+
+        self.assertEqual(statut, 200)
+        self.assertTrue(self.commentaire.is_hidden)
+
+    def test_un_texte_change_apres_la_relecture_attend_l_enregistrement(self):
+        # Tombe sans le verrou du commentaire : save() réécrirait l'ancien texte.
+        statut = self.moderer_pendant(
+            lambda: Comment.objects.filter(pk=self.commentaire.pk).update(content="Réécrit."),
+            {"is_hidden": True}, pause=(Comment, "save"),
+        )
+
+        self.assertEqual(statut, 200)
+        self.assertTrue(self.commentaire.is_hidden)
+        self.assertEqual(self.commentaire.content, "Réécrit.")
+
+    def test_un_membre_desactive_a_l_instant_ne_masque_plus(self):
+        statut = self.moderer_pendant(
+            lambda: CustomUser.objects.filter(pk=self.auteur.pk).update(is_active=False),
+            {"is_hidden": True},
+        )
+
+        self.assertEqual(statut, 401)
+        self.assertFalse(self.commentaire.is_hidden)
+
+    def test_le_personnel_destitue_pendant_son_patch_recoit_403(self):
+        personnel = compte("equipe@example.com", is_staff=True)
+
+        statut = self.moderer_pendant(
+            lambda: CustomUser.objects.filter(pk=personnel.pk).update(is_staff=False),
+            {"is_hidden": True}, personnel,
+        )
+
+        self.assertEqual(statut, 403)
+        self.assertFalse(self.commentaire.is_hidden)

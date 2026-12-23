@@ -10,6 +10,7 @@ from config.outils_de_test import compte, porteur, superutilisateur
 
 from ..models import Article
 from ..views import ArticleViewSet
+from .outils import creer_en_json, modifier_en_json
 
 
 class ArticleBrouillonTests(TestCase):
@@ -47,13 +48,7 @@ class ArticleBrouillonTests(TestCase):
             Article.objects.bulk_create([Article(title="Article", content="Contenu.", author=self.auteur)])
 
     def test_la_date_envoyee_par_le_client_est_ignoree(self):
-        response = self.client.post(
-            reverse("article-list"),
-            {"title": "Article", "content": "Contenu d'essai.",
-             "published_at": "2001-01-01T00:00:00Z"},
-            content_type="application/json",
-            headers=porteur(self.auteur),
-        )
+        response = creer_en_json(self.client, self.auteur, published_at="2001-01-01T00:00:00Z")
 
         self.assertEqual(response.status_code, 201)
         article = Article.objects.get(pk=response.json()["id"])
@@ -67,12 +62,7 @@ class ArticleBrouillonTests(TestCase):
         self.assertContains(response, 'name="status"')
 
     def test_un_brouillon_est_cree_par_l_api(self):
-        response = self.client.post(
-            reverse("article-list"),
-            {"title": "Article", "content": "Contenu d'essai.", "status": "draft"},
-            content_type="application/json",
-            headers=porteur(self.auteur),
-        )
+        response = creer_en_json(self.client, self.auteur, status="draft")
 
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.json()["status"], "draft")
@@ -103,12 +93,10 @@ class ArticleBrouillonTests(TestCase):
         """404 et non 403 : la réponse ne dit pas qu'un brouillon existe."""
         brouillon = self.creer(Article.Statut.BROUILLON)
         url = reverse("article-detail", args=[brouillon.pk])
-        intrus = porteur(compte("autre@example.com"))
+        intrus = compte("autre@example.com")
 
-        patch = self.client.patch(
-            url, {"title": "Détourné"}, content_type="application/json", headers=intrus,
-        )
-        suppression = self.client.delete(url, headers=intrus)
+        patch = modifier_en_json(self.client, brouillon, intrus, {"title": "Détourné"})
+        suppression = self.client.delete(url, headers=porteur(intrus))
 
         self.assertEqual((patch.status_code, suppression.status_code), (404, 404))
         brouillon.refresh_from_db()
@@ -127,10 +115,7 @@ class ArticleBrouillonTests(TestCase):
         brouillon = self.creer(Article.Statut.BROUILLON)
         url = reverse("article-detail", args=[brouillon.pk])
 
-        patch = self.client.patch(
-            url, {"title": "Retouché"}, content_type="application/json",
-            headers=porteur(self.auteur),
-        )
+        patch = modifier_en_json(self.client, brouillon, self.auteur, {"title": "Retouché"})
         suppression = self.client.delete(url, headers=porteur(self.auteur))
 
         self.assertEqual((patch.status_code, suppression.status_code), (200, 204))
@@ -139,10 +124,7 @@ class ArticleBrouillonTests(TestCase):
     def test_la_publication_par_l_api_pose_la_date(self):
         brouillon = self.creer(Article.Statut.BROUILLON)
 
-        response = self.client.patch(
-            reverse("article-detail", args=[brouillon.pk]), {"status": "published"},
-            content_type="application/json", headers=porteur(self.auteur),
-        )
+        response = modifier_en_json(self.client, brouillon, self.auteur, {"status": "published"})
 
         self.assertEqual(response.status_code, 200)
         self.assertIsNotNone(response.json()["published_at"])
@@ -191,7 +173,7 @@ class MesArticlesTests(TestCase):
 
 
 class ArticleProprieteTests(TestCase):
-    """L'auteur vient du jeton et jamais du corps ; il modifie et supprime son article."""
+    """L'auteur vient du jeton et jamais du corps ; le modifier ne le cède pas."""
 
     def setUp(self):
         self.auteur = compte("auteur@example.com")
@@ -199,17 +181,10 @@ class ArticleProprieteTests(TestCase):
         self.article = Article.objects.create(
             title="Article de l'auteur", content="Contenu.", author=self.auteur,
         )
-        self.url = reverse("article-detail", args=[self.article.pk])
 
     def test_l_auteur_envoye_par_le_client_est_ignore(self):
         """perform_create impose l'auteur ; le champ en lecture seule n'en tient que la forme."""
-        response = self.client.post(
-            reverse("article-list"),
-            {"title": "Article signé d'un autre", "content": "Contenu d'essai.",
-             "author": self.intrus.pk},
-            content_type="application/json",
-            headers=porteur(self.auteur),
-        )
+        response = creer_en_json(self.client, self.auteur, author=self.intrus.pk)
 
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.json()["author"], self.auteur.public_name)
@@ -217,23 +192,13 @@ class ArticleProprieteTests(TestCase):
 
     def test_l_auteur_ne_cede_pas_son_article_par_une_modification(self):
         """Sans perform_update, seul le champ en lecture seule empêche de signer pour un autre."""
-        response = self.client.patch(
-            self.url, {"title": "Titre corrigé", "author": self.intrus.pk},
-            content_type="application/json", headers=porteur(self.auteur),
+        response = modifier_en_json(
+            self.client, self.article, self.auteur, {"title": "Titre corrigé", "author": self.intrus.pk},
         )
 
         self.assertEqual(response.status_code, 200)
         self.article.refresh_from_db()
         self.assertEqual(self.article.author, self.auteur)
-
-    def test_l_auteur_modifie_son_article(self):
-        response = self.client.patch(
-            self.url, {"title": "Titre corrigé"},
-            content_type="application/json", headers=porteur(self.auteur),
-        )
-
-        self.assertEqual(response.status_code, 200)
-        self.article.refresh_from_db()
         self.assertEqual(self.article.title, "Titre corrigé")
 
     def test_un_article_disparu_rend_404_sans_revenir(self):
@@ -245,19 +210,10 @@ class ArticleProprieteTests(TestCase):
             perform_update(vue, serializer)
 
         with patch.object(ArticleViewSet, "perform_update", apres_suppression):
-            response = self.client.patch(
-                self.url, {"title": "Titre corrigé"},
-                content_type="application/json", headers=porteur(self.auteur),
-            )
+            response = modifier_en_json(self.client, self.article, self.auteur, {"title": "Titre corrigé"})
 
         self.assertEqual(response.status_code, 404)
         self.assertFalse(Article.objects.exists())
-
-    def test_l_auteur_supprime_son_article(self):
-        response = self.client.delete(self.url, headers=porteur(self.auteur))
-
-        self.assertEqual(response.status_code, 204)
-        self.assertFalse(Article.objects.filter(pk=self.article.pk).exists())
 
 
 class ArticleEstAuteurTests(TestCase):
@@ -284,10 +240,7 @@ class ArticleEstAuteurTests(TestCase):
         self.assertIs(response.json()["is_author"], True)
 
     def test_la_reponse_a_la_modification_de_l_auteur_le_reconnait(self):
-        response = self.client.patch(
-            self.url, {"title": "Titre modifié"},
-            content_type="application/json", headers=porteur(self.auteur),
-        )
+        response = modifier_en_json(self.client, self.article, self.auteur, {"title": "Titre modifié"})
 
         self.assertEqual(response.status_code, 200)
         self.assertIs(response.json()["is_author"], True)
@@ -301,33 +254,20 @@ class ArticleQuotaEcritureTests(TestCase):
         # Le compteur vit dans un cache de processus, que rien ne vide entre deux tests.
         cache.clear()
 
-    def creer(self, auteur):
-        return self.client.post(
-            reverse("article-list"),
-            {"title": "Essai", "content": "Contenu d'essai."},
-            content_type="application/json",
-            headers=porteur(auteur),
-        )
-
     @patch.dict(ScopedRateThrottle.THROTTLE_RATES, {"article_write": "20/hour"})
     def test_la_vingt_et_unieme_ecriture_est_refusee(self):
         for _ in range(20):
-            self.assertEqual(self.creer(self.auteur).status_code, 201)
+            self.assertEqual(creer_en_json(self.client, self.auteur).status_code, 201)
 
-        self.assertEqual(self.creer(self.auteur).status_code, 429)
+        self.assertEqual(creer_en_json(self.client, self.auteur).status_code, 429)
         article = Article.objects.first()
-        modification = self.client.patch(
-            reverse("article-detail", args=[article.pk]),
-            {"title": "Retouche"},
-            content_type="application/json",
-            headers=porteur(self.auteur),
-        )
+        modification = modifier_en_json(self.client, article, self.auteur, {"title": "Retouche"})
         self.assertEqual(modification.status_code, 429)
 
     @patch.dict(ScopedRateThrottle.THROTTLE_RATES, {"article_write": "1/hour"})
     def test_le_quota_epuise_laisse_lire_et_supprimer(self):
-        self.creer(self.auteur)
-        self.assertEqual(self.creer(self.auteur).status_code, 429)
+        creer_en_json(self.client, self.auteur)
+        self.assertEqual(creer_en_json(self.client, self.auteur).status_code, 429)
         article = Article.objects.get()
 
         self.assertEqual(self.client.get(reverse("article-list")).status_code, 200)
@@ -343,7 +283,7 @@ class ArticleQuotaEcritureTests(TestCase):
 
     @patch.dict(ScopedRateThrottle.THROTTLE_RATES, {"article_write": "1/hour"})
     def test_le_quota_est_compte_par_compte(self):
-        self.creer(self.auteur)
-        self.assertEqual(self.creer(self.auteur).status_code, 429)
+        creer_en_json(self.client, self.auteur)
+        self.assertEqual(creer_en_json(self.client, self.auteur).status_code, 429)
 
-        self.assertEqual(self.creer(compte("autre@example.com")).status_code, 201)
+        self.assertEqual(creer_en_json(self.client, compte("autre@example.com")).status_code, 201)

@@ -1,9 +1,13 @@
+from functools import partial
+
 from django.db import models, transaction
 from django.contrib.auth.models import (
     AbstractBaseUser,
     BaseUserManager,
     PermissionsMixin,
 )
+
+from .emails import oublier_le_lien_envoye
 
 
 class UserManager(BaseUserManager):
@@ -19,8 +23,9 @@ class UserManager(BaseUserManager):
 
     def verrouiller(self, **filtres):
         """Verrouille la ligne du compte jusqu'à la fin de la transaction et la rend, ou None."""
-        # Sous lui, le hachage et la liste noire se lisent à jour. Toujours pris avant tout autre verrou :
-        # sinon une publication et la suppression du compte, qui efface ensuite ses articles, s'attendraient.
+        # Sous lui, le hachage et la liste noire se lisent à jour. Pris avant tout autre verrou, sinon une
+        # publication et la suppression du compte, qui efface ensuite ses articles, s'attendraient. L'admin
+        # fait exception : il verrouille la ligne qu'il enregistre ; au pire une 500, sans rien abîmer.
         return self.select_for_update().filter(**filtres).first()
 
     def create_user(self, email, password=None, **extra_fields):
@@ -40,7 +45,7 @@ class UserManager(BaseUserManager):
 
 
 def revoquer_les_refresh(user):
-    """Met en liste noire chaque refresh encore valable du compte."""
+    """Met en liste noire chaque refresh du compte qui n'y est pas, expirés compris."""
     # Import différé : les modèles de token_blacklist pointent vers CustomUser.
     from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 
@@ -86,7 +91,15 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
         with transaction.atomic():
             super().save(*args, **kwargs)
             revoquer_les_refresh(self)
+            # Le changement périme le lien déjà envoyé : sans cela, en redemander un n'enverrait rien.
+            # robust : un cache en panne ne fait pas échouer un changement déjà validé.
+            transaction.on_commit(partial(oublier_le_lien_envoye, self), robust=True)
         self._mot_de_passe_retire = False
+
+    def changer_le_mot_de_passe(self, password):
+        """Change le mot de passe, sous le verrou que l'appelant tient ; save() révoque chaque refresh du compte."""
+        self.set_password(password)
+        self.save(update_fields=["password"])
 
     def set_unusable_password(self):
         super().set_unusable_password()

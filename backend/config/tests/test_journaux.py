@@ -1,5 +1,3 @@
-"""La configuration chargée, lue sur les loggers : assertLogs poserait son propre handler."""
-
 import logging
 import os
 import runpy

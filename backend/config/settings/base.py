@@ -1,11 +1,11 @@
 """Réglages communs : aucun secret, aucune valeur propre à une machine."""
 
-import os
 from datetime import timedelta
 from pathlib import Path
 
-from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
+
+from config.environnement import env_int, env_list, env_required, env_str, env_taux
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
@@ -13,60 +13,12 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 load_dotenv(BASE_DIR.parent / '.env', override=False)
 
 
-def env_required(name):
-    """La variable d'environnement, ou l'arrêt au démarrage si elle manque ou est vide."""
-    value = os.environ.get(name, '').strip()
-    if not value:
-        raise ImproperlyConfigured(
-            f"La variable d'environnement {name} est absente ou vide. "
-            "Renseigne-la dans le fichier .env à la racine du dépôt "
-            "(modèle : .env.example) ou dans l'environnement du conteneur."
-        )
-    return value
-
-
-def env_bool(name, default=False):
-    """Booléen : 1, true, yes et on valent vrai ; absente ou vide, le défaut."""
-    value = os.environ.get(name)
-    if value is None or not value.strip():
-        return default
-    return value.strip().lower() in ('1', 'true', 'yes', 'on')
-
-
-def env_int(name, default):
-    """Entier ; absente ou vide, le défaut."""
-    value = os.environ.get(name)
-    if value is None or not value.strip():
-        return default
-    try:
-        return int(value.strip())
-    except ValueError:
-        # from None : sinon la ValueError de int() noie le message sous la trace d'import.
-        raise ImproperlyConfigured(
-            f"La variable d'environnement {name} doit être un nombre entier, "
-            f"or elle vaut {value!r}."
-        ) from None
-
-
-def env_str(name, default):
-    """Chaîne ; absente ou vide, le défaut."""
-    value = os.environ.get(name)
-    if value is None or not value.strip():
-        return default
-    return value.strip()
-
-
-def env_list(name, default=None):
-    """Liste séparée par des virgules ; absente ou vide, le défaut."""
-    value = os.environ.get(name)
-    if value is None or not value.strip():
-        return list(default or [])
-    return [item.strip() for item in value.split(',') if item.strip()]
-
-
 # SECRET_KEY absente exprès : chaque environnement fournit la sienne.
 
 INSTALLED_APPS = [
+    # Avant django.contrib.auth : son `changepassword` remplace celui de Django.
+    'accounts',
+
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -85,7 +37,6 @@ INSTALLED_APPS = [
     # Pour son catalogue de traductions seul ; backend/locale/ bouche ses trous.
     'rest_framework_simplejwt',
 
-    'accounts',
     'articles',
     'comments',
     'contact',
@@ -206,15 +157,15 @@ REST_FRAMEWORK = {
     ),
     # Compteurs dans le cache `default` : partagé en production (production.py), en mémoire ailleurs.
     'DEFAULT_THROTTLE_RATES': {
-        'login': env_str('THROTTLE_LOGIN', '5/min'),
-        'register': env_str('THROTTLE_REGISTER', '5/hour'),
-        'password_reset': env_str('THROTTLE_PASSWORD_RESET', '3/hour'),
-        'password_reset_confirm': env_str('THROTTLE_PASSWORD_RESET_CONFIRM', '5/hour'),
-        'password_change': env_str('THROTTLE_PASSWORD_CHANGE', '5/hour'),
-        'account_delete': env_str('THROTTLE_ACCOUNT_DELETE', '5/hour'),
-        'contact': env_str('THROTTLE_CONTACT', '5/hour'),
-        'article_write': env_str('THROTTLE_ARTICLE_WRITE', '20/hour'),
-        'comment_write': env_str('THROTTLE_COMMENT_WRITE', '10/hour'),
+        'login': env_taux('THROTTLE_LOGIN', '5/min'),
+        'register': env_taux('THROTTLE_REGISTER', '5/hour'),
+        'password_reset': env_taux('THROTTLE_PASSWORD_RESET', '3/hour'),
+        'password_reset_confirm': env_taux('THROTTLE_PASSWORD_RESET_CONFIRM', '5/hour'),
+        'password_change': env_taux('THROTTLE_PASSWORD_CHANGE', '5/hour'),
+        'account_delete': env_taux('THROTTLE_ACCOUNT_DELETE', '5/hour'),
+        'contact': env_taux('THROTTLE_CONTACT', '5/hour'),
+        'article_write': env_taux('THROTTLE_ARTICLE_WRITE', '20/hour'),
+        'comment_write': env_taux('THROTTLE_COMMENT_WRITE', '10/hour'),
     },
 }
 

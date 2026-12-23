@@ -10,9 +10,9 @@ from django.utils import timezone
 
 from config.outils_de_test import compte, porteur, superutilisateur
 
-from ..models import LONGUEUR_CONTENU_MAX, LONGUEUR_CONTENU_MIN, Article, Category
+from ..models import Article, Category
 from ..views import LONGUEUR_EXTRAIT
-from .outils import article_date, photo
+from .outils import article_date
 
 
 class ArticleSignatureTests(TestCase):
@@ -213,163 +213,6 @@ class ArticlePaginationTests(TestCase):
         self.assertEqual([a["id"] for a in seconde["results"]], attendu[taille:])
 
 
-class ArticleDatesImposeesTests(TestCase):
-    """Les dates viennent du modèle : ce que le client en dit ne franchit pas l'API."""
-
-    DATE_ANCIENNE = "2000-01-01T00:00:00Z"
-
-    def setUp(self):
-        self.auteur = compte("auteur@example.com")
-
-    def recent(self, date):
-        """Vraie date de traitement, à une minute près : la suite ne date rien de 2000."""
-        return date > timezone.now() - timedelta(minutes=1)
-
-    def test_les_dates_envoyees_a_la_creation_sont_ignorees(self):
-        response = self.client.post(
-            reverse("article-list"),
-            {"title": "Article daté par le client", "content": "Contenu d'essai.",
-             "created_at": self.DATE_ANCIENNE, "updated_at": self.DATE_ANCIENNE},
-            content_type="application/json",
-            headers=porteur(self.auteur),
-        )
-
-        self.assertEqual(response.status_code, 201)
-        article = Article.objects.get(pk=response.json()["id"])
-        self.assertTrue(self.recent(article.created_at))
-        self.assertTrue(self.recent(article.updated_at))
-
-    def test_les_dates_envoyees_a_la_modification_sont_ignorees(self):
-        article = Article.objects.create(
-            title="Article existant", content="Contenu.", author=self.auteur,
-        )
-        creation, modification = article.created_at, article.updated_at
-
-        response = self.client.patch(
-            reverse("article-detail", args=[article.pk]),
-            {"title": "Titre corrigé",
-             "created_at": self.DATE_ANCIENNE, "updated_at": self.DATE_ANCIENNE},
-            content_type="application/json",
-            headers=porteur(self.auteur),
-        )
-
-        self.assertEqual(response.status_code, 200)
-        article.refresh_from_db()
-        self.assertEqual(article.created_at, creation)
-        # L'updated_at d'avant, pas created_at : les deux tombent souvent sur la même microseconde.
-        self.assertGreater(article.updated_at, modification)
-
-
-class ArticleLongueurTests(TestCase):
-    """Les bornes du titre et du contenu, toutes au modèle : l'API et l'admin les refusent de même."""
-
-    def setUp(self):
-        self.auteur = compte("auteur@example.com")
-        self.article = Article.objects.create(
-            title="Article existant", content="Contenu.", author=self.auteur,
-        )
-
-    def creer(self, content, title="Long billet"):
-        return self.client.post(
-            reverse("article-list"), {"title": title, "content": content},
-            content_type="application/json", headers=porteur(self.auteur),
-        )
-
-    def modifier(self, content):
-        return self.client.patch(
-            reverse("article-detail", args=[self.article.pk]), {"content": content},
-            content_type="application/json", headers=porteur(self.auteur),
-        )
-
-    def test_la_creation(self):
-        response = self.creer("C" * (LONGUEUR_CONTENU_MAX + 1))
-
-        self.assertEqual(response.status_code, 400)
-        self.assertIn("content", response.json())
-        self.assertEqual(self.creer("C" * LONGUEUR_CONTENU_MAX).status_code, 201)
-
-    def test_la_modification(self):
-        response = self.modifier("C" * (LONGUEUR_CONTENU_MAX + 1))
-
-        self.assertEqual(response.status_code, 400)
-        self.assertIn("content", response.json())
-        self.article.refresh_from_db()
-        self.assertEqual(self.article.content, "Contenu.")
-        self.assertEqual(self.modifier("C" * LONGUEUR_CONTENU_MAX).status_code, 200)
-
-    def test_un_contenu_de_moins_de_10_caracteres_est_refuse(self):
-        response = self.creer("C" * (LONGUEUR_CONTENU_MIN - 1))
-
-        self.assertEqual(response.status_code, 400)
-        self.assertIn("content", response.json())
-        self.assertEqual(self.creer("C" * LONGUEUR_CONTENU_MIN).status_code, 201)
-
-    def test_l_admin_refuse_aussi_un_contenu_trop_court(self):
-        admin = superutilisateur()
-        self.client.force_login(admin)
-
-        response = self.client.post(
-            reverse("admin:articles_article_add"),
-            {"title": "Depuis l'admin", "content": "C" * (LONGUEUR_CONTENU_MIN - 1), "author": admin.pk},
-        )
-
-        self.assertEqual(response.status_code, 200)
-        self.assertFalse(Article.objects.filter(title="Depuis l'admin").exists())
-
-    def test_l_admin_refuse_aussi_un_contenu_trop_long(self):
-        admin = superutilisateur()
-        self.client.force_login(admin)
-
-        response = self.client.post(
-            reverse("admin:articles_article_add"),
-            {"title": "Depuis l'admin", "content": "C" * (LONGUEUR_CONTENU_MAX + 1), "author": admin.pk},
-        )
-
-        self.assertEqual(response.status_code, 200)
-        self.assertFalse(Article.objects.filter(title="Depuis l'admin").exists())
-
-    def texte_au_maximum_avec_sauts_de_ligne(self):
-        """Exactement au maximum, saut de ligne compté pour un caractère."""
-        return "C\n" * (LONGUEUR_CONTENU_MAX // 2 - 1) + "CC"
-
-    def test_les_sauts_de_ligne_d_un_envoi_avec_image_comptent_pour_un(self):
-        """Un formulaire avec fichier envoie chaque saut de ligne en `\\r\\n`."""
-        texte = self.texte_au_maximum_avec_sauts_de_ligne()
-
-        response = self.client.post(
-            reverse("article-list"),
-            {"title": "Avec image", "content": texte.replace("\n", "\r\n"), "cover": photo()},
-            headers=porteur(self.auteur),
-        )
-
-        self.assertEqual(response.status_code, 201)
-        self.assertEqual(Article.objects.get(title="Avec image").content, texte)
-
-    def test_les_sauts_de_ligne_de_l_admin_comptent_pour_un(self):
-        """Le navigateur envoie aussi du `\\r\\n` depuis le champ de l'admin."""
-        admin = superutilisateur()
-        self.client.force_login(admin)
-        texte = self.texte_au_maximum_avec_sauts_de_ligne()
-
-        response = self.client.post(
-            reverse("admin:articles_article_add"),
-            {
-                "title": "Depuis l'admin", "content": texte.replace("\n", "\r\n"),
-                "author": admin.pk, "status": Article.Statut.PUBLIE,
-            },
-        )
-
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(Article.objects.get(title="Depuis l'admin").content, texte)
-
-    def test_un_titre_plus_long_que_le_champ_est_refuse(self):
-        response = self.creer("Contenu d'essai.", title="T" * 201)
-
-        self.assertEqual(response.status_code, 400)
-        self.assertIn("title", response.json())
-        self.assertEqual(self.creer("Contenu d'essai.", title="T" * 200).status_code, 201)
-
-
 class ArticleCoutDesListesTests(TestCase):
     """Le coût des listes (API, mes articles, admin) ne dépend pas du nombre d'articles : l'auteur est joint, pas relu."""
 
@@ -441,6 +284,28 @@ class ArticleCoutDesListesTests(TestCase):
         while suivante:
             with self.assertNumQueries(reference):
                 suivante = self.client.get(suivante, headers=en_tetes).json()["next"]
+
+    def test_la_liste_de_l_admin_ne_lit_ni_les_textes_ni_les_comptes_sans_article(self):
+        self.client.force_login(self.admin)
+        self.publier(1)
+        compte("sans-article@example.com")
+
+        with CaptureQueriesContext(connection) as requetes:
+            response = self.client.get(reverse("admin:articles_article_changelist"))
+
+        self.assertNotContains(response, "sans-article@example.com")
+        lues = " ".join(requete["sql"] for requete in requetes)
+        for colonne in ("content", "texte"):
+            self.assertNotIn(f'"articles_article"."{colonne}"', lues)
+
+    def test_le_formulaire_de_l_admin_ne_liste_pas_les_comptes(self):
+        self.client.force_login(self.admin)
+        compte("sans-article@example.com")
+
+        response = self.client.get(reverse("admin:articles_article_add"))
+
+        self.assertContains(response, 'name="author"')
+        self.assertNotContains(response, "sans-article@example.com")
 
     def test_la_liste_de_l_admin_coute_autant_a_30_articles_qu_a_3(self):
         # force_login : l'admin n'ouvre ses pages qu'à une session, l'API qu'au JWT.

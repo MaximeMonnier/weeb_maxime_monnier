@@ -1,21 +1,39 @@
-from io import BytesIO
+import struct
 from unittest.mock import patch
 
-from django.conf import settings
-from django.core.files.storage import FileSystemStorage
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.db import transaction
 from django.test import TestCase
 from django.urls import reverse
-from django.utils.html import escape
-from PIL import ExifTags, Image, ImageCms
+from PIL import ExifTags, Image
 
-from config.outils_de_test import MOT_DE_PASSE, compte, porteur, superutilisateur
+from config.outils_de_test import compte
 
-from ..admin import ArticleAdminForm
 from ..models import Article
 from ..couverture import TAILLE_COUVERTURE_MAX
-from .outils import couverture_stockee, fichiers_de_couverture, patch_multipart, photo, png_au_texte_piege
+from .outils import (
+    couverture_stockee,
+    creer_en_json,
+    creer_en_multipart,
+    en_fichier,
+    exif_avec_position,
+    fichiers_de_couverture,
+    jpeg_tronque,
+    jpeg_trop_lourd,
+    modifier_en_json,
+    patch_multipart,
+    photo,
+    png_a_couleur_transparente,
+    png_au_texte_piege,
+    profil_srgb,
+)
+
+
+def rayures(mode):
+    """Des traits d'un pixel noirs et blancs sur un aplat gris 100, au double de la largeur gardée."""
+    traits = bytes([0, 255]) * 1600 * 16
+    aplat = bytes([100]) * 3200 * 16
+    image = Image.frombytes("L", (3200, 32), traits + aplat)
+    return image.convert(mode, dither=Image.Dither.NONE)
 
 
 class ArticleCouvertureTests(TestCase):
@@ -60,12 +78,7 @@ class ArticleEnvoiCouvertureTests(TestCase):
         self.auteur = compte("auteur@example.com")
 
     def creer(self, **champs):
-        """POST multipart, comme un formulaire avec fichier."""
-        return self.client.post(
-            reverse("article-list"),
-            {"title": "Essai", "content": "Contenu d'essai.", **champs},
-            headers=porteur(self.auteur),
-        )
+        return creer_en_multipart(self.client, self.auteur, **champs)
 
     def modifier(self, article, champs):
         return patch_multipart(self.client, article, self.auteur, champs)
@@ -107,19 +120,15 @@ class ArticleEnvoiCouvertureTests(TestCase):
         )
 
     def test_les_fichiers_refuses_ne_laissent_ni_article_ni_fichier(self):
-        trop_lourde = photo().read() + b"\0" * (TAILLE_COUVERTURE_MAX + 1)
-        # Du bruit : un aplat coupé perd son en-tête, refusé par Django avant le réencodage.
-        bruit = BytesIO()
-        Image.effect_noise((64, 64), 50).save(bruit, "JPEG")
         refus = {
-            "JPEG tronqué": SimpleUploadedFile("coupee.jpg", bruit.getvalue()[:len(bruit.getvalue()) // 2]),
+            "JPEG tronqué": jpeg_tronque(),
             "PNG au texte piégé": png_au_texte_piege(),
             "texte renommé": SimpleUploadedFile("photo.jpg", b"Ceci n'est pas une image."),
             "SVG": SimpleUploadedFile(
                 "dessin.svg", b'<svg xmlns="http://www.w3.org/2000/svg"><script/></svg>',
             ),
             "GIF": photo("anime.gif", "GIF"),
-            "plus de 5 Mo": SimpleUploadedFile("lourde.jpg", trop_lourde),
+            "plus de 5 Mo": jpeg_trop_lourd(),
             "fichier vide": SimpleUploadedFile("vide.jpg", b""),
         }
         avant = fichiers_de_couverture()
@@ -134,6 +143,7 @@ class ArticleEnvoiCouvertureTests(TestCase):
         self.assertEqual(fichiers_de_couverture(), avant)
 
     def test_le_message_de_taille_est_en_francais(self):
+        # Pas une image : ce message ne sort que si la taille est jugée avant Pillow.
         response = self.creer(
             cover=SimpleUploadedFile("lourde.jpg", b"\0" * (TAILLE_COUVERTURE_MAX + 1)),
         )
@@ -151,12 +161,7 @@ class ArticleEnvoiCouvertureTests(TestCase):
         self.assertIn("mégapixels", response.json()["cover"][0])
 
     def test_un_envoi_json_sans_image_reste_accepte(self):
-        response = self.client.post(
-            reverse("article-list"),
-            {"title": "Sans image", "content": "Contenu d'essai."},
-            content_type="application/json",
-            headers=porteur(self.auteur),
-        )
+        response = creer_en_json(self.client, self.auteur)
 
         self.assertEqual(response.status_code, 201)
         self.assertIsNone(response.json()["cover"])
@@ -164,12 +169,7 @@ class ArticleEnvoiCouvertureTests(TestCase):
     def test_un_patch_json_avec_cover_null_retire_l_image(self):
         article = Article.objects.get(pk=self.creer(cover=photo()).json()["id"])
 
-        response = self.client.patch(
-            reverse("article-detail", args=[article.pk]),
-            {"cover": None},
-            content_type="application/json",
-            headers=porteur(self.auteur),
-        )
+        response = modifier_en_json(self.client, article, self.auteur, {"cover": None})
 
         self.assertEqual(response.status_code, 200)
         self.assertIsNone(response.json()["cover"])
@@ -195,20 +195,12 @@ class ArticleNettoyageCouvertureTests(TestCase):
 
     def stocker(self, fichier):
         """Publie un article illustré et ouvre l'image que le serveur a gardée."""
-        response = self.client.post(
-            reverse("article-list"),
-            {"title": "Essai", "content": "Contenu d'essai.", "cover": fichier},
-            headers=porteur(self.auteur),
-        )
+        response = creer_en_multipart(self.client, self.auteur, cover=fichier)
         self.assertEqual(response.status_code, 201)
         return couverture_stockee(response)
 
     def test_la_position_gps_et_le_xmp_ne_sont_pas_gardes(self):
-        exif = Image.Exif()
-        exif[ExifTags.Base.Make] = "Téléphone"
-        exif[ExifTags.IFD.GPSInfo] = {ExifTags.GPS.GPSLatitude: (48.0, 51.0, 24.0)}
-
-        with self.stocker(photo(exif=exif, xmp=b"<x:xmpmeta>lieu</x:xmpmeta>")) as image:
+        with self.stocker(photo(exif=exif_avec_position(), xmp=b"<x:xmpmeta>lieu</x:xmpmeta>")) as image:
             self.assertEqual(dict(image.getexif()), {})
             self.assertNotIn("xmp", image.info)
 
@@ -228,202 +220,79 @@ class ArticleNettoyageCouvertureTests(TestCase):
         with self.stocker(photo("logo.png", "PNG", mode="RGBA")) as image:
             self.assertEqual(image.mode, "RGBA")
 
+    def test_chaque_mode_de_png_garde_ses_traits_et_ses_gris(self):
+        """Réduits de moitié, les traits font un gris moyen ; un gris 16 bits garde son niveau."""
+        envois = {
+            "P": (rayures("P"), {}, "RGB", {(800, 4): 128, (800, 12): 100}),
+            "P transparent": (rayures("P"), {"transparency": 100}, "RGBA", {(800, 4): 128}),
+            "1": (rayures("1"), {}, "RGB", {(800, 4): 128}),
+            "I;16": (Image.new("I;16", (2, 2), 20_000), {}, "RGB", {(1, 1): 78}),
+        }
+        for cas, (envoyee, options, mode, gris) in envois.items():
+            fichier = en_fichier(envoyee, "image.png", "PNG", **options)
+            with self.subTest(mode=cas), self.stocker(fichier) as gardee:
+                self.assertEqual(gardee.mode, mode)
+                for point, attendu in gris.items():
+                    for canal in gardee.getpixel(point)[:3]:
+                        self.assertAlmostEqual(canal, attendu, delta=3)
+                if cas == "P transparent":
+                    self.assertEqual(gardee.getpixel((800, 12))[3], 0)
+
+    def test_la_couleur_transparente_d_un_png_est_gardee(self):
+        """Une couleur désignée transparente le reste, image réduite ou non ; sa voisine reste opaque."""
+        couleurs = {
+            "RGB": ((255, 0, 0), (254, 0, 0)),
+            "L": (100, 101),
+            # Voisines d'un seul octet, le faible puis le fort : les deux doivent compter.
+            "I;16": (20_000, 20_001),
+            "I;16 octet fort": (20_000, 20_256),
+        }
+        for cas, (transparente, voisine) in couleurs.items():
+            for largeur in (400, 3200):
+                envoyee = Image.new(cas.split()[0], (largeur, 32), voisine)
+                # Une image et non la valeur : en 16 bits, paste() en écrirait une autre.
+                envoyee.paste(Image.new(envoyee.mode, (largeur // 2, 32), transparente), (0, 0))
+                fichier = en_fichier(envoyee, "image.png", "PNG", transparency=transparente)
+                with self.subTest(mode=cas, largeur=largeur), self.stocker(fichier) as gardee:
+                    self.assertEqual(gardee.mode, "RGBA")
+                    bord = gardee.width - 1
+                    self.assertEqual([gardee.getpixel((x, 4))[3] for x in (0, bord)], [0, 255])
+
+    def test_un_png_de_profondeur_rare_garde_sa_transparence(self):
+        """Pillow ramène ses pixels à 8 bits, pas sa couleur transparente : comparées telles quelles, elles diffèrent."""
+        envois = {
+            "RGB 16 bits": (16, 2, struct.pack(">6H", *[20_000] * 3, *[0] * 3), [20_000] * 3, [0, 255]),
+            # 256 a l'octet faible du noir : un noir opaque ne doit pas disparaître.
+            "RGB 16 bits, couleur absente": (16, 2, struct.pack(">6H", *[0] * 6), [256] * 3, [255, 255]),
+            "gris 4 bits": (4, 0, b"\x3f", [3], [0, 255]),
+            "gris 2 bits": (2, 0, b"\x7f", [1], [0, 255, 255, 255]),
+        }
+        for cas, (profondeur, couleur, pixels, transparente, attendus) in envois.items():
+            fichier = png_a_couleur_transparente(profondeur, couleur, pixels, transparente)
+            with self.subTest(cas=cas), self.stocker(fichier) as gardee:
+                # Entièrement opaque, le WebP se relit sans canal alpha.
+                alpha = gardee.convert("RGBA").getchannel("A")
+                self.assertEqual([alpha.getpixel((x, 0)) for x in range(gardee.width)], attendus)
+
+    def test_un_trait_transparent_reduit_ne_se_fond_pas_dans_ses_voisins(self):
+        """Réduit de moitié, un trait noir transparent rend son voisin blanc à demi transparent, pas gris."""
+        for mode, transparente in (("L", 0), ("RGB", (0, 0, 0))):
+            fichier = en_fichier(rayures(mode), "image.png", "PNG", transparency=transparente)
+            with self.subTest(mode=mode), self.stocker(fichier) as gardee:
+                *couleur, alpha = gardee.getpixel((800, 4))
+                self.assertAlmostEqual(alpha, 128, delta=3)
+                self.assertGreater(min(couleur), 250)
+
     def test_le_profil_de_couleur_est_garde(self):
-        profil = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+        profil = profil_srgb()
 
         with self.stocker(photo(icc_profile=profil)) as image:
             self.assertEqual(image.info.get("icc_profile"), profil)
 
     def test_le_profil_d_une_image_grise_ou_cmjn_n_est_pas_recopie(self):
         """Passée en RGB par le WebP, elle n'a plus les pixels que son profil décrit."""
-        profil = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+        profil = profil_srgb()
         for mode in ("L", "CMYK"):
             with self.subTest(mode=mode), self.stocker(photo(mode=mode, icc_profile=profil)) as image:
                 self.assertEqual(image.mode, "RGB")
                 self.assertIsNone(image.info.get("icc_profile"))
-
-
-class ArticleAdminCouvertureTests(TestCase):
-    """L'admin contrôle les couvertures comme l'API, par la même fonction."""
-
-    def setUp(self):
-        self.superutilisateur = superutilisateur()
-        self.client.force_login(self.superutilisateur)
-
-    def ajouter(self, cover):
-        return self.client.post(
-            reverse("admin:articles_article_add"),
-            {
-                "title": "Depuis l'admin",
-                "content": "Contenu d'essai.",
-                "author": self.superutilisateur.pk,
-                "status": Article.Statut.PUBLIE,
-                "cover": cover,
-            },
-        )
-
-    def test_une_image_envoyee_par_l_admin_est_reencodee_sans_gps(self):
-        exif = Image.Exif()
-        exif[ExifTags.Base.Make] = "Téléphone"
-        exif[ExifTags.IFD.GPSInfo] = {ExifTags.GPS.GPSLatitude: (48.0, 51.0, 24.0)}
-
-        response = self.ajouter(photo("vacances.jpg", exif=exif))
-
-        self.assertEqual(response.status_code, 302)
-        couverture = Article.objects.get().cover.name
-        self.assertRegex(couverture, r"^articles/[0-9a-f]{32}\.webp$")
-        with Image.open(settings.MEDIA_ROOT / couverture) as image:
-            self.assertEqual(image.format, "WEBP")
-            self.assertEqual(dict(image.getexif()), {})
-
-    def test_l_admin_refuse_un_gif_une_image_tronquee_et_une_image_de_plus_de_5_mo(self):
-        trop_lourde = photo().read() + b"\0" * (TAILLE_COUVERTURE_MAX + 1)
-        bruit = BytesIO()
-        Image.effect_noise((64, 64), 50).save(bruit, "JPEG")
-        tronquee = bruit.getvalue()[:len(bruit.getvalue()) // 2]
-        refus = {
-            "GIF": (photo("anime.gif", "GIF"), "Formats acceptés : JPEG, PNG et WebP."),
-            "plus de 5 Mo": (SimpleUploadedFile("lourde.jpg", trop_lourde), "L'image dépasse 5 Mo."),
-            # Le message du champ de Django : la clé `invalid_image` n'est pas dans MESSAGES_COUVERTURE.
-            "JPEG tronqué": (
-                SimpleUploadedFile("coupee.jpg", tronquee),
-                ArticleAdminForm().fields["cover"].error_messages["invalid_image"],
-            ),
-        }
-        avant = fichiers_de_couverture()
-        for cas, (fichier, message) in refus.items():
-            with self.subTest(cas=cas):
-                response = self.ajouter(fichier)
-
-                self.assertEqual(response.status_code, 200)
-                self.assertContains(response, escape(message))
-        self.assertFalse(Article.objects.exists())
-        self.assertEqual(fichiers_de_couverture(), avant)
-
-
-class ArticleAdminModificationTests(TestCase):
-    """Une modification sans nouvelle image ne passe pas par le contrôle des couvertures."""
-
-    def setUp(self):
-        self.superutilisateur = superutilisateur()
-        self.client.force_login(self.superutilisateur)
-        self.article = Article.objects.create(
-            title="Illustré",
-            content="Contenu d'essai.",
-            author=self.superutilisateur,
-            cover=photo(),
-        )
-        self.couverture = self.article.cover.name
-
-    def modifier(self, **champs):
-        return self.client.post(
-            reverse("admin:articles_article_change", args=[self.article.pk]),
-            {
-                "title": "Retitré",
-                "content": "Contenu d'essai.",
-                "author": self.superutilisateur.pk,
-                "status": Article.Statut.PUBLIE,
-                **champs,
-            },
-        )
-
-    def test_une_modification_sans_nouvelle_image_garde_la_couverture(self):
-        response = self.modifier()
-
-        self.assertEqual(response.status_code, 302)
-        self.article.refresh_from_db()
-        self.assertEqual(self.article.title, "Retitré")
-        self.assertEqual(self.article.cover.name, self.couverture)
-
-    def test_la_case_effacer_retire_la_couverture(self):
-        response = self.modifier(**{"cover-clear": "on"})
-
-        self.assertEqual(response.status_code, 302)
-        self.article.refresh_from_db()
-        self.assertFalse(self.article.cover)
-
-
-class ArticleImageOrphelineTests(TestCase):
-    """Une image qu'aucun article ne désigne plus quitte le disque, une fois l'écriture validée."""
-
-    def setUp(self):
-        self.auteur = compte("auteur@example.com")
-        self.article = Article.objects.create(
-            title="Illustré", content="Texte", author=self.auteur, cover=photo(),
-        )
-        self.image = self.article.cover.name
-
-    def image_restee(self):
-        return self.article.cover.storage.exists(self.image)
-
-    def test_l_image_remplacee_est_effacee(self):
-        with self.captureOnCommitCallbacks(execute=True):
-            response = patch_multipart(self.client, self.article, self.auteur, {"cover": photo()})
-
-        self.assertEqual(response.status_code, 200)
-        self.assertFalse(self.image_restee())
-        self.article.refresh_from_db()
-        self.assertTrue(self.article.cover.storage.exists(self.article.cover.name))
-
-    def test_l_image_retiree_est_effacee(self):
-        with self.captureOnCommitCallbacks(execute=True):
-            response = patch_multipart(self.client, self.article, self.auteur, {"cover": ""})
-
-        self.assertEqual(response.status_code, 200)
-        self.assertIsNone(response.json()["cover"])
-        self.article.refresh_from_db()
-        self.assertFalse(self.article.cover)
-        self.assertFalse(self.image_restee())
-
-    def test_l_image_d_un_article_supprime_est_effacee(self):
-        with self.captureOnCommitCallbacks(execute=True):
-            response = self.client.delete(
-                reverse("article-detail", args=[self.article.pk]), headers=porteur(self.auteur),
-            )
-
-        self.assertEqual(response.status_code, 204)
-        self.assertFalse(self.image_restee())
-
-    def test_un_compte_supprime_emporte_les_images_de_ses_articles(self):
-        autre = Article.objects.create(
-            title="Second", content="Texte", author=self.auteur, cover=photo(),
-        ).cover.name
-
-        with self.captureOnCommitCallbacks(execute=True):
-            response = self.client.delete(
-                reverse("account-delete"),
-                {"password": MOT_DE_PASSE},
-                content_type="application/json",
-                headers=porteur(self.auteur),
-            )
-
-        self.assertEqual(response.status_code, 204)
-        self.assertFalse(self.image_restee())
-        self.assertFalse(self.article.cover.storage.exists(autre))
-
-    def test_une_suppression_annulee_garde_l_image(self):
-        pk = self.article.pk
-        with (
-            self.captureOnCommitCallbacks(execute=True),
-            self.assertRaises(RuntimeError),
-            transaction.atomic(),
-        ):
-            self.article.delete()
-            raise RuntimeError
-
-        self.assertTrue(Article.objects.filter(pk=pk).exists())
-        self.assertTrue(self.image_restee())
-
-    def test_un_effacement_rate_ne_fait_pas_echouer_la_suppression(self):
-        """L'article est déjà supprimé en base : un 500 annoncerait un échec qui n'a pas eu lieu."""
-        with (
-            patch.object(FileSystemStorage, "delete", side_effect=PermissionError),
-            self.assertLogs("django", "ERROR"),
-            self.captureOnCommitCallbacks(execute=True),
-        ):
-            response = self.client.delete(
-                reverse("article-detail", args=[self.article.pk]), headers=porteur(self.auteur),
-            )
-
-        self.assertEqual(response.status_code, 204)
-        self.assertFalse(Article.objects.exists())

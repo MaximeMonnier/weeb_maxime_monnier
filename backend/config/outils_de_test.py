@@ -61,6 +61,28 @@ def supprimer_le_compte(user, password=MOT_DE_PASSE):
     )
 
 
+def enregistrer_la_liste(client, modele, *lignes):
+    """Envoie une liste modifiable de l'admin : un couple (pk, cases) par ligne, une case absente est décochée."""
+    donnees = {
+        "form-TOTAL_FORMS": str(len(lignes)), "form-INITIAL_FORMS": str(len(lignes)),
+        "form-MIN_NUM_FORMS": "0", "form-MAX_NUM_FORMS": "1000", "_save": "",
+    }
+    for rang, (pk, cases) in enumerate(lignes):
+        donnees[f"form-{rang}-id"] = str(pk)
+        donnees.update({f"form-{rang}-{nom}": valeur for nom, valeur in cases.items()})
+    adresse = reverse(f"admin:{modele._meta.app_label}_{modele._meta.model_name}_changelist")
+    return client.post(adresse, donnees)
+
+
+def changer_le_mot_de_passe_par_l_admin(client, identifiant, password):
+    """Le formulaire « mot de passe » d'un compte ; `client` porte déjà la session d'un superutilisateur."""
+    return client.post(
+        # Nom figé par UserAdmin, quel que soit le modèle d'utilisateur.
+        reverse("admin:auth_user_password_change", args=[identifiant]),
+        {"usable_password": "true", "password1": password, "password2": password},
+    )
+
+
 def noter(user, modele, object_id, texte):
     """Une ligne d'historique de l'administration, telle que l'admin l'écrit après une action."""
     return LogEntry.objects.create(
@@ -85,10 +107,10 @@ def lien_de_reinitialisation():
     return lien.group(1), lien.group(2)
 
 
-def attendre_verrou_ou_fin(fil):
-    """Rend la main quand `fil` a fini, ou quand une connexion attend un verrou de PostgreSQL."""
+def attendre_verrou_ou_fin(fil, suspendu):
+    """Rend la main quand `fil` a fini ou s'est suspendu, ou quand une connexion attend un verrou de PostgreSQL."""
     limite = time.monotonic() + 10
-    while fil.is_alive() and time.monotonic() < limite:
+    while fil.is_alive() and not suspendu.is_set() and time.monotonic() < limite:
         with connection.cursor() as curseur:
             curseur.execute(
                 "SELECT count(*) FROM pg_stat_activity"
@@ -103,13 +125,13 @@ class CourseTestCase(TransactionTestCase):
     """Deux requêtes menées de front sur de vraies connexions, donc de vrais verrous."""
 
     def course(self, premiere, seconde, cible, methode):
-        """Suspend `premiere` dans `cible.methode` le temps de `seconde` ; rend les deux réponses."""
-        en_pause, reprendre = threading.Event(), threading.Event()
+        """Suspend `premiere` dans `cible.methode` le temps de `seconde`, ou jusqu'à ce qu'elle y entre ; rend les deux réponses."""
+        en_pause, seconde_en_pause, reprendre = threading.Event(), threading.Event(), threading.Event()
         originale = getattr(cible, methode)
         reponses = {}
 
         def apres_pause(*args, **kwargs):
-            en_pause.set()
+            (seconde_en_pause if en_pause.is_set() else en_pause).set()
             reprendre.wait(timeout=10)
             return originale(*args, **kwargs)
 
@@ -127,7 +149,7 @@ class CourseTestCase(TransactionTestCase):
             fil_premiere = lancer("premiere", premiere)
             self.assertTrue(en_pause.wait(timeout=10))
             fil_seconde = lancer("seconde", seconde)
-            attendre_verrou_ou_fin(fil_seconde)
+            attendre_verrou_ou_fin(fil_seconde, seconde_en_pause)
             reprendre.set()
             fil_premiere.join()
             fil_seconde.join()
