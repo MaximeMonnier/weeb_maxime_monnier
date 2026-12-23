@@ -286,7 +286,7 @@ articles et des commentaires n'est pas limitée.
 | Inscrit mais impossible de se connecter | compte créé inactif : l'activer dans `/admin/` |
 | La réinitialisation n'envoie rien | compte inconnu, inactif, ou envoi raté : réponse identique. En développement, voir Mailpit |
 | `env file .env.prod not found` | `cp .env.prod.example .env.prod` |
-| Backend `unhealthy` | `logs backend`, puis `curl -H 'X-Forwarded-Proto: https' http://127.0.0.1:8001/health/` : `503` base injoignable, `301` `DJANGO_BEHIND_PROXY` à `0`. Sans `127.0.0.1` dans `DJANGO_ALLOWED_HOSTS`, le conteneur ne démarre pas : `logs backend` le dit |
+| Backend `unhealthy` | `logs backend`, puis `curl -H 'X-Forwarded-Proto: https' http://127.0.0.1:8001/health/` : `503` base injoignable. Sans `127.0.0.1` dans `DJANGO_ALLOWED_HOSTS`, ou sans `DJANGO_BEHIND_PROXY` à `1`, le conteneur ne démarre pas : `logs backend` le dit |
 | L'API de production répond `301` | attendu sans nginx : ajouter `-H 'X-Forwarded-Proto: https'` |
 | Admin sans style en production | le volume `static_data` n'atteint pas le front |
 | `EACCES` sur `frontend/node_modules` | dossier vide laissé par la pile : `rmdir frontend/node_modules` |

@@ -217,13 +217,15 @@ backend/
 
 | Fichier | Rôle |
 |---|---|
-| `settings/base.py` | réglages communs : applications, API, JWT, quotas, CORS. Lit l'environnement par de petites fonctions (`env_required`, `env_bool`, …) |
+| `settings/base.py` | réglages communs : applications, API, JWT, quotas, CORS |
 | `settings/development.py` | mode debug, emails vers Mailpit |
 | `settings/test.py` | clé factice, emails gardés en mémoire, quotas éteints |
 | `settings/production.py` | debug coupé, HTTPS imposé, aucune valeur par défaut pour les secrets |
 | `urls.py` | répartit les adresses : `/api/auth/` vers `accounts`, `/api/` vers `articles`, `comments` et `contact`, `/admin/`, et `/sitemap-articles.xml` (le plan du site des articles) |
 | `views.py` | `/health/`, la sonde qui vérifie que la base répond, utilisée par Docker |
 | `rapport_erreurs.py` | le rapport envoyé par email lors d'une erreur 500, sans donnée personnelle |
+| `environnement.py` | lit l'environnement par de petites fonctions (`env_required`, `env_bool`, …) et refuse de démarrer sur une valeur illisible |
+| `admin_sous_verrou.py` | l'enregistrement de l'admin : la ligne est relue sous verrou, seuls les champs changés s'écrivent |
 
 ### Les applications
 

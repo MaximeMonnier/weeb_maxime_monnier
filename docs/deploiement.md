@@ -18,7 +18,7 @@ Front et API ne sont publiés que sur `127.0.0.1` ; TLS et ouverture au réseau 
 | Variable | Valeur | Pourquoi |
 |---|---|---|
 | `POSTGRES_SSLMODE` | `disable` | la base ne quitte pas le réseau `interne` |
-| `DJANGO_BEHIND_PROXY` | `1` | Django croit le `X-Forwarded-Proto` que nginx écrase, et compte les quotas sur la dernière adresse de `X-Forwarded-For` |
+| `DJANGO_BEHIND_PROXY` | `1` | **Exigée** : le backend refuse de démarrer sans. Django croit le `X-Forwarded-Proto` que nginx écrase, et compte les quotas sur la dernière adresse de `X-Forwarded-For` |
 | `CORS_ALLOWED_ORIGINS` | **vide** | même origine. La ligne doit rester : omise, les origines du développement passent |
 | `DJANGO_HSTS_SECONDS` | `0` | tant que la pile est jointe sur `localhost` |
 | `DJANGO_LOG_LEVEL` | `INFO` | la ligne doit rester, sinon un `DEBUG` du `.env` passe |
