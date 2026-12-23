@@ -3,7 +3,8 @@ from django.contrib import admin
 from django.core.files.uploadedfile import UploadedFile
 
 from .couverture import MESSAGES_COUVERTURE, CouvertureRefusee, preparer_couverture
-from .models import Article, Category, sans_retour_chariot
+from .models import Article, Category
+from .texte import sans_retour_chariot
 
 
 class ArticleAdminForm(forms.ModelForm):

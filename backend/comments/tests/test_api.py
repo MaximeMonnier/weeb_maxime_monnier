@@ -84,6 +84,26 @@ class LectureTests(CommentairesApiTests):
         with self.assertNumQueries(reference):
             self.assertEqual(self.client.get(self.url()).data["count"], 30)
 
+    def test_les_vues_ne_lisent_ni_le_contenu_ni_le_texte_de_l_article(self):
+        """Lister, commenter et modérer n'ont besoin que de l'identité et de l'auteur de l'article."""
+        commentaire = commenter(self.article, self.membre)
+
+        with CaptureQueriesContext(connection) as requetes:
+            lecture = self.client.get(self.url())
+            creation = self.ecrire(self.membre)
+            moderation = self.client.patch(
+                reverse("comment-detail", args=[commentaire.pk]), {"is_hidden": True},
+                content_type="application/json", headers=porteur(self.auteur),
+            )
+
+        self.assertEqual(
+            [reponse.status_code for reponse in (lecture, creation, moderation)], [200, 201, 200],
+        )
+        sql = " ".join(requete["sql"] for requete in requetes)
+        self.assertIn('"articles_article"', sql)
+        for colonne in ('"articles_article"."content"', '"articles_article"."texte"'):
+            self.assertNotIn(colonne, sql)
+
     def test_les_commentaires_d_un_autre_article_ne_sortent_pas(self):
         autre = Article.objects.create(title="Autre", content="Un contenu.", author=self.auteur)
         commenter(autre, self.auteur)

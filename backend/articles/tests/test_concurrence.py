@@ -5,6 +5,7 @@ from django.urls import reverse
 from accounts.models import CustomUser
 from config.outils_de_test import CourseTestCase, compte, porteur, supprimer_le_compte
 
+from .. import serializers
 from ..models import Article
 from .outils import creer_en_json, fichiers_de_couverture, modifier_en_json, patch_multipart, photo
 
@@ -56,3 +57,57 @@ class CouvertureConcurrenteTests(CourseTestCase):
         self.assertEqual(remplacement.status_code, 200)
         self.assertEqual(suppression.status_code, 204)
         self.assertEqual(fichiers_de_couverture(), fichiers)
+
+
+class ModificationsCroiseesTests(CourseTestCase):
+    """Deux modifications du même article menées de front sont gardées toutes les deux."""
+
+    def setUp(self):
+        self.auteur = compte()
+        self.article = Article.objects.create(
+            title="Illustré", content="Contenu d'essai.", author=self.auteur, cover=photo(),
+        )
+        self.ancienne_image = self.article.cover.name
+
+    def modifier(self, champs):
+        return modifier_en_json(Client(), self.article, self.auteur, champs)
+
+    def envoyer_une_image(self):
+        return patch_multipart(Client(), self.article, self.auteur, {"cover": photo()})
+
+    def croiser(self, premiere, seconde, pause):
+        """Suspend `premiere` dans `serializers.<pause>` le temps de `seconde`, puis relit l'article."""
+        reponses = self.course(premiere, seconde, serializers, pause)
+
+        self.assertEqual([reponse.status_code for reponse in reponses], [200, 200])
+        self.article.refresh_from_db()
+        self.assertNotEqual(self.article.cover.name, self.ancienne_image)
+        self.assertTrue(self.article.cover.storage.exists(self.article.cover.name))
+
+    def test_le_titre_change_pendant_l_envoi_d_une_image(self):
+        self.croiser(
+            self.envoyer_une_image, lambda: self.modifier({"title": "Retitré"}), "preparer_couverture",
+        )
+
+        self.assertEqual(self.article.title, "Retitré")
+
+    def test_l_image_change_pendant_l_envoi_d_un_contenu(self):
+        self.croiser(
+            lambda: self.modifier({"content": "Un contenu neuf."}), self.envoyer_une_image,
+            "sans_retour_chariot",
+        )
+
+        self.assertEqual(self.article.content, "Un contenu neuf.")
+
+    def test_l_auteur_remplace_pendant_sa_modification_recoit_403(self):
+        autre = compte("autre@example.com")
+
+        reponse, _ = self.course(
+            lambda: self.modifier({"content": "Un contenu neuf."}),
+            lambda: Article.objects.filter(pk=self.article.pk).update(author=autre),
+            serializers, "sans_retour_chariot",
+        )
+
+        self.assertEqual(reponse.status_code, 403)
+        self.article.refresh_from_db()
+        self.assertEqual(self.article.content, "Contenu d'essai.")

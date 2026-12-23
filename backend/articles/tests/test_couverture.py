@@ -19,6 +19,7 @@ from .outils import (
     couverture_stockee,
     creer_en_json,
     creer_en_multipart,
+    en_fichier,
     exif_avec_position,
     fichiers_de_couverture,
     jpeg_tronque,
@@ -30,6 +31,14 @@ from .outils import (
     png_au_texte_piege,
     profil_srgb,
 )
+
+
+def rayures(mode):
+    """Des traits d'un pixel noirs et blancs sur un aplat gris 100, au double de la largeur gardée."""
+    traits = bytes([0, 255]) * 1600 * 16
+    aplat = bytes([100]) * 3200 * 16
+    image = Image.frombytes("L", (3200, 32), traits + aplat)
+    return image.convert(mode, dither=Image.Dither.NONE)
 
 
 class ArticleCouvertureTests(TestCase):
@@ -215,6 +224,24 @@ class ArticleNettoyageCouvertureTests(TestCase):
     def test_la_transparence_d_un_png_est_gardee(self):
         with self.stocker(photo("logo.png", "PNG", mode="RGBA")) as image:
             self.assertEqual(image.mode, "RGBA")
+
+    def test_chaque_mode_de_png_garde_ses_traits_et_ses_gris(self):
+        """Réduits de moitié, les traits font un gris moyen ; un gris 16 bits garde son niveau."""
+        envois = {
+            "P": (rayures("P"), {}, "RGB", {(800, 4): 128, (800, 12): 100}),
+            "P transparent": (rayures("P"), {"transparency": 100}, "RGBA", {(800, 4): 128}),
+            "1": (rayures("1"), {}, "RGB", {(800, 4): 128}),
+            "I;16": (Image.new("I;16", (2, 2), 20_000), {}, "RGB", {(1, 1): 78}),
+        }
+        for cas, (envoyee, options, mode, gris) in envois.items():
+            fichier = en_fichier(envoyee, "image.png", "PNG", **options)
+            with self.subTest(mode=cas), self.stocker(fichier) as gardee:
+                self.assertEqual(gardee.mode, mode)
+                for point, attendu in gris.items():
+                    for canal in gardee.getpixel(point)[:3]:
+                        self.assertAlmostEqual(canal, attendu, delta=3)
+                if cas == "P transparent":
+                    self.assertEqual(gardee.getpixel((800, 12))[3], 0)
 
     def test_le_profil_de_couleur_est_garde(self):
         profil = profil_srgb()
