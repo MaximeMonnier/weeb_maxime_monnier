@@ -48,7 +48,7 @@ def verrouiller_avant_suppression(sender, instance, **kwargs):
     if couverture is not None:
         instance.cover = couverture
     # Django a listé les commentaires avant ce verrou (le signal de leur modèle l'y oblige) :
-    # un commentaire validé depuis resterait lié à l'article, sa clé étrangère levée en 500.
+    # un commentaire validé depuis resterait lié à l'article, et sa clé étrangère lèverait une 500.
     instance.comments.all().delete()
 
 
