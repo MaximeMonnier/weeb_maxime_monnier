@@ -92,7 +92,7 @@ class RegisterTests(TestCase):
                 self.assertEqual(prise.json(), neuve.json())
                 self.assertEqual(CustomUser.objects.count(), 1)
                 self.assertEqual(len(mail.outbox), 1)
-                self.assertEqual(mail.outbox[0].subject, "Tentative d'inscription — Weeb")
+                self.assertEqual(mail.outbox[0].subject, "Weeb : tentative d'inscription")
                 self.assertEqual(mail.outbox[0].to, ["nouveau@example.com"])
 
     def test_une_inscription_concurrente_repond_comme_une_adresse_prise(self):
@@ -112,7 +112,7 @@ class RegisterTests(TestCase):
         self.assertEqual(response.json(), neuve.json())
         self.assertEqual(CustomUser.objects.count(), 1)
         self.assertEqual(len(mail.outbox), 1)
-        self.assertEqual(mail.outbox[0].subject, "Tentative d'inscription — Weeb")
+        self.assertEqual(mail.outbox[0].subject, "Weeb : tentative d'inscription")
         self.assertEqual(mail.outbox[0].to, ["nouveau@example.com"])
 
     def test_un_echec_d_envoi_ne_change_pas_la_reponse(self):

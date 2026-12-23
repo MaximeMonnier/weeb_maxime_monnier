@@ -40,7 +40,7 @@ class UserManager(BaseUserManager):
 
 
 def revoquer_les_refresh(user):
-    """Met en liste noire chaque refresh encore valable du compte."""
+    """Met en liste noire chaque refresh du compte qui n'y est pas, expirés compris."""
     # Import différé : les modèles de token_blacklist pointent vers CustomUser.
     from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 
@@ -87,6 +87,11 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
             super().save(*args, **kwargs)
             revoquer_les_refresh(self)
         self._mot_de_passe_retire = False
+
+    def changer_le_mot_de_passe(self, password):
+        """Change le mot de passe, sous le verrou que l'appelant tient ; save() révoque chaque refresh du compte."""
+        self.set_password(password)
+        self.save(update_fields=["password"])
 
     def set_unusable_password(self):
         super().set_unusable_password()

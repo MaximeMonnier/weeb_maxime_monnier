@@ -40,6 +40,7 @@ class PasswordResetRequestTests(TestCase):
         self.assertNotIn("token", response.json())
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, ["actif@example.com"])
+        self.assertEqual(mail.outbox[0].subject, "Weeb : réinitialisation de votre mot de passe")
         self.assertIn("/reset-password?uid=", mail.outbox[0].body)
 
     def test_un_compte_sans_mot_de_passe_utilisable_recoit_le_lien(self):
@@ -152,6 +153,22 @@ class PasswordResetConfirmTests(TestCase):
         refresh_apres = self.refresh_apres_connexion("NouveauMotDePasse456")
 
         self.assertEqual(rafraichir(self.client, refresh_apres).status_code, 200)
+
+    def redemander(self):
+        mail.outbox.clear()
+        self.client.post(reverse("password-reset"), {"email": self.user.email},
+                         content_type="application/json")
+        return len(mail.outbox)
+
+    def test_une_demande_apres_une_reinitialisation_reussie_envoie_un_lien(self):
+        self.confirm("NouveauMotDePasse456")
+
+        self.assertEqual(self.redemander(), 1)
+
+    def test_une_confirmation_refusee_garde_la_borne_d_envoi(self):
+        self.post(self.uid, "mauvais-token")
+
+        self.assertEqual(self.redemander(), 0)
 
     def test_le_lien_ne_sert_quune_fois(self):
         self.assertEqual(self.confirm("NouveauMotDePasse456").status_code, 200)

@@ -241,9 +241,10 @@ Chaque application regroupe un domaine et suit le même découpage :
 **`accounts`** : `CustomUser` remplace l'utilisateur de Django : on se connecte par email, sans
 nom d'utilisateur. `public_name` rend « Prénom Nom » (ou « Auteur anonyme »), seul nom montré aux visiteurs.
 `validators.py` impose la complexité du mot de passe. `emails.py` rédige et envoie le lien de
-réinitialisation et l'avis de tentative d'inscription, une fois au plus par fenêtre. Les vues
-couvrent l'inscription, la connexion, le renouvellement des jetons, la réinitialisation et le
-changement du mot de passe, la suppression du compte.
+réinitialisation et l'avis de tentative d'inscription, une fois au plus par fenêtre (une
+réinitialisation réussie rouvre l'envoi du lien). Les vues couvrent l'inscription, la connexion,
+le renouvellement des jetons, la réinitialisation et le changement du mot de passe, la suppression
+du compte.
 
 **`articles`** : `Article` porte un titre, un texte, une image facultative, un auteur, un statut
 (brouillon ou publié) et trois dates. `ArticleViewSet` fournit les cinq opérations (lister, lire,
