@@ -9,7 +9,8 @@ from .couverture import (
     controler_la_taille,
     preparer_couverture,
 )
-from .models import Article, Category, sans_retour_chariot
+from .models import Article, Category
+from .texte import sans_retour_chariot
 
 
 class ContenuField(serializers.CharField):
@@ -75,7 +76,7 @@ class ChoixDeCategories(serializers.ManyRelatedField):
 class ArticleSerializer(serializers.ModelSerializer):
     """Article complet, pour le détail et l'écriture."""
 
-    # `content` est le seul TextField du modèle.
+    # Tout TextField reçu du client passe par ContenuField : `content` est le seul exposé.
     serializer_field_mapping = {
         **serializers.ModelSerializer.serializer_field_mapping,
         models.TextField: ContenuField,
