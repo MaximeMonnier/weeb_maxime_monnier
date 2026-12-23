@@ -9,7 +9,15 @@ from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from rest_framework.throttling import ScopedRateThrottle
 
-from config.outils_de_test import compte, lien_de_reinitialisation, rafraichir, se_connecter
+from config.outils_de_test import (
+    changer_le_mot_de_passe_par_l_admin,
+    compte,
+    lien_de_reinitialisation,
+    porteur,
+    rafraichir,
+    se_connecter,
+    superutilisateur,
+)
 
 from ..emails import MAIL_RETRY_WINDOW
 from ..views import INVALID_LINK_RESPONSE, NEUTRAL_RESPONSE
@@ -158,9 +166,31 @@ class PasswordResetConfirmTests(TestCase):
         return len(mail.outbox)
 
     def test_une_demande_apres_une_reinitialisation_reussie_envoie_un_lien(self):
-        self.confirm("NouveauMotDePasse456")
+        # TestCase ne valide jamais sa transaction : sans cela, la borne ne se lèverait pas.
+        with self.captureOnCommitCallbacks(execute=True):
+            self.confirm("NouveauMotDePasse456")
 
         self.assertEqual(self.redemander(), 1)
+
+    def test_une_demande_apres_tout_autre_changement_envoie_un_lien(self):
+        """Le changement périme le lien reçu : la borne tenue, le membre n'en aurait plus aucun."""
+        def par_le_site():
+            return self.client.post(
+                reverse("password-change"),
+                {"current_password": "AncienMotDePasse123", "new_password": "NouveauMotDePasse456"},
+                content_type="application/json", headers=porteur(self.user),
+            )
+
+        def par_l_admin():
+            self.client.force_login(superutilisateur())
+            return changer_le_mot_de_passe_par_l_admin(self.client, self.user.pk, "EncoreUnAutre789")
+
+        for changer, statut in ((par_le_site, 200), (par_l_admin, 302)):
+            with self.subTest(chemin=changer.__name__):
+                with self.captureOnCommitCallbacks(execute=True):
+                    self.assertEqual(changer().status_code, statut)
+
+                self.assertEqual(self.redemander(), 1)
 
     def test_une_confirmation_refusee_garde_la_borne_d_envoi(self):
         self.post(self.uid, "mauvais-token")

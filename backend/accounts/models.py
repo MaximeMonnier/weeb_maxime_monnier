@@ -1,9 +1,13 @@
+from functools import partial
+
 from django.db import models, transaction
 from django.contrib.auth.models import (
     AbstractBaseUser,
     BaseUserManager,
     PermissionsMixin,
 )
+
+from .emails import oublier_le_lien_envoye
 
 
 class UserManager(BaseUserManager):
@@ -87,6 +91,9 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
         with transaction.atomic():
             super().save(*args, **kwargs)
             revoquer_les_refresh(self)
+            # Le changement périme le lien déjà envoyé : sans cela, en redemander un n'enverrait rien.
+            # robust : un cache en panne ne fait pas échouer un changement déjà validé.
+            transaction.on_commit(partial(oublier_le_lien_envoye, self), robust=True)
         self._mot_de_passe_retire = False
 
     def changer_le_mot_de_passe(self, password):
