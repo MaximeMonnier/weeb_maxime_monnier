@@ -17,7 +17,7 @@ ENVIRONNEMENT_DE_PRODUCTION = {
     "DJANGO_ALLOWED_HOSTS": "weeb.example,127.0.0.1",
     "DEFAULT_FROM_EMAIL": "no-reply@weeb.example",
     "DJANGO_ADMINS": "equipe@weeb.example",
-    "DJANGO_BEHIND_PROXY": "0",
+    "DJANGO_BEHIND_PROXY": "1",
     "EMAIL_HOST": "smtp.weeb.example",
     "FRONTEND_URL": "https://weeb.example",
     "POSTGRES_DB": "weeb",
@@ -36,9 +36,17 @@ def reglages_de_production(**variables):
 class ReglagesDeProductionTests(SimpleTestCase):
     """Le correctif des quotas et les refus de démarrage tombent avec leur réglage."""
 
-    def test_num_proxies_suit_la_presence_du_proxy(self):
-        self.assertEqual(reglages_de_production(DJANGO_BEHIND_PROXY="1").REST_FRAMEWORK["NUM_PROXIES"], 1)
-        self.assertEqual(reglages_de_production(DJANGO_BEHIND_PROXY="0").REST_FRAMEWORK["NUM_PROXIES"], 0)
+    def test_la_production_croit_un_seul_proxy(self):
+        reglages = reglages_de_production()
+
+        self.assertEqual(reglages.REST_FRAMEWORK["NUM_PROXIES"], 1)
+        self.assertEqual(reglages.SECURE_PROXY_SSL_HEADER, ("HTTP_X_FORWARDED_PROTO", "https"))
+
+    def test_sans_proxy_declare_le_demarrage_est_refuse(self):
+        for valeur in ("0", ""):
+            with self.subTest(valeur=valeur):
+                with self.assertRaisesMessage(ImproperlyConfigured, "DJANGO_BEHIND_PROXY"):
+                    reglages_de_production(DJANGO_BEHIND_PROXY=valeur)
 
     def test_base_reste_intacte_apres_rechargement(self):
         # patch.dict : un rechargement antérieur a pu salir base, et la restaure en sortie.
@@ -46,16 +54,9 @@ class ReglagesDeProductionTests(SimpleTestCase):
             base.REST_FRAMEWORK.pop("NUM_PROXIES", None)
             avant = copy.deepcopy(base.REST_FRAMEWORK)
 
-            reglages_de_production(DJANGO_BEHIND_PROXY="1")
+            reglages_de_production()
 
             self.assertEqual(base.REST_FRAMEWORK, avant)
-
-    def test_l_en_tete_https_n_est_cru_que_derriere_le_proxy(self):
-        self.assertEqual(
-            reglages_de_production(DJANGO_BEHIND_PROXY="1").SECURE_PROXY_SSL_HEADER,
-            ("HTTP_X_FORWARDED_PROTO", "https"),
-        )
-        self.assertFalse(hasattr(reglages_de_production(), "SECURE_PROXY_SSL_HEADER"))
 
     def test_debug_reste_faux_meme_demande(self):
         self.assertFalse(reglages_de_production(DJANGO_DEBUG="1").DEBUG)

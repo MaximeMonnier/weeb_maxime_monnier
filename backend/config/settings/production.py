@@ -103,10 +103,13 @@ SECURE_HSTS_PRELOAD = SECURE_HSTS_SECONDS >= 31536000
 # Préchargement HSTS : exige un an de max-age, voulu seulement quand la pile quittera localhost.
 SILENCED_SYSTEM_CHECKS = ['security.W021']
 
-# Seulement derrière un proxy qui ÉCRASE l'en-tête : sinon un client le forge et contourne HTTPS.
-derriere_le_proxy = env_bool('DJANGO_BEHIND_PROXY', False)
-if derriere_le_proxy:
-    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+# Exigé : un proxy qui ÉCRASE l'en-tête, sinon un client le forge et contourne HTTPS.
+if not env_bool('DJANGO_BEHIND_PROXY', False):
+    raise ImproperlyConfigured(
+        "DJANGO_BEHIND_PROXY doit valoir 1 : sans proxy déclaré, chaque requête relayée par nginx "
+        "est redirigée sans fin."
+    )
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 # Reconstruit, pas modifié en place : un rechargement du module salirait le dictionnaire de base.py.
 REST_FRAMEWORK = {  # noqa: F405
@@ -114,6 +117,6 @@ REST_FRAMEWORK = {  # noqa: F405
     # L'API navigable de DRF a des `style=` que la CSP bloquerait.
     'DEFAULT_RENDERER_CLASSES': ('rest_framework.renderers.JSONRenderer',),
     # Sans lui, DRF prend tout X-Forwarded-For pour identité : un client en changerait à chaque
-    # requête. 1 : la dernière adresse, celle qu'écrit le nginx ; 0 : REMOTE_ADDR seul.
-    'NUM_PROXIES': 1 if derriere_le_proxy else 0,
+    # requête. 1 : la dernière adresse, celle qu'écrit le nginx.
+    'NUM_PROXIES': 1,
 }
