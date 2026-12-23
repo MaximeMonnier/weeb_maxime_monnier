@@ -4,6 +4,8 @@ import os
 
 from django.core.exceptions import ImproperlyConfigured
 
+_OUI = ('1', 'true', 'yes', 'on')
+_NON = ('0', 'false', 'no', 'off')
 
 def _lire(name):
     """La variable sans ses blancs, ou None si elle est absente ou vide."""
@@ -23,11 +25,18 @@ def env_required(name):
 
 
 def env_bool(name, default=False):
-    """Booléen : 1, true, yes et on valent vrai ; absente ou vide, le défaut."""
+    """Booléen ; absente ou vide, le défaut ; toute autre écriture arrête le démarrage."""
     value = _lire(name)
     if value is None:
         return default
-    return value.lower() in ('1', 'true', 'yes', 'on')
+    if value.lower() in _OUI:
+        return True
+    if value.lower() in _NON:
+        return False
+    raise ImproperlyConfigured(
+        f"La variable d'environnement {name} doit valoir {', '.join(_OUI + _NON)}, "
+        f"or elle vaut {value!r}."
+    )
 
 
 def env_int(name, default):
