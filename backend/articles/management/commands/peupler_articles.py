@@ -37,8 +37,13 @@ def demo_author():
     author = CustomUser.objects.verrouiller(email=DEMO_AUTHOR_EMAIL)
     if author is None:
         # Sans mot de passe, create_user en pose un inutilisable.
-        author = CustomUser.objects.create_user(
+        return CustomUser.objects.create_user(
             email=DEMO_AUTHOR_EMAIL, first_name="Auteur", last_name="Démo", is_active=False,
+        )
+    # L'adresse est publique dans le dépôt : un compte ouvert est celui d'un tiers.
+    if author.is_active or author.has_usable_password():
+        raise CommandError(
+            f"Le compte {DEMO_AUTHOR_EMAIL} est ouvert : il ne peut pas signer les articles de démonstration."
         )
     return author
 

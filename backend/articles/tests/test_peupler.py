@@ -223,6 +223,21 @@ class PeuplerArticlesTests(TestCase):
         self.assertFalse(auteur.is_active)
         self.assertFalse(auteur.has_usable_password())
 
+    def test_un_compte_ouvert_a_l_adresse_de_demonstration_arrete_la_commande(self):
+        """L'adresse est publique dans le dépôt : le compte d'un tiers ne doit rien signer."""
+        for cas, champs in (
+            ("actif", {"password": None}),
+            ("inactif avec un mot de passe", {"is_active": False}),
+        ):
+            with self.subTest(cas):
+                CustomUser.objects.filter(email=DEMO_AUTHOR_EMAIL).delete()
+                compte(DEMO_AUTHOR_EMAIL, **champs)
+
+                with self.assertRaisesMessage(CommandError, f"Le compte {DEMO_AUTHOR_EMAIL} est ouvert"):
+                    self.peupler()
+
+                self.assertFalse(Article.objects.exists())
+
     @override_settings(DEBUG=False)
     def test_la_commande_refuse_quand_debug_vaut_false(self):
         with self.assertRaises(CommandError):
