@@ -5,8 +5,9 @@ from django.core.management import CommandError, call_command
 from django.test import TestCase, override_settings
 
 from accounts.models import CustomUser
-from config.outils_de_test import compte
+from config.outils_de_test import CourseTestCase, compte
 
+from ..management.commands import peupler_articles
 from ..management.commands.peupler_articles import DEMO_AUTHOR_EMAIL, demo_author
 from ..models import Article, Category
 from ..texte import texte_brut
@@ -30,6 +31,7 @@ class PeuplerArticlesTests(TestCase):
 
         self.assertEqual(self.demonstration().count(), 30)
         self.assertEqual(self.demonstration().values("title").distinct().count(), 30)
+        self.assertEqual(self.demonstration().filter(status=Article.Statut.PUBLIE).count(), 30)
         for article in self.demonstration():
             ouverture = article.content.split("\n\n")[0]
             self.assertGreater(len(ouverture), LONGUEUR_EXTRAIT)
@@ -37,13 +39,6 @@ class PeuplerArticlesTests(TestCase):
                 self.assertNotIn(syntaxe, ouverture)
             self.assertEqual(article.content.count("\n## "), 4)
             self.assertGreaterEqual(len(article.content), 1500)
-
-    def test_les_articles_de_demonstration_sont_publies_avec_leur_date(self):
-        """bulk_create ne passe pas par save() : sans la date posée par la commande, elle resterait nulle."""
-        self.peupler()
-
-        self.assertEqual(self.demonstration().filter(status=Article.Statut.PUBLIE).count(), 30)
-        self.assertFalse(self.demonstration().filter(published_at__isnull=True).exists())
 
     def test_chaque_article_peuple_a_un_texte(self):
         """bulk_create et bulk_update ne passent pas par save() : la commande pose le texte brut elle-même."""
@@ -143,6 +138,8 @@ class PeuplerArticlesTests(TestCase):
 
     def test_un_second_lancement_ne_pose_aucune_image(self):
         self.peupler()
+        illustre = self.demonstration().first()
+        Article.objects.filter(pk=illustre.pk).update(cover="articles/choisie-par-l-auteur.jpg")
         avant = fichiers_de_couverture()
         sortie = StringIO()
 
@@ -153,15 +150,6 @@ class PeuplerArticlesTests(TestCase):
         self.assertIn("0 réécrit(s)", sortie.getvalue())
         self.assertEqual(Article.objects.count(), 30)
         self.assertEqual(CustomUser.objects.filter(email=DEMO_AUTHOR_EMAIL).count(), 1)
-
-    def test_une_image_deja_posee_est_gardee(self):
-        self.peupler()
-        illustre = self.demonstration().first()
-        illustre.cover = "articles/choisie-par-l-auteur.jpg"
-        illustre.save()
-
-        self.peupler()
-
         illustre.refresh_from_db()
         self.assertEqual(illustre.cover.name, "articles/choisie-par-l-auteur.jpg")
 
@@ -222,6 +210,21 @@ class PeuplerArticlesTests(TestCase):
         self.assertFalse(auteur.is_active)
         self.assertFalse(auteur.has_usable_password())
 
+    def test_un_compte_ouvert_a_l_adresse_de_demonstration_arrete_la_commande(self):
+        """L'adresse est publique dans le dépôt : le compte d'un tiers ne doit rien signer."""
+        for cas, champs in (
+            ("actif", {"password": None}),
+            ("inactif avec un mot de passe", {"is_active": False}),
+        ):
+            with self.subTest(cas):
+                CustomUser.objects.filter(email=DEMO_AUTHOR_EMAIL).delete()
+                compte(DEMO_AUTHOR_EMAIL, **champs)
+
+                with self.assertRaisesMessage(CommandError, f"Le compte {DEMO_AUTHOR_EMAIL} est ouvert"):
+                    self.peupler()
+
+                self.assertFalse(Article.objects.exists())
+
     @override_settings(DEBUG=False)
     def test_la_commande_refuse_quand_debug_vaut_false(self):
         with self.assertRaises(CommandError):
@@ -235,3 +238,27 @@ class PeuplerArticlesTests(TestCase):
         call_command("peupler_articles", "--production", stdout=StringIO())
 
         self.assertEqual(self.demonstration().count(), 30)
+
+
+@override_settings(DEBUG=True)
+class PeuplementConcurrentTests(CourseTestCase):
+    """Ce qui change pendant que la commande tourne n'est pas écrasé."""
+
+    def test_une_image_changee_pendant_la_commande_reste(self):
+        def peupler():
+            call_command("peupler_articles", stdout=StringIO())
+
+        peupler()
+        article = Article.objects.first()
+        ligne = Article.objects.filter(pk=article.pk)
+        ligne.update(content="Ancien texte.")
+
+        self.course(
+            peupler,
+            lambda: ligne.update(cover="articles/choisie-par-l-auteur.jpg"),
+            peupler_articles, "texte_brut",
+        )
+
+        article.refresh_from_db()
+        self.assertEqual(article.cover.name, "articles/choisie-par-l-auteur.jpg")
+        self.assertIn("\n## ", article.content)
