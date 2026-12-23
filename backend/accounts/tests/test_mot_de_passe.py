@@ -26,12 +26,12 @@ from ..models import CustomUser
 from ..serializers import (
     AccountDeleteSerializer,
     LoginSerializer,
+    MotDePasseField,
     PasswordChangeSerializer,
     PasswordResetConfirmSerializer,
     RegisterSerializer,
 )
 from ..validators import PasswordComplexityValidator, PasswordMaxLengthValidator
-from ..views import set_password_and_revoke
 
 
 class PasswordValidationTests(TestCase):
@@ -108,7 +108,7 @@ class PasswordValidationTests(TestCase):
 class PasswordWhitespaceTests(SimpleTestCase):
     """Un champ qui retire les espaces des bords enregistrerait un autre mot de passe que celui tapé."""
 
-    def test_les_six_champs_gardent_les_espaces(self):
+    def test_les_six_champs_emploient_le_champ_commun(self):
         champs = (
             (RegisterSerializer, "password"),
             (PasswordResetConfirmSerializer, "new_password"),
@@ -119,7 +119,10 @@ class PasswordWhitespaceTests(SimpleTestCase):
         )
         for serializer, champ in champs:
             with self.subTest(serializer=serializer.__name__, champ=champ):
-                self.assertFalse(serializer().fields[champ].trim_whitespace)
+                field = serializer().fields[champ]
+                self.assertIsInstance(field, MotDePasseField)
+                self.assertEqual(field.max_length, 128)
+                self.assertFalse(field.trim_whitespace)
 
 
 class PasswordLengthTests(TestCase):
@@ -260,7 +263,7 @@ class PasswordChangeTests(TestCase):
         lu_avant_le_verrou = CustomUser.objects.get(pk=self.membre.pk)
         CustomUser.objects.filter(pk=self.membre.pk).update(is_active=False)
 
-        set_password_and_revoke(lu_avant_le_verrou, self.NOUVEAU)
+        lu_avant_le_verrou.changer_le_mot_de_passe(self.NOUVEAU)
 
         relu = CustomUser.objects.get(pk=self.membre.pk)
         self.assertFalse(relu.is_active)

@@ -38,18 +38,9 @@ INVALID_LINK_RESPONSE = {"detail": "Lien invalide ou expiré."}
 REGISTER_RESPONSE = {"detail": "Inscription reçue."}
 
 
-def set_password_and_revoke(user, password):
-    """Change le mot de passe sous verrou ; CustomUser.save() révoque chaque refresh du compte."""
-    with transaction.atomic():
-        # Repris ici pour qu'un appel isolé ne s'en passe pas : les vues le tiennent déjà.
-        CustomUser.objects.verrouiller(pk=user.pk)
-        user.set_password(password)
-        user.save(update_fields=["password"])
-
-
 class LoginView(TokenObtainPairView):
     """Connexion : délivre les jetons JWT. Endpoint PUBLIC."""
-    # Déjà posé par simplejwt, mais toute vue publique le déclare.
+    # Déjà posé par simplejwt, redit pour se lire ici.
     permission_classes = [AllowAny]
     # Sous-classée pour le quota et le serializer ; le quota compte les appels, pas les échecs.
     throttle_scope = "login"
@@ -135,15 +126,12 @@ class PasswordResetConfirmView(APIView):
                 user = CustomUser.objects.verrouiller(pk=user_id, is_active=True)
             except (ValueError, TypeError):
                 user = None
-            if user is None:
-                return Response(dict(INVALID_LINK_RESPONSE), status=status.HTTP_400_BAD_REQUEST)
-
             # Jeton vérifié sous verrou : une seconde confirmation du même lien voit le mot de passe changé.
-            if not default_token_generator.check_token(user, data["token"]):
+            if user is None or not default_token_generator.check_token(user, data["token"]):
                 return Response(dict(INVALID_LINK_RESPONSE), status=status.HTTP_400_BAD_REQUEST)
 
             # On réinitialise quand on croit sa session volée : celle de l'attaquant tombe avec.
-            set_password_and_revoke(user, data["new_password"])
+            user.changer_le_mot_de_passe(data["new_password"])
 
         # Sur une réussite seulement : une demande restée sans confirmation garde sa borne.
         oublier_le_lien_envoye(user)
@@ -163,7 +151,7 @@ class PasswordChangeView(APIView):
         with transaction.atomic():
             serializer.is_valid(raise_exception=True)
             # Celui de cet appareil compris : qui change un mot de passe compromis coupe la session volée.
-            set_password_and_revoke(user, serializer.validated_data["new_password"])
+            user.changer_le_mot_de_passe(serializer.validated_data["new_password"])
             # Après la révocation, sans quoi il y passerait avec les autres ; encore sous le verrou,
             # sans quoi celle d'un changement suivant par l'admin ne le verrait pas.
             refresh = RefreshToken.for_user(user)
