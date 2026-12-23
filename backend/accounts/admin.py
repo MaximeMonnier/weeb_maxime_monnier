@@ -2,11 +2,13 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.db import transaction
 
+from config.admin_sous_verrou import EnregistrementSousVerrou
+
 from .models import CustomUser
 
 
 @admin.register(CustomUser)
-class CustomUserAdmin(UserAdmin):
+class CustomUserAdmin(EnregistrementSousVerrou, UserAdmin):
     """Affichage des utilisateurs dans l'admin Django (et validation des comptes)."""
 
     # UserAdmin décrit un modèle à username : ses deux listes de champs sont à réécrire.

@@ -1,10 +1,12 @@
 from django.contrib import admin
 
+from config.admin_sous_verrou import EnregistrementSousVerrou
+
 from .models import Comment
 
 
 @admin.register(Comment)
-class CommentAdmin(admin.ModelAdmin):
+class CommentAdmin(EnregistrementSousVerrou, admin.ModelAdmin):
     """Gestion des commentaires dans l'admin Django ; la liste les masque d'une case."""
 
     list_display = ("__str__", "article", "author", "is_hidden", "created_at")

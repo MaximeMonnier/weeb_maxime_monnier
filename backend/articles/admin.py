@@ -2,9 +2,18 @@ from django import forms
 from django.contrib import admin
 from django.core.files.uploadedfile import UploadedFile
 
+from config.admin_sous_verrou import EnregistrementSousVerrou
+
 from .couverture import MESSAGES_COUVERTURE, CouvertureRefusee, preparer_couverture
 from .models import Article, Category
 from .texte import sans_retour_chariot
+
+
+class ContenuAdminField(forms.CharField):
+    """Saut de ligne ramené à un caractère dès la lecture : sinon un texte inchangé compterait comme changé."""
+
+    def to_python(self, value):
+        return sans_retour_chariot(super().to_python(value))
 
 
 class ArticleAdminForm(forms.ModelForm):
@@ -13,10 +22,7 @@ class ArticleAdminForm(forms.ModelForm):
     class Meta:
         model = Article
         fields = ("title", "content", "cover", "author", "status", "categories")
-
-    def clean_content(self):
-        # Passe avant les validateurs du modèle, qui jugent la longueur à `_post_clean`.
-        return sans_retour_chariot(self.cleaned_data["content"])
+        field_classes = {"content": ContenuAdminField}
 
     def clean_cover(self):
         fichier = self.cleaned_data["cover"]
@@ -32,7 +38,7 @@ class ArticleAdminForm(forms.ModelForm):
 
 
 @admin.register(Article)
-class ArticleAdmin(admin.ModelAdmin):
+class ArticleAdmin(EnregistrementSousVerrou, admin.ModelAdmin):
     """Gestion des articles dans l'admin Django."""
 
     form = ArticleAdminForm
@@ -47,7 +53,7 @@ class ArticleAdmin(admin.ModelAdmin):
 
 
 @admin.register(Category)
-class CategoryAdmin(admin.ModelAdmin):
+class CategoryAdmin(EnregistrementSousVerrou, admin.ModelAdmin):
     """Gestion des catégories dans l'admin Django."""
 
     list_display = ("name", "slug")
