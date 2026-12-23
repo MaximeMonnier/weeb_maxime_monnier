@@ -74,6 +74,15 @@ def enregistrer_la_liste(client, modele, *lignes):
     return client.post(adresse, donnees)
 
 
+def changer_le_mot_de_passe_par_l_admin(client, identifiant, password):
+    """Le formulaire « mot de passe » d'un compte ; `client` porte déjà la session d'un superutilisateur."""
+    return client.post(
+        # Nom figé par UserAdmin, quel que soit le modèle d'utilisateur.
+        reverse("admin:auth_user_password_change", args=[identifiant]),
+        {"usable_password": "true", "password1": password, "password2": password},
+    )
+
+
 def noter(user, modele, object_id, texte):
     """Une ligne d'historique de l'administration, telle que l'admin l'écrit après une action."""
     return LogEntry.objects.create(

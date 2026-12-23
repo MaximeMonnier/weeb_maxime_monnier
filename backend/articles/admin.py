@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib import admin
+from django.contrib.admin.views.main import ChangeList
 from django.core.files.uploadedfile import UploadedFile
 
 from config.admin_sous_verrou import EnregistrementSousVerrou
@@ -37,6 +38,13 @@ class ArticleAdminForm(forms.ModelForm):
             raise forms.ValidationError(message, code=refus.code)
 
 
+class ListeSansTexte(ChangeList):
+    """La liste des articles, sans leurs textes, qu'elle n'affiche pas ; la fiche, elle, les lit."""
+
+    def get_queryset(self, *args, **kwargs):
+        return super().get_queryset(*args, **kwargs).defer("content", "texte")
+
+
 @admin.register(Article)
 class ArticleAdmin(EnregistrementSousVerrou, admin.ModelAdmin):
     """Gestion des articles dans l'admin Django."""
@@ -49,9 +57,13 @@ class ArticleAdmin(EnregistrementSousVerrou, admin.ModelAdmin):
     list_select_related = ("author",)
     # Seuls les auteurs au filtre, et un champ à recherche : ni l'un ni l'autre ne charge tous les comptes.
     list_filter = ("status", "created_at", ("author", admin.RelatedOnlyFieldListFilter), "categories")
+    # La recherche exige le droit de voir les comptes.
     autocomplete_fields = ("author",)
     filter_horizontal = ("categories",)
     search_fields = ("title", "content")
+
+    def get_changelist(self, request, **kwargs):
+        return ListeSansTexte
 
 
 @admin.register(Category)

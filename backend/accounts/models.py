@@ -19,8 +19,9 @@ class UserManager(BaseUserManager):
 
     def verrouiller(self, **filtres):
         """Verrouille la ligne du compte jusqu'à la fin de la transaction et la rend, ou None."""
-        # Sous lui, le hachage et la liste noire se lisent à jour. Toujours pris avant tout autre verrou :
-        # sinon une publication et la suppression du compte, qui efface ensuite ses articles, s'attendraient.
+        # Sous lui, le hachage et la liste noire se lisent à jour. Pris avant tout autre verrou, sinon une
+        # publication et la suppression du compte, qui efface ensuite ses articles, s'attendraient. L'admin
+        # fait exception : il verrouille la ligne qu'il enregistre ; au pire une 500, sans rien abîmer.
         return self.select_for_update().filter(**filtres).first()
 
     def create_user(self, email, password=None, **extra_fields):
