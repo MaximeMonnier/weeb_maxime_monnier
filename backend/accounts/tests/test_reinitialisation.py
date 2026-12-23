@@ -153,6 +153,22 @@ class PasswordResetConfirmTests(TestCase):
 
         self.assertEqual(rafraichir(self.client, refresh_apres).status_code, 200)
 
+    def redemander(self):
+        mail.outbox.clear()
+        self.client.post(reverse("password-reset"), {"email": self.user.email},
+                         content_type="application/json")
+        return len(mail.outbox)
+
+    def test_une_demande_apres_une_reinitialisation_reussie_envoie_un_lien(self):
+        self.confirm("NouveauMotDePasse456")
+
+        self.assertEqual(self.redemander(), 1)
+
+    def test_une_confirmation_refusee_garde_la_borne_d_envoi(self):
+        self.post(self.uid, "mauvais-token")
+
+        self.assertEqual(self.redemander(), 0)
+
     def test_le_lien_ne_sert_quune_fois(self):
         self.assertEqual(self.confirm("NouveauMotDePasse456").status_code, 200)
 

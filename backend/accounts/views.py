@@ -12,7 +12,11 @@ from django.utils.http import urlsafe_base64_decode
 from django.utils.encoding import force_str
 
 
-from .emails import send_password_reset_link, send_registration_attempt_notice
+from .emails import (
+    oublier_le_lien_envoye,
+    send_password_reset_link,
+    send_registration_attempt_notice,
+)
 from .models import CustomUser
 from .serializers import (
     RegisterSerializer,
@@ -141,6 +145,8 @@ class PasswordResetConfirmView(APIView):
             # On réinitialise quand on croit sa session volée : celle de l'attaquant tombe avec.
             set_password_and_revoke(user, data["new_password"])
 
+        # Sur une réussite seulement : une demande restée sans confirmation garde sa borne.
+        oublier_le_lien_envoye(user)
         return Response({"detail": "Mot de passe réinitialisé avec succès."},
                         status=status.HTTP_200_OK)
 
