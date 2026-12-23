@@ -115,16 +115,29 @@ class AdminSousVerrouTests(CourseTestCase):
         # Tombe sous un verrou plus fort : l'historique de chacun pointe le compte que l'autre verrouille.
         premier = CustomUser.objects.get(is_superuser=True)
         second = compte("second@example.com", is_staff=True, is_superuser=True)
-        client_du_second = Client()
-        client_du_second.force_login(second)
+        # La liste désactive les deux comptes : elle passe en dernier.
+        gestes = {
+            "mot de passe": lambda client, cible: changer_le_mot_de_passe_par_l_admin(
+                client, cible.pk, NOUVEAU_MOT_DE_PASSE,
+            ),
+            "liste": lambda client, cible: enregistrer_la_liste(client, CustomUser, (cible.pk, {})),
+        }
 
-        reponses = self.course(
-            lambda: enregistrer_la_liste(self.admin, CustomUser, (second.pk, {})),
-            lambda: enregistrer_la_liste(client_du_second, CustomUser, (premier.pk, {})),
-            CustomUserAdmin, "log_change",
-        )
+        for nom, geste in gestes.items():
+            with self.subTest(geste=nom):
+                clients = {}
+                for administrateur in (premier, second):
+                    # Relu : la session porte une empreinte du mot de passe, changé au tour précédent.
+                    administrateur.refresh_from_db()
+                    clients[administrateur.pk] = Client()
+                    clients[administrateur.pk].force_login(administrateur)
 
-        self.assertEqual([reponse.status_code for reponse in reponses], [302, 302])
+                reponses = self.course(
+                    lambda: geste(clients[premier.pk], second), lambda: geste(clients[second.pk], premier),
+                    CustomUserAdmin, "log_change",
+                )
+
+                self.assertEqual([reponse.status_code for reponse in reponses], [302, 302])
 
     def test_un_compte_desactive_pendant_le_changement_de_mot_de_passe_le_reste(self):
         # Une session par fil : deux requêtes de front ne partagent pas leur client.

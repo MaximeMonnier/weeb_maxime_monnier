@@ -60,10 +60,11 @@ class CustomUserAdmin(EnregistrementSousVerrou, UserAdmin):
     def user_change_password(self, request, id, form_url=""):
         with transaction.atomic():
             # Django réécrit tout le compte qu'il charge : verrouillé d'abord, il le lit à jour.
+            # no_key, comme EnregistrementSousVerrou : sinon deux administrateurs s'attendraient.
             if request.method == "POST":
                 compte = self.get_object(request, unquote(id))
                 if compte is not None:
-                    CustomUser.objects.verrouiller(pk=compte.pk)
+                    CustomUser.objects.select_for_update(no_key=True).filter(pk=compte.pk).first()
             return super().user_change_password(request, id, form_url)
 
     def delete_model(self, request, obj):

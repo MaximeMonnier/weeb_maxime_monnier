@@ -7,8 +7,8 @@ from django.shortcuts import get_object_or_404
 class EnregistrementSousVerrou:
     """Premier parent d'un ModelAdmin : une modification ne défait pas une écriture survenue pendant sa requête."""
 
-    # Deux limites acceptées : une page restée ouverte renvoie ses anciennes valeurs, qui comptent comme
-    # changées ; le droit est celui jugé au début de la requête, pas rejoué sous le verrou.
+    # Limites acceptées : une page restée ouverte renvoie ses anciennes valeurs, qui comptent comme changées ;
+    # le droit n'est pas rejoué sous le verrou ; une relation choisie puis supprimée au même instant rend une 500.
 
     def save_model(self, request, obj, form, change):
         if not change:
