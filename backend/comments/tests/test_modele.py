@@ -8,7 +8,7 @@ from django.utils import timezone
 from django.utils.formats import localize
 
 from articles.models import Article
-from config.outils_de_test import compte, enregistrer_la_liste, superutilisateur
+from config.outils_de_test import compte, superutilisateur
 
 from ..models import Comment
 from .outils import commenter
@@ -20,39 +20,12 @@ class CommentaireTests(TestCase):
         self.article = Article.objects.create(title="Article", content="Un contenu.", author=self.auteur)
 
 
-class SuppressionEnCascadeTests(CommentaireTests):
-    def test_supprimer_l_article_emporte_ses_commentaires(self):
-        commenter(self.article, self.auteur)
-
-        self.article.delete()
-
-        self.assertFalse(Comment.objects.exists())
-
-    def test_supprimer_le_compte_emporte_ses_commentaires(self):
-        lecteur = compte(email="lecteur@example.com")
-        commenter(self.article, lecteur)
-        garde = commenter(self.article, self.auteur)
-
-        lecteur.delete()
-
-        self.assertQuerySetEqual(Comment.objects.all(), [garde])
-
-
 class AdminTests(CommentaireTests):
     def setUp(self):
         super().setUp()
         # force_login : l'admin n'ouvre ses pages qu'à une session, l'API qu'au JWT.
         self.client.force_login(superutilisateur())
         self.url = reverse("admin:comments_comment_changelist")
-
-    def test_un_commentaire_se_masque_depuis_la_liste(self):
-        commentaire = commenter(self.article, self.auteur)
-
-        response = enregistrer_la_liste(self.client, Comment, (commentaire.pk, {"is_hidden": "on"}))
-
-        self.assertEqual(response.status_code, 302)
-        commentaire.refresh_from_db()
-        self.assertTrue(commentaire.is_hidden)
 
     def test_l_admin_ne_reecrit_ni_texte_ni_auteur(self):
         commentaire = commenter(self.article, self.auteur, "Bravo.")

@@ -35,9 +35,6 @@ class PasswordResetRequestTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), NEUTRAL_RESPONSE)
-        # Le client ne doit tenir ni l'uid ni le token.
-        self.assertNotIn("uid", response.json())
-        self.assertNotIn("token", response.json())
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, ["actif@example.com"])
         self.assertEqual(mail.outbox[0].subject, "Weeb : réinitialisation de votre mot de passe")

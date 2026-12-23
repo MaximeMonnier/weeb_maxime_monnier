@@ -1,5 +1,3 @@
-"""Chaque règle écrite au front et au serveur vaut la même chose des deux côtés."""
-
 import math
 import re
 

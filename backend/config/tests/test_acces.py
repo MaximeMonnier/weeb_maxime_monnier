@@ -1,5 +1,3 @@
-"""Visiteur, inscrit non validé, membre validé et auteur, sur chaque route de l'API."""
-
 from django.conf import settings
 from django.test import SimpleTestCase, TestCase
 from django.urls import URLResolver, get_resolver, resolve, reverse

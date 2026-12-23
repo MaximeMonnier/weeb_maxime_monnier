@@ -1,5 +1,3 @@
-"""Les trois garanties que le HEALTHCHECK du Dockerfile suppose sans les vérifier."""
-
 from unittest.mock import patch
 
 from django.db import DatabaseError

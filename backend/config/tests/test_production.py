@@ -1,5 +1,3 @@
-"""Le correctif des quotas et les refus de démarrage tombent avec leur réglage."""
-
 import copy
 import importlib
 import os

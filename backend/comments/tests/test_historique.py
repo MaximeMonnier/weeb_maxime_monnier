@@ -27,6 +27,8 @@ class HistoriqueDesCommentairesSupprimesTests(TestCase):
         self.client.force_login(self.admin)
         reponse = enregistrer_la_liste(self.client, Comment, (self.commentaire.pk, {"is_hidden": "on"}))
         self.assertEqual(reponse.status_code, 302)
+        self.commentaire.refresh_from_db()
+        self.assertTrue(self.commentaire.is_hidden)
         self.assertIn(TEXTE, textes_de_l_historique())
 
     def test_historique_efface_a_la_suppression_par_l_admin(self):

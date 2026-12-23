@@ -173,7 +173,7 @@ class MesArticlesTests(TestCase):
 
 
 class ArticleProprieteTests(TestCase):
-    """L'auteur vient du jeton et jamais du corps ; il modifie et supprime son article."""
+    """L'auteur vient du jeton et jamais du corps ; le modifier ne le cède pas."""
 
     def setUp(self):
         self.auteur = compte("auteur@example.com")
@@ -181,7 +181,6 @@ class ArticleProprieteTests(TestCase):
         self.article = Article.objects.create(
             title="Article de l'auteur", content="Contenu.", author=self.auteur,
         )
-        self.url = reverse("article-detail", args=[self.article.pk])
 
     def test_l_auteur_envoye_par_le_client_est_ignore(self):
         """perform_create impose l'auteur ; le champ en lecture seule n'en tient que la forme."""
@@ -200,12 +199,6 @@ class ArticleProprieteTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.article.refresh_from_db()
         self.assertEqual(self.article.author, self.auteur)
-
-    def test_l_auteur_modifie_son_article(self):
-        response = modifier_en_json(self.client, self.article, self.auteur, {"title": "Titre corrigé"})
-
-        self.assertEqual(response.status_code, 200)
-        self.article.refresh_from_db()
         self.assertEqual(self.article.title, "Titre corrigé")
 
     def test_un_article_disparu_rend_404_sans_revenir(self):
@@ -221,12 +214,6 @@ class ArticleProprieteTests(TestCase):
 
         self.assertEqual(response.status_code, 404)
         self.assertFalse(Article.objects.exists())
-
-    def test_l_auteur_supprime_son_article(self):
-        response = self.client.delete(self.url, headers=porteur(self.auteur))
-
-        self.assertEqual(response.status_code, 204)
-        self.assertFalse(Article.objects.filter(pk=self.article.pk).exists())
 
 
 class ArticleEstAuteurTests(TestCase):

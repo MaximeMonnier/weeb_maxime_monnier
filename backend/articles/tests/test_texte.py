@@ -17,8 +17,6 @@ class TexteBrutTests(SimpleTestCase):
     def test_les_entites_sont_decodees_et_les_balises_ecrites_restent_du_texte(self):
         """Comme au détail : react-markdown sans rehype-raw affiche le HTML écrit, il ne l'interprète pas."""
         self.assertEqual(texte_brut("<b>Tom</b> &amp; Jerry"), "<b>Tom</b> & Jerry")
-
-    def test_une_balise_citee_dans_la_phrase_est_gardee(self):
         self.assertIn("<div>", texte_brut("Utilisez la balise <div> pour **grouper**."))
 
     def test_une_liste_garde_ses_mots_separes(self):
