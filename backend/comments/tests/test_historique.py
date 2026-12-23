@@ -7,6 +7,7 @@ from config.outils_de_test import (
 )
 
 from ..models import Comment
+from .outils import commenter
 
 MIGRATION = "comments.migrations.0002_historique_des_commentaires_supprimes"
 FONCTION = "effacer_l_historique_des_commentaires_supprimes"
@@ -20,7 +21,7 @@ class HistoriqueDesCommentairesSupprimesTests(TestCase):
         self.admin = superutilisateur()
         self.auteur = compte("auteur@example.com")
         self.article = Article.objects.create(title="Article", content="Un contenu.", author=compte("a@example.com"))
-        self.commentaire = Comment.objects.create(article=self.article, author=self.auteur, content=TEXTE)
+        self.commentaire = commenter(self.article, self.auteur, TEXTE)
 
     def masquer_par_l_admin(self):
         """La case « masqué » de la liste : l'admin note le commentaire dans l'historique."""

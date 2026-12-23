@@ -14,15 +14,10 @@ from ..models import Comment
 from .outils import commenter
 
 
-class CommentaireTests(TestCase):
+class CommentAdminTests(TestCase):
     def setUp(self):
         self.auteur = compte()
         self.article = Article.objects.create(title="Article", content="Un contenu.", author=self.auteur)
-
-
-class AdminTests(CommentaireTests):
-    def setUp(self):
-        super().setUp()
         # force_login : l'admin n'ouvre ses pages qu'à une session, l'API qu'au JWT.
         self.client.force_login(superutilisateur())
         self.url = reverse("admin:comments_comment_changelist")

@@ -8,6 +8,7 @@ from config.outils_de_test import compte, porteur
 
 from ..models import Comment
 from ..views import CommentModerationView
+from .outils import commenter
 
 
 class ModerationTests(TestCase):
@@ -15,7 +16,7 @@ class ModerationTests(TestCase):
         self.auteur = compte("auteur@example.com")
         self.membre = compte("membre@example.com")
         self.article = Article.objects.create(title="Article", content="Un contenu.", author=self.auteur)
-        self.commentaire = Comment.objects.create(article=self.article, author=self.membre, content="Bravo.")
+        self.commentaire = commenter(self.article, self.membre, "Bravo.")
 
     def basculer(self, user, is_hidden=True, corps=None):
         return self.client.patch(

@@ -46,6 +46,11 @@ class ReglagesDeProductionTests(SimpleTestCase):
                 with self.assertRaisesMessage(ImproperlyConfigured, "DJANGO_BEHIND_PROXY"):
                     reglages_de_production(DJANGO_BEHIND_PROXY=valeur)
 
+    def test_le_chiffrement_des_emails_ne_se_perd_pas_en_silence(self):
+        self.assertIs(reglages_de_production(EMAIL_USE_TLS="").EMAIL_USE_TLS, True)
+        with self.assertRaisesMessage(ImproperlyConfigured, "EMAIL_USE_TLS"):
+            reglages_de_production(EMAIL_USE_TLS="oui")
+
     def test_base_reste_intacte_apres_rechargement(self):
         # patch.dict : un rechargement antérieur a pu salir base, et la restaure en sortie.
         with patch.dict(base.REST_FRAMEWORK):

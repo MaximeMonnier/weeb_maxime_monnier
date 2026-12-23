@@ -5,7 +5,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from config.environnement import env_int, env_list, env_required, env_str
+from config.environnement import env_int, env_list, env_required, env_str, env_taux
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
@@ -155,15 +155,15 @@ REST_FRAMEWORK = {
     ),
     # Compteurs dans le cache `default` : partagé en production (production.py), en mémoire ailleurs.
     'DEFAULT_THROTTLE_RATES': {
-        'login': env_str('THROTTLE_LOGIN', '5/min'),
-        'register': env_str('THROTTLE_REGISTER', '5/hour'),
-        'password_reset': env_str('THROTTLE_PASSWORD_RESET', '3/hour'),
-        'password_reset_confirm': env_str('THROTTLE_PASSWORD_RESET_CONFIRM', '5/hour'),
-        'password_change': env_str('THROTTLE_PASSWORD_CHANGE', '5/hour'),
-        'account_delete': env_str('THROTTLE_ACCOUNT_DELETE', '5/hour'),
-        'contact': env_str('THROTTLE_CONTACT', '5/hour'),
-        'article_write': env_str('THROTTLE_ARTICLE_WRITE', '20/hour'),
-        'comment_write': env_str('THROTTLE_COMMENT_WRITE', '10/hour'),
+        'login': env_taux('THROTTLE_LOGIN', '5/min'),
+        'register': env_taux('THROTTLE_REGISTER', '5/hour'),
+        'password_reset': env_taux('THROTTLE_PASSWORD_RESET', '3/hour'),
+        'password_reset_confirm': env_taux('THROTTLE_PASSWORD_RESET_CONFIRM', '5/hour'),
+        'password_change': env_taux('THROTTLE_PASSWORD_CHANGE', '5/hour'),
+        'account_delete': env_taux('THROTTLE_ACCOUNT_DELETE', '5/hour'),
+        'contact': env_taux('THROTTLE_CONTACT', '5/hour'),
+        'article_write': env_taux('THROTTLE_ARTICLE_WRITE', '20/hour'),
+        'comment_write': env_taux('THROTTLE_COMMENT_WRITE', '10/hour'),
     },
 }
 

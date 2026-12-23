@@ -1,7 +1,11 @@
 """Courses entre un enregistrement de l'admin et un changement fait au même instant."""
 
-from django.test import Client
-from django.urls import reverse
+from pathlib import Path
+
+from django.apps import apps
+from django.conf import settings
+from django.contrib import admin
+from django.test import Client, SimpleTestCase
 
 from accounts.admin import CustomUserAdmin
 from accounts.models import CustomUser
@@ -11,9 +15,26 @@ from articles.tests.outils import modifier_par_l_admin
 from comments.admin import CommentAdmin
 from comments.models import Comment
 from comments.tests.outils import commenter
-from config.outils_de_test import CourseTestCase, compte, enregistrer_la_liste, superutilisateur
+from config.admin_sous_verrou import EnregistrementSousVerrou
+from config.outils_de_test import (
+    CourseTestCase, changer_le_mot_de_passe_par_l_admin, compte, enregistrer_la_liste, superutilisateur,
+)
+from contact.admin import ContactAdmin
 
 NOUVEAU_MOT_DE_PASSE = "NouveauSecret456"
+
+
+class AdminsDuProjetTests(SimpleTestCase):
+    def test_chaque_admin_qui_modifie_enregistre_sous_verrou(self):
+        """ContactAdmin seul s'en passe : il ne modifie rien."""
+        du_projet = {
+            type(gestion) for modele, gestion in admin.site._registry.items()
+            if Path(apps.get_app_config(modele._meta.app_label).path).parent == settings.BASE_DIR
+        }
+        # Premier parent : placé après ModelAdmin, son save_model ne serait jamais appelé.
+        proteges = {classe for classe in du_projet if classe.__bases__[0] is EnregistrementSousVerrou}
+
+        self.assertEqual(du_projet - proteges, {ContactAdmin})
 
 
 class AdminSousVerrouTests(CourseTestCase):
@@ -90,16 +111,33 @@ class AdminSousVerrouTests(CourseTestCase):
 
         self.assertEqual(article.content, "Texte neuf.\nSur deux lignes.")
 
-    def changer_le_mot_de_passe(self, client, identifiant):
-        """Le formulaire « mot de passe » d'un compte, dans l'admin."""
-        return client.post(
-            reverse("admin:auth_user_password_change", args=[identifiant]),
-            {
-                "password1": NOUVEAU_MOT_DE_PASSE,
-                "password2": NOUVEAU_MOT_DE_PASSE,
-                "usable_password": "true",
-            },
-        )
+    def test_deux_administrateurs_qui_se_modifient_l_un_l_autre_ne_s_attendent_pas(self):
+        # Tombe sous un verrou plus fort : l'historique de chacun pointe le compte que l'autre verrouille.
+        premier = CustomUser.objects.get(is_superuser=True)
+        second = compte("second@example.com", is_staff=True, is_superuser=True)
+        # La liste désactive les deux comptes : elle passe en dernier.
+        gestes = {
+            "mot de passe": lambda client, cible: changer_le_mot_de_passe_par_l_admin(
+                client, cible.pk, NOUVEAU_MOT_DE_PASSE,
+            ),
+            "liste": lambda client, cible: enregistrer_la_liste(client, CustomUser, (cible.pk, {})),
+        }
+
+        for nom, geste in gestes.items():
+            with self.subTest(geste=nom):
+                clients = {}
+                for administrateur in (premier, second):
+                    # Relu : la session porte une empreinte du mot de passe, changé au tour précédent.
+                    administrateur.refresh_from_db()
+                    clients[administrateur.pk] = Client()
+                    clients[administrateur.pk].force_login(administrateur)
+
+                reponses = self.course(
+                    lambda: geste(clients[premier.pk], second), lambda: geste(clients[second.pk], premier),
+                    CustomUserAdmin, "log_change",
+                )
+
+                self.assertEqual([reponse.status_code for reponse in reponses], [302, 302])
 
     def test_un_compte_desactive_pendant_le_changement_de_mot_de_passe_le_reste(self):
         # Une session par fil : deux requêtes de front ne partagent pas leur client.
@@ -107,7 +145,7 @@ class AdminSousVerrouTests(CourseTestCase):
         autre.force_login(CustomUser.objects.get(is_superuser=True))
 
         changement, desactivation = self.course(
-            lambda: self.changer_le_mot_de_passe(autre, self.membre.pk),
+            lambda: changer_le_mot_de_passe_par_l_admin(autre, self.membre.pk, NOUVEAU_MOT_DE_PASSE),
             lambda: enregistrer_la_liste(self.admin, CustomUser, (self.membre.pk, {})),
             CustomUser, "set_password",
         )
@@ -119,4 +157,6 @@ class AdminSousVerrouTests(CourseTestCase):
         self.assertTrue(self.membre.check_password(NOUVEAU_MOT_DE_PASSE))
 
     def test_un_identifiant_illisible_rend_404(self):
-        self.assertEqual(self.changer_le_mot_de_passe(self.admin, "abc").status_code, 404)
+        reponse = changer_le_mot_de_passe_par_l_admin(self.admin, "abc", NOUVEAU_MOT_DE_PASSE)
+
+        self.assertEqual(reponse.status_code, 404)

@@ -103,21 +103,31 @@ class ModerationConcurrenteTests(CourseTestCase):
         article = Article.objects.create(title="Article", content="Un contenu.", author=self.auteur)
         self.commentaire = commenter(article, self.auteur)
 
-    def moderer_pendant(self, changement, corps, membre=None):
-        """Suspend un PATCH, de l'auteur par défaut, avant son écriture, le temps de `changement`."""
+    def moderer_pendant(self, changement, corps, membre=None, pause=(CommentModerationView, "perform_update")):
+        """Suspend un PATCH, de l'auteur par défaut, le temps de `changement` ; par défaut, avant la relecture."""
         def moderer():
             return Client().patch(
                 reverse("comment-detail", args=[self.commentaire.pk]), corps,
                 content_type="application/json", headers=porteur(membre or self.auteur),
             )
 
-        reponse, _ = self.course(moderer, changement, CommentModerationView, "perform_update")
+        reponse, _ = self.course(moderer, changement, *pause)
         self.commentaire.refresh_from_db()
         return reponse.status_code
 
     def test_un_patch_vide_garde_un_masquage_simultane(self):
         statut = self.moderer_pendant(
             lambda: Comment.objects.filter(pk=self.commentaire.pk).update(is_hidden=True), {},
+        )
+
+        self.assertEqual(statut, 200)
+        self.assertTrue(self.commentaire.is_hidden)
+
+    def test_un_masquage_apres_la_relecture_attend_l_enregistrement(self):
+        # Tombe sans le verrou du commentaire : save() le démasquerait.
+        statut = self.moderer_pendant(
+            lambda: Comment.objects.filter(pk=self.commentaire.pk).update(is_hidden=True), {},
+            pause=(Comment, "save"),
         )
 
         self.assertEqual(statut, 200)

@@ -15,6 +15,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from config.outils_de_test import (
     MOT_DE_PASSE,
+    changer_le_mot_de_passe_par_l_admin,
     compte,
     lien_de_reinitialisation,
     rafraichir,
@@ -324,11 +325,7 @@ class MotDePasseHorsDuSiteTests(TestCase):
     def test_l_admin_coupe_les_sessions(self):
         self.client.force_login(superutilisateur())
 
-        response = self.client.post(
-            # Nom figé par UserAdmin, quel que soit le modèle d'utilisateur.
-            reverse("admin:auth_user_password_change", args=[self.membre.pk]),
-            {"usable_password": "true", "password1": self.NOUVEAU, "password2": self.NOUVEAU},
-        )
+        response = changer_le_mot_de_passe_par_l_admin(self.client, self.membre.pk, self.NOUVEAU)
 
         self.assertEqual(response.status_code, 302)
         self.assertEqual(rafraichir(self.client, self.refresh).status_code, 401)
@@ -337,10 +334,7 @@ class MotDePasseHorsDuSiteTests(TestCase):
         self.client.force_login(superutilisateur())
         avec_espace = self.NOUVEAU + " "
 
-        self.client.post(
-            reverse("admin:auth_user_password_change", args=[self.membre.pk]),
-            {"usable_password": "true", "password1": avec_espace, "password2": avec_espace},
-        )
+        changer_le_mot_de_passe_par_l_admin(self.client, self.membre.pk, avec_espace)
 
         self.assertEqual(se_connecter(self.client, self.membre.email, avec_espace).status_code, 200)
 
@@ -348,10 +342,7 @@ class MotDePasseHorsDuSiteTests(TestCase):
         self.client.force_login(superutilisateur())
         trop_long = "Aa1" + "x" * 126
 
-        response = self.client.post(
-            reverse("admin:auth_user_password_change", args=[self.membre.pk]),
-            {"usable_password": "true", "password1": trop_long, "password2": trop_long},
-        )
+        response = changer_le_mot_de_passe_par_l_admin(self.client, self.membre.pk, trop_long)
 
         self.assertEqual(response.status_code, 200)
         # L'aide du formulaire répète le message : seule l'erreur du champ prouve le refus.

@@ -285,6 +285,28 @@ class ArticleCoutDesListesTests(TestCase):
             with self.assertNumQueries(reference):
                 suivante = self.client.get(suivante, headers=en_tetes).json()["next"]
 
+    def test_la_liste_de_l_admin_ne_lit_ni_les_textes_ni_les_comptes_sans_article(self):
+        self.client.force_login(self.admin)
+        self.publier(1)
+        compte("sans-article@example.com")
+
+        with CaptureQueriesContext(connection) as requetes:
+            response = self.client.get(reverse("admin:articles_article_changelist"))
+
+        self.assertNotContains(response, "sans-article@example.com")
+        lues = " ".join(requete["sql"] for requete in requetes)
+        for colonne in ("content", "texte"):
+            self.assertNotIn(f'"articles_article"."{colonne}"', lues)
+
+    def test_le_formulaire_de_l_admin_ne_liste_pas_les_comptes(self):
+        self.client.force_login(self.admin)
+        compte("sans-article@example.com")
+
+        response = self.client.get(reverse("admin:articles_article_add"))
+
+        self.assertContains(response, 'name="author"')
+        self.assertNotContains(response, "sans-article@example.com")
+
     def test_la_liste_de_l_admin_coute_autant_a_30_articles_qu_a_3(self):
         # force_login : l'admin n'ouvre ses pages qu'à une session, l'API qu'au JWT.
         self.client.force_login(self.admin)

@@ -1,3 +1,4 @@
+from django.db import IntegrityError
 from django.db.models.deletion import Collector
 from django.test import Client
 from django.urls import reverse
@@ -6,7 +7,8 @@ from accounts.models import CustomUser
 from config.outils_de_test import CourseTestCase, compte, porteur, supprimer_le_compte
 
 from .. import serializers
-from ..models import Article
+from ..models import Article, Category
+from ..views import ArticleViewSet
 from .outils import creer_en_json, fichiers_de_couverture, modifier_en_json, patch_multipart, photo
 
 
@@ -111,3 +113,64 @@ class ModificationsCroiseesTests(CourseTestCase):
         self.assertEqual(reponse.status_code, 403)
         self.article.refresh_from_db()
         self.assertEqual(self.article.content, "Contenu d'essai.")
+
+    def test_un_titre_change_apres_la_relecture_attend_l_enregistrement(self):
+        # Tombe sans le verrou de l'article : save() réécrirait l'ancien titre par-dessus le nouveau.
+        reponse, _ = self.course(
+            lambda: self.modifier({"content": "Un contenu neuf."}),
+            lambda: Article.objects.filter(pk=self.article.pk).update(title="Retitré"),
+            Article, "save",
+        )
+
+        self.assertEqual(reponse.status_code, 200)
+        self.article.refresh_from_db()
+        self.assertEqual(self.article.title, "Retitré")
+        self.assertEqual(self.article.content, "Un contenu neuf.")
+
+
+class CategorieSupprimeeTests(CourseTestCase):
+    """Une catégorie choisie puis supprimée pendant l'envoi : un refus sur son champ, jamais une 500."""
+
+    def setUp(self):
+        self.auteur = compte()
+        self.categorie = Category.objects.create(name="Design", slug="design")
+
+    def creer(self):
+        return creer_en_json(Client(), self.auteur, category_slugs=["design"])
+
+    def supprimer(self):
+        try:
+            Category.objects.filter(pk=self.categorie.pk).delete()
+        except IntegrityError:
+            return "refusée"
+        return "supprimée"
+
+    def test_une_creation_est_refusee_sur_son_champ(self):
+        reponse, _ = self.course(self.creer, self.supprimer, ArticleViewSet, "perform_create")
+
+        self.assertEqual(reponse.status_code, 400)
+        self.assertIn("category_slugs", reponse.json())
+        self.assertFalse(Article.objects.exists())
+
+    def test_une_modification_est_refusee_sur_son_champ(self):
+        article = Article.objects.create(title="Article", content="Un contenu.", author=self.auteur)
+
+        reponse, _ = self.course(
+            lambda: modifier_en_json(
+                Client(), article, self.auteur, {"title": "Retitré", "category_slugs": ["design"]},
+            ),
+            self.supprimer, ArticleViewSet, "perform_update",
+        )
+
+        self.assertEqual(reponse.status_code, 400)
+        self.assertIn("category_slugs", reponse.json())
+        article.refresh_from_db()
+        self.assertEqual(article.title, "Article")
+
+    def test_une_suppression_apres_la_relecture_attend_l_article(self):
+        # Tombe sans le verrou des catégories : la clé étrangère de l'article lèverait une 500.
+        reponse, suppression = self.course(self.creer, self.supprimer, Article, "save")
+
+        self.assertEqual(reponse.status_code, 201)
+        self.assertEqual(suppression, "refusée")
+        self.assertQuerySetEqual(Article.objects.get().categories.all(), [self.categorie])

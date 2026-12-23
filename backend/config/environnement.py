@@ -1,11 +1,14 @@
 """Lecture des variables d'environnement pour les réglages."""
 
 import os
+import re
 
 from django.core.exceptions import ImproperlyConfigured
 
 _OUI = ('1', 'true', 'yes', 'on')
 _NON = ('0', 'false', 'no', 'off')
+# Ce que lit DRF : un nombre, une barre, puis une période jugée sur sa première lettre.
+_TAUX = re.compile(r'\d+\s*/[smhd][^/]*')
 
 
 def _lire(name):
@@ -58,6 +61,17 @@ def env_int(name, default):
 def env_str(name, default):
     """Chaîne ; absente ou vide, le défaut."""
     return _lire(name) or default
+
+
+def env_taux(name, default):
+    """Quota « nombre/période » ; absent ou vide, le défaut ; illisible, l'arrêt au démarrage."""
+    value = env_str(name, default)
+    if not _TAUX.fullmatch(value):
+        raise ImproperlyConfigured(
+            f"La variable d'environnement {name} doit s'écrire nombre/période (s, m, h ou d), "
+            f"comme 5/min, or elle vaut {value!r}."
+        )
+    return value
 
 
 def env_list(name, default=None):

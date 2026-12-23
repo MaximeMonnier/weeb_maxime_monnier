@@ -33,6 +33,9 @@ Les autres lignes de `.env.prod.example` restent décommentées : supprimée, un
 valeur du `.env`, ou à défaut du défaut du code. `VITE_API_URL`, `IMAGE_TAG` et les ports restent
 dans le `.env`.
 
+Un oui/non (`EMAIL_USE_TLS`) s'écrit `1`, `true`, `yes`, `on`, `0`, `false`, `no` ou `off`, un quota
+(`THROTTLE_*`) `5/min` ou `20/hour`. Toute valeur illisible, nombre compris, empêche le démarrage.
+
 Le serveur ne construit rien : il tire de GHCR l'étiquette `IMAGE_TAG` (un SHA de `main`, ou vide
 pour `latest`). Revenir à un SHA ancien ne défait pas les migrations appliquées.
 
