@@ -10,6 +10,8 @@ from config.outils_de_test import (
 )
 
 from ..models import Comment
+from ..views import CommentModerationView
+from .outils import commenter
 
 
 class CommentaireConcurrentTests(CourseTestCase):
@@ -91,3 +93,41 @@ class CommentaireConcurrentTests(CourseTestCase):
 
     def test_un_commentaire_apres_la_liste_chargee_suit_la_suppression_du_compte_de_l_auteur(self):
         self.commenter_apres_la_liste_chargee(lambda: supprimer_le_compte(self.membre))
+
+
+class ModerationConcurrenteTests(CourseTestCase):
+    """Une modération écrit le commentaire et juge le membre tels qu'ils sont au moment d'écrire."""
+
+    def setUp(self):
+        self.auteur = compte()
+        article = Article.objects.create(title="Article", content="Un contenu.", author=self.auteur)
+        self.commentaire = commenter(article, self.auteur)
+
+    def moderer_pendant(self, changement, corps):
+        """Suspend un PATCH de l'auteur avant son écriture, le temps de `changement`."""
+        def moderer():
+            return Client().patch(
+                reverse("comment-detail", args=[self.commentaire.pk]), corps,
+                content_type="application/json", headers=porteur(self.auteur),
+            )
+
+        reponse, _ = self.course(moderer, changement, CommentModerationView, "perform_update")
+        self.commentaire.refresh_from_db()
+        return reponse.status_code
+
+    def test_un_patch_vide_garde_un_masquage_simultane(self):
+        statut = self.moderer_pendant(
+            lambda: Comment.objects.filter(pk=self.commentaire.pk).update(is_hidden=True), {},
+        )
+
+        self.assertEqual(statut, 200)
+        self.assertTrue(self.commentaire.is_hidden)
+
+    def test_un_membre_desactive_a_l_instant_ne_masque_plus(self):
+        statut = self.moderer_pendant(
+            lambda: CustomUser.objects.filter(pk=self.auteur.pk).update(is_active=False),
+            {"is_hidden": True},
+        )
+
+        self.assertEqual(statut, 401)
+        self.assertFalse(self.commentaire.is_hidden)

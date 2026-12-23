@@ -66,7 +66,12 @@ class CommentModerationView(generics.UpdateAPIView):
         return commentaires.filter(article__in=Article.objects.visibles_par(self.request.user))
 
     def perform_update(self, serializer):
-        # Relu sous verrou : Django réinsère une ligne disparue depuis get_object(), le commentaire reviendrait.
+        # L'instance de get_object() a pu vieillir : l'enregistrer réinsérerait un commentaire disparu
+        # et annulerait un masquage fait depuis. Compte et commentaire relus sous verrou, le droit rejoué.
         with transaction.atomic():
-            get_object_or_404(Comment.objects.select_for_update(), pk=serializer.instance.pk)
+            self.request.user = membre_sous_verrou(self.request.user)
+            serializer.instance = get_object_or_404(
+                self.get_queryset().select_for_update(of=("self",)), pk=serializer.instance.pk
+            )
+            self.check_object_permissions(self.request, serializer.instance)
             serializer.save()
