@@ -103,10 +103,14 @@ class ArticleViewSet(viewsets.ModelViewSet):
             serializer.save(author=membre_sous_verrou(self.request.user))
 
     def perform_update(self, serializer):
-        # Relus sous verrou : Django réinsère une ligne disparue depuis get_object(), l'article reviendrait.
+        # L'instance de get_object() a pu vieillir : l'enregistrer réinsérerait un article disparu
+        # et défairait une modification faite depuis. On écrit celle relue sous verrou.
         with transaction.atomic():
             membre_sous_verrou(self.request.user)
-            get_object_or_404(Article.objects.select_for_update(), pk=serializer.instance.pk)
+            serializer.instance = get_object_or_404(
+                Article.objects.select_for_update(), pk=serializer.instance.pk
+            )
+            self.check_object_permissions(self.request, serializer.instance)
             serializer.save()
 
 
