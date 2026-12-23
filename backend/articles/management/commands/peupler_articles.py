@@ -101,8 +101,9 @@ def synchroniser(attendus, posees):
     category_of = {title: category for title, _, _, category in attendus}
     author = demo_author()
     # Un titre retiré de la liste n'est ni réécrit ni illustré.
-    # Sous verrou, sinon ce qui change entre cette lecture et l'écriture serait écrasé.
-    existants = list(author.articles.select_for_update().filter(title__in=photo_of))
+    # Sous verrou, sinon ce qui change entre cette lecture et l'écriture serait écrasé ;
+    # par id croissant, comme une suppression groupée : dans l'ordre inverse, les deux s'attendraient.
+    existants = list(author.articles.select_for_update().filter(title__in=photo_of).order_by("pk"))
     maintenant = timezone.now()
     manquants = creer_les_manquants(attendus, existants, author, posees, maintenant)
     reecrits = reecrire(existants, attendus)
