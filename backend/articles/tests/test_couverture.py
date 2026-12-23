@@ -13,6 +13,7 @@ from config.outils_de_test import compte, porteur, superutilisateur, supprimer_l
 
 from ..admin import ArticleAdminForm
 from ..models import Article
+from ..couverture import TAILLE_COUVERTURE_MAX
 from .outils import (
     ajouter_par_l_admin,
     couverture_stockee,
@@ -138,7 +139,10 @@ class ArticleEnvoiCouvertureTests(TestCase):
         self.assertEqual(fichiers_de_couverture(), avant)
 
     def test_le_message_de_taille_est_en_francais(self):
-        response = self.creer(cover=jpeg_trop_lourd())
+        # Pas une image : ce message ne sort que si la taille est jugée avant Pillow.
+        response = self.creer(
+            cover=SimpleUploadedFile("lourde.jpg", b"\0" * (TAILLE_COUVERTURE_MAX + 1)),
+        )
 
         self.assertEqual(response.json(), {"cover": ["L'image dépasse 5 Mo."]})
 

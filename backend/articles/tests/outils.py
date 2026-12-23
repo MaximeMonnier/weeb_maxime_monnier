@@ -74,7 +74,7 @@ def ajouter_par_l_admin(client, auteur, **champs):
 
 
 def modifier_par_l_admin(client, article, **champs):
-    """Formulaire de modification de l'admin ; les champs non donnés renvoient ceux de l'article."""
+    """Modification par l'admin : titre, contenu et auteur repris, statut publié, catégories non envoyées."""
     return client.post(
         reverse("admin:articles_article_change", args=[article.pk]),
         {
