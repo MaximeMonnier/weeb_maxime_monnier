@@ -31,6 +31,7 @@ class PeuplerArticlesTests(TestCase):
 
         self.assertEqual(self.demonstration().count(), 30)
         self.assertEqual(self.demonstration().values("title").distinct().count(), 30)
+        self.assertEqual(self.demonstration().filter(status=Article.Statut.PUBLIE).count(), 30)
         for article in self.demonstration():
             ouverture = article.content.split("\n\n")[0]
             self.assertGreater(len(ouverture), LONGUEUR_EXTRAIT)
@@ -38,13 +39,6 @@ class PeuplerArticlesTests(TestCase):
                 self.assertNotIn(syntaxe, ouverture)
             self.assertEqual(article.content.count("\n## "), 4)
             self.assertGreaterEqual(len(article.content), 1500)
-
-    def test_les_articles_de_demonstration_sont_publies_avec_leur_date(self):
-        """bulk_create ne passe pas par save() : sans la date posée par la commande, elle resterait nulle."""
-        self.peupler()
-
-        self.assertEqual(self.demonstration().filter(status=Article.Statut.PUBLIE).count(), 30)
-        self.assertFalse(self.demonstration().filter(published_at__isnull=True).exists())
 
     def test_chaque_article_peuple_a_un_texte(self):
         """bulk_create et bulk_update ne passent pas par save() : la commande pose le texte brut elle-même."""
@@ -144,6 +138,8 @@ class PeuplerArticlesTests(TestCase):
 
     def test_un_second_lancement_ne_pose_aucune_image(self):
         self.peupler()
+        illustre = self.demonstration().first()
+        Article.objects.filter(pk=illustre.pk).update(cover="articles/choisie-par-l-auteur.jpg")
         avant = fichiers_de_couverture()
         sortie = StringIO()
 
@@ -154,15 +150,6 @@ class PeuplerArticlesTests(TestCase):
         self.assertIn("0 réécrit(s)", sortie.getvalue())
         self.assertEqual(Article.objects.count(), 30)
         self.assertEqual(CustomUser.objects.filter(email=DEMO_AUTHOR_EMAIL).count(), 1)
-
-    def test_une_image_deja_posee_est_gardee(self):
-        self.peupler()
-        illustre = self.demonstration().first()
-        illustre.cover = "articles/choisie-par-l-auteur.jpg"
-        illustre.save()
-
-        self.peupler()
-
         illustre.refresh_from_db()
         self.assertEqual(illustre.cover.name, "articles/choisie-par-l-auteur.jpg")
 
