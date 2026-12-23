@@ -57,7 +57,7 @@ class EnvTauxTests(SimpleTestCase):
                 self.assertEqual(env_taux("REGLAGE_D_ESSAI", "1/s"), valeur)
 
     def test_un_quota_illisible_est_refuse(self):
-        for valeur in ("5", "5 par minute", "5/jour", "cinq/min"):
+        for valeur in ("5", "5 par minute", "5/jour", "cinq/min", "5/m/s"):
             with self.subTest(valeur=valeur), patch.dict(os.environ, {"REGLAGE_D_ESSAI": valeur}):
                 with self.assertRaisesRegex(ImproperlyConfigured, f"REGLAGE_D_ESSAI.*'{valeur}'"):
                     env_taux("REGLAGE_D_ESSAI", "1/s")

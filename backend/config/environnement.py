@@ -8,7 +8,7 @@ from django.core.exceptions import ImproperlyConfigured
 _OUI = ('1', 'true', 'yes', 'on')
 _NON = ('0', 'false', 'no', 'off')
 # Ce que lit DRF : un nombre, une barre, puis une période jugée sur sa première lettre.
-_TAUX = re.compile(r'\d+\s*/[smhd].*')
+_TAUX = re.compile(r'\d+\s*/[smhd][^/]*')
 
 
 def _lire(name):
