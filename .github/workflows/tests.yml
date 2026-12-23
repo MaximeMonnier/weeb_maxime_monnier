@@ -1,15 +1,17 @@
 name: Tests
 
+# Sur main, c'est docker-images.yml qui l'appelle : la mise en ligne attend ses trois jobs.
 on:
   push:
-    branches: [preprod, main]
+    branches: [preprod]
   pull_request:
     branches: [preprod, main]
+  workflow_call:
 
-# Groupe au nom du workflow : celui-ci et docker-images.yml ne s'annulent pas l'un l'autre.
+# Nom en dur : appelé, `github.workflow` vaut le nom de l'appelant, et les deux s'annuleraient.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read

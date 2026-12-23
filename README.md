@@ -109,12 +109,13 @@ défaut, la sixième connexion de la minute reçoit un `429`. En local, poser `T
 ### Intégration continue
 
 Sur chaque push et PR vers `preprod` ou `main`. Seul un push sur `main` publie les images sur
-GHCR puis déploie (`docs/deploiement.md`).
+GHCR puis déploie (`docs/deploiement.md`) : `docker-images.yml` y appelle `tests.yml`, et la mise
+en ligne n'a lieu que si ses trois jobs réussissent.
 
 | Workflow | Ce qu'il lance |
 |---|---|
 | `tests.yml` | suite Django, migrations à jour, `check`, cohérence des versions (`scripts/verifier-versions.sh`) et `pip-audit` ; lint, Vitest, build, rendu Markdown hors du script d'entrée (`scripts/verifier-paquet-entree.sh`) et `npm audit` ; Playwright sur `compose.dev.yaml` |
-| `docker-images.yml` | les deux images (front en cible `prod`), contrôlées par `nginx -t`, un démarrage du front dont six réponses sont comparées (statut et cache), `check --deploy --fail-level WARNING` et un démarrage de l'API sur PostgreSQL jusqu'à `healthy` ; sur `main`, publication des deux images par SHA, puis déploiement ; `latest` n'avance qu'une fois les deux publiées |
+| `docker-images.yml` | les deux images (front en cible `prod`), contrôlées par `nginx -t`, un démarrage du front dont six réponses sont comparées (statut et cache), `check --deploy --fail-level WARNING` et un démarrage de l'API sur PostgreSQL jusqu'à `healthy` ; sur `main`, publication des deux images par SHA, puis déploiement ; déploiement et `latest` attendent les tests et les deux publications |
 
 Images `ghcr.io/maximemonnier/weeb-backend` et `weeb-frontend`, étiquetées par SHA et `latest`.
 Une image nouvelle sur GHCR est privée : la rendre publique à la main.
