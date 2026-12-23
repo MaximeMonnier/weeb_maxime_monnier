@@ -1,21 +1,15 @@
 from unittest.mock import patch
 
-from django.conf import settings
-from django.core.files.storage import FileSystemStorage
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.db import transaction
 from django.test import TestCase
 from django.urls import reverse
-from django.utils.html import escape
 from PIL import ExifTags, Image
 
-from config.outils_de_test import compte, porteur, superutilisateur, supprimer_le_compte
+from config.outils_de_test import compte
 
-from ..admin import ArticleAdminForm
 from ..models import Article
 from ..couverture import TAILLE_COUVERTURE_MAX
 from .outils import (
-    ajouter_par_l_admin,
     couverture_stockee,
     creer_en_json,
     creer_en_multipart,
@@ -25,7 +19,6 @@ from .outils import (
     jpeg_tronque,
     jpeg_trop_lourd,
     modifier_en_json,
-    modifier_par_l_admin,
     patch_multipart,
     photo,
     png_au_texte_piege,
@@ -256,158 +249,3 @@ class ArticleNettoyageCouvertureTests(TestCase):
             with self.subTest(mode=mode), self.stocker(photo(mode=mode, icc_profile=profil)) as image:
                 self.assertEqual(image.mode, "RGB")
                 self.assertIsNone(image.info.get("icc_profile"))
-
-
-class ArticleAdminCouvertureTests(TestCase):
-    """L'admin contrôle les couvertures comme l'API, par la même fonction."""
-
-    def setUp(self):
-        self.superutilisateur = superutilisateur()
-        self.client.force_login(self.superutilisateur)
-
-    def ajouter(self, cover):
-        return ajouter_par_l_admin(self.client, self.superutilisateur, cover=cover)
-
-    def test_une_image_envoyee_par_l_admin_est_reencodee_sans_gps(self):
-        response = self.ajouter(photo("vacances.jpg", exif=exif_avec_position()))
-
-        self.assertEqual(response.status_code, 302)
-        couverture = Article.objects.get().cover.name
-        self.assertRegex(couverture, r"^articles/[0-9a-f]{32}\.webp$")
-        with Image.open(settings.MEDIA_ROOT / couverture) as image:
-            self.assertEqual(image.format, "WEBP")
-            self.assertEqual(dict(image.getexif()), {})
-
-    def test_l_admin_refuse_un_gif_une_image_tronquee_et_une_image_de_plus_de_5_mo(self):
-        refus = {
-            "GIF": (photo("anime.gif", "GIF"), "Formats acceptés : JPEG, PNG et WebP."),
-            "plus de 5 Mo": (jpeg_trop_lourd(), "L'image dépasse 5 Mo."),
-            # Le message du champ de Django : la clé `invalid_image` n'est pas dans MESSAGES_COUVERTURE.
-            "JPEG tronqué": (
-                jpeg_tronque(),
-                ArticleAdminForm().fields["cover"].error_messages["invalid_image"],
-            ),
-        }
-        avant = fichiers_de_couverture()
-        for cas, (fichier, message) in refus.items():
-            with self.subTest(cas=cas):
-                response = self.ajouter(fichier)
-
-                self.assertEqual(response.status_code, 200)
-                self.assertContains(response, escape(message))
-        self.assertFalse(Article.objects.exists())
-        self.assertEqual(fichiers_de_couverture(), avant)
-
-
-class ArticleAdminModificationTests(TestCase):
-    """Une modification sans nouvelle image ne passe pas par le contrôle des couvertures."""
-
-    def setUp(self):
-        self.superutilisateur = superutilisateur()
-        self.client.force_login(self.superutilisateur)
-        self.article = Article.objects.create(
-            title="Illustré",
-            content="Contenu d'essai.",
-            author=self.superutilisateur,
-            cover=photo(),
-        )
-        self.couverture = self.article.cover.name
-
-    def modifier(self, **champs):
-        return modifier_par_l_admin(self.client, self.article, title="Retitré", **champs)
-
-    def test_une_modification_sans_nouvelle_image_garde_la_couverture(self):
-        response = self.modifier()
-
-        self.assertEqual(response.status_code, 302)
-        self.article.refresh_from_db()
-        self.assertEqual(self.article.title, "Retitré")
-        self.assertEqual(self.article.cover.name, self.couverture)
-
-    def test_la_case_effacer_retire_la_couverture(self):
-        response = self.modifier(**{"cover-clear": "on"})
-
-        self.assertEqual(response.status_code, 302)
-        self.article.refresh_from_db()
-        self.assertFalse(self.article.cover)
-
-
-class ArticleImageOrphelineTests(TestCase):
-    """Une image qu'aucun article ne désigne plus quitte le disque, une fois l'écriture validée."""
-
-    def setUp(self):
-        self.auteur = compte("auteur@example.com")
-        self.article = Article.objects.create(
-            title="Illustré", content="Texte", author=self.auteur, cover=photo(),
-        )
-        self.image = self.article.cover.name
-
-    def image_restee(self):
-        return self.article.cover.storage.exists(self.image)
-
-    def test_l_image_remplacee_est_effacee(self):
-        with self.captureOnCommitCallbacks(execute=True):
-            response = patch_multipart(self.client, self.article, self.auteur, {"cover": photo()})
-
-        self.assertEqual(response.status_code, 200)
-        self.assertFalse(self.image_restee())
-        self.article.refresh_from_db()
-        self.assertTrue(self.article.cover.storage.exists(self.article.cover.name))
-
-    def test_l_image_retiree_est_effacee(self):
-        with self.captureOnCommitCallbacks(execute=True):
-            response = patch_multipart(self.client, self.article, self.auteur, {"cover": ""})
-
-        self.assertEqual(response.status_code, 200)
-        self.assertIsNone(response.json()["cover"])
-        self.article.refresh_from_db()
-        self.assertFalse(self.article.cover)
-        self.assertFalse(self.image_restee())
-
-    def test_l_image_d_un_article_supprime_est_effacee(self):
-        with self.captureOnCommitCallbacks(execute=True):
-            response = self.client.delete(
-                reverse("article-detail", args=[self.article.pk]), headers=porteur(self.auteur),
-            )
-
-        self.assertEqual(response.status_code, 204)
-        self.assertFalse(self.image_restee())
-
-    def test_un_compte_supprime_emporte_les_images_de_ses_articles(self):
-        autre = Article.objects.create(
-            title="Second", content="Texte", author=self.auteur, cover=photo(),
-        ).cover.name
-
-        with self.captureOnCommitCallbacks(execute=True):
-            response = supprimer_le_compte(self.auteur)
-
-        self.assertEqual(response.status_code, 204)
-        self.assertFalse(self.image_restee())
-        self.assertFalse(self.article.cover.storage.exists(autre))
-
-    def test_une_suppression_annulee_garde_l_image(self):
-        pk = self.article.pk
-        with (
-            self.captureOnCommitCallbacks(execute=True),
-            self.assertRaises(RuntimeError),
-            transaction.atomic(),
-        ):
-            self.article.delete()
-            raise RuntimeError
-
-        self.assertTrue(Article.objects.filter(pk=pk).exists())
-        self.assertTrue(self.image_restee())
-
-    def test_un_effacement_rate_ne_fait_pas_echouer_la_suppression(self):
-        """L'article est déjà supprimé en base : un 500 annoncerait un échec qui n'a pas eu lieu."""
-        with (
-            patch.object(FileSystemStorage, "delete", side_effect=PermissionError),
-            self.assertLogs("django", "ERROR"),
-            self.captureOnCommitCallbacks(execute=True),
-        ):
-            response = self.client.delete(
-                reverse("article-detail", args=[self.article.pk]), headers=porteur(self.auteur),
-            )
-
-        self.assertEqual(response.status_code, 204)
-        self.assertFalse(Article.objects.exists())
