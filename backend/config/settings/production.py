@@ -3,8 +3,10 @@
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.csp import CSP
 
+from config.environnement import env_bool, env_int, env_list, env_required, env_str
+
 from .base import *  # noqa: F403
-from .base import env_bool, env_int, env_list, env_required, env_str, postgres_database
+from .base import postgres_database
 
 SECRET_KEY = env_required('DJANGO_SECRET_KEY')
 

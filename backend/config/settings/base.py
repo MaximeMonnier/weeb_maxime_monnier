@@ -1,67 +1,16 @@
 """Réglages communs : aucun secret, aucune valeur propre à une machine."""
 
-import os
 from datetime import timedelta
 from pathlib import Path
 
-from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
+
+from config.environnement import env_int, env_list, env_required, env_str
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 # `.env` de la racine, absent en conteneur ; l'environnement réel l'emporte sur lui.
 load_dotenv(BASE_DIR.parent / '.env', override=False)
-
-
-def env_required(name):
-    """La variable d'environnement, ou l'arrêt au démarrage si elle manque ou est vide."""
-    value = os.environ.get(name, '').strip()
-    if not value:
-        raise ImproperlyConfigured(
-            f"La variable d'environnement {name} est absente ou vide. "
-            "Renseigne-la dans le fichier .env à la racine du dépôt "
-            "(modèle : .env.example) ou dans l'environnement du conteneur."
-        )
-    return value
-
-
-def env_bool(name, default=False):
-    """Booléen : 1, true, yes et on valent vrai ; absente ou vide, le défaut."""
-    value = os.environ.get(name)
-    if value is None or not value.strip():
-        return default
-    return value.strip().lower() in ('1', 'true', 'yes', 'on')
-
-
-def env_int(name, default):
-    """Entier ; absente ou vide, le défaut."""
-    value = os.environ.get(name)
-    if value is None or not value.strip():
-        return default
-    try:
-        return int(value.strip())
-    except ValueError:
-        # from None : sinon la ValueError de int() noie le message sous la trace d'import.
-        raise ImproperlyConfigured(
-            f"La variable d'environnement {name} doit être un nombre entier, "
-            f"or elle vaut {value!r}."
-        ) from None
-
-
-def env_str(name, default):
-    """Chaîne ; absente ou vide, le défaut."""
-    value = os.environ.get(name)
-    if value is None or not value.strip():
-        return default
-    return value.strip()
-
-
-def env_list(name, default=None):
-    """Liste séparée par des virgules ; absente ou vide, le défaut."""
-    value = os.environ.get(name)
-    if value is None or not value.strip():
-        return list(default or [])
-    return [item.strip() for item in value.split(',') if item.strip()]
 
 
 # SECRET_KEY absente exprès : chaque environnement fournit la sienne.
