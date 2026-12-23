@@ -86,6 +86,22 @@ class AdminSousVerrouTests(CourseTestCase):
         self.assertEqual(reponse.status_code, 404)
         self.assertFalse(Comment.objects.exists())
 
+    def test_un_masquage_deja_fait_pendant_l_enregistrement_garde_sa_date(self):
+        commentaire = commenter(self.article(), self.membre)
+
+        reponse, _ = self.course(
+            lambda: enregistrer_la_liste(self.admin, Comment, (commentaire.pk, {"is_hidden": "on"})),
+            # update() laisse la date en place : seule l'écriture de l'admin pourrait l'avancer.
+            lambda: Comment.objects.filter(pk=commentaire.pk).update(is_hidden=True),
+            CommentAdmin, "save_model",
+        )
+
+        self.assertEqual(reponse.status_code, 302)
+        date = commentaire.updated_at
+        commentaire.refresh_from_db()
+        self.assertTrue(commentaire.is_hidden)
+        self.assertEqual(commentaire.updated_at, date)
+
     def test_une_categorie_changee_pendant_l_enregistrement_reste(self):
         avant = Category.objects.create(name="Avant", slug="avant")
         apres = Category.objects.create(name="Après", slug="apres")
