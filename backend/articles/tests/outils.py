@@ -86,8 +86,13 @@ def modifier_par_l_admin(client, article, **champs):
 
 def photo(nom="photo.jpg", format_pillow="JPEG", taille=(2, 2), mode="RGB", **options):
     """Une vraie image, du format demandé, sous le nom annoncé ; options va à Image.save."""
+    return en_fichier(Image.new(mode, taille), nom, format_pillow, **options)
+
+
+def en_fichier(image, nom, format_pillow, **options):
+    """L'image Pillow donnée, en fichier envoyé ; options va à Image.save."""
     contenu = BytesIO()
-    Image.new(mode, taille).save(contenu, format_pillow, **options)
+    image.save(contenu, format_pillow, **options)
     return SimpleUploadedFile(nom, contenu.getvalue())
 
 

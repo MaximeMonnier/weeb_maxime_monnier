@@ -41,16 +41,29 @@ def controler_la_taille(fichier):
         raise CouvertureRefusee("trop_lourde")
 
 
+def en_pleines_couleurs(image):
+    """L'image dans un mode que la réduction et le WebP rendent fidèlement."""
+    # En P ou 1, thumbnail prend un pixel sur deux : une trame disparaît.
+    if image.mode in ("P", "1"):
+        return image.convert("RGBA" if image.has_transparency_data else "RGB")
+    # En 16 bits, le WebP écrête à 255 : presque tout sort blanc.
+    if image.mode.startswith("I"):
+        return image.point(lambda valeur: valeur / 256).convert("L")
+    return image
+
+
 def reencoder_en_webp(fichier):
     """L'image redressée, ramenée à 1600 px de côté au plus, en WebP et sans EXIF ni XMP."""
     fichier.seek(0)
     # Orientation appliquée avant de perdre l'EXIF, sinon une photo de téléphone reste couchée.
     image = ImageOps.exif_transpose(Image.open(fichier))
+    mode_recu = image.mode
+    image = en_pleines_couleurs(image)
     image.thumbnail((COTE_COUVERTURE_MAX, COTE_COUVERTURE_MAX))
     contenu = BytesIO()
     # Le profil de couleur seul, sans exif ni xmp : sans lui une photo P3 ternit.
     # Pas en CMJN ou gris : le WebP passe en RGB, le profil ne décrirait plus les pixels.
-    profil = image.info.get("icc_profile") if image.mode in ("RGB", "RGBA", "P") else None
+    profil = image.info.get("icc_profile") if mode_recu in ("RGB", "RGBA", "P") else None
     image.save(contenu, "WEBP", quality=85, icc_profile=profil)
     return contenu.getvalue()
 
