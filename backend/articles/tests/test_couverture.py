@@ -1,4 +1,3 @@
-from io import BytesIO
 from unittest.mock import patch
 
 from django.conf import settings
@@ -8,14 +7,28 @@ from django.db import transaction
 from django.test import TestCase
 from django.urls import reverse
 from django.utils.html import escape
-from PIL import ExifTags, Image, ImageCms
+from PIL import ExifTags, Image
 
 from config.outils_de_test import MOT_DE_PASSE, compte, porteur, superutilisateur
 
 from ..admin import ArticleAdminForm
 from ..models import Article
-from ..couverture import TAILLE_COUVERTURE_MAX
-from .outils import couverture_stockee, fichiers_de_couverture, patch_multipart, photo, png_au_texte_piege
+from .outils import (
+    ajouter_par_l_admin,
+    couverture_stockee,
+    creer_en_json,
+    creer_en_multipart,
+    exif_avec_position,
+    fichiers_de_couverture,
+    jpeg_tronque,
+    jpeg_trop_lourd,
+    modifier_en_json,
+    modifier_par_l_admin,
+    patch_multipart,
+    photo,
+    png_au_texte_piege,
+    profil_srgb,
+)
 
 
 class ArticleCouvertureTests(TestCase):
@@ -60,12 +73,7 @@ class ArticleEnvoiCouvertureTests(TestCase):
         self.auteur = compte("auteur@example.com")
 
     def creer(self, **champs):
-        """POST multipart, comme un formulaire avec fichier."""
-        return self.client.post(
-            reverse("article-list"),
-            {"title": "Essai", "content": "Contenu d'essai.", **champs},
-            headers=porteur(self.auteur),
-        )
+        return creer_en_multipart(self.client, self.auteur, **champs)
 
     def modifier(self, article, champs):
         return patch_multipart(self.client, article, self.auteur, champs)
@@ -107,19 +115,15 @@ class ArticleEnvoiCouvertureTests(TestCase):
         )
 
     def test_les_fichiers_refuses_ne_laissent_ni_article_ni_fichier(self):
-        trop_lourde = photo().read() + b"\0" * (TAILLE_COUVERTURE_MAX + 1)
-        # Du bruit : un aplat coupé perd son en-tête, refusé par Django avant le réencodage.
-        bruit = BytesIO()
-        Image.effect_noise((64, 64), 50).save(bruit, "JPEG")
         refus = {
-            "JPEG tronqué": SimpleUploadedFile("coupee.jpg", bruit.getvalue()[:len(bruit.getvalue()) // 2]),
+            "JPEG tronqué": jpeg_tronque(),
             "PNG au texte piégé": png_au_texte_piege(),
             "texte renommé": SimpleUploadedFile("photo.jpg", b"Ceci n'est pas une image."),
             "SVG": SimpleUploadedFile(
                 "dessin.svg", b'<svg xmlns="http://www.w3.org/2000/svg"><script/></svg>',
             ),
             "GIF": photo("anime.gif", "GIF"),
-            "plus de 5 Mo": SimpleUploadedFile("lourde.jpg", trop_lourde),
+            "plus de 5 Mo": jpeg_trop_lourd(),
             "fichier vide": SimpleUploadedFile("vide.jpg", b""),
         }
         avant = fichiers_de_couverture()
@@ -134,9 +138,7 @@ class ArticleEnvoiCouvertureTests(TestCase):
         self.assertEqual(fichiers_de_couverture(), avant)
 
     def test_le_message_de_taille_est_en_francais(self):
-        response = self.creer(
-            cover=SimpleUploadedFile("lourde.jpg", b"\0" * (TAILLE_COUVERTURE_MAX + 1)),
-        )
+        response = self.creer(cover=jpeg_trop_lourd())
 
         self.assertEqual(response.json(), {"cover": ["L'image dépasse 5 Mo."]})
 
@@ -151,12 +153,7 @@ class ArticleEnvoiCouvertureTests(TestCase):
         self.assertIn("mégapixels", response.json()["cover"][0])
 
     def test_un_envoi_json_sans_image_reste_accepte(self):
-        response = self.client.post(
-            reverse("article-list"),
-            {"title": "Sans image", "content": "Contenu d'essai."},
-            content_type="application/json",
-            headers=porteur(self.auteur),
-        )
+        response = creer_en_json(self.client, self.auteur)
 
         self.assertEqual(response.status_code, 201)
         self.assertIsNone(response.json()["cover"])
@@ -164,12 +161,7 @@ class ArticleEnvoiCouvertureTests(TestCase):
     def test_un_patch_json_avec_cover_null_retire_l_image(self):
         article = Article.objects.get(pk=self.creer(cover=photo()).json()["id"])
 
-        response = self.client.patch(
-            reverse("article-detail", args=[article.pk]),
-            {"cover": None},
-            content_type="application/json",
-            headers=porteur(self.auteur),
-        )
+        response = modifier_en_json(self.client, article, self.auteur, {"cover": None})
 
         self.assertEqual(response.status_code, 200)
         self.assertIsNone(response.json()["cover"])
@@ -195,20 +187,12 @@ class ArticleNettoyageCouvertureTests(TestCase):
 
     def stocker(self, fichier):
         """Publie un article illustré et ouvre l'image que le serveur a gardée."""
-        response = self.client.post(
-            reverse("article-list"),
-            {"title": "Essai", "content": "Contenu d'essai.", "cover": fichier},
-            headers=porteur(self.auteur),
-        )
+        response = creer_en_multipart(self.client, self.auteur, cover=fichier)
         self.assertEqual(response.status_code, 201)
         return couverture_stockee(response)
 
     def test_la_position_gps_et_le_xmp_ne_sont_pas_gardes(self):
-        exif = Image.Exif()
-        exif[ExifTags.Base.Make] = "Téléphone"
-        exif[ExifTags.IFD.GPSInfo] = {ExifTags.GPS.GPSLatitude: (48.0, 51.0, 24.0)}
-
-        with self.stocker(photo(exif=exif, xmp=b"<x:xmpmeta>lieu</x:xmpmeta>")) as image:
+        with self.stocker(photo(exif=exif_avec_position(), xmp=b"<x:xmpmeta>lieu</x:xmpmeta>")) as image:
             self.assertEqual(dict(image.getexif()), {})
             self.assertNotIn("xmp", image.info)
 
@@ -229,14 +213,14 @@ class ArticleNettoyageCouvertureTests(TestCase):
             self.assertEqual(image.mode, "RGBA")
 
     def test_le_profil_de_couleur_est_garde(self):
-        profil = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+        profil = profil_srgb()
 
         with self.stocker(photo(icc_profile=profil)) as image:
             self.assertEqual(image.info.get("icc_profile"), profil)
 
     def test_le_profil_d_une_image_grise_ou_cmjn_n_est_pas_recopie(self):
         """Passée en RGB par le WebP, elle n'a plus les pixels que son profil décrit."""
-        profil = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+        profil = profil_srgb()
         for mode in ("L", "CMYK"):
             with self.subTest(mode=mode), self.stocker(photo(mode=mode, icc_profile=profil)) as image:
                 self.assertEqual(image.mode, "RGB")
@@ -251,23 +235,10 @@ class ArticleAdminCouvertureTests(TestCase):
         self.client.force_login(self.superutilisateur)
 
     def ajouter(self, cover):
-        return self.client.post(
-            reverse("admin:articles_article_add"),
-            {
-                "title": "Depuis l'admin",
-                "content": "Contenu d'essai.",
-                "author": self.superutilisateur.pk,
-                "status": Article.Statut.PUBLIE,
-                "cover": cover,
-            },
-        )
+        return ajouter_par_l_admin(self.client, self.superutilisateur, cover=cover)
 
     def test_une_image_envoyee_par_l_admin_est_reencodee_sans_gps(self):
-        exif = Image.Exif()
-        exif[ExifTags.Base.Make] = "Téléphone"
-        exif[ExifTags.IFD.GPSInfo] = {ExifTags.GPS.GPSLatitude: (48.0, 51.0, 24.0)}
-
-        response = self.ajouter(photo("vacances.jpg", exif=exif))
+        response = self.ajouter(photo("vacances.jpg", exif=exif_avec_position()))
 
         self.assertEqual(response.status_code, 302)
         couverture = Article.objects.get().cover.name
@@ -277,16 +248,12 @@ class ArticleAdminCouvertureTests(TestCase):
             self.assertEqual(dict(image.getexif()), {})
 
     def test_l_admin_refuse_un_gif_une_image_tronquee_et_une_image_de_plus_de_5_mo(self):
-        trop_lourde = photo().read() + b"\0" * (TAILLE_COUVERTURE_MAX + 1)
-        bruit = BytesIO()
-        Image.effect_noise((64, 64), 50).save(bruit, "JPEG")
-        tronquee = bruit.getvalue()[:len(bruit.getvalue()) // 2]
         refus = {
             "GIF": (photo("anime.gif", "GIF"), "Formats acceptés : JPEG, PNG et WebP."),
-            "plus de 5 Mo": (SimpleUploadedFile("lourde.jpg", trop_lourde), "L'image dépasse 5 Mo."),
+            "plus de 5 Mo": (jpeg_trop_lourd(), "L'image dépasse 5 Mo."),
             # Le message du champ de Django : la clé `invalid_image` n'est pas dans MESSAGES_COUVERTURE.
             "JPEG tronqué": (
-                SimpleUploadedFile("coupee.jpg", tronquee),
+                jpeg_tronque(),
                 ArticleAdminForm().fields["cover"].error_messages["invalid_image"],
             ),
         }
@@ -316,16 +283,7 @@ class ArticleAdminModificationTests(TestCase):
         self.couverture = self.article.cover.name
 
     def modifier(self, **champs):
-        return self.client.post(
-            reverse("admin:articles_article_change", args=[self.article.pk]),
-            {
-                "title": "Retitré",
-                "content": "Contenu d'essai.",
-                "author": self.superutilisateur.pk,
-                "status": Article.Statut.PUBLIE,
-                **champs,
-            },
-        )
+        return modifier_par_l_admin(self.client, self.article, title="Retitré", **champs)
 
     def test_une_modification_sans_nouvelle_image_garde_la_couverture(self):
         response = self.modifier()
