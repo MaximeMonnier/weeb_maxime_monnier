@@ -29,7 +29,6 @@ EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = env_str('EMAIL_HOST', 'localhost')
 EMAIL_PORT = env_int('EMAIL_PORT', 1025)
 
-# smtplib n'a aucun délai par défaut : un relais muet bloquerait le worker d'une vue publique.
 EMAIL_TIMEOUT = env_int('EMAIL_TIMEOUT', 10)
 
 # En dur : Mailpit n'attend ni compte ni TLS, en imposer depuis le .env ferait échouer l'envoi sans bruit.

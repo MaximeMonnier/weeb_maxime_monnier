@@ -13,17 +13,12 @@ SECRET_KEY = env_required('DJANGO_SECRET_KEY')
 # Forcé, pas lu : le debug exposerait code source et variables locales à chaque erreur.
 DEBUG = False
 
-# Sans hôte, Django refuse tout : mieux vaut un refus au démarrage qu'un 400 en ligne.
 ALLOWED_HOSTS = env_list('DJANGO_ALLOWED_HOSTS')
-if not ALLOWED_HOSTS:
-    raise ImproperlyConfigured(
-        "La variable d'environnement DJANGO_ALLOWED_HOSTS est absente ou vide. "
-        "Renseigne les noms de domaine servis par l'API, séparés par des virgules."
-    )
 # La sonde du conteneur (healthcheck.py) interroge 127.0.0.1 : absent, chaque passage reçoit un 400.
 if '127.0.0.1' not in ALLOWED_HOSTS:
     raise ImproperlyConfigured(
-        "DJANGO_ALLOWED_HOSTS doit contenir 127.0.0.1, l'hôte qu'interroge la sonde de santé du conteneur."
+        "DJANGO_ALLOWED_HOSTS doit contenir les noms de domaine servis par l'API, séparés par des "
+        "virgules, et 127.0.0.1, l'hôte qu'interroge la sonde de santé du conteneur."
     )
 
 # Vide accepté : même domaine, pas de CORS. Un front sur son propre domaine doit y figurer.
@@ -35,16 +30,14 @@ DATABASES = postgres_database()
 # setdefault : une affectation effacerait les OPTIONS de postgres_database().
 DATABASES['default'].setdefault('OPTIONS', {})['sslmode'] = env_str('POSTGRES_SSLMODE', 'require')
 
-# Compteurs des quotas et bornes d'envoi d'email, partagés par les workers Gunicorn :
-# en mémoire, chacun tiendrait les siens.
-# La table vient de `createcachetable`, pas d'une migration (docker-entrypoint.sh).
+# Quotas et bornes d'email en base, partagés par les workers Gunicorn (en mémoire, chacun les
+# siens). La table vient de `createcachetable`, pas d'une migration (docker-entrypoint.sh).
 CACHES = {
     'default': {
         'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
         'LOCATION': 'cache_quotas',
-        # Une clé par scope et par adresse, une par compte et par email borné : ~200 adresses atteignent 1000. Django purge alors les
-        # expirés, puis un tiers par ordre alphabétique : les bornes d'envoi d'email d'abord, puis les
-        # compteurs par scope (`account_delete` en tête). Plus haut, le COUNT(*) grossit.
+        # ~200 adresses atteignent 1000 clés : Django purge les expirées, puis un tiers par ordre
+        # alphabétique, bornes d'email d'abord, puis `account_delete`. Plus haut, COUNT(*) grossit.
         'OPTIONS': {'MAX_ENTRIES': 1000},
     }
 }
@@ -82,8 +75,6 @@ if not ADMINS:
 SECURE_SSL_REDIRECT = True
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
-SECURE_CONTENT_TYPE_NOSNIFF = True
-X_FRAME_OPTIONS = 'DENY'
 
 # Pages de l'admin : ses gabarits n'ont ni script ni style en ligne. La CSP du site est dans frontend/nginx.conf.
 # Liste reconstruite, pas `+=` : un test qui recharge ce module doublerait celle de base.py.
@@ -100,9 +91,9 @@ SECURE_CSP = {
 # HSTS ne se révoque pas facilement : défaut court, à monter par paliers (86400, puis 31536000).
 SECURE_HSTS_SECONDS = env_int('DJANGO_HSTS_SECONDS', 3600)
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
-# Le préchargement exige un an et couvrirait tous les sous-domaines, recette en HTTP comprise.
+# Préchargement à un an seulement : il couvrirait tous les sous-domaines, recette en HTTP comprise.
 SECURE_HSTS_PRELOAD = SECURE_HSTS_SECONDS >= 31536000
-# Préchargement HSTS : exige un an de max-age, voulu seulement quand la pile quittera localhost.
+# W021, préchargement éteint : voulu tant que la pile est jointe sur localhost.
 SILENCED_SYSTEM_CHECKS = ['security.W021']
 
 # Exigé : un proxy qui ÉCRASE l'en-tête, sinon un client le forge et contourne HTTPS.

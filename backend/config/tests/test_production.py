@@ -61,13 +61,11 @@ class ReglagesDeProductionTests(SimpleTestCase):
     def test_debug_reste_faux_meme_demande(self):
         self.assertFalse(reglages_de_production(DJANGO_DEBUG="1").DEBUG)
 
-    def test_sans_hote_le_demarrage_est_refuse(self):
-        with self.assertRaisesMessage(ImproperlyConfigured, "DJANGO_ALLOWED_HOSTS"):
-            reglages_de_production(DJANGO_ALLOWED_HOSTS="")
-
     def test_sans_l_hote_de_la_sonde_le_demarrage_est_refuse(self):
-        with self.assertRaisesMessage(ImproperlyConfigured, "127.0.0.1"):
-            reglages_de_production(DJANGO_ALLOWED_HOSTS="weeb.example")
+        for hotes in ("", "weeb.example"):
+            with self.subTest(hotes=hotes):
+                with self.assertRaisesRegex(ImproperlyConfigured, r"DJANGO_ALLOWED_HOSTS.*127\.0\.0\.1"):
+                    reglages_de_production(DJANGO_ALLOWED_HOSTS=hotes)
 
     def test_sans_destinataire_des_500_le_demarrage_est_refuse(self):
         with self.assertRaisesMessage(ImproperlyConfigured, "DJANGO_ADMINS"):

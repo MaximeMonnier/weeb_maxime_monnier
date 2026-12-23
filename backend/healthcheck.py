@@ -19,7 +19,7 @@ try:
         if response.status == 200:
             sys.exit(0)
         print(f'Code de réponse inattendu : {response.status}', file=sys.stderr)
-except Exception as error:  # noqa: BLE001 — toute erreur signifie « pas prêt »
+except Exception as error:  # noqa: BLE001 : toute erreur signifie « pas prêt »
     print(f'API injoignable : {error}', file=sys.stderr)
 
 sys.exit(1)
