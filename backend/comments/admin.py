@@ -18,5 +18,9 @@ class CommentAdmin(EnregistrementSousVerrou, admin.ModelAdmin):
     # Un commentaire s'écrit sur le site, sous le nom de son auteur : l'admin ne le réécrit ni ne le crée.
     readonly_fields = ("article", "author", "content", "created_at", "updated_at")
 
+    def get_queryset(self, request):
+        # La liste et la fiche n'affichent que le titre de l'article.
+        return super().get_queryset(request).defer("article__content", "article__texte")
+
     def has_add_permission(self, request):
         return False
