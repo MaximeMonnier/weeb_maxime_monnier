@@ -73,6 +73,23 @@ class ModerationTests(TestCase):
 
         self.assertFalse(Comment.objects.exists())
 
+    def test_masquer_deux_fois_garde_la_date_du_premier_masquage(self):
+        self.basculer(self.auteur)
+        self.assertTrue(self.est_masque())
+        date = self.commentaire.updated_at
+
+        for corps in ({"is_hidden": True}, {}):
+            with self.subTest(corps=corps):
+                reponse = self.basculer(self.auteur, corps=corps)
+
+                self.assertEqual(reponse.json(), {"id": self.commentaire.pk, "is_hidden": True})
+                self.assertTrue(self.est_masque())
+                self.assertEqual(self.commentaire.updated_at, date)
+
+        self.basculer(self.auteur, is_hidden=False)
+        self.assertFalse(self.est_masque())
+        self.assertGreater(self.commentaire.updated_at, date)
+
     def test_un_content_envoye_est_ignore(self):
         reponse = self.basculer(self.auteur, corps={"is_hidden": True, "content": "Réécrit."})
 

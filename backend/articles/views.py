@@ -128,6 +128,14 @@ class ArticleViewSet(viewsets.ModelViewSet):
             verrouiller_les_categories(serializer)
             serializer.save()
 
+    def perform_destroy(self, instance):
+        # Compte et article relus sous verrou, le droit rejoué : l'un ou l'autre a pu changer depuis get_object().
+        with transaction.atomic():
+            membre_sous_verrou(self.request.user)
+            article = get_object_or_404(Article.objects.select_for_update(), pk=instance.pk)
+            self.check_object_permissions(self.request, article)
+            article.delete()
+
 
 class CategoryListView(generics.ListAPIView):
     """Les catégories : lecture PUBLIQUE, non paginée (liste courte, lue entière par le blog et le formulaire)."""

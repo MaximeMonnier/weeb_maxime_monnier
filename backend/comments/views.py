@@ -76,4 +76,7 @@ class CommentModerationView(generics.UpdateAPIView):
                 self.get_queryset().select_for_update(of=("self",)), pk=serializer.instance.pk
             )
             self.check_object_permissions(self.request, serializer.instance)
-            serializer.save()
+            # Déjà dans l'état demandé : save() avancerait la date du masquage, que l'admin affiche.
+            actuel = serializer.instance.is_hidden
+            if serializer.validated_data.get("is_hidden", actuel) != actuel:
+                serializer.save()

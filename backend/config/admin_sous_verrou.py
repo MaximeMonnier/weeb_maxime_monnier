@@ -19,13 +19,17 @@ class EnregistrementSousVerrou:
             actuel = get_object_or_404(
                 type(obj)._base_manager.select_for_update(no_key=True), pk=obj.pk
             )
+            a_ecrire = set(form.changed_data)
             for champ in obj._meta.concrete_fields:
                 if champ.name not in form.changed_data:
                     setattr(obj, champ.attname, getattr(actuel, champ.attname))
+                elif getattr(obj, champ.attname) == getattr(actuel, champ.attname):
+                    # Un autre vient d'y mettre la même valeur.
+                    a_ecrire.discard(champ.name)
             # Django réécrit ensuite chaque relation restée dans cleaned_data.
             for relation in obj._meta.many_to_many:
                 if relation.name not in form.changed_data:
                     form.cleaned_data.pop(relation.name, None)
             # Rien de changé : ne rien écrire, save() avancerait les dates automatiques.
-            if form.changed_data:
+            if a_ecrire:
                 super().save_model(request, obj, form, change)

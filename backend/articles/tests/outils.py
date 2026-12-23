@@ -96,6 +96,22 @@ def en_fichier(image, nom, format_pillow, **options):
     return SimpleUploadedFile(nom, contenu.getvalue())
 
 
+def png_a_couleur_transparente(profondeur, type_de_couleur, pixels, transparente):
+    """Un PNG d'une ligne, écrit octet par octet : Pillow n'en produit ni en 48 bits ni en gris de 2 ou 4 bits."""
+    def bloc(nom, contenu):
+        return struct.pack(">I", len(contenu)) + nom + contenu + struct.pack(">I", zlib.crc32(nom + contenu))
+
+    canaux = 3 if type_de_couleur == 2 else 1
+    largeur = len(pixels) * 8 // (profondeur * canaux)
+    return SimpleUploadedFile("image.png", b"".join((
+        b"\x89PNG\r\n\x1a\n",
+        bloc(b"IHDR", struct.pack(">IIBBBBB", largeur, 1, profondeur, type_de_couleur, 0, 0, 0)),
+        bloc(b"tRNS", struct.pack(f">{canaux}H", *transparente)),
+        bloc(b"IDAT", zlib.compress(b"\0" + pixels)),
+        bloc(b"IEND", b""),
+    )))
+
+
 def jpeg_trop_lourd():
     """Un JPEG valide, gonflé au-delà de la taille admise."""
     return SimpleUploadedFile("lourde.jpg", photo().read() + b"\0" * (TAILLE_COUVERTURE_MAX + 1))

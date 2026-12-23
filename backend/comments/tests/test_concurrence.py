@@ -43,10 +43,6 @@ class CommentaireConcurrentTests(CourseTestCase):
         self.assertFalse(Article.objects.exists())
         self.assertFalse(Comment.objects.exists())
 
-    def commenter_apres_la_liste_chargee(self, supprimer):
-        """Le commentaire arrive après que Django a listé ceux à effacer, avant le verrou de l'article."""
-        self.commenter_pendant(supprimer, Collector, "delete", statut=201)
-
     def test_un_commentaire_s_enregistre(self):
         self.assertEqual(self.commenter().status_code, 201)
         self.assertEqual(Comment.objects.count(), 1)
@@ -85,14 +81,11 @@ class CommentaireConcurrentTests(CourseTestCase):
         # Tombe si le verrou quitte le signal pour la vue des articles : la cascade du compte n'y passe pas.
         self.commenter_pendant(lambda: supprimer_le_compte(self.membre))
 
-    def test_un_commentaire_apres_la_liste_chargee_suit_la_suppression_de_l_article(self):
-        """Tombe si le verrou ne ré-efface pas les commentaires : Django n'a effacé que ceux de sa liste."""
-        self.commenter_apres_la_liste_chargee(lambda: Client().delete(
-            reverse("article-detail", args=[self.article.pk]), headers=porteur(self.membre),
-        ))
-
     def test_un_commentaire_apres_la_liste_chargee_suit_la_suppression_du_compte_de_l_auteur(self):
-        self.commenter_apres_la_liste_chargee(lambda: supprimer_le_compte(self.membre))
+        # Tombe si le signal ne ré-efface pas les commentaires : Django n'a effacé que ceux de sa liste.
+        self.commenter_pendant(
+            lambda: supprimer_le_compte(self.membre), Collector, "delete", statut=201,
+        )
 
 
 class ModerationConcurrenteTests(CourseTestCase):
@@ -123,15 +116,16 @@ class ModerationConcurrenteTests(CourseTestCase):
         self.assertEqual(statut, 200)
         self.assertTrue(self.commentaire.is_hidden)
 
-    def test_un_masquage_apres_la_relecture_attend_l_enregistrement(self):
-        # Tombe sans le verrou du commentaire : save() le démasquerait.
+    def test_un_texte_change_apres_la_relecture_attend_l_enregistrement(self):
+        # Tombe sans le verrou du commentaire : save() réécrirait l'ancien texte.
         statut = self.moderer_pendant(
-            lambda: Comment.objects.filter(pk=self.commentaire.pk).update(is_hidden=True), {},
-            pause=(Comment, "save"),
+            lambda: Comment.objects.filter(pk=self.commentaire.pk).update(content="Réécrit."),
+            {"is_hidden": True}, pause=(Comment, "save"),
         )
 
         self.assertEqual(statut, 200)
         self.assertTrue(self.commentaire.is_hidden)
+        self.assertEqual(self.commentaire.content, "Réécrit.")
 
     def test_un_membre_desactive_a_l_instant_ne_masque_plus(self):
         statut = self.moderer_pendant(

@@ -4,7 +4,9 @@ from django.test import Client
 from django.urls import reverse
 
 from accounts.models import CustomUser
-from config.outils_de_test import CourseTestCase, compte, porteur, supprimer_le_compte
+from config.outils_de_test import (
+    CourseTestCase, compte, porteur, superutilisateur, supprimer_le_compte,
+)
 
 from .. import serializers
 from ..models import Article, Category
@@ -50,15 +52,71 @@ class CouvertureConcurrenteTests(CourseTestCase):
             title="Illustré", content="Contenu d'essai.", author=auteur, cover=photo(),
         )
 
+        # Par l'admin, qui ne verrouille pas avant : l'API ferait attendre le remplacement.
+        admin = Client()
+        admin.force_login(superutilisateur())
+
         suppression, remplacement = self.course(
-            lambda: Client().delete(reverse("article-detail", args=[article.pk]), headers=porteur(auteur)),
+            lambda: admin.post(reverse("admin:articles_article_delete", args=[article.pk]), {"post": "yes"}),
             lambda: patch_multipart(Client(), article, auteur, {"cover": photo()}),
             Collector, "delete",
         )
 
         self.assertEqual(remplacement.status_code, 200)
-        self.assertEqual(suppression.status_code, 204)
+        self.assertEqual(suppression.status_code, 302)
         self.assertEqual(fichiers_de_couverture(), fichiers)
+
+
+class SuppressionCroiseeTests(CourseTestCase):
+    """Une suppression juge le membre et l'article tels qu'ils sont au moment d'effacer."""
+
+    def setUp(self):
+        self.auteur = compte()
+        self.article = Article.objects.create(title="Article", content="Un contenu.", author=self.auteur)
+
+    def supprimer(self):
+        return Client().delete(
+            reverse("article-detail", args=[self.article.pk]), headers=porteur(self.auteur),
+        )
+
+    def supprimer_pendant(self, changement, pause=(ArticleViewSet, "perform_destroy")):
+        """Suspend la suppression le temps de `changement`, par défaut avant la relecture ; rend les deux réponses."""
+        return self.course(self.supprimer, changement, *pause)
+
+    def test_un_membre_desactive_a_l_instant_ne_supprime_plus(self):
+        reponse, _ = self.supprimer_pendant(
+            lambda: CustomUser.objects.filter(pk=self.auteur.pk).update(is_active=False),
+        )
+
+        self.assertEqual(reponse.status_code, 401)
+        self.assertTrue(Article.objects.exists())
+
+    def test_l_auteur_remplace_a_l_instant_recoit_403(self):
+        autre = compte("autre@example.com")
+
+        reponse, _ = self.supprimer_pendant(
+            lambda: Article.objects.filter(pk=self.article.pk).update(author=autre),
+        )
+
+        self.assertEqual(reponse.status_code, 403)
+        self.assertTrue(Article.objects.exists())
+
+    def test_un_auteur_remplace_apres_la_relecture_attend_la_suppression(self):
+        # Tombe sans le verrou de l'article : l'article déjà confié à un autre serait effacé.
+        autre = compte("autre@example.com")
+
+        reponse, remplaces = self.supprimer_pendant(
+            lambda: Article.objects.filter(pk=self.article.pk).update(author=autre),
+            pause=(Collector, "delete"),
+        )
+
+        self.assertEqual(reponse.status_code, 204)
+        self.assertEqual(remplaces, 0)
+
+    def test_deux_suppressions_de_front_n_en_reussissent_qu_une(self):
+        reponses = self.supprimer_pendant(self.supprimer)
+
+        self.assertEqual(sorted(reponse.status_code for reponse in reponses), [204, 404])
 
 
 class ModificationsCroiseesTests(CourseTestCase):
