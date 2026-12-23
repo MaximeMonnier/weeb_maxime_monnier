@@ -15,6 +15,11 @@ permissions:
   contents: read
 
 jobs:
+  tests:
+    # Sur main seulement : ailleurs, tests.yml se lance de lui-même.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/tests.yml
+
   construire:
     name: image ${{ matrix.image }}
     runs-on: ubuntu-latest
@@ -239,8 +244,8 @@ jobs:
 
   etiqueter:
     name: étiquette latest
-    # Après les DEUX publications : sinon une seule image avancerait son `latest`.
-    needs: publier
+    # Après les tests et les DEUX publications : sinon une seule image avancerait son `latest`.
+    needs: [tests, publier]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -265,8 +270,8 @@ jobs:
 
   deployer:
     name: déploiement
-    # Après les DEUX publications : un SHA dont une seule image est publiée ne se tire pas.
-    needs: publier
+    # Après les tests et les DEUX publications : un SHA dont une seule image est publiée ne se tire pas.
+    needs: [tests, publier]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
