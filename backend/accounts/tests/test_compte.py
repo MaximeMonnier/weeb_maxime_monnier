@@ -17,7 +17,6 @@ from config.outils_de_test import (
     compte,
     enregistrer_la_liste,
     jouer_la_migration,
-    rafraichir,
     se_connecter,
     superutilisateur,
 )
@@ -174,7 +173,7 @@ class RegisterTests(TestCase):
 
 
 class AccountDeleteTests(TestCase):
-    """La suppression exige le mot de passe, emporte articles et commentaires, coupe les sessions."""
+    """La suppression exige le mot de passe et emporte les articles et commentaires du membre."""
 
     def setUp(self):
         self.url = reverse("account-delete")
@@ -191,19 +190,16 @@ class AccountDeleteTests(TestCase):
         return self.client.delete(self.url, corps, content_type="application/json", **en_tetes)
 
     def test_le_membre_supprime_son_compte_ses_articles_et_ses_commentaires(self):
+        garde = Comment.objects.create(
+            article=self.article_d_un_autre, author=self.article_d_un_autre.author, content="De rien.",
+        )
+
         response = self.supprimer({"password": MOT_DE_PASSE}, self.session["access"])
 
         self.assertEqual(response.status_code, 204)
         self.assertFalse(CustomUser.objects.filter(pk=self.membre.pk).exists())
         self.assertEqual(list(Article.objects.all()), [self.article_d_un_autre])
-        self.assertFalse(Comment.objects.exists())
-
-    def test_le_refresh_emis_avant_ne_se_renouvelle_plus(self):
-        self.supprimer({"password": MOT_DE_PASSE}, self.session["access"])
-
-        response = rafraichir(self.client, self.session["refresh"])
-
-        self.assertEqual(response.status_code, 401)
+        self.assertQuerySetEqual(Comment.objects.all(), [garde])
 
     def test_le_jeton_seul_ne_suffit_pas(self):
         for corps in ({}, {"password": "MauvaisSecret789"}):

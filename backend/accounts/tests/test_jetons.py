@@ -113,10 +113,10 @@ class JWTMessagesTests(TestCase):
         refresh = RefreshToken.for_user(self.user)
         self.user.delete()
 
-        self.assertEqual(
-            rafraichir(self.client, refresh).json()["detail"],
-            "Aucun compte actif ne correspond à ce jeton.",
-        )
+        response = rafraichir(self.client, refresh)
+
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.json()["detail"], "Aucun compte actif ne correspond à ce jeton.")
 
     def test_un_jeton_illisible_sur_une_route_protegee(self):
         """Le refus mêle les deux catalogues : le motif de simplejwt, le détail du nôtre."""

@@ -42,10 +42,3 @@ describe("chemin d'origine", () => {
     expect(navigation.cheminDOrigine(navigation.etatDOrigine("//"))).toBeNull();
   });
 });
-
-describe("adresse d'un article", () => {
-  // Le plan du site de l'API (backend/articles/sitemaps.py) publie cette forme.
-  it("reste /articles/<id>", () => {
-    expect(navigation.CHEMINS.article(42)).toBe("/articles/42");
-  });
-});

@@ -1,5 +1,3 @@
-"""Le rapport d'une 500 part aux ADMINS sans mot de passe, jeton, email du compte, IP ni Referer."""
-
 from unittest.mock import patch
 from urllib.parse import urlencode
 

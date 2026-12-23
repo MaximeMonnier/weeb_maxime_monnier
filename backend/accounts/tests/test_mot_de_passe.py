@@ -69,6 +69,8 @@ class PasswordValidationTests(TestCase):
         self.assertEqual(response.status_code, 400)
         # Sous la clé du champ, et non à la racine : c'est là que le formulaire l'affiche.
         self.assertIn("password", response.json())
+        # LANGUAGE_CODE tient les libellés de Django, validateurs de mot de passe compris.
+        self.assertIn("Ce mot de passe est trop courant.", response.json()["password"])
         self.assertEqual(CustomUser.objects.filter(email="nouveau@example.com").count(), 0)
 
     def test_confirmation_refuse_un_mot_de_passe_faible(self):
@@ -78,12 +80,6 @@ class PasswordValidationTests(TestCase):
         self.assertIn("new_password", response.json())
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password("AncienMotDePasse123"))
-
-    def test_les_messages_de_refus_sortent_en_francais(self):
-        """LANGUAGE_CODE tient les libellés de Django, validateurs de mot de passe compris."""
-        response = self.register(self.WEAK_PASSWORD)
-
-        self.assertIn("Ce mot de passe est trop courant.", response.json()["password"])
 
     def test_inscription_refuse_un_mot_de_passe_tire_de_l_email(self):
         """Testé à l'inscription : la confirmation ne connaît pas encore le compte, la similarité y serait muette."""

@@ -37,14 +37,10 @@ def envoyer(client, corps):
 class ContactEnvoiPublicTests(TestCase):
     """Envoyer n'exige aucun compte : tout tient à l'AllowAny de la vue."""
 
-    def test_un_visiteur_sans_compte_est_accepte(self):
+    def test_le_message_est_enregistre_tel_quel(self):
         response = envoyer(self.client, MESSAGE)
 
         self.assertEqual(response.status_code, 201)
-        self.assertEqual(Contact.objects.count(), 1)
-
-    def test_le_message_est_enregistre_tel_quel(self):
-        envoyer(self.client, MESSAGE)
         contact = Contact.objects.get()
 
         for champ, valeur in MESSAGE.items():
@@ -249,7 +245,7 @@ class ContactOrdreTests(TestCase):
 
 
 class ContactModeleTests(TestCase):
-    """Cinq champs saisis, une date posée par le serveur, le sujet pour étiquette."""
+    """Le sujet sert d'étiquette au message."""
 
     def test_le_sujet_sert_d_etiquette(self):
         """Le sujet titre le formulaire de l'admin, au lieu de « Contact object (1) »."""
