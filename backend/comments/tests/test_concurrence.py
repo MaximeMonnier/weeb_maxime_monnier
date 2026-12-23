@@ -103,12 +103,12 @@ class ModerationConcurrenteTests(CourseTestCase):
         article = Article.objects.create(title="Article", content="Un contenu.", author=self.auteur)
         self.commentaire = commenter(article, self.auteur)
 
-    def moderer_pendant(self, changement, corps):
-        """Suspend un PATCH de l'auteur avant son écriture, le temps de `changement`."""
+    def moderer_pendant(self, changement, corps, membre=None):
+        """Suspend un PATCH, de l'auteur par défaut, avant son écriture, le temps de `changement`."""
         def moderer():
             return Client().patch(
                 reverse("comment-detail", args=[self.commentaire.pk]), corps,
-                content_type="application/json", headers=porteur(self.auteur),
+                content_type="application/json", headers=porteur(membre or self.auteur),
             )
 
         reponse, _ = self.course(moderer, changement, CommentModerationView, "perform_update")
@@ -130,4 +130,15 @@ class ModerationConcurrenteTests(CourseTestCase):
         )
 
         self.assertEqual(statut, 401)
+        self.assertFalse(self.commentaire.is_hidden)
+
+    def test_le_personnel_destitue_pendant_son_patch_recoit_403(self):
+        personnel = compte("equipe@example.com", is_staff=True)
+
+        statut = self.moderer_pendant(
+            lambda: CustomUser.objects.filter(pk=personnel.pk).update(is_staff=False),
+            {"is_hidden": True}, personnel,
+        )
+
+        self.assertEqual(statut, 403)
         self.assertFalse(self.commentaire.is_hidden)

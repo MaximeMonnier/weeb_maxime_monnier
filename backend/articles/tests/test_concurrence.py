@@ -98,3 +98,16 @@ class ModificationsCroiseesTests(CourseTestCase):
         )
 
         self.assertEqual(self.article.content, "Un contenu neuf.")
+
+    def test_l_auteur_remplace_pendant_sa_modification_recoit_403(self):
+        autre = compte("autre@example.com")
+
+        reponse, _ = self.course(
+            lambda: self.modifier({"content": "Un contenu neuf."}),
+            lambda: Article.objects.filter(pk=self.article.pk).update(author=autre),
+            serializers, "sans_retour_chariot",
+        )
+
+        self.assertEqual(reponse.status_code, 403)
+        self.article.refresh_from_db()
+        self.assertEqual(self.article.content, "Contenu d'essai.")
