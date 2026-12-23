@@ -4,7 +4,7 @@ from io import BytesIO
 from uuid import uuid4
 
 from django.core.files.base import ContentFile
-from PIL import Image, ImageOps
+from PIL import Image, ImageChops, ImageOps
 
 TAILLE_COUVERTURE_MAX = 5 * 1024 * 1024
 # Format lu par Pillow → nom montré, dans l'ordre du message.
@@ -41,14 +41,35 @@ def controler_la_taille(fichier):
         raise CouvertureRefusee("trop_lourde")
 
 
+def opacite_en_16_bits(image, transparente):
+    """Le masque d'une image I;16 : 0 où le pixel vaut la couleur transparente, 255 ailleurs."""
+    # Octet faible et octet fort lus comme deux canaux : Pillow ne sait pas comparer 16 bits d'un coup.
+    canaux = Image.frombytes("LA", image.size, image.tobytes()).split()
+    ecarts = [
+        canal.point([0 if valeur == octet else 255 for valeur in range(256)])
+        for canal, octet in zip(canaux, transparente.to_bytes(2, "little"))
+    ]
+    return ImageChops.lighter(*ecarts)
+
+
 def en_pleines_couleurs(image):
     """L'image dans un mode que la réduction et le WebP rendent fidèlement."""
+    transparente = image.info.get("transparency")
+    # En 16 bits, le WebP écrête à 255 : presque tout sort blanc.
+    if image.mode.startswith("I"):
+        gris = image.point(lambda valeur: valeur / 256).convert("L")
+        if image.mode != "I;16" or transparente is None:
+            return gris
+        # Sans quoi convert() chercherait la valeur 16 bits parmi les gris ramenés à 8.
+        gris.info.pop("transparency", None)
+        gris.putalpha(opacite_en_16_bits(image, transparente))
+        return gris.convert("RGBA")
+    # Avant la réduction, qui mêlerait la couleur transparente à ses voisines.
+    if transparente is not None:
+        return image.convert("RGBA")
     # En P ou 1, thumbnail prend un pixel sur deux : une trame disparaît.
     if image.mode in ("P", "1"):
         return image.convert("RGBA" if image.has_transparency_data else "RGB")
-    # En 16 bits, le WebP écrête à 255 : presque tout sort blanc.
-    if image.mode.startswith("I"):
-        return image.point(lambda valeur: valeur / 256).convert("L")
     return image
 
 

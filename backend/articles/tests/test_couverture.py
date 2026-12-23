@@ -236,6 +236,35 @@ class ArticleNettoyageCouvertureTests(TestCase):
                 if cas == "P transparent":
                     self.assertEqual(gardee.getpixel((800, 12))[3], 0)
 
+    def test_la_couleur_transparente_d_un_png_est_gardee(self):
+        """Une couleur désignée transparente le reste, image réduite ou non ; sa voisine reste opaque."""
+        couleurs = {
+            "RGB": ((255, 0, 0), (254, 0, 0)),
+            "L": (100, 101),
+            # Voisines d'un seul octet, le faible puis le fort : les deux doivent compter.
+            "I;16": (20_000, 20_001),
+            "I;16 octet fort": (20_000, 20_256),
+        }
+        for cas, (transparente, voisine) in couleurs.items():
+            for largeur in (400, 3200):
+                envoyee = Image.new(cas.split()[0], (largeur, 32), voisine)
+                # Une image et non la valeur : en 16 bits, paste() en écrirait une autre.
+                envoyee.paste(Image.new(envoyee.mode, (largeur // 2, 32), transparente), (0, 0))
+                fichier = en_fichier(envoyee, "image.png", "PNG", transparency=transparente)
+                with self.subTest(mode=cas, largeur=largeur), self.stocker(fichier) as gardee:
+                    self.assertEqual(gardee.mode, "RGBA")
+                    bord = gardee.width - 1
+                    self.assertEqual([gardee.getpixel((x, 4))[3] for x in (0, bord)], [0, 255])
+
+    def test_un_trait_transparent_reduit_ne_se_fond_pas_dans_ses_voisins(self):
+        """Réduit de moitié, un trait noir transparent rend son voisin blanc à demi transparent, pas gris."""
+        for mode, transparente in (("L", 0), ("RGB", (0, 0, 0))):
+            fichier = en_fichier(rayures(mode), "image.png", "PNG", transparency=transparente)
+            with self.subTest(mode=mode), self.stocker(fichier) as gardee:
+                *couleur, alpha = gardee.getpixel((800, 4))
+                self.assertAlmostEqual(alpha, 128, delta=3)
+                self.assertGreater(min(couleur), 250)
+
     def test_le_profil_de_couleur_est_garde(self):
         profil = profil_srgb()
 
