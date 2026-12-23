@@ -21,6 +21,7 @@ from accounts.validators import (
 )
 from articles.models import LONGUEUR_CONTENU_MAX, LONGUEUR_CONTENU_MIN, Article
 from articles.couverture import FORMATS_COUVERTURE, TAILLE_COUVERTURE_MAX
+from articles.sitemaps import ArticlesSitemap
 from articles.views import LONGUEUR_RECHERCHE_MAX
 from comments.models import LONGUEUR_COMMENTAIRE_MAX, LONGUEUR_COMMENTAIRE_MIN
 from config.settings import base
@@ -166,6 +167,15 @@ class ReglesJumellesTests(SimpleTestCase):
         page = self.source("src/pages/Privacy.tsx")
         self.assertRegex(page, r"\btrois\s+choses\b")
         self.assertRegex(page, r"écart\s+d'horloge")
+
+    def test_l_adresse_d_un_article(self):
+        chemins = self.constante("src/lib/navigation.ts", "CHEMINS")
+        forme = re.search(r"\barticle:[^`]*`([^`]+)`", chemins)
+        self.assertIsNotNone(forme, "CHEMINS.article introuvable")
+
+        self.assertEqual(
+            forme.group(1).replace("${id}", "42"), ArticlesSitemap().location(Article(pk=42)),
+        )
 
     def test_la_taille_de_la_couverture(self):
         taille = self.entier(self.COUVERTURE, "TAILLE_IMAGE_MAX")
