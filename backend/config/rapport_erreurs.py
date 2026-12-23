@@ -3,11 +3,12 @@
 from django.db import DatabaseError
 from django.views.debug import ExceptionReporter, SafeExceptionReporterFilter
 
-# Le Referer de la page de réinitialisation porte l'uid et le jeton encore valables.
+# Le Referer peut porter une adresse avec ses paramètres.
 # QUERY_STRING et RAW_URI (posé par gunicorn) répètent les paramètres GET masqués par le rapport.
-EN_TETES_MASQUES = frozenset(
-    {'REMOTE_ADDR', 'HTTP_X_REAL_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_REFERER', 'QUERY_STRING', 'RAW_URI'}
-)
+EN_TETES_MASQUES = frozenset({
+    'REMOTE_ADDR', 'HTTP_X_REAL_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_FORWARDED', 'HTTP_CF_CONNECTING_IP',
+    'HTTP_REFERER', 'QUERY_STRING', 'RAW_URI',
+})
 
 
 class FiltreSansDonneesPersonnelles(SafeExceptionReporterFilter):

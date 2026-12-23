@@ -8,7 +8,8 @@ import urllib.request
 # /health/ lit la base : un Gunicorn devant une base injoignable répond quand même au TCP.
 # 127.0.0.1 doit figurer dans DJANGO_ALLOWED_HOSTS, sinon Django répond 400.
 URL = 'http://127.0.0.1:8000/health/'
-TIMEOUT_SECONDS = 5
+# Sous les 5 s que Compose lui laisse, sinon Docker la coupe avant qu'elle dise pourquoi.
+TIMEOUT_SECONDS = 3
 
 # Gunicorn joint sans le nginx : la sonde rejoue son en-tête, sinon la production répond 301.
 request = urllib.request.Request(URL, headers={'X-Forwarded-Proto': 'https'})
