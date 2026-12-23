@@ -40,6 +40,7 @@ class PasswordResetRequestTests(TestCase):
         self.assertNotIn("token", response.json())
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, ["actif@example.com"])
+        self.assertEqual(mail.outbox[0].subject, "Weeb : réinitialisation de votre mot de passe")
         self.assertIn("/reset-password?uid=", mail.outbox[0].body)
 
     def test_un_compte_sans_mot_de_passe_utilisable_recoit_le_lien(self):

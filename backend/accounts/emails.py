@@ -63,7 +63,7 @@ def send_password_reset_link(user):
         user,
         LIEN_REINITIALISATION,
         PASSWORD_RESET_LINK_WINDOW,
-        "Réinitialisation de votre mot de passe — Weeb",
+        "Weeb : réinitialisation de votre mot de passe",
         message,
         "Échec de l'envoi du lien de réinitialisation",
     )
@@ -100,7 +100,7 @@ def send_registration_attempt_notice(user):
         user,
         "avis-inscription",
         REGISTRATION_NOTICE_WINDOW,
-        "Tentative d'inscription — Weeb",
+        "Weeb : tentative d'inscription",
         message,
         "Échec de l'envoi de l'avis de tentative d'inscription",
     )
