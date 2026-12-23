@@ -34,7 +34,7 @@ def attach_cover(article, photo):
 
 def demo_author():
     """Le compte qui signe les articles : inactif et sans mot de passe, nul ne s'y connecte."""
-    author = CustomUser.objects.filter(email=DEMO_AUTHOR_EMAIL).first()
+    author = CustomUser.objects.verrouiller(email=DEMO_AUTHOR_EMAIL)
     if author is None:
         # Sans mot de passe, create_user en pose un inutilisable.
         author = CustomUser.objects.create_user(
@@ -96,7 +96,8 @@ def synchroniser(attendus, posees):
     category_of = {title: category for title, _, _, category in attendus}
     author = demo_author()
     # Un titre retiré de la liste n'est ni réécrit ni illustré.
-    existants = list(author.articles.filter(title__in=photo_of))
+    # Sous verrou, sinon ce qui change entre cette lecture et l'écriture serait écrasé.
+    existants = list(author.articles.select_for_update().filter(title__in=photo_of))
     maintenant = timezone.now()
     manquants = creer_les_manquants(attendus, existants, author, posees, maintenant)
     reecrits = reecrire(existants, attendus)

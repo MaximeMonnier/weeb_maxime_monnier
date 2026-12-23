@@ -5,8 +5,9 @@ from django.core.management import CommandError, call_command
 from django.test import TestCase, override_settings
 
 from accounts.models import CustomUser
-from config.outils_de_test import compte
+from config.outils_de_test import CourseTestCase, compte
 
+from ..management.commands import peupler_articles
 from ..management.commands.peupler_articles import DEMO_AUTHOR_EMAIL, demo_author
 from ..models import Article, Category
 from ..texte import texte_brut
@@ -235,3 +236,27 @@ class PeuplerArticlesTests(TestCase):
         call_command("peupler_articles", "--production", stdout=StringIO())
 
         self.assertEqual(self.demonstration().count(), 30)
+
+
+@override_settings(DEBUG=True)
+class PeuplementConcurrentTests(CourseTestCase):
+    """Ce qui change pendant que la commande tourne n'est pas écrasé."""
+
+    def test_une_image_changee_pendant_la_commande_reste(self):
+        def peupler():
+            call_command("peupler_articles", stdout=StringIO())
+
+        peupler()
+        article = Article.objects.first()
+        ligne = Article.objects.filter(pk=article.pk)
+        ligne.update(content="Ancien texte.")
+
+        self.course(
+            peupler,
+            lambda: ligne.update(cover="articles/choisie-par-l-auteur.jpg"),
+            peupler_articles, "texte_brut",
+        )
+
+        article.refresh_from_db()
+        self.assertEqual(article.cover.name, "articles/choisie-par-l-auteur.jpg")
+        self.assertIn("\n## ", article.content)
