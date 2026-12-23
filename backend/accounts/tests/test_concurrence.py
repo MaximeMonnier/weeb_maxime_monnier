@@ -11,6 +11,7 @@ from django.utils.http import urlsafe_base64_encode
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from accounts.admin import ChangementDeSonMotDePasse
 from accounts.models import CustomUser
 from config.outils_de_test import (
     MOT_DE_PASSE, CourseTestCase, compte, rafraichir, superutilisateur, supprimer_le_compte,
@@ -56,6 +57,27 @@ class DesactivationConcurrenteTests(CourseTestCase):
         self.assertRedirects(
             reponse, reverse("admin:password_change_done"), fetch_redirect_response=False,
         )
+
+    def test_un_ancien_mot_de_passe_perime_a_l_instant_est_refuse_dans_l_admin(self):
+        # Tombe si l'ancien mot de passe n'est jugé qu'avant le verrou : il écraserait le nouveau.
+        administrateur = superutilisateur()
+        client = Client()
+        client.force_login(administrateur)
+
+        def reinitialiser():
+            CustomUser.objects.get(pk=administrateur.pk).changer_le_mot_de_passe("PoseEntreTemps789")
+
+        reponse, _ = self.course(
+            lambda: client.post(reverse("admin:password_change"), {
+                "old_password": MOT_DE_PASSE,
+                "new_password1": self.NOUVEAU, "new_password2": self.NOUVEAU,
+            }),
+            reinitialiser, ChangementDeSonMotDePasse, "save",
+        )
+
+        self.assertEqual(reponse.status_code, 403)
+        administrateur.refresh_from_db()
+        self.assertTrue(administrateur.check_password("PoseEntreTemps789"))
 
 
 class RotationConcurrenteTests(CourseTestCase):

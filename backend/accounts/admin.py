@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.contrib.admin.forms import AdminPasswordChangeForm
 from django.contrib.admin.utils import unquote
 from django.contrib.auth.admin import UserAdmin
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.utils.decorators import method_decorator
 from django.views.decorators.debug import sensitive_post_parameters
@@ -17,7 +18,10 @@ class ChangementDeSonMotDePasse(AdminPasswordChangeForm):
     def save(self, commit=True):
         # Django réécrirait tout le compte : désactivé pendant la requête, il redeviendrait actif.
         with transaction.atomic():
-            CustomUser.objects.verrouiller(pk=self.user.pk)
+            actuel = CustomUser.objects.verrouiller(pk=self.user.pk, is_active=True)
+            # L'ancien mot de passe a été jugé avant le verrou : changé depuis, il ne vaut plus.
+            if actuel is None or actuel.password != self.user.password:
+                raise PermissionDenied
             self.user.changer_le_mot_de_passe(self.cleaned_data["new_password1"])
         return self.user
 

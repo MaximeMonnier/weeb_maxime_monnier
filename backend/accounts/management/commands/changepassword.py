@@ -14,14 +14,15 @@ ESSAIS_MAX = 3
 class Command(changepassword.Command):
     help = "Change le mot de passe d'un compte, désigné par son email."
 
+    def add_arguments(self, parser):
+        parser.add_argument("email", help="L'email du compte.")
+
     def handle(self, *args, **options):
         # Django réécrirait tout le compte lu avant la saisie : désactivé entre-temps, il redeviendrait actif.
-        if not options["username"]:
-            raise CommandError("Indiquez l'email du compte.")
         try:
-            compte = CustomUser.objects.get_by_natural_key(options["username"])
+            compte = CustomUser.objects.get_by_natural_key(options["email"])
         except CustomUser.DoesNotExist:
-            raise CommandError(f"Aucun compte à l'adresse {options['username']}.")
+            raise CommandError(f"Aucun compte à l'adresse {options['email']}.")
 
         password = self.demander_le_mot_de_passe(compte)
         # Verrou pris après la saisie : pendant elle, il bloquerait le compte.
