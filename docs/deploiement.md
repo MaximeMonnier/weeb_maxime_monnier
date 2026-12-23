@@ -64,6 +64,13 @@ map $request_uri $chemin_demande {
 }
 log_format sans_parametres '$remote_addr [$time_local] "$request_method $chemin_demande" $status $body_bytes_sent "$http_user_agent"';
 
+# Essais de connexion à l'admin, que les quotas de DRF ne voient pas : seul l'envoi du formulaire compte.
+map $request_method $essai_admin {
+    default "";
+    POST    $binary_remote_addr;
+}
+limit_req_zone $essai_admin zone=connexion_admin:1m rate=5r/m;
+
 # Host inconnu : connexion fermée, sinon la redirection réfléchirait un Host forgé.
 server {
     listen 80  default_server;
@@ -127,6 +134,12 @@ server {
         client_max_body_size 6m;   # défaut 1 Mo : trop peu pour une couverture
         proxy_pass http://127.0.0.1:8001;
     }
+    # Cinq essais d'affilée, puis un toutes les douze secondes ; au-delà, 429.
+    location = /admin/login/ {
+        limit_req zone=connexion_admin burst=4 nodelay;
+        limit_req_status 429;
+        proxy_pass http://127.0.0.1:8001;
+    }
     location /admin/ {
         client_max_body_size 6m;   # une couverture envoyée par l'admin, comme par l'API
         proxy_pass http://127.0.0.1:8001;
@@ -170,7 +183,7 @@ Côté nginx (`/home/apps/nginx`, hors dépôt), recharger par
 
 | Fichier | Rôle |
 |---|---|
-| `conf.d/weeb.conf` | `X-Forwarded-Proto` et `X-Forwarded-For` comme ci-dessus ; `/api/` et `/admin/`, chacun avec `client_max_body_size 6m;`, et `/sitemap-articles.xml`, vers `weeb-backend:8000`, le reste vers `weeb-frontend:8080` ; seul HSTS du site (`max-age` = `DJANGO_HSTS_SECONDS`) |
+| `conf.d/weeb.conf` | `X-Forwarded-Proto` et `X-Forwarded-For` comme ci-dessus ; `/api/` et `/admin/`, chacun avec `client_max_body_size 6m;`, la limite d'essais de `/admin/login/`, et `/sitemap-articles.xml`, vers `weeb-backend:8000`, le reste vers `weeb-frontend:8080` ; seul HSTS du site (`max-age` = `DJANGO_HSTS_SECONDS`) |
 | `snippets/ssl-app.conf` | `ssl.conf` sans ses `add_header` : front et Django posent les leurs |
 
 Tout autre conteneur de `web` joint l'API directement : il pourrait y forger `X-Forwarded-Proto`, et `X-Forwarded-For` pour changer d'adresse à chaque requête et échapper aux quotas. Un réseau réservé au nginx et à weeb, à la place de `web`, fermerait ce chemin.
@@ -187,7 +200,8 @@ pas une panne du VPS entier.
 
 ## Déploiement automatique
 
-Après publication des images d'un push sur `main`, le job `déploiement` de `docker-images.yml`
+Après la réussite des tests et la publication des images d'un push sur `main`, le job
+`déploiement` de `docker-images.yml`
 lance en SSH, sous `apps`, `scripts/deployer-vps.sh <sha>` : avance rapide du clone,
 `IMAGE_TAG=<sha>` dans le `.env`, `pull`, `up -d --no-build --wait --wait-timeout 60`. En cas
 d'échec : état et journaux du backend et du front, puis retour au commit, à l'étiquette et aux
@@ -224,7 +238,8 @@ Pièges :
 
 Pas encore en place ; le choix est fait, la mise en œuvre viendra plus tard.
 
-- **Sauvegarde chaque nuit, en plus de celle de l'hébergeur.** L'hébergeur copie le serveur
+- **Sauvegarde chaque nuit, en plus de celle de l'hébergeur.** Non retenue à l'échelle de ce
+  projet, gardée comme piste. L'hébergeur copie le serveur
   entier, sans garantir un état cohérent de la base. Un service `sauvegarde` dans
   `compose.prod.yaml`, en boucle comme `purge` (un service qui sortirait ferait échouer
   `deployer-vps.sh`), écrira chaque nuit un `pg_dump` et une archive du volume `media_data`,
@@ -236,8 +251,8 @@ Pas encore en place ; le choix est fait, la mise en œuvre viendra plus tard.
   image reviennent identiques.
 - **Façade du nginx du VPS** (`/home/apps/nginx/conf.d/weeb.conf`, hors dépôt) :
   `limit_req_zone` sur `/api/auth/login/` et `/api/auth/password-reset/`, qui garde l'abus hors
-  de Python ; `allow` de l'adresse de l'administrateur puis `deny all` sur `/admin/`, que le
-  throttling de DRF ne voit pas.
+  de Python ; `allow` de l'adresse de l'administrateur puis `deny all` sur `/admin/`, en plus de
+  la limite d'essais déjà en place.
 - **HSTS monté à un jour** (`86400`), au nginx et dans `DJANGO_HSTS_SECONDS` ensemble. Le palier
   d'un an, qui éteindrait W021, attend : il ne se révoque pas.
 - **Clé de déploiement restreinte.** Sa ligne dans `/home/apps/.ssh/authorized_keys` sera préfixée

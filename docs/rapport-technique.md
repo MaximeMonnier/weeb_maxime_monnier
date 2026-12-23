@@ -375,7 +375,9 @@ route oubliée est donc fermée, jamais ouverte par accident.
 exemple 5 connexions par minute et par adresse IP, 3 demandes de réinitialisation par heure,
 20 écritures d'article et 10 commentaires par heure et par compte. Les quotas se règlent dans le `.env`. En
 production, les compteurs vivent dans une table de la base, partagée par les trois processus
-Gunicorn : gardés en mémoire, chacun aurait les siens et le plafond réel serait triplé.
+Gunicorn : gardés en mémoire, chacun aurait les siens et le plafond réel serait triplé. La
+connexion à l'administration, hors de l'API, est limitée par le nginx du serveur : cinq essais
+d'affilée par adresse IP, puis un toutes les douze secondes.
 
 **Images envoyées.** Chaque image est jugée sur son contenu et non sur son nom, limitée en poids
 et en taille, puis réenregistrée en WebP sous un nom tiré au hasard, sans ses métadonnées
@@ -434,14 +436,15 @@ Ces points sont connus.
   l'autre partent pendant la requête. L'égaliser demanderait une file de tâches.
 - **Le mot de passe de réinitialisation n'est pas comparé à l'email du compte**, alors qu'il l'est
   à l'inscription.
-- **`/admin/` n'a aucune limite de débit ni restriction d'adresse** devant lui, et **HSTS est
-  réglé à une heure**. Prévu : limite et filtre d'adresse au nginx du serveur, HSTS à un jour
+- **`/admin/` n'a pas de restriction d'adresse** : seuls les essais de connexion y sont limités,
+  au nginx du serveur. **HSTS est réglé à une heure**. Prévu : filtre d'adresse, HSTS à un jour
   (`docs/deploiement.md`, § « Mesures prévues »).
 
 **RGPD et exploitation**
 
-- **Seul l'hébergeur sauvegarde le serveur.** Une sauvegarde nocturne propre à la base et aux
-  images est prévue (`docs/deploiement.md`, § « Mesures prévues »).
+- **Seul l'hébergeur sauvegarde le serveur.** C'est jugé suffisant à l'échelle de ce projet ; une
+  sauvegarde nocturne de la base et des images reste une piste (`docs/deploiement.md`, § « Mesures
+  prévues »).
 - **Les inscriptions jamais validées sont gardées sans limite**, aucune purge ne les supprime.
 - **Pas d'export des données ni de modification du profil** : l'accès et la rectification passent
   par un message à l'équipe, traité à la main.
