@@ -1,5 +1,3 @@
-"""Un oui/non illisible arrête le démarrage au lieu de valoir « non »."""
-
 import os
 from unittest.mock import patch
 
