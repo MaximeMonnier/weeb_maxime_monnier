@@ -11,7 +11,7 @@ from articles.tests.outils import modifier_par_l_admin
 from comments.admin import CommentAdmin
 from comments.models import Comment
 from comments.tests.outils import commenter
-from config.outils_de_test import CourseTestCase, compte, superutilisateur
+from config.outils_de_test import CourseTestCase, compte, enregistrer_la_liste, superutilisateur
 
 NOUVEAU_MOT_DE_PASSE = "NouveauSecret456"
 
@@ -23,21 +23,6 @@ class AdminSousVerrouTests(CourseTestCase):
         self.membre = compte()
         self.admin = Client()
         self.admin.force_login(superutilisateur())
-
-    def cocher_depuis_la_liste(self, modele, pk, **cases):
-        """Le formulaire d'une liste modifiable, réduit à une ligne ; une case absente est décochée."""
-        return self.admin.post(
-            reverse(f"admin:{modele._meta.app_label}_{modele._meta.model_name}_changelist"),
-            {
-                "form-TOTAL_FORMS": "1",
-                "form-INITIAL_FORMS": "1",
-                "form-MIN_NUM_FORMS": "0",
-                "form-MAX_NUM_FORMS": "1000",
-                "form-0-id": str(pk),
-                "_save": "",
-                **{f"form-0-{nom}": valeur for nom, valeur in cases.items()},
-            },
-        )
 
     def article(self, **champs):
         champs.setdefault("content", "Un contenu assez long.")
@@ -60,7 +45,7 @@ class AdminSousVerrouTests(CourseTestCase):
             membre.save()
 
         reponse, _ = self.course(
-            lambda: self.cocher_depuis_la_liste(CustomUser, self.membre.pk),
+            lambda: enregistrer_la_liste(self.admin, CustomUser, (self.membre.pk, {})),
             changer, CustomUserAdmin, "save_model",
         )
 
@@ -73,7 +58,7 @@ class AdminSousVerrouTests(CourseTestCase):
         commentaire = commenter(self.article(), self.membre)
 
         reponse, _ = self.course(
-            lambda: self.cocher_depuis_la_liste(Comment, commentaire.pk, is_hidden="on"),
+            lambda: enregistrer_la_liste(self.admin, Comment, (commentaire.pk, {"is_hidden": "on"})),
             lambda: Comment.objects.filter(pk=commentaire.pk).delete(), CommentAdmin, "save_model",
         )
 
@@ -123,7 +108,7 @@ class AdminSousVerrouTests(CourseTestCase):
 
         changement, desactivation = self.course(
             lambda: self.changer_le_mot_de_passe(autre, self.membre.pk),
-            lambda: self.cocher_depuis_la_liste(CustomUser, self.membre.pk),
+            lambda: enregistrer_la_liste(self.admin, CustomUser, (self.membre.pk, {})),
             CustomUser, "set_password",
         )
 

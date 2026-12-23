@@ -8,7 +8,7 @@ from django.utils import timezone
 from django.utils.formats import localize
 
 from articles.models import Article
-from config.outils_de_test import compte, superutilisateur
+from config.outils_de_test import compte, enregistrer_la_liste, superutilisateur
 
 from ..models import Comment
 from .outils import commenter
@@ -48,18 +48,7 @@ class AdminTests(CommentaireTests):
     def test_un_commentaire_se_masque_depuis_la_liste(self):
         commentaire = commenter(self.article, self.auteur)
 
-        response = self.client.post(
-            self.url,
-            {
-                "form-TOTAL_FORMS": "1",
-                "form-INITIAL_FORMS": "1",
-                "form-MIN_NUM_FORMS": "0",
-                "form-MAX_NUM_FORMS": "1000",
-                "form-0-id": str(commentaire.pk),
-                "form-0-is_hidden": "on",
-                "_save": "",
-            },
-        )
+        response = enregistrer_la_liste(self.client, Comment, (commentaire.pk, {"is_hidden": "on"}))
 
         self.assertEqual(response.status_code, 302)
         commentaire.refresh_from_db()

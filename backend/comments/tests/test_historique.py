@@ -2,7 +2,9 @@ from django.test import TestCase
 from django.urls import reverse
 
 from articles.models import Article
-from config.outils_de_test import compte, jouer_la_migration, noter, superutilisateur, textes_de_l_historique
+from config.outils_de_test import (
+    compte, enregistrer_la_liste, jouer_la_migration, noter, superutilisateur, textes_de_l_historique,
+)
 
 from ..models import Comment
 
@@ -23,13 +25,7 @@ class HistoriqueDesCommentairesSupprimesTests(TestCase):
     def masquer_par_l_admin(self):
         """La case « masqué » de la liste : l'admin note le commentaire dans l'historique."""
         self.client.force_login(self.admin)
-        reponse = self.client.post(
-            reverse("admin:comments_comment_changelist"),
-            {
-                "form-TOTAL_FORMS": 1, "form-INITIAL_FORMS": 1,
-                "form-0-id": self.commentaire.pk, "form-0-is_hidden": "on", "_save": "Enregistrer",
-            },
-        )
+        reponse = enregistrer_la_liste(self.client, Comment, (self.commentaire.pk, {"is_hidden": "on"}))
         self.assertEqual(reponse.status_code, 302)
         self.assertIn(TEXTE, textes_de_l_historique())
 

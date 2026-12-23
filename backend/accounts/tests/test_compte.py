@@ -15,6 +15,7 @@ from comments.models import Comment
 from config.outils_de_test import (
     MOT_DE_PASSE,
     compte,
+    enregistrer_la_liste,
     jouer_la_migration,
     rafraichir,
     se_connecter,
@@ -291,19 +292,8 @@ class CustomUserAdminTests(TestCase):
         membre = compte(is_active=False)
 
         # La liste affiche les deux comptes, donc le navigateur poste les deux sous-formulaires.
-        response = self.client.post(
-            reverse("admin:accounts_customuser_changelist"),
-            {
-                "form-TOTAL_FORMS": "2",
-                "form-INITIAL_FORMS": "2",
-                "form-MIN_NUM_FORMS": "0",
-                "form-MAX_NUM_FORMS": "1000",
-                "form-0-id": str(self.admin.pk),
-                "form-0-is_active": "on",
-                "form-1-id": str(membre.pk),
-                "form-1-is_active": "on",
-                "_save": "",
-            },
+        response = enregistrer_la_liste(
+            self.client, CustomUser, (self.admin.pk, {"is_active": "on"}), (membre.pk, {"is_active": "on"}),
         )
 
         self.assertEqual(response.status_code, 302)
