@@ -3,7 +3,7 @@ from django.test import SimpleTestCase, TestCase
 from django.urls import URLResolver, get_resolver, resolve, reverse
 
 from articles.models import Article
-from comments.models import Comment
+from comments.tests.outils import commenter
 from config.outils_de_test import compte, porteur
 
 
@@ -72,7 +72,7 @@ class ControleDAccesTests(TestCase):
         elif nom == "comment-detail":
             # Écrit par le membre sous l'article de l'auteur : bien qu'auteur du commentaire, il ne peut pas le masquer.
             article = Article.objects.create(title="T", content="C", author=self.auteur)
-            commentaire = Comment.objects.create(article=article, author=self.membre, content="Bravo.")
+            commentaire = commenter(article, self.membre, "Bravo.")
             url = reverse(nom, args=[commentaire.pk])
         else:
             url = reverse(nom)

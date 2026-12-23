@@ -12,6 +12,7 @@ from rest_framework.throttling import ScopedRateThrottle
 
 from articles.models import Article
 from comments.models import Comment
+from comments.tests.outils import commenter
 from config.outils_de_test import (
     MOT_DE_PASSE,
     compte,
@@ -181,7 +182,7 @@ class AccountDeleteTests(TestCase):
         Article.objects.create(title="T", content="C", author=self.membre)
         # Sous l'article d'un autre : la cascade de l'article ne l'emporterait pas.
         self.article_d_un_autre = Article.objects.create(title="A", content="C", author=compte("autre@example.com"))
-        Comment.objects.create(article=self.article_d_un_autre, author=self.membre, content="Merci !")
+        commenter(self.article_d_un_autre, self.membre)
         self.session = se_connecter(self.client, self.membre.email).json()
         cache.clear()
 
@@ -190,9 +191,7 @@ class AccountDeleteTests(TestCase):
         return self.client.delete(self.url, corps, content_type="application/json", **en_tetes)
 
     def test_le_membre_supprime_son_compte_ses_articles_et_ses_commentaires(self):
-        garde = Comment.objects.create(
-            article=self.article_d_un_autre, author=self.article_d_un_autre.author, content="De rien.",
-        )
+        garde = commenter(self.article_d_un_autre, self.article_d_un_autre.author, "De rien.")
 
         response = self.supprimer({"password": MOT_DE_PASSE}, self.session["access"])
 
