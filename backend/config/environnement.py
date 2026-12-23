@@ -7,6 +7,7 @@ from django.core.exceptions import ImproperlyConfigured
 _OUI = ('1', 'true', 'yes', 'on')
 _NON = ('0', 'false', 'no', 'off')
 
+
 def _lire(name):
     """La variable sans ses blancs, ou None si elle est absente ou vide."""
     return os.environ.get(name, '').strip() or None
