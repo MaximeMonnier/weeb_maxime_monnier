@@ -20,4 +20,6 @@ class EnregistrementSousVerrou:
             for relation in obj._meta.many_to_many:
                 if relation.name not in form.changed_data:
                     form.cleaned_data.pop(relation.name, None)
-            super().save_model(request, obj, form, change)
+            # Rien de changé : ne rien écrire, save() avancerait les dates automatiques.
+            if form.changed_data:
+                super().save_model(request, obj, form, change)

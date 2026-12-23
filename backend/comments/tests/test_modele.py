@@ -72,6 +72,16 @@ class AdminTests(CommentaireTests):
 
         self.assertEqual(response.status_code, 403)
 
+    def test_une_fiche_enregistree_sans_changement_garde_la_date(self):
+        commentaire = commenter(self.article, self.auteur)
+
+        response = self.client.post(reverse("admin:comments_comment_change", args=[commentaire.pk]), {})
+
+        self.assertEqual(response.status_code, 302)
+        avant = commentaire.updated_at
+        commentaire.refresh_from_db()
+        self.assertEqual(commentaire.updated_at, avant)
+
     def test_la_liste_montre_la_date_du_dernier_masquage_sans_lire_l_article_entier(self):
         commentaire = commenter(self.article, self.auteur)
         masquage = datetime(2026, 3, 14, 12, tzinfo=timezone.get_current_timezone())

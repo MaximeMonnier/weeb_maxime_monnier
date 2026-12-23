@@ -9,7 +9,7 @@ from .models import Comment
 class CommentAdmin(EnregistrementSousVerrou, admin.ModelAdmin):
     """Gestion des commentaires dans l'admin Django ; la liste les masque d'une case."""
 
-    # updated_at : la date du dernier masquage ou rétablissement, seule écriture possible ici.
+    # updated_at : la date du dernier masquage ou rétablissement ; jamais masqué, celle de son écriture.
     list_display = ("__str__", "article", "author", "is_hidden", "created_at", "updated_at")
     list_editable = ("is_hidden",)
     list_filter = ("is_hidden", "created_at")
@@ -19,7 +19,7 @@ class CommentAdmin(EnregistrementSousVerrou, admin.ModelAdmin):
     readonly_fields = ("article", "author", "content", "created_at", "updated_at")
 
     def get_queryset(self, request):
-        # La liste et la fiche n'affichent que le titre de l'article.
+        # La liste n'affiche que le titre de l'article.
         return super().get_queryset(request).defer("article__content", "article__texte")
 
     def has_add_permission(self, request):
