@@ -18,7 +18,7 @@ Front et API ne sont publiés que sur `127.0.0.1` ; TLS et ouverture au réseau 
 | Variable | Valeur | Pourquoi |
 |---|---|---|
 | `POSTGRES_SSLMODE` | `disable` | la base ne quitte pas le réseau `interne` |
-| `DJANGO_BEHIND_PROXY` | `1` | Django croit le `X-Forwarded-Proto` que nginx écrase, et compte les quotas sur la dernière adresse de `X-Forwarded-For` |
+| `DJANGO_BEHIND_PROXY` | `1` | **Exigée** : le backend refuse de démarrer sans. Django croit le `X-Forwarded-Proto` que nginx écrase, et compte les quotas sur la dernière adresse de `X-Forwarded-For` |
 | `CORS_ALLOWED_ORIGINS` | **vide** | même origine. La ligne doit rester : omise, les origines du développement passent |
 | `DJANGO_HSTS_SECONDS` | `0` | tant que la pile est jointe sur `localhost` |
 | `DJANGO_LOG_LEVEL` | `INFO` | la ligne doit rester, sinon un `DEBUG` du `.env` passe |
@@ -26,7 +26,7 @@ Front et API ne sont publiés que sur `127.0.0.1` ; TLS et ouverture au réseau 
 | `FRONTEND_URL` | l'adresse publique du front | **exigée** : racine des liens envoyés par email |
 | `DJANGO_ADMINS` | les adresses qui suivent le site | **exigée** : reçoivent chaque erreur 500 |
 | `DEFAULT_FROM_EMAIL` | une adresse du domaine authentifié auprès du relais | **exigée** : le backend refuse de démarrer sans ; un autre domaine est rejeté en silence |
-| `DJANGO_ALLOWED_HOSTS` | le domaine et `127.0.0.1` | **exigée** : héritée, `localhost` passe le contrôle « non vide » et chaque requête sur le domaine reçoit un `400` ; sans `127.0.0.1`, qu'interroge la sonde de santé, le backend refuse de démarrer |
+| `DJANGO_ALLOWED_HOSTS` | le domaine et `127.0.0.1` | **exigée** : sans `127.0.0.1`, qu'interroge la sonde de santé, le backend refuse de démarrer ; héritée sans le domaine, chaque requête sur le domaine reçoit un `400` |
 | `DJANGO_SECRET_KEY` | une clé propre à la production | **exigée** : jamais celle du développement |
 
 Les autres lignes de `.env.prod.example` restent décommentées : supprimée, une ligne hérite de la

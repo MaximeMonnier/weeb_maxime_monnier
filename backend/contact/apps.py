@@ -6,4 +6,4 @@ class ContactConfig(AppConfig):
     name = 'contact'
 
     def ready(self):
-        from . import signals  # noqa: F401 — l'import branche les receivers
+        from . import signals  # noqa: F401 : l'import branche les receivers
