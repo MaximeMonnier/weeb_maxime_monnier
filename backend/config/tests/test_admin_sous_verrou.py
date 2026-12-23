@@ -104,3 +104,34 @@ class AdminSousVerrouTests(CourseTestCase):
         self.enregistrer_l_article_pendant(article, reecrire, content="Première ligne.\r\nSeconde ligne.")
 
         self.assertEqual(article.content, "Texte neuf.\nSur deux lignes.")
+
+    def changer_le_mot_de_passe(self, client, identifiant):
+        """Le formulaire « mot de passe » d'un compte, dans l'admin."""
+        return client.post(
+            reverse("admin:auth_user_password_change", args=[identifiant]),
+            {
+                "password1": NOUVEAU_MOT_DE_PASSE,
+                "password2": NOUVEAU_MOT_DE_PASSE,
+                "usable_password": "true",
+            },
+        )
+
+    def test_un_compte_desactive_pendant_le_changement_de_mot_de_passe_le_reste(self):
+        # Une session par fil : deux requêtes de front ne partagent pas leur client.
+        autre = Client()
+        autre.force_login(CustomUser.objects.get(is_superuser=True))
+
+        changement, desactivation = self.course(
+            lambda: self.changer_le_mot_de_passe(autre, self.membre.pk),
+            lambda: self.cocher_depuis_la_liste(CustomUser, self.membre.pk),
+            CustomUser, "set_password",
+        )
+
+        self.assertEqual(changement.status_code, 302)
+        self.assertEqual(desactivation.status_code, 302)
+        self.membre.refresh_from_db()
+        self.assertFalse(self.membre.is_active)
+        self.assertTrue(self.membre.check_password(NOUVEAU_MOT_DE_PASSE))
+
+    def test_un_identifiant_illisible_rend_404(self):
+        self.assertEqual(self.changer_le_mot_de_passe(self.admin, "abc").status_code, 404)
