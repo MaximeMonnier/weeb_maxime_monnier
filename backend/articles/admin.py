@@ -47,7 +47,9 @@ class ArticleAdmin(EnregistrementSousVerrou, admin.ModelAdmin):
     readonly_fields = ("published_at",)
     # Sinon ChangeList fait un select_related() nu, qui joindrait toute clé étrangère non nulle.
     list_select_related = ("author",)
-    list_filter = ("status", "created_at", "author", "categories")
+    # Seuls les auteurs au filtre, et un champ à recherche : ni l'un ni l'autre ne charge tous les comptes.
+    list_filter = ("status", "created_at", ("author", admin.RelatedOnlyFieldListFilter), "categories")
+    autocomplete_fields = ("author",)
     filter_horizontal = ("categories",)
     search_fields = ("title", "content")
 
