@@ -41,6 +41,19 @@ def controler_la_taille(fichier):
         raise CouvertureRefusee("trop_lourde")
 
 
+def accorder_la_couleur_transparente(image):
+    """Ramène la couleur transparente d'un PNG à l'échelle de ses pixels ; à appeler avant de les lire."""
+    # Pillow ramène ces pixels à 8 bits, mais laisse la couleur telle qu'écrite dans le fichier.
+    if image.format != "PNG" or "transparency" not in image.info:
+        return
+    transparente, codage = image.info["transparency"], image.tile[0].args
+    if codage == "RGB;16B":
+        # L'octet fort seul, comme les pixels : les teintes qu'il confond sont déjà la même à l'écran.
+        image.info["transparency"] = tuple(canal >> 8 for canal in transparente)
+    elif codage in ("L;2", "L;4"):
+        image.info["transparency"] = transparente * {"L;2": 85, "L;4": 17}[codage]
+
+
 def opacite_en_16_bits(image, transparente):
     """Le masque d'une image I;16 : 0 où le pixel vaut la couleur transparente, 255 ailleurs."""
     # Octet faible et octet fort lus comme deux canaux : Pillow ne sait pas comparer 16 bits d'un coup.
@@ -76,8 +89,10 @@ def en_pleines_couleurs(image):
 def reencoder_en_webp(fichier):
     """L'image redressée, ramenée à 1600 px de côté au plus, en WebP et sans EXIF ni XMP."""
     fichier.seek(0)
+    image = Image.open(fichier)
+    accorder_la_couleur_transparente(image)
     # Orientation appliquée avant de perdre l'EXIF, sinon une photo de téléphone reste couchée.
-    image = ImageOps.exif_transpose(Image.open(fichier))
+    image = ImageOps.exif_transpose(image)
     mode_recu = image.mode
     image = en_pleines_couleurs(image)
     image.thumbnail((COTE_COUVERTURE_MAX, COTE_COUVERTURE_MAX))

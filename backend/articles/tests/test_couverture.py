@@ -1,3 +1,4 @@
+import struct
 from unittest.mock import patch
 
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -21,6 +22,7 @@ from .outils import (
     modifier_en_json,
     patch_multipart,
     photo,
+    png_a_couleur_transparente,
     png_au_texte_piege,
     profil_srgb,
 )
@@ -255,6 +257,22 @@ class ArticleNettoyageCouvertureTests(TestCase):
                     self.assertEqual(gardee.mode, "RGBA")
                     bord = gardee.width - 1
                     self.assertEqual([gardee.getpixel((x, 4))[3] for x in (0, bord)], [0, 255])
+
+    def test_un_png_de_profondeur_rare_garde_sa_transparence(self):
+        """Pillow ramène ses pixels à 8 bits, pas sa couleur transparente : comparées telles quelles, elles diffèrent."""
+        envois = {
+            "RGB 16 bits": (16, 2, struct.pack(">6H", *[20_000] * 3, *[0] * 3), [20_000] * 3, [0, 255]),
+            # 256 a l'octet faible du noir : un noir opaque ne doit pas disparaître.
+            "RGB 16 bits, couleur absente": (16, 2, struct.pack(">6H", *[0] * 6), [256] * 3, [255, 255]),
+            "gris 4 bits": (4, 0, b"\x3f", [3], [0, 255]),
+            "gris 2 bits": (2, 0, b"\x7f", [1], [0, 255, 255, 255]),
+        }
+        for cas, (profondeur, couleur, pixels, transparente, attendus) in envois.items():
+            fichier = png_a_couleur_transparente(profondeur, couleur, pixels, transparente)
+            with self.subTest(cas=cas), self.stocker(fichier) as gardee:
+                # Entièrement opaque, le WebP se relit sans canal alpha.
+                alpha = gardee.convert("RGBA").getchannel("A")
+                self.assertEqual([alpha.getpixel((x, 0)) for x in range(gardee.width)], attendus)
 
     def test_un_trait_transparent_reduit_ne_se_fond_pas_dans_ses_voisins(self):
         """Réduit de moitié, un trait noir transparent rend son voisin blanc à demi transparent, pas gris."""
