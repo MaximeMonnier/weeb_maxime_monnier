@@ -61,6 +61,19 @@ def supprimer_le_compte(user, password=MOT_DE_PASSE):
     )
 
 
+def enregistrer_la_liste(client, modele, *lignes):
+    """Envoie une liste modifiable de l'admin : un couple (pk, cases) par ligne, une case absente est décochée."""
+    donnees = {
+        "form-TOTAL_FORMS": str(len(lignes)), "form-INITIAL_FORMS": str(len(lignes)),
+        "form-MIN_NUM_FORMS": "0", "form-MAX_NUM_FORMS": "1000", "_save": "",
+    }
+    for rang, (pk, cases) in enumerate(lignes):
+        donnees[f"form-{rang}-id"] = str(pk)
+        donnees.update({f"form-{rang}-{nom}": valeur for nom, valeur in cases.items()})
+    adresse = reverse(f"admin:{modele._meta.app_label}_{modele._meta.model_name}_changelist")
+    return client.post(adresse, donnees)
+
+
 def noter(user, modele, object_id, texte):
     """Une ligne d'historique de l'administration, telle que l'admin l'écrit après une action."""
     return LogEntry.objects.create(

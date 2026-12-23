@@ -1,10 +1,14 @@
+from datetime import datetime
+
 from django.db import connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+from django.utils import timezone
+from django.utils.formats import localize
 
 from articles.models import Article
-from config.outils_de_test import compte, superutilisateur
+from config.outils_de_test import compte, enregistrer_la_liste, superutilisateur
 
 from ..models import Comment
 from .outils import commenter
@@ -44,18 +48,7 @@ class AdminTests(CommentaireTests):
     def test_un_commentaire_se_masque_depuis_la_liste(self):
         commentaire = commenter(self.article, self.auteur)
 
-        response = self.client.post(
-            self.url,
-            {
-                "form-TOTAL_FORMS": "1",
-                "form-INITIAL_FORMS": "1",
-                "form-MIN_NUM_FORMS": "0",
-                "form-MAX_NUM_FORMS": "1000",
-                "form-0-id": str(commentaire.pk),
-                "form-0-is_hidden": "on",
-                "_save": "",
-            },
-        )
+        response = enregistrer_la_liste(self.client, Comment, (commentaire.pk, {"is_hidden": "on"}))
 
         self.assertEqual(response.status_code, 302)
         commentaire.refresh_from_db()
@@ -78,6 +71,30 @@ class AdminTests(CommentaireTests):
         response = self.client.get(reverse("admin:comments_comment_add"))
 
         self.assertEqual(response.status_code, 403)
+
+    def test_une_fiche_enregistree_sans_changement_garde_la_date(self):
+        commentaire = commenter(self.article, self.auteur)
+
+        response = self.client.post(reverse("admin:comments_comment_change", args=[commentaire.pk]), {})
+
+        self.assertEqual(response.status_code, 302)
+        avant = commentaire.updated_at
+        commentaire.refresh_from_db()
+        self.assertEqual(commentaire.updated_at, avant)
+
+    def test_la_liste_montre_la_date_du_dernier_masquage_sans_lire_l_article_entier(self):
+        commentaire = commenter(self.article, self.auteur)
+        masquage = datetime(2026, 3, 14, 12, tzinfo=timezone.get_current_timezone())
+        # update() : save() remplacerait la date par celle du moment.
+        Comment.objects.filter(pk=commentaire.pk).update(is_hidden=True, updated_at=masquage)
+
+        with CaptureQueriesContext(connection) as requetes:
+            response = self.client.get(self.url)
+
+        self.assertContains(response, localize(masquage))
+        lues = " ".join(requete["sql"] for requete in requetes)
+        for colonne in ("content", "texte"):
+            self.assertNotIn(f'"articles_article"."{colonne}"', lues)
 
     def test_la_liste_coute_autant_a_30_commentaires_qu_a_3(self):
         def ajouter(nombre):
