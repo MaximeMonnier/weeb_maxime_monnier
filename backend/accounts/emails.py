@@ -1,4 +1,4 @@
-"""Emails du compte : un envoi par fenêtre et par titulaire, jamais une erreur rendue au client."""
+"""Emails du compte : un envoi par fenêtre et par titulaire (une réinitialisation réussie rouvre le lien), jamais une erreur au client."""
 import logging
 
 from django.conf import settings
