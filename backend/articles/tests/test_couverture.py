@@ -9,7 +9,7 @@ from django.urls import reverse
 from django.utils.html import escape
 from PIL import ExifTags, Image
 
-from config.outils_de_test import MOT_DE_PASSE, compte, porteur, superutilisateur
+from config.outils_de_test import compte, porteur, superutilisateur, supprimer_le_compte
 
 from ..admin import ArticleAdminForm
 from ..models import Article
@@ -348,12 +348,7 @@ class ArticleImageOrphelineTests(TestCase):
         ).cover.name
 
         with self.captureOnCommitCallbacks(execute=True):
-            response = self.client.delete(
-                reverse("account-delete"),
-                {"password": MOT_DE_PASSE},
-                content_type="application/json",
-                headers=porteur(self.auteur),
-            )
+            response = supprimer_le_compte(self.auteur)
 
         self.assertEqual(response.status_code, 204)
         self.assertFalse(self.image_restee())

@@ -13,20 +13,13 @@ from config.outils_de_test import MOT_DE_PASSE, compte, rafraichir, se_connecter
 class LoginThrottleTests(TestCase):
     """Le quota de connexion, seul réarmé : la suite tourne sinon avec des taux éteints."""
 
-    PASSWORD = MOT_DE_PASSE
-
     def setUp(self):
-        self.url = reverse("login")
         compte()
         # Le compteur vit dans un cache de processus, que rien ne vide entre deux tests.
         cache.clear()
 
     def tentative(self, mot_de_passe):
-        return self.client.post(
-            self.url,
-            {"email": "membre@example.com", "password": mot_de_passe},
-            content_type="application/json",
-        )
+        return se_connecter(self.client, "membre@example.com", mot_de_passe)
 
     @patch.dict(ScopedRateThrottle.THROTTLE_RATES, {"login": "5/min"})
     def test_la_sixieme_tentative_est_refusee(self):
@@ -39,14 +32,14 @@ class LoginThrottleTests(TestCase):
     def test_le_quota_compte_les_appels_et_non_les_echecs(self):
         """DRF compte avant d'entrer dans la vue : le bon mot de passe consomme aussi."""
         for _ in range(5):
-            self.assertEqual(self.tentative(self.PASSWORD).status_code, 200)
+            self.assertEqual(self.tentative(MOT_DE_PASSE).status_code, 200)
 
-        self.assertEqual(self.tentative(self.PASSWORD).status_code, 429)
+        self.assertEqual(self.tentative(MOT_DE_PASSE).status_code, 429)
 
     def test_les_taux_sont_eteints_dans_la_suite(self):
         """Sans quoi un test enchaînant six appels échouerait sans rapport avec son sujet."""
         for _ in range(6):
-            self.assertEqual(self.tentative(self.PASSWORD).status_code, 200)
+            self.assertEqual(self.tentative(MOT_DE_PASSE).status_code, 200)
 
 
 class JWTRotationTests(TestCase):
@@ -102,11 +95,7 @@ class JWTMessagesTests(TestCase):
 
     def test_la_connexion_refusee(self):
         """Traduit par le catalogue de simplejwt : tombe si l'app sort d'INSTALLED_APPS."""
-        response = self.client.post(
-            reverse("login"),
-            {"email": "membre@example.com", "password": "MauvaisMotDePasse123"},
-            content_type="application/json",
-        )
+        response = se_connecter(self.client, "membre@example.com", "MauvaisMotDePasse123")
 
         self.assertEqual(
             response.json()["detail"],
@@ -142,18 +131,11 @@ class JWTMessagesTests(TestCase):
 class LoginTests(TestCase):
     """La porte d'entrée ne s'ouvre qu'aux comptes validés."""
 
-    PASSWORD = MOT_DE_PASSE
-
     def setUp(self):
-        self.url = reverse("login")
         self.membre = compte()
 
     def connecter(self):
-        return self.client.post(
-            self.url,
-            {"email": self.membre.email, "password": self.PASSWORD},
-            content_type="application/json",
-        )
+        return se_connecter(self.client, self.membre.email)
 
     def test_un_compte_valide_obtient_ses_deux_jetons(self):
         response = self.connecter()
@@ -164,7 +146,7 @@ class LoginTests(TestCase):
 
     def test_la_casse_de_l_email_est_ignoree(self):
         response = self.client.post(
-            self.url, {"email": "Membre@Example.COM", "password": self.PASSWORD},
+            reverse("login"), {"email": "Membre@Example.COM", "password": MOT_DE_PASSE},
             content_type="application/json",
         )
 
@@ -185,10 +167,7 @@ class LoginTests(TestCase):
 
     def test_un_mot_de_passe_trop_long_est_refuse_sans_fermer_la_porte(self):
         """La borne tient au LoginSerializer de LoginView : la vue de simplejwt ne borne rien."""
-        response = self.client.post(
-            self.url, {"email": self.membre.email, "password": "A" * 129},
-            content_type="application/json",
-        )
+        response = se_connecter(self.client, self.membre.email, "A" * 129)
 
         self.assertEqual(response.status_code, 400)
         self.assertIn("password", response.json())

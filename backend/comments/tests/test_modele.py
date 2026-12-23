@@ -7,6 +7,7 @@ from articles.models import Article
 from config.outils_de_test import compte, superutilisateur
 
 from ..models import Comment
+from .outils import commenter
 
 
 class CommentaireTests(TestCase):
@@ -14,15 +15,10 @@ class CommentaireTests(TestCase):
         self.auteur = compte()
         self.article = Article.objects.create(title="Article", content="Un contenu.", author=self.auteur)
 
-    def commenter(self, content="Merci !", **champs):
-        champs.setdefault("article", self.article)
-        champs.setdefault("author", self.auteur)
-        return Comment.objects.create(content=content, **champs)
-
 
 class SuppressionEnCascadeTests(CommentaireTests):
     def test_supprimer_l_article_emporte_ses_commentaires(self):
-        self.commenter()
+        commenter(self.article, self.auteur)
 
         self.article.delete()
 
@@ -30,8 +26,8 @@ class SuppressionEnCascadeTests(CommentaireTests):
 
     def test_supprimer_le_compte_emporte_ses_commentaires(self):
         lecteur = compte(email="lecteur@example.com")
-        self.commenter(author=lecteur)
-        garde = self.commenter()
+        commenter(self.article, lecteur)
+        garde = commenter(self.article, self.auteur)
 
         lecteur.delete()
 
@@ -46,7 +42,7 @@ class AdminTests(CommentaireTests):
         self.url = reverse("admin:comments_comment_changelist")
 
     def test_un_commentaire_se_masque_depuis_la_liste(self):
-        commentaire = self.commenter()
+        commentaire = commenter(self.article, self.auteur)
 
         response = self.client.post(
             self.url,
@@ -66,7 +62,7 @@ class AdminTests(CommentaireTests):
         self.assertTrue(commentaire.is_hidden)
 
     def test_l_admin_ne_reecrit_ni_texte_ni_auteur(self):
-        commentaire = self.commenter("Bravo.")
+        commentaire = commenter(self.article, self.auteur, "Bravo.")
 
         response = self.client.post(
             reverse("admin:comments_comment_change", args=[commentaire.pk]),
