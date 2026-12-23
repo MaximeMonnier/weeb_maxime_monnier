@@ -16,6 +16,9 @@ load_dotenv(BASE_DIR.parent / '.env', override=False)
 # SECRET_KEY absente exprès : chaque environnement fournit la sienne.
 
 INSTALLED_APPS = [
+    # Avant django.contrib.auth : son `changepassword` remplace celui de Django.
+    'accounts',
+
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -34,7 +37,6 @@ INSTALLED_APPS = [
     # Pour son catalogue de traductions seul ; backend/locale/ bouche ses trous.
     'rest_framework_simplejwt',
 
-    'accounts',
     'articles',
     'comments',
     'contact',

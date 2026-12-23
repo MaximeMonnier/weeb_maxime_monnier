@@ -1,4 +1,9 @@
+from io import StringIO
+from unittest.mock import patch
+
+from django.contrib.auth.management.commands import changepassword
 from django.contrib.auth.tokens import default_token_generator
+from django.core.management import call_command
 from django.test import Client
 from django.urls import reverse
 from django.utils.encoding import force_bytes
@@ -7,7 +12,50 @@ from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts.models import CustomUser
-from config.outils_de_test import MOT_DE_PASSE, CourseTestCase, compte, rafraichir, supprimer_le_compte
+from config.outils_de_test import (
+    MOT_DE_PASSE, CourseTestCase, compte, rafraichir, superutilisateur, supprimer_le_compte,
+)
+
+
+class DesactivationConcurrenteTests(CourseTestCase):
+    """Un compte désactivé pendant que son mot de passe change hors du site le reste."""
+
+    NOUVEAU = "NouveauSecret456"
+
+    def desactiver_pendant(self, changer, user):
+        reponse, _ = self.course(
+            changer, lambda: CustomUser.objects.filter(pk=user.pk).update(is_active=False),
+            CustomUser, "set_password",
+        )
+        user.refresh_from_db()
+        self.assertFalse(user.is_active)
+        self.assertTrue(user.check_password(self.NOUVEAU))
+        return reponse
+
+    def test_changepassword_garde_la_desactivation(self):
+        membre = compte()
+
+        with patch.object(changepassword.Command, "_get_pass", return_value=self.NOUVEAU):
+            self.desactiver_pendant(
+                lambda: call_command("changepassword", membre.email, stdout=StringIO()), membre,
+            )
+
+    def test_changer_le_sien_dans_l_admin_garde_la_desactivation(self):
+        administrateur = superutilisateur()
+        client = Client()
+        client.force_login(administrateur)
+
+        reponse = self.desactiver_pendant(
+            lambda: client.post(reverse("admin:password_change"), {
+                "old_password": MOT_DE_PASSE,
+                "new_password1": self.NOUVEAU, "new_password2": self.NOUVEAU,
+            }),
+            administrateur,
+        )
+
+        self.assertRedirects(
+            reponse, reverse("admin:password_change_done"), fetch_redirect_response=False,
+        )
 
 
 class RotationConcurrenteTests(CourseTestCase):

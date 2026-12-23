@@ -4,7 +4,7 @@ from unittest.mock import Mock, patch
 from django.contrib.auth.hashers import PBKDF2PasswordHasher
 from django.contrib.auth.management.commands import changepassword
 from django.core.cache import cache
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.db import transaction
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
@@ -370,6 +370,29 @@ class MotDePasseHorsDuSiteTests(TestCase):
             call_command("changepassword", self.membre.email, stdout=StringIO())
 
         self.assertEqual(rafraichir(self.client, self.refresh).status_code, 401)
+
+    def test_changepassword_redemande_un_mot_de_passe_refuse(self):
+        saisies = ["court", "court", self.NOUVEAU, "Different789", self.NOUVEAU, self.NOUVEAU]
+        with patch.object(changepassword.Command, "_get_pass", side_effect=saisies):
+            # L'adresse se lit sans tenir compte des majuscules, comme à la connexion.
+            call_command(
+                "changepassword", self.membre.email.upper(), stdout=StringIO(), stderr=StringIO(),
+            )
+
+        self.membre.refresh_from_db()
+        self.assertTrue(self.membre.check_password(self.NOUVEAU))
+
+    def test_changepassword_s_arrete_sans_rien_changer(self):
+        cas = {"trois refus": self.membre.email, "compte inconnu": "inconnu@example.com", "sans adresse": None}
+        for nom, email in cas.items():
+            with self.subTest(cas=nom), self.assertRaises(CommandError), \
+                    patch.object(changepassword.Command, "_get_pass", return_value="court"):
+                call_command(
+                    "changepassword", *filter(None, [email]), stdout=StringIO(), stderr=StringIO(),
+                )
+
+        self.membre.refresh_from_db()
+        self.assertTrue(self.membre.check_password(MOT_DE_PASSE))
 
     def test_une_mise_a_niveau_du_hachage_garde_les_sessions(self):
         with patch.object(PBKDF2PasswordHasher, "must_update", return_value=True):
