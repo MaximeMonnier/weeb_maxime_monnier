@@ -26,7 +26,7 @@ Front et API ne sont publiés que sur `127.0.0.1` ; TLS et ouverture au réseau 
 | `FRONTEND_URL` | l'adresse publique du front | **exigée** : racine des liens envoyés par email |
 | `DJANGO_ADMINS` | les adresses qui suivent le site | **exigée** : reçoivent chaque erreur 500 |
 | `DEFAULT_FROM_EMAIL` | une adresse du domaine authentifié auprès du relais | **exigée** : le backend refuse de démarrer sans ; un autre domaine est rejeté en silence |
-| `DJANGO_ALLOWED_HOSTS` | le domaine et `127.0.0.1` | **exigée** : héritée, `localhost` passe le contrôle « non vide » et chaque requête sur le domaine reçoit un `400` ; sans `127.0.0.1`, qu'interroge la sonde de santé, le backend refuse de démarrer |
+| `DJANGO_ALLOWED_HOSTS` | le domaine et `127.0.0.1` | **exigée** : sans `127.0.0.1`, qu'interroge la sonde de santé, le backend refuse de démarrer ; héritée sans le domaine, chaque requête sur le domaine reçoit un `400` |
 | `DJANGO_SECRET_KEY` | une clé propre à la production | **exigée** : jamais celle du développement |
 
 Les autres lignes de `.env.prod.example` restent décommentées : supprimée, une ligne hérite de la
