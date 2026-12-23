@@ -12,7 +12,14 @@ from rest_framework.throttling import ScopedRateThrottle
 
 from articles.models import Article
 from comments.models import Comment
-from config.outils_de_test import MOT_DE_PASSE, compte, jouer_la_migration, se_connecter, superutilisateur
+from config.outils_de_test import (
+    MOT_DE_PASSE,
+    compte,
+    jouer_la_migration,
+    rafraichir,
+    se_connecter,
+    superutilisateur,
+)
 
 from ..models import CustomUser
 from ..views import REGISTER_RESPONSE
@@ -20,8 +27,6 @@ from ..views import REGISTER_RESPONSE
 
 class RegisterTests(TestCase):
     """L'inscription crée un compte inactif dès l'écriture, répond pareil qu'une adresse soit prise ou non, et tait le mot de passe."""
-
-    PASSWORD = "MotDePasseValide123"
 
     def setUp(self):
         self.url = reverse("register")
@@ -33,7 +38,7 @@ class RegisterTests(TestCase):
             self.url,
             {
                 "email": email, "first_name": "N", "last_name": "Nouveau",
-                "password": self.PASSWORD,
+                "password": MOT_DE_PASSE,
             },
             content_type="application/json",
         )
@@ -164,13 +169,11 @@ class RegisterTests(TestCase):
         with patch("accounts.views.make_password") as hachage:
             self.inscrire()
 
-        hachage.assert_called_once_with(self.PASSWORD)
+        hachage.assert_called_once_with(MOT_DE_PASSE)
 
 
 class AccountDeleteTests(TestCase):
     """La suppression exige le mot de passe, emporte articles et commentaires, coupe les sessions."""
-
-    PASSWORD = MOT_DE_PASSE
 
     def setUp(self):
         self.url = reverse("account-delete")
@@ -179,7 +182,7 @@ class AccountDeleteTests(TestCase):
         # Sous l'article d'un autre : la cascade de l'article ne l'emporterait pas.
         self.article_d_un_autre = Article.objects.create(title="A", content="C", author=compte("autre@example.com"))
         Comment.objects.create(article=self.article_d_un_autre, author=self.membre, content="Merci !")
-        self.session = se_connecter(self.client, self.membre.email, self.PASSWORD).json()
+        self.session = se_connecter(self.client, self.membre.email).json()
         cache.clear()
 
     def supprimer(self, corps, access=None):
@@ -187,7 +190,7 @@ class AccountDeleteTests(TestCase):
         return self.client.delete(self.url, corps, content_type="application/json", **en_tetes)
 
     def test_le_membre_supprime_son_compte_ses_articles_et_ses_commentaires(self):
-        response = self.supprimer({"password": self.PASSWORD}, self.session["access"])
+        response = self.supprimer({"password": MOT_DE_PASSE}, self.session["access"])
 
         self.assertEqual(response.status_code, 204)
         self.assertFalse(CustomUser.objects.filter(pk=self.membre.pk).exists())
@@ -195,12 +198,9 @@ class AccountDeleteTests(TestCase):
         self.assertFalse(Comment.objects.exists())
 
     def test_le_refresh_emis_avant_ne_se_renouvelle_plus(self):
-        self.supprimer({"password": self.PASSWORD}, self.session["access"])
+        self.supprimer({"password": MOT_DE_PASSE}, self.session["access"])
 
-        response = self.client.post(
-            reverse("login-refresh"), {"refresh": self.session["refresh"]},
-            content_type="application/json",
-        )
+        response = rafraichir(self.client, self.session["refresh"])
 
         self.assertEqual(response.status_code, 401)
 
@@ -230,8 +230,6 @@ class AccountDeleteTests(TestCase):
 class CustomUserAdminTests(TestCase):
     """L'admin des utilisateurs hashe le mot de passe saisi et ne montre jamais le hash."""
 
-    PASSWORD = "MotDePasseValide123"
-
     def setUp(self):
         self.admin = superutilisateur()
         self.client.force_login(self.admin)
@@ -245,15 +243,15 @@ class CustomUserAdminTests(TestCase):
                 "first_name": "N",
                 "last_name": "Nouveau",
                 "usable_password": "true",
-                "password1": self.PASSWORD,
-                "password2": self.PASSWORD,
+                "password1": MOT_DE_PASSE,
+                "password2": MOT_DE_PASSE,
             },
         )
 
         self.assertEqual(response.status_code, 302)
         cree = CustomUser.objects.get(email="nouveau@example.com")
-        self.assertNotEqual(cree.password, self.PASSWORD)
-        login = se_connecter(Client(), "nouveau@example.com", self.PASSWORD)
+        self.assertNotEqual(cree.password, MOT_DE_PASSE)
+        login = se_connecter(Client(), "nouveau@example.com")
         self.assertEqual(login.status_code, 200)
 
     def test_l_admin_enregistre_l_email_en_minuscules(self):
@@ -266,8 +264,8 @@ class CustomUserAdminTests(TestCase):
                     "first_name": "N",
                     "last_name": "Nouveau",
                     "usable_password": "true",
-                    "password1": self.PASSWORD,
-                    "password2": self.PASSWORD,
+                    "password1": MOT_DE_PASSE,
+                    "password2": MOT_DE_PASSE,
                 },
             )
 

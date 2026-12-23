@@ -12,7 +12,7 @@ from config.outils_de_test import compte, porteur, superutilisateur
 
 from ..models import LONGUEUR_CONTENU_MAX, LONGUEUR_CONTENU_MIN, Article, Category
 from ..views import LONGUEUR_EXTRAIT
-from .outils import article_date, photo
+from .outils import ajouter_par_l_admin, article_date, creer_en_json, creer_en_multipart, modifier_en_json, photo
 
 
 class ArticleSignatureTests(TestCase):
@@ -226,12 +226,9 @@ class ArticleDatesImposeesTests(TestCase):
         return date > timezone.now() - timedelta(minutes=1)
 
     def test_les_dates_envoyees_a_la_creation_sont_ignorees(self):
-        response = self.client.post(
-            reverse("article-list"),
-            {"title": "Article daté par le client", "content": "Contenu d'essai.",
-             "created_at": self.DATE_ANCIENNE, "updated_at": self.DATE_ANCIENNE},
-            content_type="application/json",
-            headers=porteur(self.auteur),
+        response = creer_en_json(
+            self.client, self.auteur,
+            created_at=self.DATE_ANCIENNE, updated_at=self.DATE_ANCIENNE,
         )
 
         self.assertEqual(response.status_code, 201)
@@ -245,12 +242,9 @@ class ArticleDatesImposeesTests(TestCase):
         )
         creation, modification = article.created_at, article.updated_at
 
-        response = self.client.patch(
-            reverse("article-detail", args=[article.pk]),
-            {"title": "Titre corrigé",
-             "created_at": self.DATE_ANCIENNE, "updated_at": self.DATE_ANCIENNE},
-            content_type="application/json",
-            headers=porteur(self.auteur),
+        response = modifier_en_json(
+            self.client, article, self.auteur,
+            {"title": "Titre corrigé", "created_at": self.DATE_ANCIENNE, "updated_at": self.DATE_ANCIENNE},
         )
 
         self.assertEqual(response.status_code, 200)
@@ -270,16 +264,10 @@ class ArticleLongueurTests(TestCase):
         )
 
     def creer(self, content, title="Long billet"):
-        return self.client.post(
-            reverse("article-list"), {"title": title, "content": content},
-            content_type="application/json", headers=porteur(self.auteur),
-        )
+        return creer_en_json(self.client, self.auteur, title=title, content=content)
 
     def modifier(self, content):
-        return self.client.patch(
-            reverse("article-detail", args=[self.article.pk]), {"content": content},
-            content_type="application/json", headers=porteur(self.auteur),
-        )
+        return modifier_en_json(self.client, self.article, self.auteur, {"content": content})
 
     def test_la_creation(self):
         response = self.creer("C" * (LONGUEUR_CONTENU_MAX + 1))
@@ -304,29 +292,18 @@ class ArticleLongueurTests(TestCase):
         self.assertIn("content", response.json())
         self.assertEqual(self.creer("C" * LONGUEUR_CONTENU_MIN).status_code, 201)
 
-    def test_l_admin_refuse_aussi_un_contenu_trop_court(self):
+    def test_l_admin_refuse_un_contenu_hors_des_bornes(self):
         admin = superutilisateur()
         self.client.force_login(admin)
 
-        response = self.client.post(
-            reverse("admin:articles_article_add"),
-            {"title": "Depuis l'admin", "content": "C" * (LONGUEUR_CONTENU_MIN - 1), "author": admin.pk},
-        )
+        for cas, longueur in (("trop court", LONGUEUR_CONTENU_MIN - 1), ("trop long", LONGUEUR_CONTENU_MAX + 1)):
+            with self.subTest(cas):
+                response = ajouter_par_l_admin(self.client, admin, title=cas, content="C" * longueur)
 
-        self.assertEqual(response.status_code, 200)
-        self.assertFalse(Article.objects.filter(title="Depuis l'admin").exists())
-
-    def test_l_admin_refuse_aussi_un_contenu_trop_long(self):
-        admin = superutilisateur()
-        self.client.force_login(admin)
-
-        response = self.client.post(
-            reverse("admin:articles_article_add"),
-            {"title": "Depuis l'admin", "content": "C" * (LONGUEUR_CONTENU_MAX + 1), "author": admin.pk},
-        )
-
-        self.assertEqual(response.status_code, 200)
-        self.assertFalse(Article.objects.filter(title="Depuis l'admin").exists())
+                self.assertEqual(response.status_code, 200)
+                # Le contenu seul : un autre champ refusé cacherait une borne disparue.
+                self.assertEqual(set(response.context["adminform"].form.errors), {"content"})
+                self.assertFalse(Article.objects.filter(title=cas).exists())
 
     def texte_au_maximum_avec_sauts_de_ligne(self):
         """Exactement au maximum, saut de ligne compté pour un caractère."""
@@ -336,10 +313,9 @@ class ArticleLongueurTests(TestCase):
         """Un formulaire avec fichier envoie chaque saut de ligne en `\\r\\n`."""
         texte = self.texte_au_maximum_avec_sauts_de_ligne()
 
-        response = self.client.post(
-            reverse("article-list"),
-            {"title": "Avec image", "content": texte.replace("\n", "\r\n"), "cover": photo()},
-            headers=porteur(self.auteur),
+        response = creer_en_multipart(
+            self.client, self.auteur,
+            title="Avec image", content=texte.replace("\n", "\r\n"), cover=photo(),
         )
 
         self.assertEqual(response.status_code, 201)
@@ -351,12 +327,8 @@ class ArticleLongueurTests(TestCase):
         self.client.force_login(admin)
         texte = self.texte_au_maximum_avec_sauts_de_ligne()
 
-        response = self.client.post(
-            reverse("admin:articles_article_add"),
-            {
-                "title": "Depuis l'admin", "content": texte.replace("\n", "\r\n"),
-                "author": admin.pk, "status": Article.Statut.PUBLIE,
-            },
+        response = ajouter_par_l_admin(
+            self.client, admin, title="Depuis l'admin", content=texte.replace("\n", "\r\n"),
         )
 
         self.assertEqual(response.status_code, 302)

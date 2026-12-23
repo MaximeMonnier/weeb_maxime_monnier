@@ -14,7 +14,6 @@ from config.outils_de_test import MOT_DE_PASSE, CourseTestCase, compte, rafraich
 class RotationConcurrenteTests(CourseTestCase):
     """Une rotation concurrente d'une révocation n'émet pas de refresh qui lui survive."""
 
-    PASSWORD = MOT_DE_PASSE
     NOUVEAU = "NouveauSecret456"
 
     def setUp(self):
@@ -25,7 +24,7 @@ class RotationConcurrenteTests(CourseTestCase):
     def changer(self):
         return Client().post(
             reverse("password-change"),
-            {"current_password": self.PASSWORD, "new_password": self.NOUVEAU},
+            {"current_password": MOT_DE_PASSE, "new_password": self.NOUVEAU},
             content_type="application/json",
             HTTP_AUTHORIZATION=f"Bearer {self.access}",
         )
@@ -122,7 +121,7 @@ class RotationConcurrenteTests(CourseTestCase):
             return Client().post(
                 reverse("login"),
                 # En majuscules : le verrou doit trouver la même ligne que get_by_natural_key.
-                {"email": self.membre.email.upper(), "password": self.PASSWORD},
+                {"email": self.membre.email.upper(), "password": MOT_DE_PASSE},
                 content_type="application/json",
             )
 

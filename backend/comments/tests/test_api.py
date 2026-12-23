@@ -13,6 +13,7 @@ from config.outils_de_test import compte, porteur
 
 from ..models import LONGUEUR_COMMENTAIRE_MAX, LONGUEUR_COMMENTAIRE_MIN, Comment
 from ..views import ArticleCommentsView
+from .outils import commenter
 
 
 class CommentairesApiTests(TestCase):
@@ -25,11 +26,6 @@ class CommentairesApiTests(TestCase):
 
     def url(self, article=None):
         return reverse("article-comments", args=[(article or self.article).pk])
-
-    def commenter(self, content="Merci !", **champs):
-        champs.setdefault("article", self.article)
-        champs.setdefault("author", self.auteur)
-        return Comment.objects.create(content=content, **champs)
 
     def ecrire(self, user, corps=None, article=None):
         return self.client.post(
@@ -47,9 +43,9 @@ class CommentairesApiTests(TestCase):
 
 class LectureTests(CommentairesApiTests):
     def test_le_visiteur_lit_une_page_sans_les_masques_du_plus_ancien_au_plus_recent(self):
-        recent = self.commenter("Le plus récent")
-        ancien = self.commenter("Le plus ancien")
-        self.commenter("Masqué", is_hidden=True)
+        recent = commenter(self.article, self.auteur, "Le plus récent")
+        ancien = commenter(self.article, self.auteur, "Le plus ancien")
+        commenter(self.article, self.auteur, "Masqué", is_hidden=True)
         # L'ordre suit la date, pas l'id : l'ancien a été créé en second.
         Comment.objects.filter(pk=recent.pk).update(created_at=ancien.created_at + timedelta(minutes=1))
 
@@ -61,7 +57,7 @@ class LectureTests(CommentairesApiTests):
         self.assertEqual([c["id"] for c in response.data["results"]], [ancien.pk, recent.pk])
 
     def test_l_auteur_est_rendu_par_son_nom_public_sans_email(self):
-        self.commenter()
+        commenter(self.article, self.auteur)
 
         response = self.client.get(self.url())
 
@@ -90,7 +86,7 @@ class LectureTests(CommentairesApiTests):
 
     def test_les_commentaires_d_un_autre_article_ne_sortent_pas(self):
         autre = Article.objects.create(title="Autre", content="Un contenu.", author=self.auteur)
-        self.commenter(article=autre)
+        commenter(autre, self.auteur)
 
         self.assertEqual(self.client.get(self.url()).data["count"], 0)
 
@@ -151,7 +147,7 @@ class EcritureTests(CommentairesApiTests):
 class BrouillonTests(CommentairesApiTests):
     def test_le_brouillon_d_un_autre_repond_404_en_lecture_et_en_ecriture(self):
         brouillon = self.brouillon()
-        self.commenter(article=brouillon)
+        commenter(brouillon, self.auteur)
 
         lecture = self.client.get(self.url(brouillon), headers=porteur(self.membre))
         # Corps invalide exprès : un 400 trahirait que la validation passe avant l'article.

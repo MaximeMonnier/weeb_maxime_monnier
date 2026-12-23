@@ -3,10 +3,10 @@ from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
-from config.outils_de_test import compte, porteur, superutilisateur
+from config.outils_de_test import compte, superutilisateur
 
 from ..models import Article, Category
-from .outils import patch_multipart, photo
+from .outils import creer_en_json, modifier_en_json, patch_multipart, photo
 
 
 class CategoryModeleTests(TestCase):
@@ -85,11 +85,8 @@ class CategoryApiTests(TestCase):
         self.assertEqual([a["title"] for a in reponse.json()["results"]], ["Rangé"])
 
     def test_la_creation_accepte_des_slugs_en_json(self):
-        reponse = self.client.post(
-            reverse("article-list"),
-            {"title": "Neuf", "content": "Contenu d'essai.", "category_slugs": ["design", "qualite"]},
-            content_type="application/json",
-            headers=porteur(self.auteur),
+        reponse = creer_en_json(
+            self.client, self.auteur, title="Neuf", category_slugs=["design", "qualite"],
         )
 
         self.assertEqual(reponse.status_code, 201)
@@ -100,24 +97,14 @@ class CategoryApiTests(TestCase):
         self.assertNotIn("category_slugs", reponse.json())
 
     def test_un_slug_inconnu_est_refuse_sur_son_champ(self):
-        reponse = self.client.post(
-            reverse("article-list"),
-            {"title": "Neuf", "content": "Contenu d'essai.", "category_slugs": ["inconnue"]},
-            content_type="application/json",
-            headers=porteur(self.auteur),
-        )
+        reponse = creer_en_json(self.client, self.auteur, title="Neuf", category_slugs=["inconnue"])
 
         self.assertEqual(reponse.status_code, 400)
         self.assertIn("category_slugs", reponse.json())
         self.assertFalse(Article.objects.filter(title="Neuf").exists())
 
     def test_un_caractere_nul_dans_un_slug_d_ecriture_est_refuse_sur_son_champ(self):
-        reponse = self.client.post(
-            reverse("article-list"),
-            {"title": "Neuf", "content": "Contenu d'essai.", "category_slugs": ["design\x00"]},
-            content_type="application/json",
-            headers=porteur(self.auteur),
-        )
+        reponse = creer_en_json(self.client, self.auteur, title="Neuf", category_slugs=["design\x00"])
 
         self.assertEqual(reponse.status_code, 400)
         self.assertIn("category_slugs", reponse.json())
@@ -126,12 +113,7 @@ class CategoryApiTests(TestCase):
         # Deux catégories existent : trois slugs dépassent déjà la borne.
         for slugs in (["design", "qualite", "design"], ["design"] * 1000):
             with self.subTest(slugs=len(slugs)), CaptureQueriesContext(connection) as requetes:
-                reponse = self.client.post(
-                    reverse("article-list"),
-                    {"title": "Neuf", "content": "Contenu d'essai.", "category_slugs": slugs},
-                    content_type="application/json",
-                    headers=porteur(self.auteur),
-                )
+                reponse = creer_en_json(self.client, self.auteur, title="Neuf", category_slugs=slugs)
 
                 self.assertEqual(reponse.status_code, 400)
                 self.assertIn("category_slugs", reponse.json())
@@ -152,12 +134,7 @@ class CategoryApiTests(TestCase):
         self.assertEqual(reponse.json()["categories"], [{"name": "Design", "slug": "design"}])
 
     def test_un_patch_sans_category_slugs_garde_les_categories(self):
-        reponse = self.client.patch(
-            reverse("article-detail", args=[self.article.pk]),
-            {"title": "Retitré"},
-            content_type="application/json",
-            headers=porteur(self.auteur),
-        )
+        reponse = modifier_en_json(self.client, self.article, self.auteur, {"title": "Retitré"})
 
         self.assertEqual(reponse.status_code, 200)
         self.assertEqual(self.article.categories.count(), 2)
